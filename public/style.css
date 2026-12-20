@@ -676,3 +676,24 @@ body::before{background:radial-gradient(900px 520px at 10% -8%,#1b2147 0,transpa
 .rhead .pill.demo-s{display:none}
 .hand{padding:0 6px}
 @media(max-width:480px){.hand .card3d{--cw:52px;margin-left:calc(52px*-.38)}.hand .card3d:first-child{margin-left:0}}
+
+/* ---------- DOMINO ---------- */
+.dtile{--w:62px;display:inline-flex;width:var(--w);height:calc(var(--w)/2);background:linear-gradient(#fbf8ee,#e6e0c8);border-radius:6px;border:1px solid #8a8466;box-shadow:0 3px 5px #0007;vertical-align:middle;flex:none}
+.dtile.v{flex-direction:column;width:calc(var(--w)/2);height:var(--w)}
+.dtile .dh{position:relative;flex:1}.dtile.h .dh+.dh{border-left:2px solid #7a745a}.dtile.v .dh+.dh{border-top:2px solid #7a745a}
+.dtile .dh i{position:absolute;width:15%;height:15%;min-width:4px;min-height:4px;border-radius:50%;background:#1b1b1b;transform:translate(-50%,-50%)}
+.gart.dom{display:flex;gap:4px;align-items:center;justify-content:center}.gart.dom .dtile{--w:44px;transform:rotate(calc((var(--i) - 1) * 14deg))}
+.stage.dom{height:clamp(330px,calc(100vh - 380px),430px);margin-bottom:4px}
+.domchain{position:absolute;z-index:4;left:6%;right:6%;top:58%;transform:translateY(-50%);display:flex;flex-wrap:wrap;gap:3px;align-items:center;justify-content:center}
+.domchain .dtile{--w:46px}.dc{display:inline-flex}
+.dempty{color:#bfe5d2;font-size:13px;text-align:center}
+.dbacks{display:flex;flex-wrap:wrap;gap:2px;justify-content:center;max-width:90px;margin-top:3px;height:auto}
+.dback{width:10px;height:18px;border-radius:2px;background:#e8e2cf;border:1px solid #888;display:block}
+.stage.dom .seat.left,.stage.dom .seat.right{top:8%}.stage.dom .seat.north{top:0}
+.domhand{display:flex;gap:6px;justify-content:center;padding:12px 6px 6px;flex-wrap:wrap}
+.dhand{background:none;border:0;padding:0;cursor:pointer;transition:transform .15s}.dhand .dtile{--w:68px}
+.dhand.ok{transform:translateY(-8px)}.dhand.ok .dtile{box-shadow:0 0 0 2px #e9c46a,0 4px 12px #e9c46a66}
+.dhand.sel{transform:translateY(-16px)}.dhand.no{cursor:default}.dhand.no .dtile{opacity:.45;filter:grayscale(.6)}
+.dchoose{display:flex;gap:10px;align-items:center;justify-content:center;margin:6px 0;color:#f0d98a}
+.dpass{display:block;margin:6px auto 14px}
+@media (max-width:480px){.dhand .dtile{--w:56px}.dchoose .btn{min-width:64px}}

@@ -3,11 +3,13 @@ import { deck } from './cards.js';
 import { shuffle } from './rng.js';
 import { ROUNDS } from './subedesce.js';
 import { newBingo } from './bingo.js';
+import { tiles } from './domino.js';
 import { seededRng, sha256hex, stageSeed } from './fair.js';
 
 export function replay(game, n, seed) {
   const rng = seededRng(seed);
   if (game === 'sueca' || game === 'bisca' || game === 'copas') return { decks: [shuffle(deck(), rng)] };
+  if (game === 'domino') return { decks: [shuffle(tiles(), rng)] };
   if (game === 'subedesce') return { decks: ROUNDS.map(() => shuffle(deck(), rng)) };
   const b = newBingo(n, rng);
   return { cards: b.cards, order: b.order };

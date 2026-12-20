@@ -174,3 +174,37 @@ test('copas: 300 jogos completos, 15 pontos de penalizacao no total', () => {
     assert.ok(copas.winners(st).length >= 1);
   }
 });
+
+import * as domino from '../src/domino.js';
+import { dominoBot } from '../src/bots.js';
+
+test('domino: 300 jogos completos, jogadas legais, 28 pecas conservadas', () => {
+  let blocked = 0, out = 0;
+  for (let g = 0; g < 300; g++) {
+    const st = domino.newDomino(mulberry32(g + 1));
+    assert.equal(st.hands.flat().length, 28);
+    assert.ok(st.hands[st.turn].includes(st.start));
+    let guard = 0;
+    while (!st.done && guard++ < 200) {
+      const a = dominoBot(st, st.turn);
+      assert.ok(domino.play(st, st.turn, a).ok, JSON.stringify(a));
+      if (st.board.length >= 2) for (let i = 1; i < st.board.length; i++) assert.equal(st.board[i - 1].r, st.board[i].l);
+    }
+    assert.ok(st.done);
+    assert.equal(st.hands.flat().length + st.board.length, 28);
+    const r = domino.result(st);
+    r.blocked ? blocked++ : out++;
+    if (!r.blocked) assert.ok(r.winnerTeam === st.winnerSeat % 2);
+  }
+  assert.ok(out > 0);
+});
+
+test('domino: rejeita passar com jogada, peca alheia e ponta errada', () => {
+  const st = domino.newDomino(mulberry32(3));
+  const s = st.turn;
+  assert.equal(domino.play(st, (s + 1) % 4, { t: 'pass' }).ok, false);
+  assert.equal(domino.play(st, s, { t: 'pass' }).ok, false);
+  assert.equal(domino.play(st, s, { t: 'play', tile: st.hands[(s + 1) % 4][0], end: 'R' }).ok, false);
+  assert.equal(domino.play(st, s, { t: 'play', tile: st.hands[s].find((x) => x !== st.start), end: 'R' }).ok, false);
+  assert.ok(domino.play(st, s, { t: 'play', tile: st.start, end: 'R' }).ok);
+});

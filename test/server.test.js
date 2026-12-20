@@ -48,7 +48,7 @@ async function player(name) {
 }
 const reopen = (c) => client(undefined, c.token);
 
-for (const [game, seats, fee] of [['sueca', 4, 100], ['subedesce', 4, 100], ['bingo', 10, 50]]) {
+for (const [game, seats, fee] of [['sueca', 4, 100], ['bisca', 4, 100], ['copas', 4, 100], ['domino', 4, 100], ['subedesce', 4, 100], ['bingo', 10, 50]]) {
   test(`${game}: sala paga so com humanos; ao encher comeca e os pontos batem certo`, async () => {
     const ps = [];
     for (let i = 0; i < seats; i++) ps.push(await player('H' + i));

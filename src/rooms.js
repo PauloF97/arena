@@ -4,7 +4,8 @@ import * as SD from './subedesce.js';
 import * as Bingo from './bingo.js';
 import * as Bisca from './bisca.js';
 import * as Copas from './copas.js';
-import { suecaBot, sdBid, sdPlay, biscaBot, copasBot } from './bots.js';
+import * as Domino from './domino.js';
+import { suecaBot, sdBid, sdPlay, biscaBot, copasBot, dominoBot } from './bots.js';
 import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
 import { ensure, canSpend, noteSpend, recordGame, publicProfile } from './profile.js';
 
@@ -18,7 +19,7 @@ export const T = {
   TRICK: t(1400), ROUND: t(3200), BINGO: t(2200), CLEANUP: t(180000),
 };
 
-export const GAMES = { sueca: {}, bisca: {}, copas: {}, subedesce: {}, bingo: {} };
+export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, subedesce: {}, bingo: {} };
 
 // Torneios criados por jogadores
 export const FEES = [50, 100, 200, 500, 1000, 2000];          // cêntimos
@@ -50,6 +51,8 @@ export const PRESETS = [
   { key: 'bisca-200', game: 'bisca', fee: 200, seats: 4 },
   { key: 'copas-100', game: 'copas', fee: 100, seats: 4 },
   { key: 'copas-200', game: 'copas', fee: 200, seats: 4 },
+  { key: 'domino-100', game: 'domino', fee: 100, seats: 4 },
+  { key: 'domino-200', game: 'domino', fee: 200, seats: 4 },
   { key: 'subedesce-100', game: 'subedesce', fee: 100, seats: 4 },
   { key: 'subedesce-500', game: 'subedesce', fee: 500, seats: 4 },
   { key: 'bingo-50', game: 'bingo', fee: 50, seats: 10 },
@@ -134,6 +137,32 @@ function makeAdapter(game, n, rng) {
         const payouts = Array(n).fill(0);
         ws.forEach((s) => (payouts[s] = split(net, ws)));
         return { payouts, winners: ws, summary: { k: 'sum.copas', scores: st.points.join(' / ') } };
+      },
+    };
+  }
+  if (game === 'domino') {
+    const st = Domino.newDomino(rng);
+    return {
+      game, tick: false, st,
+      actor: () => (st.done ? null : st.turn),
+      bot: (seat) => dominoBot(st, seat),
+      act: (seat, a) => Domino.play(st, seat, a || {}),
+      resolveDelay: () => null,
+      done: () => st.done,
+      log: () => ({ decks: st.deckLog }),
+      view: (seat) => ({
+        game, you: seat, hand: st.hands[seat], moves: st.turn === seat && !st.done ? Domino.moves(st, seat) : [],
+        board: st.board, ends: Domino.ends(st), start: st.start, dealer: st.dealer, turn: st.done ? null : st.turn,
+        counts: st.hands.map((h) => h.length), passes: st.passes, done: st.done,
+        hands: st.done ? st.hands : undefined,
+      }),
+      settle(pool, net, fee) {
+        const r = Domino.result(st);
+        const payouts = Array(n).fill(0);
+        if (r.winnerTeam === null) { payouts.fill(fee); return { payouts, winners: [], summary: { k: 'sum.dominodraw' } }; }
+        const ws = [0, 1, 2, 3].filter((s) => Domino.team(s) === r.winnerTeam);
+        ws.forEach((s) => (payouts[s] = split(net, ws)));
+        return { payouts, winners: ws, summary: { k: r.blocked ? 'sum.dominoblock' : 'sum.domino', a: r.pips[r.winnerTeam], b: r.pips[1 - r.winnerTeam] } };
       },
     };
   }

@@ -127,7 +127,8 @@ const tierOf = (fee) => (fee <= 100 ? 1 : fee <= 200 ? 2 : fee <= 500 ? 3 : 4);
 
 function gameArt(g) {
   if (g === 'bingo') return `<div class="gart bingo">${[12, 47, 81].map((n, i) => `<span style="--i:${i}">${ballHtml(n, 'sm')}</span>`).join('')}</div>`;
-  const cards = g === 'sueca' ? ['7S', 'AH', 'KD'] : g === 'bisca' ? ['AC', '7H', 'JD'] : g === 'copas' ? ['QS', '5H', 'AH'] : ['3C', '5H', 'JS'];
+  const cards = g === 'sueca' ? ['7S', 'AH', 'KD'] : g === 'bisca' ? ['AC', '7H', 'JD'] : g === 'copas' ? ['QS', '5H', 'AH'] : g === 'domino' ? null : ['3C', '5H', 'JS'];
+  if (!cards) return `<div class="gart dom">${[[6, 6], [6, 4], [4, 2]].map(([a, b], i) => domTile(a, b, 'h', '', `--i:${i}`)).join('')}</div>`;
   return `<div class="gart">${cards.map((c, i) => `<div class="card3d mini2" style="--i:${i}">${cardFace(c)}</div>`).join('')}</div>`;
 }
 
@@ -145,7 +146,7 @@ function roomCard(r) {
   </div>`;
 }
 
-const gIcon = { sueca: '♠', bisca: '♣', copas: '♥', subedesce: '↕', bingo: '●' };
+const gIcon = { sueca: '♠', bisca: '♣', copas: '♥', domino: '🁣', subedesce: '↕', bingo: '●' };
 const gChips = (games) => games.map((g, i) => `<span class="gchip ${g}">${games.length > 1 ? i + 1 + '. ' : ''}${gIcon[g] ?? ''} ${esc(gameLabel(g))}</span>`).join('');
 
 function customCard(r) {
@@ -343,6 +344,39 @@ function copasView(room, g) {
     ${stage(room, g, { dk, canPlay: g.turn === g.you && !g.pending, badge: (s) => `<div class="badge">${g.points[s]} ${t('copas.pts')}</div>`, mine: `<span class="badge">${g.points[g.you]} ${t('copas.pts')}</span>` })}`;
 }
 
+/* ---------- Domino ---------- */
+const PIPS = { 1: [[50, 50]], 2: [[27, 27], [73, 73]], 3: [[27, 27], [50, 50], [73, 73]], 4: [[27, 27], [73, 27], [27, 73], [73, 73]], 5: [[27, 27], [73, 27], [50, 50], [27, 73], [73, 73]], 6: [[27, 22], [73, 22], [27, 50], [73, 50], [27, 78], [73, 78]] };
+const domHalf = (n) => `<span class="dh">${(PIPS[n] || []).map(([x, y]) => `<i style="left:${x}%;top:${y}%"></i>`).join('')}</span>`;
+const domTile = (a, b, dir, cls = '', style = '') => `<span class="dtile ${dir} ${cls}" style="${style}">${domHalf(a)}${domHalf(b)}</span>`;
+function domSeat(room, g, seat, pos) {
+  const p = room.players[seat], turn = g.turn === seat;
+  const ring = turn && room.deadline ? `data-ring="${room.deadline}" data-total="${Math.max(500, room.deadline - Date.now())}"` : '';
+  const backs = Array.from({ length: g.counts[seat] }, () => '<i class="dback"></i>').join('');
+  return `<div class="seat ${pos} ${turn ? 'turn' : ''}"><div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av })}</div>
+    <div class="nm">${esc(p.name)}</div><div class="backs dbacks">${backs}</div></div>`;
+}
+function dominoView(room, g) {
+  const dk = room.id, mine = g.turn === g.you, partner = (g.you + 2) % 4;
+  const myMoves = g.moves || [];
+  const playable = new Set(myMoves.map((m) => m.tile));
+  const sel = S.dsel && playable.has(S.dsel) ? S.dsel : null;
+  const chain = g.board.map((b, i) => `<span class="dc ${b.l === b.r ? 'dbl' : ''}">${domTile(b.l, b.r, b.l === b.r ? 'v' : 'h', 'on')}</span>`).join('') || `<span class="dempty">${t('dom.first', { tile: g.start.replace('-', ' | ') })}</span>`;
+  const [l, r] = g.ends ?? [];
+  const hand = g.hand.map((id) => { const [a, b] = id.split('-').map(Number); const ok = mine && playable.has(id);
+    return `<button class="dhand ${ok ? 'ok' : 'no'} ${sel === id ? 'sel' : ''}" data-act="dplay" data-tile="${id}" ${ok ? '' : 'disabled'}>${domTile(a, b, 'v')}</button>`; }).join('');
+  const choose = sel ? `<div class="dchoose"><span>${t('dom.where')}</span><button class="btn sm" data-act="dend" data-end="L">◀ ${l}</button><button class="btn sm" data-act="dend" data-end="R">${r} ▶</button></div>` : '';
+  const pass = mine && !myMoves.length ? `<button class="btn ghost dpass" data-act="dpass">${t('dom.pass')}</button>` : '';
+  const left = (g.you + 1) % 4, top = (g.you + 2) % 4, right = (g.you + 3) % 4;
+  return `<div class="scorebar"><div class="tm us"><div class="tl"><span>${t('we', { a: esc(room.players[g.you].name), b: esc(room.players[partner].name) })}</span></div></div>
+      <div class="tn">${t('dom.ends')}: <b>${l ?? '–'}</b> · <b>${r ?? '–'}</b></div><div class="tm them"><div class="tl"><span>${t('they')}</span></div></div></div>
+    ${turnBanner({ ...g, hand: g.hand, trick: [] }, room, t('turn.domino'), dk)}
+    <div class="stage dom"><div class="felt-wrap"><div class="felt"></div></div>${potHtml(room)}
+      ${domSeat(room, g, left, 'left')}${domSeat(room, g, top, 'north')}${domSeat(room, g, right, 'right')}
+      <div class="domchain">${chain}</div>
+      <div class="me"><div class="meinfo ${mine ? 'turn' : ''}">${avatar(room.players[g.you].name, { size: 'sm', av: room.players[g.you].av })}<span class="nm">${esc(room.players[g.you].name)} (${t('you')})</span><span class="badge">${g.counts[g.you]}</span></div></div></div>
+    ${choose}<div class="domhand">${hand}</div>${pass}`;
+}
+
 function suecaView(room, g) {
   const myTeam = g.you % 2, partner = (g.you + 2) % 4, dk = room.id;
   const us = g.points[myTeam], them = g.points[1 - myTeam];
@@ -436,7 +470,7 @@ function roomView() {
   const head = `<div class="rhead"><h1>${title}</h1>${room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span><span class="pill">${t('rake.pill', { r: room.rakePct })}</span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">${t('demo.short')}</span></div>`;
   if (room.status === 'open' || room.status === 'countdown') return head + waitView(room);
   let body = '';
-  if (game) body = game.game === 'sueca' || game.game === 'bisca' ? suecaView(room, game) : game.game === 'copas' ? copasView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
+  if (game) body = game.game === 'sueca' || game.game === 'bisca' ? suecaView(room, game) : game.game === 'copas' ? copasView(room, game) : game.game === 'domino' ? dominoView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
   const bar = room.tour ? tourBar(room) : '';
   const inter = room.tour?.inter && !room.tour.inter.last && room.status === 'playing' ? interView(room) : '';
   return head + bar + body + inter + (room.status === 'finished' ? resultView(room) : '');
@@ -531,6 +565,7 @@ function helpView() {
   <h3>${t('help.sueca')}</h3><p>${t('help.sueca.t')}</p>
   <h3>${t('game.bisca')}</h3><p>${t('help.bisca.t')}</p>
   <h3>${t('game.copas')}</h3><p>${t('help.copas.t')}</p>
+  <h3>${t('game.domino')}</h3><p>${t('help.domino.t')}</p>
   <h3>${t('help.sd')}</h3><p>${t('help.sd.t')}</p>
   <h3>${t('help.bingo')}</h3><p>${t('help.bingo.t')}</p>
   <h3>${t('help.time')}</h3><p>${t('help.time.t')}</p>
@@ -611,6 +646,13 @@ $app.addEventListener('click', (e) => {
     }
     S.sel = null; send({ t: 'act', a: { t: 'play', card: c } });
   }
+  else if (a === 'dplay') {
+    const id = el.dataset.tile, ms = S.room?.game?.moves?.filter((m) => m.tile === id) ?? [];
+    if (ms.length === 1) { S.dsel = null; sfx.card(); send({ t: 'act', a: { t: 'play', tile: id, end: ms[0].end } }); }
+    else if (ms.length > 1) { const [l, r] = S.room.game.ends; if (l === r) { S.dsel = null; sfx.card(); send({ t: 'act', a: { t: 'play', tile: id, end: 'R' } }); } else { S.dsel = id; render(); } }
+  }
+  else if (a === 'dend') { const id = S.dsel; S.dsel = null; sfx.card(); send({ t: 'act', a: { t: 'play', tile: id, end: el.dataset.end } }); }
+  else if (a === 'dpass') send({ t: 'act', a: { t: 'pass' } });
   else if (a === 'bid') { sfx.chip(); send({ t: 'act', a: { t: 'bid', n: Number(el.dataset.n) } }); }
   else if (a === 'earn') { S.earn = true; S.adCur = null; S.menu = false; send({ t: 'profile' }); render(); }
   else if (a === 'earn-close') { S.earn = false; S.adCur = null; render(); }
@@ -676,10 +718,10 @@ $app.addEventListener('change', (e) => {
     else render();
     return;
   }
-  if (e.target.matches('[data-lang]')) { setLang(e.target.value); document.title = 'Arena · ' + ['sueca', 'bisca', 'copas', 'subedesce', 'bingo'].map(gameLabel).join(', '); render(); }
+  if (e.target.matches('[data-lang]')) { setLang(e.target.value); document.title = 'Arena · ' + ['sueca', 'bisca', 'copas', 'domino', 'subedesce', 'bingo'].map(gameLabel).join(', '); render(); }
 });
 
-document.title = 'Arena · ' + ['sueca', 'bisca', 'copas', 'subedesce', 'bingo'].map(gameLabel).join(', ');
+document.title = 'Arena · ' + ['sueca', 'bisca', 'copas', 'domino', 'subedesce', 'bingo'].map(gameLabel).join(', ');
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 connect();
 window.__arena = S;

@@ -2,6 +2,7 @@ import { suitOf, rankOf, strength, pointsOf, beats, trickWinnerPlay } from './ca
 import { legal as suecaLegal } from './sueca.js';
 import { legal as sdLegal, validBids } from './subedesce.js';
 import { legal as biscaLegal } from './bisca.js';
+import { moves as dominoMoves, pair as dpair, pips as dpips } from './domino.js';
 import { legal as copasLegal, penalty } from './copas.js';
 
 const lowest = (cs) => cs.slice().sort((a, b) => pointsOf(a) - pointsOf(b) || strength(a) - strength(b))[0];
@@ -86,4 +87,20 @@ export function copasBot(st, seat) {
   const hearts = legal.filter((c) => suitOf(c) === 'H');
   if (hearts.length) return highestS(hearts);
   return highestS(legal);
+}
+
+// Domino: joga a peca mais pesada que mantem variedade de pontas; passa quando nao pode jogar.
+export function dominoBot(st, seat) {
+  const mv = dominoMoves(st, seat);
+  if (!mv.length) return { t: 'pass' };
+  const hand = st.hands[seat];
+  const score = (m) => {
+    const [a, b] = dpair(m.tile);
+    const [l, r] = st.board.length ? [st.board[0].l, st.board[st.board.length - 1].r] : [a, b];
+    const open = m.end === 'L' ? (a === l ? b : a) : (a === r ? b : a);
+    const keep = hand.filter((x) => x !== m.tile && dpair(x).includes(open)).length;     // fica uma ponta que eu sei jogar
+    return dpips(m.tile) + keep * 3 + (a === b ? 4 : 0);
+  };
+  const best = mv.slice().sort((x, y) => score(y) - score(x))[0];
+  return { t: 'play', tile: best.tile, end: best.end };
 }
