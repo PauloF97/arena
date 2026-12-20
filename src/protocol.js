@@ -1,6 +1,6 @@
 // Mensagens do cliente (iguais no servidor Node e na versao que corre no browser).
 import { adInfo, adStart, adClaim } from './ads.js';
-import { publicProfile, setLimit, setPause, claimBonus, ensure, setAvatar } from './profile.js';
+import { publicProfile, setLimit, setPause, claimBonus, claimRefill, ensure, setAvatar } from './profile.js';
 import { clubCfg } from './clubcfg.js';
 import { walletView, claimDaily, claimMonthly, claimMission, statsView, addReport, addTicket, tickLeagues } from './club.js';
 import { merchView, placeOrder } from './merch.js';
@@ -57,6 +57,10 @@ export function handle(env, u, m, reply) {
     case 'bonus': {
       if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
       const r = claimBonus(u); if (r.ok) { store.save(); env.lobbyChanged(); reply({ t: 'profile', profile: publicProfile(u) }); } return r;
+    }
+    case 'refill': {
+      if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
+      const r = claimRefill(u); if (r.ok) { store.save(); env.lobbyChanged(); reply({ t: 'profile', profile: publicProfile(u) }); } return r;
     }
     case 'limit': { const r = setLimit(u, m.v == null ? null : Number(m.v)); if (r.ok) { store.save(); reply({ t: 'profile', profile: publicProfile(u) }); } return r; }
     case 'pause': { const r = setPause(u, Number(m.h)); if (r.ok) { store.save(); reply({ t: 'profile', profile: publicProfile(u) }); } return r; }

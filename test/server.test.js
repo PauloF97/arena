@@ -500,11 +500,11 @@ test('salas personalizadas: limite diario sem Clube, tema e chat so Clube, chat 
   const p = await player('Anfitriao'), q = await player('Convidado');
   p.send({ t: 'create', cfg: { name: 'S1', games: ['sueca'], fee: 100, private: true, theme: 'tb-night', chat: 'on' } });
   await p.until(() => p.room?.room.mine);
-  assert.equal(p.room.room.chat, 'emoji', 'sem Clube so emojis'); assert.equal(p.room.room.theme, null);
+  assert.equal(p.room.room.chat, 'on', 'chat de texto em todas as salas'); assert.equal(p.room.room.theme, null);
   const code = p.room.room.code;
   q.send({ t: 'code', code }); await q.until(() => q.room?.room.mine);
-  p.send({ t: 'chat', text: 'ola' }); await p.until(() => p.errors.includes('E_BAD_CONFIG'));
-  p.send({ t: 'chat', text: '🔥' }); await q.until(() => q.last.chat?.m.txt === '🔥');
+  p.send({ t: 'chat', text: 'ola' }); await q.until(() => q.last.chat?.m.txt === 'ola');
+  await wait(1300); p.send({ t: 'chat', text: '🔥' }); await q.until(() => q.last.chat?.m.txt === '🔥');
   p.send({ t: 'leave' }); await p.until(() => !p.room?.room.mine || p.last.left); q.send({ t: 'leave' }); await wait(100);
   for (let i = 0; i < 2; i++) { p.send({ t: 'create', cfg: { games: ['sueca'], fee: 100, private: true } }); await p.until(() => p.room?.room.mine); p.send({ t: 'leave' }); await wait(150); }
   p.send({ t: 'create', cfg: { games: ['sueca'], fee: 100 } }); await p.until(() => p.errors.includes('E_ROOM_LIMIT'));

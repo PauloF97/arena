@@ -225,6 +225,10 @@ function bonusBanner() {
   const ready = bonusLeft() <= 0;
   return `<button class="earnbar" data-act="earn"><span class="ei">🎁</span><span class="et"><b>${t('earn.btn')}</b><small>${ready ? '● ' + t('bonus.claim', { v: eur(S.profile.bonus) }) : t('earn.btn.sub')}</small></span><i>›</i></button>`;
 }
+function refillBanner() {
+  const r = S.profile?.refill; if (!r?.low || S.inRoom) return '';
+  return `<div class="refillbar"><span class="ei">💶</span><span class="et"><b>${t('refill.t')}</b><small>${r.ready ? t('refill.s', { m: eur(r.min) }) : t('refill.wait')}</small></span>${r.ready ? `<button class="btn sm" data-act="refill">${t('refill.btn', { v: eur(r.amount) })}</button>` : ''}</div>`;
+}
 /* ---------- ganhar saldo ---------- */
 function earnView() {
   const p = S.profile, a = S.ads, ad = S.adCur;
@@ -266,7 +270,7 @@ function lobbyView() {
       <div class="trainrow"><button class="btn sm ghost" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>${t('practice.btn')}</button><small class="dim">${t('practice.hint')}</small></div>
       <div class="grid">${open.map(roomCard).join('')}</div></section>`;
   }).join('');
-  return hero + bonusBanner() + communitySection() + sections;
+  return hero + refillBanner() + bonusBanner() + communitySection() + sections;
 }
 
 /* ---------- sala de espera ---------- */
@@ -279,9 +283,16 @@ document.addEventListener('fullscreenchange', () => { if (!document.fullscreenEl
 /* arrastar cartas livremente: levanta, segue o dedo e joga ao largar sobre a mesa */
 let drag = null;
 document.addEventListener('pointerdown', (e) => {
-  const el = e.target.closest?.('.hand-card.ok'); if (!el || e.button > 0) return;
-  drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+  if (e.button > 0) return;
+  const el = e.target.closest?.('.hand-card.ok, .dhand.ok, .pc.can'); if (!el) return;
+  drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, on: false, kind: el.matches('.pc') ? 'pc' : el.matches('.dhand') ? 'dom' : 'card' };
 });
+const cellAt = (x, y) => {                                   // casa do tabuleiro de damas sob o dedo
+  const bd = document.querySelector('.dboard'); if (!bd) return -1;
+  const r = bd.getBoundingClientRect(); if (x < r.left || x > r.right || y < r.top || y > r.bottom) return -1;
+  const vc = Math.min(7, Math.floor(((x - r.left) / r.width) * 8)), vr = Math.min(7, Math.floor(((y - r.top) / r.height) * 8));
+  const flip = S.room?.game?.you === 1; return (flip ? 7 - vr : vr) * 8 + (flip ? 7 - vc : vc);
+};
 document.addEventListener('pointermove', (e) => {
   if (!drag || e.pointerId !== drag.id) return;
   const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
@@ -289,8 +300,22 @@ document.addEventListener('pointermove', (e) => {
     if (Math.hypot(dx, dy) < 9) return;
     drag.on = true; drag.el.classList.add('dragging'); try { drag.el.setPointerCapture(e.pointerId); } catch {}
     document.documentElement.classList.add('dragmode'); sfx.card();
+    if (drag.kind === 'pc') {                                // mostra logo as casas possiveis
+      const from = Number(drag.el.closest('.c')?.dataset.i), mv = S.room?.game?.moves ?? [];
+      drag.from = from; drag.tos = new Set(mv.filter((m) => m.from === from).map((m) => m.to));
+      drag.tos.forEach((i) => document.querySelector(`.dboard .c[data-i="${i}"]`)?.classList.add('hint'));
+    }
   }
+  if (drag.kind === 'pc') { drag.el.style.transform = `translate(${dx}px,${dy}px) scale(1.18)`; const c = cellAt(e.clientX, e.clientY); drag.over = drag.tos.has(c); drag.to = c; return; }
   drag.el.style.transform = `translate(${dx}px,${dy}px) rotate(${Math.max(-18, Math.min(18, dx / 12))}deg) scale(1.18)`;
+  if (drag.kind === 'dom') {
+    const ch = document.querySelector('.domchain'), r = ch?.getBoundingClientRect();
+    drag.over = !!r && dy < -50 && e.clientY < r.bottom + 70;
+    drag.endSide = r && e.clientX < r.left + r.width / 2 ? 'L' : 'R';
+    drag.el.classList.toggle('over', drag.over);
+    ch?.classList.toggle('target', drag.over); ch?.classList.toggle('endL', drag.over && drag.endSide === 'L'); ch?.classList.toggle('endR', drag.over && drag.endSide === 'R');
+    return;
+  }
   drag.over = dy < -70; drag.el.classList.toggle('over', drag.over);
   document.querySelector('.trickzone')?.classList.toggle('target', drag.over);
 });
@@ -298,9 +323,23 @@ const endDrag = (e, cancel) => {
   if (!drag || e.pointerId !== drag.id) return;
   const d = drag; drag = null; document.documentElement.classList.remove('dragmode');
   document.querySelector('.trickzone')?.classList.remove('target');
+  document.querySelector('.domchain')?.classList.remove('target', 'endL', 'endR');
   if (!d.on) return;
   d.el.classList.remove('dragging', 'over'); d.el.style.transform = '';
   window.__noClick = Date.now();
+  if (d.kind === 'pc') {
+    document.querySelectorAll('.dboard .hint').forEach((x) => x.classList.remove('hint'));
+    if (!cancel && d.over) { S.dsel = null; sfx.card(); send({ t: 'act', a: { t: 'move', from: d.from, to: d.to } }); } else render();
+    return;
+  }
+  if (d.kind === 'dom') {
+    if (cancel || !d.over) return;
+    const id = d.el.dataset.tile, ms = S.room?.game?.moves?.filter((m) => m.tile === id) ?? [];
+    if (!ms.length) return;
+    const end = ms.length === 1 ? ms[0].end : (ms.some((m) => m.end === d.endSide) ? d.endSide : ms[0].end);
+    S.dsel = null; d.el.classList.add('sent'); sfx.card(); send({ t: 'act', a: { t: 'play', tile: id, end }, });
+    return;
+  }
   if (!cancel && d.over) { S.sel = null; d.el.classList.add('sent'); send({ t: 'act', a: { t: 'play', card: d.el.dataset.card } }); }
 };
 document.addEventListener('pointerup', (e) => endDrag(e, false));
@@ -860,6 +899,7 @@ $app.addEventListener('click', (e) => {
   else if (a === 'logout') {
     if (confirm(t('acct.logout.confirm'))) { storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); }
   }
+  else if (a === 'refill') { sfx.win(); send({ t: 'refill' }); }
   else if (a === 'bonus') { sfx.win(); send({ t: 'bonus' }); }
   else if (a === 'lasttrick') { S.showLast = !S.showLast; render(); }
   else if (a === 'again') { S.room = null; S.lastKey = ''; S.showLast = false; send({ t: 'again' }); render(); }

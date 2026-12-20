@@ -275,7 +275,7 @@ export class Room {
     return {
       id: this.id, game: this.curGame, fee, seats,
       practice: !!this.preset.practice, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
-      theme: this.preset.theme ?? null, chat: this.preset.practice && !this.preset.friends ? 'off' : (this.preset.chat ?? 'emoji'),
+      theme: this.preset.theme ?? null, chat: this.preset.chat ?? 'on',
       friends: !!this.preset.friends, mode: this.preset.mode ?? null, hostMine: this.preset.hostId === forUserId,
       commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
       series: this.series ? { target: this.series.target, games: this.series.games, round: this.stage, score: this.score, teams: this.preset.game !== 'copas', inter: this.inter } : null,
@@ -285,7 +285,7 @@ export class Room {
     };
   }
   chatSay(user, text) {
-    const mode = this.preset.chat ?? 'emoji';
+    const mode = this.preset.chat ?? 'on';
     if (mode === 'off') return { ok: false, error: 'E_CHAT_OFF' };
     if (isMuted(user)) return { ok: false, error: 'E_MUTED' };
     const now = Date.now(); this.chatAt ??= new Map();

@@ -47,6 +47,14 @@ export function setPause(u, hours, now = Date.now()) {
   ensure(u); u.pauseUntil = Math.max(u.pauseUntil, now + hours * 3600 * 1000);
   return { ok: true };
 }
+export const REFILL_MIN = 500, REFILL_AMOUNT = 2000;   // recarga gratis de demonstracao: <5 EUR -> +20 EUR, 1x/dia
+export function claimRefill(u, now = Date.now()) {
+  ensure(u);
+  if (u.balance >= REFILL_MIN) return { ok: false, error: 'E_REFILL_RICH' };
+  if (u.refillDay === dayKey(now)) return { ok: false, error: 'E_REFILL_DONE' };
+  u.refillDay = dayKey(now); u.balance += REFILL_AMOUNT;
+  return { ok: true };
+}
 export function claimBonus(u, now = Date.now()) {
   ensure(u);
   if (now - u.bonusAt < BONUS_EVERY) return { ok: false, error: 'E_BONUS_WAIT' };
@@ -82,6 +90,7 @@ export function publicProfile(u, now = Date.now()) {
   return {
     name: u.name, email: u.email ?? null, av: u.av ?? null, eq: equipped(u, now), club: { active: isClub(u, now), until: u.club?.until ?? 0 }, admin: !!u.admin, banned: !!u.banned, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
     bonusIn: Math.max(0, BONUS_EVERY - (now - u.bonusAt)), bonus: BONUS,
+    refill: { low: u.balance < REFILL_MIN, ready: u.balance < REFILL_MIN && u.refillDay !== dayKey(now), amount: REFILL_AMOUNT, min: REFILL_MIN },
     limit: u.limit, limitNext: u.limitNext, spent: u.day.spent, pauseUntil: u.pauseUntil, limits: LIMITS, pauses: PAUSES,
     coins: u.coins ?? 0, histMax: isClub(u, now) ? HIST_CLUB : HIST_FREE,
     history: u.history.slice(0, isClub(u, now) ? HIST_CLUB : HIST_FREE).map(({ proof, ...h }, i) => ({ ...h, i, hasProof: !!proof })),

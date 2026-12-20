@@ -96,7 +96,7 @@ export function roomPerks(u, cfg, free = FREE_ROOMS_PER_DAY, now = Date.now()) {
   const club = isClub(u, now), k = dayKey(now);
   if (!u.crDay || u.crDay.d !== k) u.crDay = { d: k, n: 0 };
   if (!club && u.crDay.n >= free) return { ok: false, error: 'E_ROOM_LIMIT' };
-  return { ok: true, club, chat: club ? (CHAT_MODES.includes(cfg.chat) ? cfg.chat : 'on') : 'emoji', theme: club && /^tb-[a-z]+$/.test(String(cfg.theme ?? '')) ? String(cfg.theme) : null };
+  return { ok: true, club, chat: club ? (CHAT_MODES.includes(cfg.chat) ? cfg.chat : 'on') : 'on', theme: club && /^tb-[a-z]+$/.test(String(cfg.theme ?? '')) ? String(cfg.theme) : null };
 }
 
 /* ---------- denúncias e suporte (o Clube tem prioridade) ---------- */

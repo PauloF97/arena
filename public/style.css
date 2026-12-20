@@ -957,3 +957,18 @@ html.immersive body{position:fixed;inset:0;width:100%}
 #chatdock.open .emo button{flex:none;font-size:22px;padding:5px 9px}
 .cin input{font-size:16px;padding:11px 14px;background:#1a2036;border-color:#3a4268}
 .cin .btn{min-width:48px;font-size:18px}
+
+.refillbar{display:flex;align-items:center;gap:12px;margin:10px 0;padding:12px 14px;border-radius:16px;background:linear-gradient(180deg,#2a2410,#1b1708);border:1px solid #f4c04a66}
+.refillbar .ei{font-size:26px}.refillbar .et{flex:1;display:flex;flex-direction:column}.refillbar small{color:#8b93a7;font-size:12.5px}
+
+/* arrastar pecas de domino e damas */
+.dhand,.dboard .pc.can,.dboard{touch-action:none;-webkit-touch-callout:none}
+.dhand.dragging{transition:none!important;z-index:200!important;position:relative;filter:drop-shadow(0 16px 14px #000a);cursor:grabbing}
+.dhand.dragging.over .dtile{box-shadow:0 0 0 3px #7fe3a0,0 0 24px #7fe3a0aa}
+.dhand.sent{opacity:0!important;pointer-events:none}
+.domchain.target{border-radius:18px;outline:3px dashed #7fe3a0aa;outline-offset:6px;background:#7fe3a01c}
+.domchain.endL{box-shadow:inset 46px 0 30px -26px #7fe3a0}.domchain.endR{box-shadow:inset -46px 0 30px -26px #7fe3a0}
+.pc.dragging{transition:none!important;z-index:300!important;position:relative;filter:drop-shadow(0 14px 12px #000b);cursor:grabbing}
+.dboard .c:has(.pc.dragging){z-index:300}
+.dboard .hint{cursor:pointer}
+.chatfab{z-index:60}
