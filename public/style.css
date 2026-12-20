@@ -198,8 +198,8 @@ button.card3d:not(:disabled):hover .shine{transform:translateX(130%);transition:
 @keyframes fly{from{transform:translate(calc(-50% + var(--fx)),calc(-50% + var(--fy))) rotate(calc(var(--rot) + var(--spin))) scale(1.25);opacity:.2}to{transform:translate(-50%,-50%) rotate(var(--rot)) scale(1);opacity:1}}
 @keyframes sweep{to{transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) rotate(25deg) scale(.45);opacity:0}}
 .tc.fly{animation:fly .5s cubic-bezier(.16,.9,.3,1) backwards}
-.trickzone.sweep .tc{animation:sweep .5s ease-in .85s forwards}
-.trickzone.sweep .tc.fly{animation:fly .5s cubic-bezier(.16,.9,.3,1) backwards,sweep .5s ease-in .85s forwards}
+.trickzone.sweep .tc{animation:sweep .5s ease-in 1.9s forwards}
+.trickzone.sweep .tc.fly{animation:fly .5s cubic-bezier(.16,.9,.3,1) backwards,sweep .5s ease-in 1.9s forwards}
 
 .me{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px}
 .meinfo{display:flex;align-items:center;gap:8px}
@@ -388,11 +388,11 @@ summary{cursor:pointer;font-weight:700}
   #app.in-room{display:block;min-height:0;padding:0 8px 90px}
   #app.in-room .top .demo{display:none}
   main.inroom{display:block}
-  main.inroom .stage,.stage{flex:none;height:min(132vw,620px);min-height:0;margin:4px 0 14px;--cw:56px}
+  main.inroom .stage,.stage{flex:none;height:clamp(400px,min(132vw,calc(100dvh - 285px)),620px);min-height:0;margin:4px 0 14px;--cw:56px}
   .hand .card3d{margin-left:calc(var(--cw)*-.46)}
   .hand .card3d:first-child{margin-left:0}
   .me{bottom:4px}
-  .rhead{gap:5px;margin:2px 0 6px}.rhead h1{font-size:18px}.rhead .pill{font-size:11px;padding:2px 8px}
+  .rhead{gap:5px;margin:2px 0 4px}.rhead h1{font-size:18px}.rhead .pill:has(.mono),.rhead .pill.hash{display:none}.rhead .pill{font-size:11px;padding:2px 8px}
   .tourbar{padding:5px 8px;margin:2px 0 4px;gap:4px 8px}.tourbar .gchips{display:none}.tp{font-size:11px;padding:1px 6px}.tps{margin-left:0}
   .scorebar{padding:7px 10px;margin:0 0 5px}.banner{padding:8px 10px;font-size:13.5px;margin:0 0 5px}
   .bidpanel{bottom:128px}
@@ -901,3 +901,23 @@ b.gold{color:#f0c867;text-shadow:0 0 8px #f0c86755}
 .srow .tk .five{font-style:normal;text-decoration:line-through;text-decoration-thickness:2px;margin-right:6px}
 .srow .sc{min-width:20px;text-align:right}.srow .ball{font-size:20px}
 .result .seriesbar{margin:10px 0}
+
+/* mesa: sem arrastar a pagina, cartas livres, ecra inteiro, chat em baixo */
+html,body{overscroll-behavior:none}
+.stage,.hand{touch-action:none}
+.hand-card{touch-action:none;-webkit-touch-callout:none}
+.hand-card.dragging{transition:none!important;animation:none!important;z-index:200!important;filter:drop-shadow(0 18px 18px #000a);cursor:grabbing}
+.hand-card.dragging.over .face{box-shadow:0 0 0 3px #7fe3a0,0 0 26px #7fe3a0aa}
+.trickzone.target::before{content:'';position:absolute;inset:-14px;border-radius:50%;border:3px dashed #7fe3a0aa;background:#7fe3a022}
+.dragmode .stage{overflow:visible}
+.fsfab{position:fixed;left:10px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:40;width:48px;height:48px;border-radius:50%;border:1px solid #6b5a2a;background:#14161f;color:#fff;font-size:22px;cursor:pointer;box-shadow:0 6px 18px #0009}
+.immersive .topbar,.immersive .tabbar,.immersive .rhead{display:none}
+.immersive #app{padding:0 6px}
+.immersive .stage{height:calc(100dvh - 175px)!important;margin:0}
+#chatfloat{position:fixed;left:66px;right:66px;bottom:calc(10px + env(safe-area-inset-bottom));z-index:45;display:flex;flex-direction:column;gap:5px;align-items:center;pointer-events:none}
+.cbub{max-width:100%;background:#0d101be8;border:1px solid #3a4268;color:#fff;padding:7px 12px;border-radius:14px;font-size:14px;animation:rise .25s var(--ease);box-shadow:0 6px 16px #000a;word-break:break-word}
+.cbub.mine{border-color:#e8c15a99;background:#2a2410e8}.cbub b{color:#e8c15a;margin-right:4px}
+.cbub.out{opacity:0;transform:translateY(8px);transition:.5s}
+.fspill{cursor:pointer;border-color:#e8c15a;color:#e8c15a;background:#e8c15a18;font-weight:700}
+html.immersive,html.immersive body,html.dragmode body{overflow:hidden;overscroll-behavior:none}
+html.immersive body{position:fixed;inset:0;width:100%}

@@ -266,6 +266,41 @@ function lobbyView() {
 }
 
 /* ---------- sala de espera ---------- */
+function setImmersive(on) {
+  S.immersive = on; document.documentElement.classList.toggle('immersive', on);
+  try { if (on) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {}); else if (document.fullscreenElement) document.exitFullscreen?.(); } catch {}
+  render();
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.immersive) { S.immersive = false; document.documentElement.classList.remove('immersive'); render(); } });
+/* arrastar cartas livremente: levanta, segue o dedo e joga ao largar sobre a mesa */
+let drag = null;
+document.addEventListener('pointerdown', (e) => {
+  const el = e.target.closest?.('.hand-card.ok'); if (!el || e.button > 0) return;
+  drag = { el, id: e.pointerId, x: e.clientX, y: e.clientY, on: false };
+});
+document.addEventListener('pointermove', (e) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (!drag.on) {
+    if (Math.hypot(dx, dy) < 9) return;
+    drag.on = true; drag.el.classList.add('dragging'); try { drag.el.setPointerCapture(e.pointerId); } catch {}
+    document.documentElement.classList.add('dragmode'); sfx.card();
+  }
+  drag.el.style.transform = `translate(${dx}px,${dy}px) rotate(${Math.max(-18, Math.min(18, dx / 12))}deg) scale(1.18)`;
+  drag.over = dy < -70; drag.el.classList.toggle('over', drag.over);
+  document.querySelector('.trickzone')?.classList.toggle('target', drag.over);
+});
+const endDrag = (e, cancel) => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const d = drag; drag = null; document.documentElement.classList.remove('dragmode');
+  document.querySelector('.trickzone')?.classList.remove('target');
+  if (!d.on) return;
+  d.el.classList.remove('dragging', 'over'); d.el.style.transform = '';
+  window.__noClick = Date.now();
+  if (!cancel && d.over) { S.sel = null; send({ t: 'act', a: { t: 'play', card: d.el.dataset.card } }); }
+};
+document.addEventListener('pointerup', (e) => endDrag(e, false));
+document.addEventListener('pointercancel', (e) => endDrag(e, true));
 const FR_GAMES = ['sueca', 'bisca', 'copas', 'domino'];
 function friendsModal() {
   const f = S.friends, on = S.config?.games ?? {}, copas = f.games.includes('copas'), teams = !copas;
@@ -349,7 +384,7 @@ function seatBox(room, g, seat, pos, badge, dk) {
 }
 
 function handHtml(g, canPlay, dk) {
-  const n = g.hand.length, dealt = fresh(`hand:${dk}`);
+  const n = g.hand.length, dealt = n > 0 && fresh(`hand:${dk}`);
   if (dealt && n) sfx.deal();
   return `<div class="hand">${g.hand.map((c, i) => {
     const d = i - (n - 1) / 2, ok = canPlay && g.legal.includes(c), no = canPlay && !ok;
@@ -375,7 +410,7 @@ function trickHtml(g, dk) {
     if (isNew) sfx.card();
     return `<div class="tc p${r} ${isNew ? 'fly' : ''} ${w === p.seat ? 'win' : ''}" style="--rot:${(hash(p.card) % 15) - 7}deg;--fx:${from[r][0]}px;--fy:${from[r][1]}px;--spin:${r % 2 ? -40 : 40}deg"><div class="card3d">${cardFace(p.card)}</div></div>`;
   }).join('');
-  if (sweeping && fresh(`sweep:${dk}:${g.trick[0]?.card}`)) setTimeout(() => sfx.sweep(), 800);
+  if (sweeping && fresh(`sweep:${dk}:${g.trick[0]?.card}`)) setTimeout(() => sfx.sweep(), 1900);
   return `<div class="trickzone ${sweeping ? 'sweep' : ''}" style="--sx:${sv[0]}px;--sy:${sv[1]}px">${cards}</div>`;
 }
 
@@ -567,14 +602,15 @@ function resultView(room) {
 function roomView() {
   const { room, game } = S.room;
   const title = room.custom ? esc(room.name || t('tour.name')) : esc(gameLabel(room.game));
-  const head = `<div class="rhead"><h1>${title}</h1>${room.friends ? `<span class="pill">🤝 ${t('fr.pill')}</span>` : room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span><span class="pill">${t('rake.pill', { r: room.rakePct })}</span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">${t('demo.short')}</span></div>`;
+  const head = `<div class="rhead"><h1>${title}</h1><button class="pill fspill" data-act="fs">⛶ ${t('fs.title')}</button>${room.friends ? `<span class="pill">🤝 ${t('fr.pill')}</span>` : room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span><span class="pill">${t('rake.pill', { r: room.rakePct })}</span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">${t('demo.short')}</span></div>`;
   if (room.status === 'open' || room.status === 'countdown') return head + waitView(room);
   let body = '';
   if (game) body = game.game === 'sueca' || game.game === 'bisca' ? suecaView(room, game) : game.game === 'copas' ? copasView(room, game) : game.game === 'domino' ? dominoView(room, game) : game.game === 'damas' ? damasView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
   const bar = room.tour ? tourBar(room) : room.series && room.status !== 'open' && room.status !== 'countdown' ? seriesBar(room) : '';
   const inter = room.tour?.inter && !room.tour.inter.last && room.status === 'playing' ? interView(room) : '';
   const sinter = room.series?.inter && !room.series.inter.last && room.status === 'playing' ? seriesInter(room) : '';
-  return head + bar + body + inter + sinter + (room.status === 'finished' ? resultView(room) : '');
+  const fsb = `<button class="fsfab" data-act="fs" aria-label="${t('fs.title')}">${S.immersive ? '✕' : '⛶'}</button>`;
+  return fsb + head + bar + body + inter + sinter + (room.status === 'finished' ? resultView(room) : '');
 }
 
 /* ---------- torneio com varios jogos ---------- */
@@ -738,13 +774,15 @@ $app.addEventListener('click', (e) => {
   const a = el.dataset.act;
   if (a === 'sound') { setMuted(!isMuted()); if (!isMuted()) sfx.chip(); render(); return; }
   if (a === 'join') { sfx.chip(); send({ t: 'join', roomId: el.dataset.id }); }
-  else if (a === 'leave') send({ t: 'leave' });
+  else if (a === 'leave') { setImmersive(false); send({ t: 'leave' }); }
+  else if (a === 'fs') setImmersive(!S.immersive);
   else if (a === 'practice') { sfx.chip(); send({ t: 'practice', game: el.dataset.g }); }
   else if (a === 'authmode') { e.preventDefault(); S.acctMode = el.dataset.m; if (el.dataset.go) S.scrollAuth = true; render(); }
   else if (a === 'avemoji') { S.avDraft = { ...(S.avDraft || S.profile.av || { c: 0 }), e: el.dataset.e || null }; render(); }
   else if (a === 'avcolor') { S.avDraft = { ...(S.avDraft || S.profile.av || { e: null }), c: Number(el.dataset.c) }; render(); }
   else if (adminClick(S, el, send, render, confirm, t)) { /* tratado */ }
   else if (a === 'play') {
+    if (Date.now() - (window.__noClick || 0) < 400) return;
     const c = el.dataset.card;
     if (matchMedia('(pointer: coarse)').matches && S.sel !== c) { // no telemovel: 1.º toque levanta a carta, 2.º toque joga
       S.sel = c; sfx.card();

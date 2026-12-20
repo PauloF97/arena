@@ -426,6 +426,7 @@ pt: {
   'sum.series': 'Série ganha por {scores} ao fim de {n} jogos.',
   'fr.win': 'A tua equipa ganhou!',
   'fr.lose': 'A série foi dos adversários',
+  'fs.title': 'Ecrã inteiro',
 },
 en: {
   'demo': '🧪 Prototype with <b>demo balance in €</b> — no real money, no payments.',
@@ -850,6 +851,7 @@ en: {
   'sum.series': 'Series won {scores} after {n} games.',
   'fr.win': 'Your team won!',
   'fr.lose': 'The opponents took the series',
+  'fs.title': 'Full screen',
 },
 es: {
   'demo': '🧪 Prototipo con <b>saldo de demostración en €</b> — sin dinero real ni pagos.',
@@ -1274,6 +1276,7 @@ es: {
   'sum.series': 'Serie ganada {scores} tras {n} juegos.',
   'fr.win': '¡Tu equipo ganó!',
   'fr.lose': 'La serie fue de los rivales',
+  'fs.title': 'Pantalla completa',
 },
 };
 

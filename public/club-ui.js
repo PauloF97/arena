@@ -97,11 +97,11 @@ export function initChat(c) {
   dock.addEventListener('click', (e) => {
     const b = e.target.closest('[data-c]'); if (!b) return; const { S, send, t, toast } = ctx, k = b.dataset.c;
     if (k === 'toggle') { S.chatOpen = !S.chatOpen; S.chatUnread = 0; sig = ''; syncChat(); if (S.chatOpen) dock.querySelector('input')?.focus(); }
-    else if (k === 'emo') send({ t: 'chat', text: b.dataset.e });
+    else if (k === 'emo') { send({ t: 'chat', text: b.dataset.e }); S.chatOpen = false; sig = ''; syncChat(); }
     else if (k === 'mute') { S.muted.add(b.dataset.u); toast(t('chat.muted'), true); sig = ''; syncChat(); }
     else if (k === 'rep') { send({ t: 'report', uid: b.dataset.u, name: b.dataset.n, text: b.dataset.x }); toast(t('chat.reported'), true); }
   });
-  dock.addEventListener('submit', (e) => { e.preventDefault(); const i = e.target.querySelector('input'); if (i.value.trim()) { ctx.send({ t: 'chat', text: i.value }); i.value = ''; } });
+  dock.addEventListener('submit', (e) => { e.preventDefault(); const i = e.target.querySelector('input'); if (i.value.trim()) { ctx.send({ t: 'chat', text: i.value }); i.value = ''; ctx.S.chatOpen = false; sig = ''; syncChat(); } });
 }
 export function syncChat() {
   if (!dock) return;
@@ -123,6 +123,11 @@ export function chatIn(m) {
   const { S, esc } = ctx;
   (S.chatlog ??= {})[m.rid] ??= []; const L = S.chatlog[m.rid]; L.push(m.m); if (L.length > 40) L.shift();
   if (S.muted.has(m.m.uid)) return;
+  if (!S.chatOpen) {
+    let f = document.getElementById('chatfloat'); if (!f) { f = document.createElement('div'); f.id = 'chatfloat'; document.body.appendChild(f); }
+    const b = document.createElement('div'); b.className = 'cbub' + (m.m.uid === S.user?.id ? ' mine' : ''); b.innerHTML = `<b>${esc(m.m.n ?? '')}</b> ${esc(m.m.txt ?? '')}`;
+    f.appendChild(b); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => b.classList.add('out'), 5200); setTimeout(() => b.remove(), 5800);
+  }
   const el = document.getElementById('chatlog');
   if (S.chatOpen && el) { el.querySelector('p.dim')?.remove(); el.insertAdjacentHTML('beforeend', line(m.m, m.m.uid === S.user?.id, esc, S.muted)); el.scrollTop = el.scrollHeight; }
   else if (m.m.uid !== S.user?.id) { S.chatUnread = (S.chatUnread || 0) + 1; sig = ''; syncChat(); }
