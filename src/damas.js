@@ -3,7 +3,7 @@
 // a dama anda e captura a qualquer distancia. Uma peca so vira dama se a jogada terminar na ultima linha.
 // seat 0 = brancas (em baixo, jogam primeiro, sobem); seat 1 = vermelhas.
 export const NOCAP_DRAW = 40;     // 20 jogadas de cada lado so com damas e sem capturas -> empate
-export const MAX_PLIES = 400;
+export const MAX_PLIES = 240;
 const DIRS = [[-1, -1], [-1, 1], [1, -1], [1, 1]];
 const inb = (r, c) => r >= 0 && r < 8 && c >= 0 && c < 8;
 export const isDark = (i) => (((i >> 3) + (i & 7)) & 1) === 1;
@@ -125,7 +125,7 @@ function search(board, side, me, depth, alpha, beta) {
   for (const m of ms) { best = Math.min(best, search(applyMove(board, m, side), 1 - side, me, depth - 1, alpha, beta)); beta = Math.min(beta, best); if (alpha >= beta) break; }
   return best;
 }
-export function damasBot(st, seat, depth = 4) {
+export function damasBot(st, seat, depth = 3) {
   const ms = legalMoves(st.board, seat);
   let best = null, bv = -Infinity;
   const shuffled = ms.map((m) => [Math.random(), m]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);

@@ -762,10 +762,10 @@ $app.addEventListener('change', (e) => {
     else render();
     return;
   }
-  if (e.target.matches('[data-lang]')) { setLang(e.target.value); document.title = 'Arena · ' + ['sueca', 'bisca', 'copas', 'domino', 'damas', 'subedesce', 'bingo'].map(gameLabel).join(', '); render(); }
+  if (e.target.matches('[data-lang]')) { setLang(e.target.value); document.title = 'Arena · ' + t('lp.eyebrow'); render(); }
 });
 
-document.title = 'Arena · ' + ['sueca', 'bisca', 'copas', 'domino', 'damas', 'subedesce', 'bingo'].map(gameLabel).join(', ');
+document.title = 'Arena · ' + t('lp.eyebrow');
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 connect();
 window.__arena = S;
