@@ -23,11 +23,24 @@ function noise({ t = 0.06, v = 0.18, hp = 1800, d = 0 }) {
   s.buffer = buf; f.type = 'highpass'; f.frequency.value = hp; g.gain.value = v;
   s.connect(f).connect(g).connect(a.destination); s.start(t0);
 }
+// ruido filtrado (passa-banda) com envolvente: da o "estalo" seco de uma carta no feltro
+function snap({ t = 0.09, v = 0.3, f = 2600, q = 0.9, to = 0, d = 0, att = 0.002 }) {
+  const a = ac(); if (!a) return;
+  const n = Math.floor(a.sampleRate * t), buf = a.createBuffer(1, n, a.sampleRate), ch = buf.getChannelData(0);
+  for (let i = 0; i < n; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 2.2);
+  const s = a.createBufferSource(), fl = a.createBiquadFilter(), g = a.createGain(), t0 = a.currentTime + d;
+  s.buffer = buf; fl.type = 'bandpass'; fl.Q.value = q; fl.frequency.setValueAtTime(f, t0); if (to) fl.frequency.exponentialRampToValueAtTime(to, t0 + t);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(v, t0 + att); g.gain.exponentialRampToValueAtTime(0.0001, t0 + t);
+  s.connect(fl).connect(g).connect(a.destination); s.start(t0);
+}
 export const sfx = {
-  card() { noise({ t: 0.07, v: 0.22, hp: 1500 }); tone({ f: 180, to: 90, t: 0.08, v: 0.08, type: 'triangle' }); },
-  deal() { for (let i = 0; i < 5; i++) noise({ t: 0.05, v: 0.12, hp: 2200, d: i * 0.07 }); },
+  // carta pousada: estalo agudo + pancada surda na mesa
+  card() { snap({ t: 0.07, v: 0.5, f: 3200, q: 0.7 }); snap({ t: 0.12, v: 0.35, f: 700, q: 0.8, d: 0.004 }); tone({ f: 150, to: 70, t: 0.07, v: 0.12, type: 'sine' }); },
+  // dar cartas: varias cartas a deslizar e bater, uma a seguir a outra
+  deal() { for (let i = 0; i < 10; i++) { snap({ t: 0.05, v: 0.22, f: 4200, to: 2400, q: 1.1, d: i * 0.075 }); snap({ t: 0.05, v: 0.2, f: 1800, q: 0.9, d: i * 0.075 + 0.045 }); } },
   turn() { tone({ f: 660, t: 0.12, v: 0.07 }); tone({ f: 880, t: 0.16, v: 0.07, d: 0.09 }); },
-  sweep() { noise({ t: 0.18, v: 0.1, hp: 900 }); },
+  // recolher a vaza: as cartas arrastadas para o vencedor
+  sweep() { snap({ t: 0.3, v: 0.28, f: 1200, to: 4200, q: 0.6 }); snap({ t: 0.16, v: 0.2, f: 900, q: 0.8, d: 0.22 }); },
   chip() { tone({ f: 1400, t: 0.07, v: 0.06, type: 'square' }); tone({ f: 1900, t: 0.09, v: 0.05, type: 'square', d: 0.05 }); },
   ball() { tone({ f: 300, to: 120, t: 0.35, v: 0.13, type: 'triangle' }); tone({ f: 520, t: 0.09, v: 0.07, d: 0.3 }); },
   stamp() { tone({ f: 140, to: 60, t: 0.1, v: 0.12 }); },

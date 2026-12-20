@@ -427,6 +427,8 @@ pt: {
   'fr.win': 'A tua equipa ganhou!',
   'fr.lose': 'A série foi dos adversários',
   'fs.title': 'Ecrã inteiro',
+  'fr.series.short': '1º a {n}',
+  'fr.series.g': 'Jogo {n}',
 },
 en: {
   'demo': '🧪 Prototype with <b>demo balance in €</b> — no real money, no payments.',
@@ -852,6 +854,8 @@ en: {
   'fr.win': 'Your team won!',
   'fr.lose': 'The opponents took the series',
   'fs.title': 'Full screen',
+  'fr.series.short': 'first to {n}',
+  'fr.series.g': 'Game {n}',
 },
 es: {
   'demo': '🧪 Prototipo con <b>saldo de demostración en €</b> — sin dinero real ni pagos.',
@@ -1277,6 +1281,8 @@ es: {
   'fr.win': '¡Tu equipo ganó!',
   'fr.lose': 'La serie fue de los rivales',
   'fs.title': 'Pantalla completa',
+  'fr.series.short': 'primero a {n}',
+  'fr.series.g': 'Juego {n}',
 },
 };
 

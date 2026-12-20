@@ -316,19 +316,23 @@ function friendsModal() {
     <p class="tag">🔒 ${t('fr.note')}</p>
     <div class="row center"><button class="btn" data-act="fr-go" ${f.games.length ? '' : 'disabled'}>${t('fr.create')}</button><button class="btn ghost" data-act="fr-close">${t('cr.cancel')}</button></div></div></div>`;
 }
-function seriesBar(room) {
+function seriesBar(room, full = false) {
   const sr = room.series, me = S.room.seat, top = Math.max(...sr.score);
-  const bigTally = (n) => { const g = Math.floor(n / 5), r = n % 5; return `<span class="tk">${'<i class="five">|||| </i>'.repeat(g)}${'|'.repeat(r) || (g ? '' : '–')}</span>`; };
+  const five = (n) => '<i class="five">||||</i> '.repeat(Math.floor(n / 5)) + '|'.repeat(n % 5);
+  if (!full) { // linha compacta por cima da mesa
+    const a = sr.teams ? sr.score[me % 2] : sr.score[me], o = sr.teams ? sr.score[(me + 1) % 2] : Math.max(...sr.score.filter((_, i) => i !== me));
+    return `<div class="serieschip"><span>🏆 ${t('fr.series.short', { n: sr.target })}</span><span class="sa">${five(a) || '–'} <b>${a}</b></span><span class="sx">·</span><span class="so"><b>${o}</b> ${five(o) || '–'}</span><small>${t('fr.series.g', { n: sr.round + 1 })}</small></div>`;
+  }
   const rows = sr.teams
-    ? [0, 1].map((k) => { const mine = k === me % 2; const names = room.players.filter((_, i) => i % 2 === k).map((p) => esc(p?.name ?? '…')).join(' + '); return `<div class="srow ${mine ? 'us' : 'them'}"><span class="sn">${names}</span>${bigTally(sr.score[k])}<b class="sc">${sr.score[k]}</b>${sr.score[k] === top && top > 0 ? '<span class="ball">🏆</span>' : ''}</div>`; }).join('')
-    : room.players.map((p, i) => `<div class="srow ${i === me ? 'us' : ''}"><span class="sn">${esc(p?.name ?? '…')}</span>${bigTally(sr.score[i])}<b class="sc">${sr.score[i]}</b>${sr.score[i] === top && top > 0 ? '<span class="ball">🏆</span>' : ''}</div>`).join('');
+    ? [0, 1].map((k) => { const mine = k === me % 2; const names = room.players.filter((_, i) => i % 2 === k).map((p) => esc(p?.name ?? '…')).join(' + '); return `<div class="srow ${mine ? 'us' : 'them'}"><span class="sn">${names}</span><span class="tk">${five(sr.score[k]) || '–'}</span><b class="sc">${sr.score[k]}</b>${sr.score[k] === top && top > 0 ? '<span class="ball">🏆</span>' : ''}</div>`; }).join('')
+    : room.players.map((p, i) => `<div class="srow ${i === me ? 'us' : ''}"><span class="sn">${esc(p?.name ?? '…')}</span><span class="tk">${five(sr.score[i]) || '–'}</span><b class="sc">${sr.score[i]}</b>${sr.score[i] === top && top > 0 ? '<span class="ball">🏆</span>' : ''}</div>`).join('');
   return `<div class="seriesbar"><div class="sh"><b>${t('fr.series.title', { n: sr.target })}</b><span class="dim">${t('fr.series.round', { n: sr.round + 1, game: esc(gameLabel(room.game)) })}</span></div>${rows}</div>`;
 }
 function seriesInter(room) {
   const sr = room.series, i = sr.inter, me = S.room.seat, won = i.gain?.includes(sr.teams ? me % 2 : me);
   const nxt = sr.games[(sr.round + 1) % sr.games.length];
   return `<div class="overlay"><div class="result"><div class="trophy">${!i.gain?.length ? '🤝' : won ? '🏆' : '🎴'}</div><h3>${t(!i.gain?.length ? 'fr.inter.draw' : won ? 'fr.inter.win' : 'fr.inter.lose')}</h3>
-    ${seriesBar(room)}<p class="tag center">${t('fr.inter.next', { game: esc(gameLabel(nxt)) })}</p></div></div>`;
+    ${seriesBar(room, true)}<p class="tag center">${t('fr.inter.next', { game: esc(gameLabel(nxt)) })}</p></div></div>`;
 }
 function friendsWait(room) {
   const me = S.room.seat, cd = room.status === 'countdown', teams = room.game !== 'copas';

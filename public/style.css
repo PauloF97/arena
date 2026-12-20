@@ -921,3 +921,11 @@ html,body{overscroll-behavior:none}
 .fspill{cursor:pointer;border-color:#e8c15a;color:#e8c15a;background:#e8c15a18;font-weight:700}
 html.immersive,html.immersive body,html.dragmode body{overflow:hidden;overscroll-behavior:none}
 html.immersive body{position:fixed;inset:0;width:100%}
+.serieschip{display:flex;align-items:center;justify-content:center;gap:8px;margin:2px 0 4px;padding:4px 10px;border-radius:999px;background:#151a2e;border:1px solid #2a3150;font-size:12.5px;white-space:nowrap;overflow:hidden}
+.serieschip .sa{color:#7fe3a0}.serieschip .so{color:#ff9b8a}.serieschip b{font-size:14px}.serieschip small{opacity:.6}
+.serieschip .five{font-style:normal;text-decoration:line-through;color:#e8c15a}
+.immersive main.inroom{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.immersive main.inroom>.stage{flex:1 1 auto;height:auto!important;min-height:0}
+.immersive .serieschip,.immersive .scorebar,.immersive .banner{flex:none}
+.immersive main.inroom{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+.immersive .fsfab,.immersive .chatfab{width:44px;height:44px}
