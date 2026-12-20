@@ -32,7 +32,7 @@ function onMsg(m) {
       if (S.shown == null) S.shown = m.balance;
       S.rooms = m.rooms; S.balance = m.balance; S.inRoom = m.inRoom;
       if (!m.inRoom && S.room && S.room.room.status !== 'finished') S.room = null;
-      if (S.room || S.create) { updateWallet(); return; } // em jogo ou a criar torneio: nao refazer o ecra (mataria as animacoes)
+      if (S.room || S.create || S.view === 'profile') { updateWallet(); return; } // em jogo ou a criar torneio: nao refazer o ecra (mataria as animacoes)
       break;
     case 'room': {
       if (!S.room || S.room.room.id !== m.room.id) { S.seen.clear(); S.lastKey = ''; }
@@ -47,6 +47,8 @@ function onMsg(m) {
       if (S.room || S.create) return; break;
     case 'ach': for (const id of m.ids) toast('🏅 ' + t('ach.' + id), true); sfx.win(); return;
     case 'proof': runVerify('h' + m.i, m.proof, null); return;
+    case 'session': // login noutra conta: guarda o novo token e volta a ligar
+      storage.set('arena_token', m.token); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); return;
     case 'left': S.room = null; break;
     case 'name': S.user.name = m.name; storage.set('arena_name', m.name); break;
     case 'house': S.house = m; break;
@@ -188,6 +190,10 @@ function bonusBanner() {
   if (!S.profile || S.inRoom || bonusLeft() > 0) return '';
   return `<button class="bonus" data-act="bonus"><span>🎁</span><b>${t('bonus.claim', { v: eur(S.profile.bonus) })}</b><small>${t('bonus.sub')}</small></button>`;
 }
+function saveBanner() {
+  if (!S.config?.accounts || !S.profile || S.profile.email) return '';
+  return `<button class="bonus save" data-act="goprofile"><span>💾</span><b>${t('acct.banner')}</b><small>${t('acct.banner.sub')}</small></button>`;
+}
 function lobbyView() {
   const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p>
     <div class="trust">${['rng', 'fees', 'exit', 'demo'].map((k) => `<span><i>✓</i>${t('trust.' + k)}</span>`).join('')}</div></div>
@@ -201,7 +207,7 @@ function lobbyView() {
     return `<section class="gsec"><div class="gh">${gameArt(g)}<div><h2>${esc(gameLabel(g))}</h2><p class="blurb">${t('blurb.' + g)}${live ? ` <span class="livepill"><i></i>${t('live', { n: live })}</span>` : ''}</p></div></div>
       <div class="grid">${open.map(roomCard).join('')}</div></section>`;
   }).join('');
-  return hero + bonusBanner() + communitySection() + sections;
+  return hero + bonusBanner() + saveBanner() + communitySection() + sections;
 }
 
 /* ---------- sala de espera ---------- */
@@ -395,6 +401,19 @@ function interView(room) {
     <p class="tag center">${nxt ? t('tour.next', { game: esc(gameLabel(nxt)) }) : t('tour.final')}</p></div></div>`;
 }
 
+/* ---------- conta (email) ---------- */
+function acctPanel(p) {
+  if (!S.config?.accounts) return '';
+  if (p.email) return `<div class="panel"><h3>👤 ${t('acct.title')}</h3><p class="tag">${t('acct.on', { e: esc(p.email) })}</p><button class="btn sm ghost" data-act="logout">${t('acct.logout')}</button></div>`;
+  const mode = S.acctMode === 'login' ? 'login' : 'register';
+  return `<div class="panel"><h3>👤 ${t('acct.title')}</h3><p class="tag">${t(mode === 'login' ? 'acct.login.t' : 'acct.reg.t')}</p>
+    <form data-form="acct-${mode}" class="acctform"><input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="${t('acct.email')}" maxlength="120">
+    <input type="password" name="password" required minlength="8" maxlength="72" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="${t('acct.pw')}">
+    <button class="btn sm" type="submit">${t(mode === 'login' ? 'acct.login' : 'acct.reg')}</button></form>
+    <p class="tag"><a href="#" data-act="acctmode" data-m="${mode === 'login' ? 'register' : 'login'}">${t(mode === 'login' ? 'acct.toreg' : 'acct.tologin')}</a></p>
+    <p class="tag">${t('acct.note')}</p></div>`;
+}
+
 /* ---------- perfil ---------- */
 const ACH = ['first_game', 'first_win', 'wins5', 'games10', 'all3', 'tour_win', 'big_win', 'streak3'];
 const ACH_ICON = { first_game: '🎴', first_win: '🥇', wins5: '🏆', games10: '🎲', all3: '🃏', tour_win: '👑', big_win: '💰', streak3: '🔥' };
@@ -419,6 +438,7 @@ function profileView() {
     <div class="panel pf-head">${avatar(p.name, { size: 'lg' })}<div class="pf-n"><h2>${esc(p.name)}</h2><span class="lvl">${t('lvl', { n: p.level })}</span>
       <i class="xp big"><u style="width:${Math.round(p.into / p.need * 100)}%"></u></i><small>${t('xp.to', { a: p.into, b: p.need })}</small></div></div>
     <div class="stats">${stat('st.played', p.played)}${stat('st.won', p.won)}${stat('st.rate', rate + '%')}${stat('st.net', `<span class="${p.net >= 0 ? 'pos' : 'neg'}">${signed(p.net)}</span>`)}</div>
+    ${acctPanel(p)}
     <div class="panel"><h3>${t('bonus.title')}</h3>${left > 0 ? `<p class="tag">${t('bonus.wait', { h: hrs })}</p>` : `<button class="btn sm" data-act="bonus">🎁 ${t('bonus.claim', { v: eur(p.bonus) })}</button>`}</div>
     <div class="panel"><h3>${t('ach.title')}</h3><div class="achs">${ach}</div></div>
     <div class="panel"><h3>${t('hist.title')}</h3>${hist}</div>
@@ -511,6 +531,11 @@ $app.addEventListener('click', (e) => {
   }
   else if (a === 'copy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('code.copied'), true), () => toast(el.dataset.code, true)); }
   else if (a === 'nav') { S.view = el.dataset.v; if (S.view === 'profile') send({ t: 'profile' }); render(); }
+  else if (a === 'goprofile') { S.view = 'profile'; send({ t: 'profile' }); render(); }
+  else if (a === 'acctmode') { e.preventDefault(); S.acctMode = el.dataset.m; render(); }
+  else if (a === 'logout') {
+    if (confirm(t('acct.logout.confirm'))) { storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); }
+  }
   else if (a === 'bonus') { sfx.win(); send({ t: 'bonus' }); }
   else if (a === 'lasttrick') { S.showLast = !S.showLast; render(); }
   else if (a === 'again') { S.room = null; S.lastKey = ''; S.showLast = false; send({ t: 'again' }); render(); }
@@ -522,6 +547,14 @@ $app.addEventListener('click', (e) => {
 });
 $app.addEventListener('input', (e) => { if (S.create && e.target.matches('[data-cr=name]')) S.create.name = e.target.value; });
 $app.addEventListener('submit', (e) => {
+  const f = e.target.dataset?.form;
+  if (f === 'acct-register' || f === 'acct-login') {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    if (f === 'acct-login' && S.profile?.played > 0 && !S.profile.email && !confirm(t('acct.login.warn'))) return;
+    send({ t: f === 'acct-login' ? 'login' : 'register', email: fd.get('email'), password: fd.get('password') });
+    return;
+  }
   if (!e.target.matches('[data-form=code]')) return;
   e.preventDefault();
   const code = new FormData(e.target).get('code');

@@ -78,7 +78,7 @@ export function recordGame(u, { game, name, fee, payout, players, proof, multi, 
 export function publicProfile(u, now = Date.now()) {
   tick(u, now);
   return {
-    name: u.name, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
+    name: u.name, email: u.email ?? null, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
     bonusIn: Math.max(0, BONUS_EVERY - (now - u.bonusAt)), bonus: BONUS,
     limit: u.limit, limitNext: u.limitNext, spent: u.day.spent, pauseUntil: u.pauseUntil, limits: LIMITS, pauses: PAUSES,
     history: u.history.map(({ proof, ...h }, i) => ({ ...h, i, hasProof: !!proof })),

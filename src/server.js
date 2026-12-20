@@ -4,6 +4,8 @@ import path from 'node:path';
 import { WebSocketServer } from 'ws';
 import { Store, START_BALANCE } from './store.js';
 import { handle } from './protocol.js';
+import * as acc from './accounts.js';
+import { publicProfile } from './profile.js';
 import { Manager, GAMES, PRESETS, RAKE, LINE_SHARE, FEES, RAKE_OPTIONS, PAYOUTS } from './rooms.js';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -83,7 +85,7 @@ wss.on('connection', (ws, req) => {
       ws.user = u;
       if (!conns.has(u.id)) conns.set(u.id, new Set());
       conns.get(u.id).add(ws);
-      send(ws, { t: 'welcome', token: u.token, user: { id: u.id, name: u.name }, config: { rake: RAKE, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: GAMES, presets: PRESETS, fees: FEES, rakes: RAKE_OPTIONS, payouts: Object.fromEntries(Object.entries(PAYOUTS)) } });
+      send(ws, { t: 'welcome', token: u.token, user: { id: u.id, name: u.name }, config: { accounts: true, rake: RAKE, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: GAMES, presets: PRESETS, fees: FEES, rakes: RAKE_OPTIONS, payouts: Object.fromEntries(Object.entries(PAYOUTS)) } });
       send(ws, { t: 'lobby', rooms: mgr.lobby(u.id), balance: u.balance, inRoom: mgr.userRoom.get(u.id) ?? null });
       const r = mgr.currentRoom(u.id);
       if (r) send(ws, r.snapshotFor(u.id));
@@ -91,6 +93,16 @@ wss.on('connection', (ws, req) => {
     }
     const u = ws.user;
     if (!u) return;
+    if (m.t === 'register' || m.t === 'login') {
+      if (mgr.userRoom.has(u.id)) return send(ws, { t: 'error', code: 'E_LEAVE_FIRST' });
+      const run = m.t === 'register' ? acc.register(store, u, m.email, m.password) : acc.login(store, ipOf(req), m.email, m.password);
+      run.then((r) => {
+        if (!r.ok) return send(ws, { t: 'error', code: r.error });
+        if (m.t === 'register') send(ws, { t: 'profile', profile: publicProfile(u) });
+        else send(ws, { t: 'session', token: r.user.token });
+      }).catch(() => send(ws, { t: 'error', code: 'E_SERVER' }));
+      return;
+    }
     const res = handle(env, u, m, (o) => send(ws, o));
     if (res && !res.ok) send(ws, { t: 'error', code: res.error });
   });

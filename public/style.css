@@ -503,3 +503,6 @@ summary{cursor:pointer;font-weight:700}
 @media(max-width:400px){.stats{grid-template-columns:repeat(2,1fr)}}
 .overlay.still,.overlay.still .result,.overlay.still .rays{animation:none}
 .lastbtn{left:auto;right:8px;top:64px}.lastpanel{top:96px}
+.acctform{display:flex;flex-direction:column;gap:8px;margin:8px 0}.acctform input{padding:11px;border-radius:10px;background:#0b2118;color:var(--text);border:1px solid var(--line);font:inherit;font-size:16px}
+.panel a{color:var(--gold)}
+.bonus.save{margin-top:8px;border-color:#5aa9ff88;background:linear-gradient(180deg,#5aa9ff22,#5aa9ff0d);color:#bcdcff}

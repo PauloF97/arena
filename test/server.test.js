@@ -157,3 +157,41 @@ test('configuracao invalida e rejeitada', async () => {
   await c.until(() => c.errors.length === 2); assert.equal(c.errors[1], 'E_BAD_CONFIG');
   c.ws.close();
 });
+
+test('contas com email: registar, entrar noutro dispositivo, erros, bloqueio e sem fugas', async () => {
+  const a = await client('Ana');
+  const raw = [];
+  a.ws.on('message', (r) => raw.push(String(r)));
+  a.send({ t: 'register', email: 'mau', password: 'password123' });
+  await a.until(() => a.errors.includes('E_BAD_EMAIL'));
+  a.send({ t: 'register', email: 'ana@exemplo.pt', password: 'curta' });
+  await a.until(() => a.errors.includes('E_WEAK_PASSWORD'));
+  a.send({ t: 'register', email: 'Ana@Exemplo.pt', password: 'password123' });
+  await a.until(() => a.last.profile?.profile.email === 'ana@exemplo.pt');
+  a.send({ t: 'register', email: 'outro@exemplo.pt', password: 'password123' });
+  await a.until(() => a.errors.includes('E_HAVE_ACCOUNT'));
+  assert.ok(!raw.join('').includes('password123') && !raw.join('').includes('s1$'), 'nunca devolve a palavra-passe nem o hash');
+  const token = a.last.welcome.token;
+
+  const b = await client('Outro');
+  b.send({ t: 'register', email: 'ana@exemplo.pt', password: 'password123' });
+  await b.until(() => b.errors.includes('E_EMAIL_TAKEN'));
+  b.send({ t: 'login', email: 'ana@exemplo.pt', password: 'errada-errada' });
+  await b.until(() => b.errors.includes('E_BAD_LOGIN'));
+  b.send({ t: 'login', email: 'nao@existe.pt', password: 'errada-errada' });
+  await b.until(() => b.errors.filter((e) => e === 'E_BAD_LOGIN').length === 2);
+  b.send({ t: 'login', email: 'ANA@exemplo.pt', password: 'password123' });
+  await b.until(() => b.last.session);
+  assert.equal(b.last.session.token, token, 'entra na mesma conta (mesmo token)');
+  // com esse token noutro "dispositivo": mesmo saldo e perfil
+  const c = await client(undefined, b.last.session.token);
+  assert.equal(c.last.welcome.user.id, a.last.welcome.user.id);
+  // bloqueio: 5 falhas seguidas
+  const d = await client('Teimoso');
+  for (let i = 0; i < 6; i++) d.send({ t: 'login', email: 'ana@exemplo.pt', password: 'tentativa-' + i });
+  await d.until(() => d.errors.includes('E_TOO_MANY'));
+  d.send({ t: 'login', email: 'ana@exemplo.pt', password: 'password123' });
+  await d.until(() => d.errors.filter((e) => e === 'E_TOO_MANY').length >= 2);
+  assert.ok(!d.last.session, 'bloqueado mesmo com a palavra-passe certa');
+  [a, b, c, d].forEach((x) => x.ws.close());
+});

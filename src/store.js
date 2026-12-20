@@ -13,6 +13,7 @@ export class Store {
     this.file = file;
     this.users = new Map();
     this.byToken = new Map();
+    this.byEmail = new Map();
     this.house = emptyHouse();
     this.timer = null;
     // Modo Supabase: ativo se existirem estas variaveis (no Render). Sem elas, usa o ficheiro JSON.
@@ -33,7 +34,7 @@ export class Store {
   async init() {
     if (!this.remote) return;
     const d = await this.rpc('arena_load', {});
-    for (const u of d.users || []) { this.users.set(u.id, u); this.byToken.set(u.token, u); this.sent.set(u.id, JSON.stringify(u)); }
+    for (const u of d.users || []) { this.users.set(u.id, u); this.byToken.set(u.token, u); if (u.email) this.byEmail.set(u.email, u); this.sent.set(u.id, JSON.stringify(u)); }
     this.house = { ...emptyHouse(), ...(d.house || {}) };
     this.sentHouse = JSON.stringify(this.house); this.ready = true;
     console.log(`Supabase: ${this.users.size} contas carregadas`);
@@ -60,7 +61,7 @@ export class Store {
   load() {
     try {
       const raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
-      for (const u of raw.users || []) { this.users.set(u.id, u); this.byToken.set(u.token, u); }
+      for (const u of raw.users || []) { this.users.set(u.id, u); this.byToken.set(u.token, u); if (u.email) this.byEmail.set(u.email, u); }
       this.house = { ...emptyHouse(), ...(raw.house || {}) };
     } catch { /* primeiro arranque */ }
   }
