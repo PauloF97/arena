@@ -1,5 +1,4 @@
-# Acorda/mantem o servidor do Render (plano gratis). Define a variavel do repositorio ARENA_URL
-# (Settings > Secrets and variables > Actions > Variables), ex.: https://arena-xxxx.onrender.com
+# Mantem/acorda o servidor do Render (plano gratis). Pode mudar o endereco com a variavel ARENA_URL do repositorio.
 name: keepalive
 on:
   schedule:
@@ -8,6 +7,5 @@ on:
 jobs:
   ping:
     runs-on: ubuntu-latest
-    if: ${{ vars.ARENA_URL != '' }}
     steps:
-      - run: curl -fsS --retry 4 --retry-delay 20 --max-time 60 "${{ vars.ARENA_URL }}/api/health"
+      - run: curl -fsS --retry 4 --retry-delay 20 --max-time 60 "${{ vars.ARENA_URL || 'https://arena-rjna.onrender.com' }}/api/health"
