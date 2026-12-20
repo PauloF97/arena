@@ -330,6 +330,13 @@ export class Manager {
   lobby(userId) {
     return [...this.rooms.values()].filter((r) => r.status !== 'finished' && (!r.preset.private || r.seatOf(userId) >= 0)).map((r) => r.meta(userId));
   }
+  // Paragem do servidor (deploy/reinicio): devolve a entrada a quem esta em salas por terminar.
+  refundAll() {
+    for (const r of this.rooms.values()) {
+      if (r.status === 'finished') continue;
+      for (const s of r.seats) if (s && !s.bot) { const u = this.store.users.get(s.userId); if (u) { this.store.adjust(u, r.preset.fee); noteSpend(u, -r.preset.fee); } }
+    }
+  }
   currentRoom(userId) { return this.rooms.get(this.userRoom.get(userId)); }
 
   create(user, cfg) {

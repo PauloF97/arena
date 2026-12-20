@@ -15,7 +15,47 @@ export class Store {
     this.byToken = new Map();
     this.house = emptyHouse();
     this.timer = null;
-    this.load();
+    // Modo Supabase: ativo se existirem estas variaveis (no Render). Sem elas, usa o ficheiro JSON.
+    const { SUPABASE_URL: url, SUPABASE_ANON_KEY: key, ARENA_DB_SECRET: secret } = process.env;
+    this.remote = url && key && secret ? { url: url.replace(/\/$/, ''), key, secret } : null;
+    this.sent = new Map(); this.rtimer = null; this.ready = !this.remote; this.flushing = null;
+    if (!this.remote) this.load();
+  }
+  async rpc(fn, body) {
+    const r = await fetch(`${this.remote.url}/rest/v1/rpc/${fn}`, {
+      method: 'POST', headers: { apikey: this.remote.key, authorization: `Bearer ${this.remote.key}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_secret: this.remote.secret, ...body }), signal: AbortSignal.timeout(15000),
+    });
+    if (!r.ok) throw new Error(`${fn} ${r.status} ${(await r.text()).slice(0, 200)}`);
+    return r.status === 204 ? null : r.json().catch(() => null);
+  }
+  // Carrega tudo do Supabase antes de aceitar jogadores (se falhar, o servidor nao arranca: nunca se grava por cima).
+  async init() {
+    if (!this.remote) return;
+    const d = await this.rpc('arena_load', {});
+    for (const u of d.users || []) { this.users.set(u.id, u); this.byToken.set(u.token, u); this.sent.set(u.id, JSON.stringify(u)); }
+    this.house = { ...emptyHouse(), ...(d.house || {}) };
+    this.sentHouse = JSON.stringify(this.house); this.ready = true;
+    console.log(`Supabase: ${this.users.size} contas carregadas`);
+  }
+  async flush() {
+    if (!this.remote || !this.ready) return;
+    if (this.flushing) return this.flushing;
+    this.flushing = (async () => {
+      const changed = [];
+      for (const u of this.users.values()) { const j = JSON.stringify(u); if (this.sent.get(u.id) !== j) changed.push([u, j]); }
+      const hj = JSON.stringify(this.house), houseChanged = hj !== this.sentHouse;
+      if (!changed.length && !houseChanged) return;
+      try {
+        for (let i = 0; i < Math.max(1, changed.length); i += 200) {
+          const part = changed.slice(i, i + 200);
+          await this.rpc('arena_save', { p_users: part.map(([u]) => u), p_house: i === 0 && houseChanged ? this.house : null });
+          part.forEach(([u, j]) => this.sent.set(u.id, j));
+        }
+        if (houseChanged) this.sentHouse = hj;
+      } catch (e) { console.error('supabase save failed:', e.message); }
+    })().finally(() => { this.flushing = null; });
+    return this.flushing;
   }
   load() {
     try {
@@ -25,6 +65,11 @@ export class Store {
     } catch { /* primeiro arranque */ }
   }
   save() {
+    if (this.remote) {
+      if (this.rtimer) return;
+      this.rtimer = setTimeout(() => { this.rtimer = null; this.flush(); }, 1500); this.rtimer.unref?.();
+      return;
+    }
     if (this.timer) return;
     this.timer = setTimeout(() => {
       this.timer = null;

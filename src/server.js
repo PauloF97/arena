@@ -11,6 +11,7 @@ const PUBLIC = path.join(import.meta.dirname, '..', 'public');
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
 
 const store = new Store();
+await store.init();
 const conns = new Map(); // userId -> Set<ws>
 let lobbyTimer = null;
 
@@ -115,3 +116,12 @@ server.listen(PORT, () => console.log(`Arena a correr em http://localhost:${PORT
 if (process.env.RENDER_EXTERNAL_URL) {
   setInterval(() => { fetch(process.env.RENDER_EXTERNAL_URL + '/api/health').catch(() => {}); }, 10 * 60 * 1000).unref();
 }
+
+// Deploy/reinicio: devolve entradas de salas por terminar e grava tudo antes de sair.
+let closing = false;
+async function shutdown() {
+  if (closing) return; closing = true;
+  try { mgr.refundAll(); await store.flush(); } catch (e) { console.error(e.message); }
+  process.exit(0);
+}
+process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
