@@ -134,3 +134,43 @@ t2('verifyProof: aceita prova valida e rejeita adulterada', () => {
   const bad = structuredClone(proof); bad.stages[0].log.decks[0].reverse();
   assert2.equal(verifyProof(bad, commit).ok, false);
 });
+
+import * as bisca from '../src/bisca.js';
+import * as copas from '../src/copas.js';
+import { biscaBot, copasBot } from '../src/bots.js';
+
+test('bisca: 300 jogos completos, 120 pontos, monte esgotado, regras respeitadas', () => {
+  for (let g = 0; g < 300; g++) {
+    const st = bisca.newBisca(mulberry32(g + 1));
+    assert.equal(st.stock.length, 28);
+    assert.equal(st.hands.every((h) => h.length === 3), true);
+    let guard = 0;
+    while (!st.done && guard++ < 200) {
+      if (st.pending) { bisca.finishTrick(st); continue; }
+      const seat = st.turn, card = biscaBot(st, seat);
+      assert.ok(bisca.legal(st, seat).includes(card), 'bot jogou carta ilegal');
+      assert.ok(bisca.play(st, seat, card).ok);
+    }
+    assert.ok(st.done);
+    assert.equal(st.stock.length, 0);
+    assert.equal(st.points[0] + st.points[1], 120);
+    assert.equal(st.tricksWon.reduce((a, b) => a + b, 0), 10);
+  }
+});
+
+test('copas: 300 jogos completos, 15 pontos de penalizacao no total', () => {
+  for (let g = 0; g < 300; g++) {
+    const st = copas.newCopas(mulberry32(g + 1));
+    assert.equal(st.hands.every((h) => h.length === 10), true);
+    let guard = 0;
+    while (!st.done && guard++ < 200) {
+      if (st.pending) { copas.finishTrick(st); continue; }
+      const seat = st.turn, card = copasBot(st, seat);
+      assert.ok(copas.legal(st, seat).includes(card), 'bot jogou carta ilegal');
+      assert.ok(copas.play(st, seat, card).ok);
+    }
+    assert.ok(st.done);
+    assert.equal(st.points.reduce((a, b) => a + b, 0), 15);
+    assert.ok(copas.winners(st).length >= 1);
+  }
+});

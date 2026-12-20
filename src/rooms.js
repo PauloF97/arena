@@ -2,7 +2,9 @@ import { secureRng } from './rng.js';
 import * as Sueca from './sueca.js';
 import * as SD from './subedesce.js';
 import * as Bingo from './bingo.js';
-import { suecaBot, sdBid, sdPlay } from './bots.js';
+import * as Bisca from './bisca.js';
+import * as Copas from './copas.js';
+import { suecaBot, sdBid, sdPlay, biscaBot, copasBot } from './bots.js';
 import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
 import { ensure, canSpend, noteSpend, recordGame, publicProfile } from './profile.js';
 
@@ -16,7 +18,7 @@ export const T = {
   TRICK: t(1400), ROUND: t(3200), BINGO: t(2200), CLEANUP: t(180000),
 };
 
-export const GAMES = { sueca: {}, subedesce: {}, bingo: {} };
+export const GAMES = { sueca: {}, bisca: {}, copas: {}, subedesce: {}, bingo: {} };
 
 // Torneios criados por jogadores
 export const FEES = [50, 100, 200, 500, 1000, 2000];          // cêntimos
@@ -44,6 +46,10 @@ export const PRESETS = [
   { key: 'sueca-100', game: 'sueca', fee: 100, seats: 4 },
   { key: 'sueca-200', game: 'sueca', fee: 200, seats: 4 },
   { key: 'sueca-500', game: 'sueca', fee: 500, seats: 4 },
+  { key: 'bisca-100', game: 'bisca', fee: 100, seats: 4 },
+  { key: 'bisca-200', game: 'bisca', fee: 200, seats: 4 },
+  { key: 'copas-100', game: 'copas', fee: 100, seats: 4 },
+  { key: 'copas-200', game: 'copas', fee: 200, seats: 4 },
   { key: 'subedesce-100', game: 'subedesce', fee: 100, seats: 4 },
   { key: 'subedesce-500', game: 'subedesce', fee: 500, seats: 4 },
   { key: 'bingo-50', game: 'bingo', fee: 50, seats: 10 },
@@ -78,6 +84,56 @@ function makeAdapter(game, n, rng) {
         const ws = [0, 1, 2, 3].filter((s) => Sueca.team(s) === r.winnerTeam);
         ws.forEach((s) => (payouts[s] = split(net, ws)));
         return { payouts, winners: ws, summary: { k: 'sum.sueca', a: r.points[r.winnerTeam], b: r.points[1 - r.winnerTeam] } };
+      },
+    };
+  }
+  if (game === 'bisca') {
+    const st = Bisca.newBisca(rng);
+    return {
+      game, tick: false, st,
+      actor: () => (st.done || st.pending ? null : st.turn),
+      bot: (seat) => ({ t: 'play', card: biscaBot(st, seat) }),
+      act: (seat, a) => (a?.t === 'play' ? Bisca.play(st, seat, a.card) : { ok: false, error: 'E_BAD_ACTION' }),
+      resolveDelay: () => (st.pending ? { ms: T.TRICK, fn: () => Bisca.finishTrick(st) } : null),
+      done: () => st.done,
+      log: () => ({ decks: st.deckLog }),
+      view: (seat) => ({
+        game, you: seat, hand: st.hands[seat], legal: st.turn === seat && !st.pending && !st.done ? Bisca.legal(st, seat) : [],
+        trump: st.trump, trumpCard: st.trumpCard, stock: st.stock.length, dealer: st.dealer, turn: st.done || st.pending ? null : st.turn, trick: st.trick,
+        pending: st.pending, counts: st.hands.map((h) => h.length), points: st.points, tricksWon: st.tricksWon,
+        trickCount: st.trickCount, lastTrick: st.lastTrick, done: st.done,
+      }),
+      settle(pool, net, fee) {
+        const r = Bisca.result(st);
+        const payouts = Array(n).fill(0);
+        if (r.winnerTeam === null) { payouts.fill(fee); return { payouts, winners: [], summary: { k: 'sum.draw' } }; }
+        const ws = [0, 1, 2, 3].filter((s) => Bisca.team(s) === r.winnerTeam);
+        ws.forEach((s) => (payouts[s] = split(net, ws)));
+        return { payouts, winners: ws, summary: { k: 'sum.sueca', a: r.points[r.winnerTeam], b: r.points[1 - r.winnerTeam] } };
+      },
+    };
+  }
+  if (game === 'copas') {
+    const st = Copas.newCopas(rng);
+    return {
+      game, tick: false, st,
+      actor: () => (st.done || st.pending ? null : st.turn),
+      bot: (seat) => ({ t: 'play', card: copasBot(st, seat) }),
+      act: (seat, a) => (a?.t === 'play' ? Copas.play(st, seat, a.card) : { ok: false, error: 'E_BAD_ACTION' }),
+      resolveDelay: () => (st.pending ? { ms: T.TRICK, fn: () => Copas.finishTrick(st) } : null),
+      done: () => st.done,
+      log: () => ({ decks: st.deckLog }),
+      view: (seat) => ({
+        game, you: seat, hand: st.hands[seat], legal: st.turn === seat && !st.pending && !st.done ? Copas.legal(st, seat) : [],
+        dealer: st.dealer, turn: st.done || st.pending ? null : st.turn, trick: st.trick, pending: st.pending,
+        counts: st.hands.map((h) => h.length), points: st.points, tricksWon: st.tricksWon, trickCount: st.trickCount,
+        lastTrick: st.lastTrick, done: st.done,
+      }),
+      settle(pool, net) {
+        const ws = Copas.winners(st);
+        const payouts = Array(n).fill(0);
+        ws.forEach((s) => (payouts[s] = split(net, ws)));
+        return { payouts, winners: ws, summary: { k: 'sum.copas', scores: st.points.join(' / ') } };
       },
     };
   }

@@ -1,13 +1,15 @@
 import { suitOf, rankOf, strength, pointsOf, beats, trickWinnerPlay } from './cards.js';
 import { legal as suecaLegal } from './sueca.js';
 import { legal as sdLegal, validBids } from './subedesce.js';
+import { legal as biscaLegal } from './bisca.js';
+import { legal as copasLegal, penalty } from './copas.js';
 
 const lowest = (cs) => cs.slice().sort((a, b) => pointsOf(a) - pointsOf(b) || strength(a) - strength(b))[0];
 const highestPts = (cs) => cs.slice().sort((a, b) => pointsOf(b) - pointsOf(a) || strength(b) - strength(a))[0];
 const highest = (cs) => cs.slice().sort((a, b) => strength(b) - strength(a))[0];
 
-export function suecaBot(st, seat) {
-  const legal = suecaLegal(st, seat);
+export function suecaBot(st, seat, legalFn = suecaLegal) {
+  const legal = legalFn(st, seat);
   if (legal.length === 1) return legal[0];
   const trump = st.trump;
   if (!st.trick.length) {
@@ -56,4 +58,32 @@ export function sdPlay(st, seat) {
   const losing = legal.filter((c) => !winning.includes(c));
   if (losing.length) return highest(losing);
   return lowest(legal);
+}
+
+export const biscaBot = (st, seat) => suecaBot(st, seat, biscaLegal);
+
+// Copas: fugir aos pontos. Seguir com a carta mais alta que ainda perde; sem naipe, despejar a Dama de espadas e as copas.
+export function copasBot(st, seat) {
+  const legal = copasLegal(st, seat);
+  if (legal.length === 1) return legal[0];
+  const lowestS = (cs) => cs.slice().sort((a, b) => strength(a) - strength(b))[0];
+  const highestS = (cs) => cs.slice().sort((a, b) => strength(b) - strength(a))[0];
+  if (!st.trick.length) {
+    const safe = legal.filter((c) => penalty(c) === 0 && c !== 'AS' && c !== 'KS');
+    return lowestS(safe.length ? safe : legal);
+  }
+  const led = suitOf(st.trick[0].card);
+  const following = legal.filter((c) => suitOf(c) === led);
+  const top = Math.max(...st.trick.filter((p) => suitOf(p.card) === led).map((p) => strength(p.card)));
+  if (following.length) {
+    const ducks = following.filter((c) => strength(c) < top);
+    if (ducks.length) return highestS(ducks);
+    const pts = st.trick.reduce((s, p) => s + penalty(p.card), 0);
+    if (st.trick.length === 3 && pts === 0) return highestS(following.filter((c) => c !== 'QS').length ? following.filter((c) => c !== 'QS') : following);
+    return lowestS(following);
+  }
+  if (legal.includes('QS')) return 'QS';
+  const hearts = legal.filter((c) => suitOf(c) === 'H');
+  if (hearts.length) return highestS(hearts);
+  return highestS(legal);
 }

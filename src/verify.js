@@ -7,7 +7,7 @@ import { seededRng, sha256hex, stageSeed } from './fair.js';
 
 export function replay(game, n, seed) {
   const rng = seededRng(seed);
-  if (game === 'sueca') return { decks: [shuffle(deck(), rng)] };
+  if (game === 'sueca' || game === 'bisca' || game === 'copas') return { decks: [shuffle(deck(), rng)] };
   if (game === 'subedesce') return { decks: ROUNDS.map(() => shuffle(deck(), rng)) };
   const b = newBingo(n, rng);
   return { cards: b.cards, order: b.order };

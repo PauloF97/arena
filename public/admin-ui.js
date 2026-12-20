@@ -3,7 +3,7 @@ export const AVATARS = ['🦊','🐯','🦁','🐼','🐸','🦉','🐙','🦄',
 export const AV_COLORS = 12;
 
 const TABS = [['overview', 'Resumo'], ['users', 'Utilizadores'], ['rooms', 'Salas e torneios'], ['ads', 'Anúncios'], ['settings', 'Definições'], ['audit', 'Registo']];
-const GNAME = { sueca: 'Sueca', subedesce: 'Sobe e Desce', bingo: 'Bingo' };
+const GNAME = { sueca: 'Sueca', bisca: 'Bisca', copas: 'Copas', subedesce: 'Sobe e Desce', bingo: 'Bingo' };
 
 const load = (tab, send, S) => {
   if (tab === 'overview' || tab === 'settings' || tab === 'ads') send({ t: 'admin:overview' });
