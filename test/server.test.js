@@ -284,3 +284,28 @@ test('perfil: avatar valido, nome, palavra-passe e apagar conta', async () => {
   p.send({ t: 'deleteacct', password: 'novapass123' }); await p.until(() => p.last.deleted);
   p.ws.close();
 });
+
+test('anuncios: so paga depois do tempo, respeita intervalo e limite', async () => {
+  const adm = await client('Admin2');
+  adm.send({ t: 'register', email: 'admin@exemplo.pt', password: 'password123', consent: true, age: true });
+  if (!adm.last.profile) adm.send({ t: 'login', email: 'admin@exemplo.pt', password: 'password123' });
+  await adm.until(() => adm.last.profile?.profile.email || adm.last.session);
+  const a2 = adm.last.session ? await client(undefined, adm.last.session.token) : adm;
+  a2.send({ t: 'admin:ad', on: true, reward: 70, seconds: 5, perDay: 2, cooldown: 0, title: 'Teste', text: 'x', url: 'javascript:alert(1)', cta: 'Ir' });
+  await a2.until(() => a2.last.admin?.k === 'settings');
+  assert.equal(a2.last.admin.d.ad.url, '', 'so aceita ligacoes https');
+  const p = await player('Anuncio');
+  const bal = p.balance;
+  p.send({ t: 'adclaim' }); await p.until(() => p.errors.includes('E_AD_OFF'));
+  p.send({ t: 'adstart' }); await p.until(() => p.last.ad);
+  p.send({ t: 'adclaim' }); await p.until(() => p.errors.includes('E_AD_WAIT'));
+  assert.equal(p.balance, bal);
+  await new Promise((r) => setTimeout(r, 5300));
+  p.send({ t: 'adclaim' }); await p.until(() => p.balance === bal + 70);
+  assert.equal(p.last.adok.ads.left, 1);
+  p.send({ t: 'adstart' }); await p.until(() => p.last.ad.ads.left === 1);
+  await new Promise((r) => setTimeout(r, 5300));
+  p.send({ t: 'adclaim' }); await p.until(() => p.balance === bal + 140);
+  p.send({ t: 'adstart' }); await p.until(() => p.errors.includes('E_AD_LIMIT'));
+  [a2, p].forEach((x) => x.ws.close());
+});

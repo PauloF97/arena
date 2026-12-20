@@ -2,11 +2,11 @@
 export const AVATARS = ['🦊','🐯','🦁','🐼','🐸','🦉','🐙','🦄','🐲','🦅','🐺','🐻','🎩','👑','🃏','⭐','🔥','🌙','🍀','🎯','🚀','💎','🧿','🎲'];
 export const AV_COLORS = 12;
 
-const TABS = [['overview', 'Resumo'], ['users', 'Utilizadores'], ['rooms', 'Salas e torneios'], ['settings', 'Definições'], ['audit', 'Registo']];
+const TABS = [['overview', 'Resumo'], ['users', 'Utilizadores'], ['rooms', 'Salas e torneios'], ['ads', 'Anúncios'], ['settings', 'Definições'], ['audit', 'Registo']];
 const GNAME = { sueca: 'Sueca', subedesce: 'Sobe e Desce', bingo: 'Bingo' };
 
 const load = (tab, send, S) => {
-  if (tab === 'overview' || tab === 'settings') send({ t: 'admin:overview' });
+  if (tab === 'overview' || tab === 'settings' || tab === 'ads') send({ t: 'admin:overview' });
   else if (tab === 'users') send({ t: 'admin:users', q: S.adm.q || '' });
   else if (tab === 'rooms') send({ t: 'admin:rooms' });
   else if (tab === 'audit') send({ t: 'admin:audit' });
@@ -29,7 +29,7 @@ export function adminView(S, { eur, esc, t }) {
   if (a.tab === 'overview' && d.overview) {
     const o = d.overview, by = Object.entries(o.house.byGame || {}).map(([g, v]) => `<div>${GNAME[g] || 'Torneios'}</div><div>${eur(v)}</div>`).join('');
     body = `<div class="stats"><div class="st"><b>${o.users}</b><small>Contas</small></div><div class="st"><b>${o.online}</b><small>Ligados agora</small></div><div class="st"><b>${o.rooms.open}</b><small>Salas abertas</small></div><div class="st"><b>${o.rooms.live}</b><small>Jogos em curso</small></div></div>
-      <div class="panel"><h3>💰 Comissão acumulada (saldo demo)</h3><p class="adbig">${eur(o.house.rake)}</p><div class="kv"><div>Jogos concluídos</div><div>${o.house.roomsPlayed}</div>${by}<div>Saldo total dos jogadores</div><div>${eur(o.balances)}</div><div>Contas anónimas</div><div>${o.anon}</div></div></div>`;
+      <div class="panel"><h3>💰 Comissão acumulada (saldo demo)</h3><p class="adbig">${eur(o.house.rake)}</p><div class="kv"><div>Jogos concluídos</div><div>${o.house.roomsPlayed}</div>${by}<div>Saldo total dos jogadores</div><div>${eur(o.balances)}</div><div>Contas anónimas</div><div>${o.anon}</div><div>Anúncios vistos</div><div>${o.house.adViews}</div><div>Saldo dado por anúncios</div><div>${eur(o.house.adPaid)}</div></div></div>`;
   } else if (a.tab === 'users') {
     const rows = (d.users || []).map((u) => `<div class="adrow"><div class="adn"><b>${esc(u.name)}</b>${u.admin ? ' <em>admin</em>' : ''}${u.banned ? ' <em class="bad">suspensa</em>' : ''}${u.online ? ' <i class="on"></i>' : ''}<small>${esc(u.email)} · ${u.played} jogos · criada ${dt(u.created)}</small></div><b class="gold">${eur(u.balance)}</b>
       <div class="adact"><button class="btn sm ghost" data-act="adm-add" data-id="${u.id}" data-name="${esc(u.name)}">± Saldo</button><button class="btn sm ghost" data-act="adm-set" data-id="${u.id}" data-name="${esc(u.name)}">= Saldo</button>${u.admin ? '' : `<button class="btn sm ghost" data-act="adm-ban" data-id="${u.id}" data-on="${u.banned ? 0 : 1}" data-name="${esc(u.name)}">${u.banned ? 'Reativar' : 'Suspender'}</button>`}</div></div>`).join('') || '<p class="tag">Sem resultados.</p>';
@@ -45,6 +45,13 @@ export function adminView(S, { eur, esc, t }) {
       <div class="panel"><h3>Jogos</h3><p class="tag">Desligar um jogo fecha as salas vazias e impede novas entradas. Os jogos em curso terminam normalmente.</p>
       ${Object.keys(GNAME).map((g) => { const on = !st.off.includes(g); return `<div class="adrow"><div class="adn"><b>${GNAME[g]}</b><small>${on ? 'ativo' : 'desativado'}</small></div><div class="adact"><button class="btn sm ${on ? 'ghost' : ''}" data-act="adm-game" data-game="${g}" data-on="${on ? 0 : 1}">${on ? 'Desativar' : 'Ativar'}</button></div></div>`; }).join('')}
       <p class="tag">Novos tipos de jogo exigem desenvolvimento: aqui só se ligam ou desligam os que existem.</p></div>`;
+  } else if (a.tab === 'ads' && d.settings) {
+    const ad = d.settings.ad, f = (n, l, v, extra = '') => `<label class="fld">${l}<input name="${n}" value="${esc(String(v))}" ${extra}></label>`;
+    body = `<div class="panel"><h3>Anúncios (ganhar saldo)</h3><p class="tag">O jogador vê este espaço patrocinado durante alguns segundos e recebe saldo virtual. Isto é um espaço teu: para usar uma rede de anúncios (por exemplo Google AdSense) é preciso conta aprovada, o código da rede, e um aviso de consentimento de cookies, que ainda não estão ligados.</p>
+      <form data-form="adm-ad" class="acctform"><label class="chk"><input type="checkbox" name="on" ${ad.on ? 'checked' : ''}><span>Anúncios ligados</span></label>
+      ${f('reward', 'Saldo por anúncio (cêntimos)', ad.reward, 'type=number min=0 max=1000')}${f('seconds', 'Duração (segundos, 5–60)', ad.seconds, 'type=number min=5 max=60')}${f('perDay', 'Máximo por jogador por dia', ad.perDay, 'type=number min=0 max=100')}${f('cooldown', 'Intervalo entre anúncios (segundos)', ad.cooldown, 'type=number min=0 max=3600')}
+      ${f('title', 'Título', ad.title, 'maxlength=60')}${f('text', 'Texto', ad.text, 'maxlength=200')}${f('url', 'Ligação (https://…, opcional)', ad.url, 'maxlength=300')}${f('cta', 'Texto do botão', ad.cta, 'maxlength=24')}
+      <button class="btn sm" type="submit">Guardar</button></form></div>`;
   } else if (a.tab === 'audit') {
     body = `<div class="panel">${(d.audit || []).map((x) => `<div class="adrow"><div class="adn"><b>${esc(x.what)}</b><small>${dt(x.at)} · ${esc(x.who || '')}</small></div></div>`).join('') || '<p class="tag">Sem registos.</p>'}</div>`;
   }
@@ -75,6 +82,7 @@ export function adminClick(S, el, send, render, confirmFn) {
 export function adminSubmit(S, e, send) {
   const f = e.target.dataset?.form;
   if (f === 'adm-search') { e.preventDefault(); S.adm.q = new FormData(e.target).get('q'); send({ t: 'admin:users', q: S.adm.q }); return true; }
+  if (f === 'adm-ad') { e.preventDefault(); const fd = new FormData(e.target); send({ t: 'admin:ad', on: fd.get('on') === 'on', reward: fd.get('reward'), seconds: fd.get('seconds'), perDay: fd.get('perDay'), cooldown: fd.get('cooldown'), title: fd.get('title'), text: fd.get('text'), url: fd.get('url'), cta: fd.get('cta') }); return true; }
   if (f === 'adm-rake') { e.preventDefault(); send({ t: 'admin:rake', pct: Number(new FormData(e.target).get('pct')) }); return true; }
   return false;
 }

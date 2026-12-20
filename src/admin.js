@@ -1,6 +1,7 @@
 // Painel de administracao: so contas cujo email esta em ADMIN_EMAILS (variavel de ambiente).
 import { GAMES } from './rooms.js';
 import { publicProfile, ensure } from './profile.js';
+import { cleanAd } from './ads.js';
 
 const list = (process.env.ADMIN_EMAILS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 export const isAdminEmail = (email) => !!email && list.includes(String(email).toLowerCase());
@@ -16,7 +17,7 @@ export function adminHandle(env, u, m, reply, ctx) {
       reply({ t: 'admin', k: 'overview', d: {
         users: reg.length, anon: all.length - reg.length, online: ctx.onlineCount(), balances: reg.reduce((a, x) => a + x.balance, 0),
         rooms: { open: rooms.filter((r) => r.status === 'open').length, live: rooms.filter((r) => ['playing', 'countdown'].includes(r.status)).length },
-        house: { rake: h.rake, roomsPlayed: h.roomsPlayed, byGame: h.byGame }, settings: S, games: Object.keys(GAMES),
+        house: { rake: h.rake, roomsPlayed: h.roomsPlayed, byGame: h.byGame, adViews: h.adViews ?? 0, adPaid: h.adPaid ?? 0 }, settings: S, games: Object.keys(GAMES),
       } });
       return null;
     }
@@ -78,6 +79,10 @@ export function adminHandle(env, u, m, reply, ctx) {
       store.audit(u.email, `fechou a sala ${m.id} (entradas devolvidas)`);
       reply({ t: 'admin', k: 'done', d: { ok } });
       return null;
+    }
+    case 'admin:ad': {
+      S.ad = cleanAd(S.ad, m); store.save(); store.audit(u.email, `anuncios: ${S.ad.on ? 'ligados' : 'desligados'}, ${S.ad.reward} cent por ver, ${S.ad.perDay}/dia`);
+      reply({ t: 'admin', k: 'settings', d: S }); return null;
     }
     case 'admin:audit': reply({ t: 'admin', k: 'audit', d: h.audit.slice(0, 100) }); return null;
     default: return null;

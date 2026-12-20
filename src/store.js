@@ -5,8 +5,8 @@ import { randomBytes } from 'node:crypto';
 export const START_BALANCE = 1000; // 10,00 EUR de saldo de demonstracao (em cêntimos)
 const DEFAULT_FILE = path.join(import.meta.dirname, '..', 'data', 'state.json');
 
-const emptyHouse = () => ({ rake: 0, botFunded: 0, botWon: 0, roomsPlayed: 0, byGame: {}, settings: { rakePct: 10, off: [] }, audit: [] });
-const fixHouse = (h) => { const x = { ...emptyHouse(), ...(h || {}) }; x.settings = { ...emptyHouse().settings, ...(x.settings || {}) }; return x; };
+const emptyHouse = () => ({ rake: 0, botFunded: 0, botWon: 0, roomsPlayed: 0, byGame: {}, settings: { rakePct: 10, off: [], ad: { on: true, reward: 50, seconds: 15, perDay: 10, cooldown: 30, title: 'Espaço patrocinado', text: 'O teu anúncio pode aparecer aqui.', url: '', cta: 'Saber mais' } }, audit: [], adViews: 0, adPaid: 0 });
+const fixHouse = (h) => { const x = { ...emptyHouse(), ...(h || {}) }; x.settings = { ...emptyHouse().settings, ...(x.settings || {}) }; x.settings.ad = { ...emptyHouse().settings.ad, ...(x.settings.ad || {}) }; return x; };
 
 // Persistencia simples em ficheiro JSON. Na fase 2 isto passa para a base de dados.
 export class Store {

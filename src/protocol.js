@@ -1,4 +1,5 @@
 // Mensagens do cliente (iguais no servidor Node e na versao que corre no browser).
+import { adInfo, adStart, adClaim } from './ads.js';
 import { publicProfile, setLimit, setPause, claimBonus, ensure, setAvatar } from './profile.js';
 
 export function handle(env, u, m, reply) {
@@ -13,11 +14,18 @@ export function handle(env, u, m, reply) {
     case 'act': return mgr.action(u, m.a);
     case 'name': u.name = store.cleanName(m.name); store.save(); reply({ t: 'name', name: u.name }); return { ok: true };
     case 'avatar': { const r = setAvatar(u, m.e ?? null, m.c); if (r.ok) { store.save(); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); } return r; }
-    case 'topup':
+    case 'adstart': {
       if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
-      store.adjust(u, env.startBalance); env.lobbyChanged(); return { ok: true };
+      const r = adStart(u, store.house.settings.ad); if (!r.ok) return r;
+      reply({ t: 'ad', ad: r.ad, ads: adInfo(u, store.house.settings.ad) }); return { ok: true };
+    }
+    case 'adclaim': {
+      const r = adClaim(u, store.house.settings.ad, store); if (!r.ok) return r;
+      store.save(); env.lobbyChanged();
+      reply({ t: 'adok', reward: r.reward, ads: adInfo(u, store.house.settings.ad) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
+    }
     case 'house': reply({ t: 'house', house: store.house, rake: mgr.rakePct() / 100 }); return null;
-    case 'profile': reply({ t: 'profile', profile: publicProfile(ensure(u)), board: mgr.board() }); return null;
+    case 'profile': reply({ t: 'profile', profile: publicProfile(ensure(u)), board: mgr.board(), ads: adInfo(u, store.house.settings.ad) }); return null;
     case 'bonus': {
       if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
       const r = claimBonus(u); if (r.ok) { store.save(); env.lobbyChanged(); reply({ t: 'profile', profile: publicProfile(u) }); } return r;

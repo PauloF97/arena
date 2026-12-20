@@ -6,7 +6,7 @@ import { landingView, legalView, legalPage, footerHtml } from './site.js';
 import { AVATARS, AV_COLORS, adminView, adminOnMsg, adminClick, adminSubmit } from './admin-ui.js';
 
 const $app = document.getElementById('app');
-const S = { ws: null, user: null, balance: 0, shown: null, rooms: [], inRoom: null, config: null, room: null, view: 'lobby', house: null, connected: false, seen: new Set(), lastKey: '', create: null, profile: null, board: [], pAt: 0, commits: {}, sel: null, showLast: false, vr: {}, pf: false, acctMode: 'register', adm: { tab: 'overview', data: {} } };
+const S = { ws: null, user: null, balance: 0, shown: null, rooms: [], inRoom: null, config: null, room: null, view: 'lobby', house: null, connected: false, seen: new Set(), lastKey: '', create: null, profile: null, board: [], pAt: 0, commits: {}, sel: null, showLast: false, vr: {}, pf: false, acctMode: 'register', menu: false, earn: false, ads: null, adCur: null, adm: { tab: 'overview', data: {} } };
 const gameLabel = (g) => t('game.' + g);
 const rel = (seat, you, n = 4) => (seat - you + n) % n;
 
@@ -34,7 +34,7 @@ function onMsg(m) {
       if (S.shown == null) S.shown = m.balance;
       S.rooms = m.rooms; S.balance = m.balance; S.inRoom = m.inRoom;
       if (!m.inRoom && S.room && S.room.room.status !== 'finished') S.room = null;
-      if (!loggedIn() || S.room || S.create || S.view === 'profile' || S.view === 'admin') { updateWallet(); return; } // em jogo ou a criar torneio: nao refazer o ecra (mataria as animacoes)
+      if (!loggedIn() || S.room || S.create || S.earn || S.view === 'profile' || S.view === 'admin') { updateWallet(); return; } // em jogo ou a criar torneio: nao refazer o ecra (mataria as animacoes)
       break;
     case 'room': {
       if (!S.room || S.room.room.id !== m.room.id) { S.seen.clear(); S.lastKey = ''; }
@@ -45,7 +45,7 @@ function onMsg(m) {
       break;
     }
     case 'profile':
-      S.profile = m.profile; if (S.user && m.profile.name) S.user.name = m.profile.name; S.pAt = Date.now(); if (m.board) S.board = m.board;
+      S.profile = m.profile; if (m.ads) S.ads = m.ads; if (S.user && m.profile.name) S.user.name = m.profile.name; S.pAt = Date.now(); if (m.board) S.board = m.board;
       if (S.room || S.create) return; break;
     case 'ach': for (const id of m.ids) toast('🏅 ' + t('ach.' + id), true); sfx.win(); return;
     case 'proof': runVerify('h' + m.i, m.proof, null); return;
@@ -55,6 +55,8 @@ function onMsg(m) {
     case 'name': S.user.name = m.name; if (S.profile) S.profile.name = m.name; storage.set('arena_name', m.name); break;
     case 'house': S.house = m; break;
     case 'config': S.config = m.config; break;
+    case 'ad': S.ads = m.ads; S.pAt = Date.now(); S.adCur = { ...m.ad, end: Date.now() + m.ad.seconds * 1000 }; S.earn = true; break;
+    case 'adok': S.ads = m.ads; S.pAt = Date.now(); S.adCur = null; S.earn = false; toast(t('earn.ad.got', { v: eur(m.reward) }), true); sfx.win(); break;
     case 'ok': toast(t('pe.pw.ok'), true); S.pwOk = true; break;
     case 'deleted': storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); return;
     case 'admin': adminOnMsg(S, m); break;
@@ -97,21 +99,27 @@ function verifyBox(key, btnAttrs) {
 
 /* ---------- cabecalho ---------- */
 function header() {
-  const nav = [['lobby', 'nav.lobby'], ['profile', 'nav.profile'], ['help', 'nav.help'], ...(S.profile?.admin ? [['admin', 'nav.admin']] : [])];
-  const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${k.toUpperCase()}</option>`).join('');
-  const name = S.user?.name ?? '…';
   const inRoom = !!S.room;
   const bal = `<b data-wallet>${eur(S.shown ?? S.balance)}</b>`;
-  const top = `<div class="bar"><div class="logo"><span class="gem"></span><span class="wm">ARENA</span></div><div class="sp"></div>
-    ${inRoom ? `<div class="chip gold"><span class="coin">€</span>${bal}</div>` : ''}
-    <button class="icon" data-act="sound" aria-label="sound" title="${isMuted() ? t('sound.off') : t('sound.on')}">${isMuted() ? '🔇' : '🔊'}</button>
-    <select class="lang" data-lang aria-label="Language">${langs}</select></div>`;
-  const acct = inRoom ? '' : `<div class="acct">
-      <button class="who" data-act="rename" title="${t('rename')}">${avatar(name, { size: 'md', av: S.profile?.av })}<span class="wn"><b>${esc(name)}</b></span><i class="ed">✎</i>${S.profile ? `<span class="lv"><em>${t('lvl', { n: S.profile.level })}</em><i class="xp"><u style="width:${Math.round(S.profile.into / S.profile.need * 100)}%"></u></i></span>` : ''}</button>
-      <div class="bal"><span class="coin lg">€</span><span class="bt"><small>${t('bal.label')}</small>${bal}</span>${!S.inRoom ? `<button class="plus" data-act="topup" title="${t('topup')}" aria-label="${t('topup')}">+</button>` : ''}</div></div>`;
-  const navHtml = inRoom ? '' : `<nav class="nav">${nav.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}">${t(l)}</button>`).join('')}</nav>`;
-  const status = inRoom ? (S.connected ? '' : `<div class="demo"><b>${t('reconnecting')}</b></div>`) : `<div class="demo">${t('demo')} ${S.connected ? '' : `<b>${t('reconnecting')}</b>`}</div>`;
-  return `<header class="top">${top}${acct}${navHtml}${status}</header>`;
+  const items = [['lobby', 'nav.rooms', '♠'], ['profile', 'nav.profile', '◉'], ['help', 'nav.help', '?'], ...(S.profile?.admin ? [['admin', 'nav.admin', '⚙']] : [])];
+  const name = S.user?.name ?? '…';
+  const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${l}</option>`).join('');
+  const logo = `<a class="logo" href="#/" data-act="nav" data-v="lobby"><span class="gem"></span><span class="wm">ARENA</span></a>`;
+  const offline = S.connected ? '' : `<div class="offline">${t('reconnecting')}</div>`;
+  if (inRoom) return `<header class="topbar"><div class="tb-in">${logo}<div class="sp"></div><div class="balpill static"><span class="coin">€</span>${bal}</div>
+    <button class="icon" data-act="sound" aria-label="sound">${isMuted() ? '🔇' : '🔊'}</button></div>${offline}</header>`;
+  const p = S.profile;
+  const menu = S.menu ? `<div class="usermenu" role="menu"><div class="um-head">${avatar(name, { size: 'md', av: p?.av })}<div><b>${esc(name)}</b><small>${p ? t('lvl', { n: p.level }) : ''} · ${esc(p?.email ?? '')}</small></div></div>
+      ${p ? `<i class="xp"><u style="width:${Math.round(p.into / p.need * 100)}%"></u></i>` : ''}
+      ${items.map(([k, l]) => `<button class="um-i ${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}">${t(l)}</button>`).join('')}
+      <button class="um-i" data-act="sound">${isMuted() ? '🔇 ' + t('sound.off') : '🔊 ' + t('sound.on')}</button>
+      <label class="um-i lg">🌐 <select class="lang" data-lang aria-label="Language">${langs}</select></label>
+      <button class="um-i out" data-act="logout">${t('acct.logout')}</button></div>` : '';
+  const nav = `<nav class="tb-nav">${items.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}">${t(l)}</button>`).join('')}</nav>`;
+  const tabs = `<nav class="tabbar">${items.map(([k, l, ic]) => `<button class="${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}"><i>${ic}</i><span>${t(l)}</span></button>`).join('')}</nav>`;
+  return `<header class="topbar"><div class="tb-in">${logo}${nav}<div class="sp"></div>
+    <button class="balpill" data-act="earn" aria-label="${t('earn.title')}"><span class="coin">€</span><span class="bt">${bal}<small>${t('bal.label')}</small></span><i>+</i></button>
+    <button class="userbtn" data-act="usermenu" aria-label="${t('menu.account')}" aria-expanded="${!!S.menu}">${avatar(name, { size: 'sm', av: p?.av })}<em>▾</em></button></div>${menu}${offline}</header>${tabs}`;
 }
 
 /* ---------- lobby ---------- */
@@ -194,9 +202,32 @@ function createView() {
 
 const bonusLeft = () => Math.max(0, (S.profile?.bonusIn ?? 1) - (Date.now() - S.pAt));
 function bonusBanner() {
-  if (!S.profile || S.inRoom || bonusLeft() > 0) return '';
-  return `<button class="bonus" data-act="bonus"><span>🎁</span><b>${t('bonus.claim', { v: eur(S.profile.bonus) })}</b><small>${t('bonus.sub')}</small></button>`;
+  if (!S.profile || S.inRoom) return '';
+  const ready = bonusLeft() <= 0;
+  return `<button class="earnbar" data-act="earn"><span class="ei">🎁</span><span class="et"><b>${t('earn.btn')}</b><small>${ready ? '● ' + t('bonus.claim', { v: eur(S.profile.bonus) }) : t('earn.btn.sub')}</small></span><i>›</i></button>`;
 }
+/* ---------- ganhar saldo ---------- */
+function earnView() {
+  const p = S.profile, a = S.ads, ad = S.adCur;
+  const v = eur(a?.reward ?? 0);
+  if (ad) {
+    const link = ad.url ? `<a class="adlink" href="${esc(ad.url)}" target="_blank" rel="noopener noreferrer sponsored">${esc(ad.cta)} ›</a>` : '';
+    return `<div class="overlay"><div class="earnbox"><div class="adbox"><small class="adlabel">${t('earn.ad.label')}</small><h3>${esc(ad.title)}</h3><p>${esc(ad.text)}</p>${link}</div>
+      <div class="adbar"><u data-adbar data-adend="${ad.end}" data-adtotal="${ad.seconds * 1000}"></u></div>
+      <button class="btn" data-act="adclaim" disabled><span data-adtxt="${t('earn.ad.claim', { v })}" data-adwait="${t('earn.ad.wait2', { s: '§' })}">${t('earn.ad.wait2', { s: ad.seconds })}</span></button>
+      <p class="tag center">${t('earn.virtual')}</p></div></div>`;
+  }
+  const left = bonusLeft(), hrs = Math.ceil(left / 3600000);
+  let adState;
+  if (!a?.on) adState = `<p class="tag">${t('earn.ad.off')}</p>`;
+  else if (a.left <= 0) adState = `<p class="tag">${t('earn.ad.none')}</p>`;
+  else { const wait = Math.max(0, a.nextIn - (Date.now() - S.pAt)); adState = wait > 0 ? `<p class="tag">${t('earn.ad.wait', { s: Math.ceil(wait / 1000) })}</p>` : `<button class="btn" data-act="adstart">▶ ${t('earn.ad.watch', { v })}</button><p class="tag">${t('earn.ad.left', { n: a.left })}</p>`; }
+  return `<div class="overlay"><div class="earnbox"><h3>${t('earn.title')}</h3>
+    <div class="ecard"><div><b>🎁 ${t('earn.bonus')}</b><p>${t('earn.bonus.t', { v: eur(p?.bonus ?? 0) })}</p></div>${left > 0 ? `<small class="dim">${t('earn.bonus.wait', { h: hrs })}</small>` : `<button class="btn sm" data-act="bonus">${t('bonus.claim', { v: eur(p?.bonus ?? 0) })}</button>`}</div>
+    <div class="ecard col"><div><b>📺 ${t('earn.ad')}</b><p>${t('earn.ad.t', { s: a?.seconds ?? 15, v })}</p></div>${adState}</div>
+    <p class="tag center">${t('earn.virtual')}</p><button class="btn ghost" data-act="earn-close">${t('earn.close')}</button></div></div>`;
+}
+
 function saveBanner() {
   if (!S.config?.accounts || !S.profile || S.profile.email) return '';
   return `<button class="bonus save" data-act="goprofile"><span>💾</span><b>${t('acct.banner')}</b><small>${t('acct.banner.sub')}</small></button>`;
@@ -390,7 +421,7 @@ function resultView(room) {
 function roomView() {
   const { room, game } = S.room;
   const title = room.custom ? esc(room.name || t('tour.name')) : esc(gameLabel(room.game));
-  const head = `<div class="rhead"><h1>${title}</h1>${room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span><span class="pill">${t('rake.pill', { r: room.rakePct })}</span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">🧪 ${t('demo.short')}</span></div>`;
+  const head = `<div class="rhead"><h1>${title}</h1>${room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span><span class="pill">${t('rake.pill', { r: room.rakePct })}</span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">${t('demo.short')}</span></div>`;
   if (room.status === 'open' || room.status === 'countdown') return head + waitView(room);
   let body = '';
   if (game) body = game.game === 'sueca' ? suecaView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
@@ -518,7 +549,7 @@ function render() {
   else if (S.view === 'admin' && S.profile.admin) body = adminView(S, { eur, esc, t, gameLabel });
   else body = lobbyView();
   $app.classList.toggle('in-room', !!S.room);
-  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '');
+  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '');
   const w = $app.querySelector('[data-wallet]');
   if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, eur, 800); if (S.balance < S.shown) sfx.chip(); }
   S.shown = S.balance;
@@ -531,6 +562,12 @@ function render() {
 
 function tick() {
   const now = Date.now();
+  document.querySelectorAll('[data-adend]').forEach((el) => {
+    const left = Math.max(0, el.dataset.adend - now), btn = document.querySelector('[data-act=adclaim]');
+    el.style.width = (100 - (left / el.dataset.adtotal) * 100) + '%';
+    const tx = document.querySelector('[data-adtxt]');
+    if (btn && tx) { btn.disabled = left > 0; tx.textContent = left > 0 ? tx.dataset.adwait.replace('§', Math.ceil(left / 1000)) : tx.dataset.adtxt; }
+  });
   document.querySelectorAll('[data-cd]').forEach((el) => (el.textContent = Math.max(0, Math.ceil((el.dataset.cd - now) / 1000))));
   document.querySelectorAll('[data-dl]').forEach((el) => (el.style.width = Math.max(0, Math.min(100, ((el.dataset.dl - now) / el.dataset.total) * 100)) + '%'));
   document.querySelectorAll('[data-ring]').forEach((el) => el.style.setProperty('--p', Math.max(0, Math.min(100, ((el.dataset.ring - now) / el.dataset.total) * 100)).toFixed(1)));
@@ -539,6 +576,7 @@ setInterval(tick, 200);
 
 /* ---------- eventos ---------- */
 $app.addEventListener('click', (e) => {
+  if (S.menu && !e.target.closest('.usermenu, [data-act=usermenu]')) { S.menu = false; render(); }
   const el = e.target.closest('[data-act]');
   if (!el || el.disabled) return;
   const a = el.dataset.act;
@@ -560,7 +598,11 @@ $app.addEventListener('click', (e) => {
     S.sel = null; send({ t: 'act', a: { t: 'play', card: c } });
   }
   else if (a === 'bid') { sfx.chip(); send({ t: 'act', a: { t: 'bid', n: Number(el.dataset.n) } }); }
-  else if (a === 'topup') send({ t: 'topup' });
+  else if (a === 'earn') { S.earn = true; S.adCur = null; S.menu = false; send({ t: 'profile' }); render(); }
+  else if (a === 'earn-close') { S.earn = false; S.adCur = null; render(); }
+  else if (a === 'adstart') send({ t: 'adstart' });
+  else if (a === 'adclaim') send({ t: 'adclaim' });
+  else if (a === 'usermenu') { S.menu = !S.menu; render(); }
   else if (a === 'cr-open') { S.create = newCreate(); render(); }
   else if (a === 'cr-close') { S.create = null; render(); }
   else if (a === 'cr-add') { if (S.create.games.length < 4) S.create.games.push(el.dataset.g); sfx.chip(); render(); }
@@ -571,7 +613,7 @@ $app.addEventListener('click', (e) => {
     S.create = null; sfx.chip();
   }
   else if (a === 'copy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('code.copied'), true), () => toast(el.dataset.code, true)); }
-  else if (a === 'nav') { S.view = el.dataset.v; if (S.view === 'profile') send({ t: 'profile' }); if (S.view === 'admin') send({ t: 'admin:overview' }); render(); }
+  else if (a === 'nav') { e.preventDefault(); S.menu = false; S.view = el.dataset.v; if (S.view === 'profile') send({ t: 'profile' }); if (S.view === 'admin') send({ t: 'admin:overview' }); render(); }
   else if (a === 'goprofile') { S.view = 'profile'; send({ t: 'profile' }); render(); }
   else if (a === 'logout') {
     if (confirm(t('acct.logout.confirm'))) { storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); }
