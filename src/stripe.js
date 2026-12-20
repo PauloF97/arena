@@ -27,10 +27,10 @@ export async function createCheckout(user, plan, cfg, origin) {
   const b = base(origin);
   const s = await call('/checkout/sessions', {
     mode: 'subscription', client_reference_id: user.id,
-    line_items: { 0: { quantity: 1, price_data: { currency: 'eur', unit_amount: amount, recurring: { interval: month ? 'month' : 'year' }, product_data: { name: month ? 'Clube Arena · mensal' : 'Clube Arena · anual' } } } },
+    line_items: { 0: { quantity: 1, price_data: { currency: 'eur', unit_amount: amount, tax_behavior: 'inclusive', recurring: { interval: month ? 'month' : 'year' }, product_data: { tax_code: 'txcd_10000000', name: month ? 'Clube Arena · mensal' : 'Clube Arena · anual' } } } },
     metadata: { userId: user.id, plan }, subscription_data: { metadata: { userId: user.id, plan } },
-    success_url: `${b}/?club=ok`, cancel_url: `${b}/?club=cancel`, allow_promotion_codes: 'true',
-    ...(user.club?.stripe?.customer ? { customer: user.club.stripe.customer } : {}),
+    success_url: `${b}/?club=ok`, cancel_url: `${b}/?club=cancel`, allow_promotion_codes: 'true', automatic_tax: { enabled: 'true' }, billing_address_collection: 'required',
+    ...(user.club?.stripe?.customer ? { customer: user.club.stripe.customer, customer_update: { address: 'auto' } } : {}),
   });
   return s.url;
 }
