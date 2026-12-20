@@ -31,10 +31,10 @@ export function handle(env, u, m, reply) {
     case 'shop': reply({ t: 'shop', shop: shopView(u, store.house.settings.shop, Date.now(), clubCfg(store.house)) }); return null;
     case 'buy': case 'equip': case 'club': {
       const S = store.house.settings.shop;
-      const r = m.t === 'buy' ? buy(u, String(m.id), S) : m.t === 'equip' ? equip(u, String(m.slot), m.id == null ? null : String(m.id)) : joinClub(u, String(m.plan), S, Date.now(), clubCfg(store.house));
+      const r = m.t === 'buy' ? buy(u, String(m.id), S, Date.now(), store) : m.t === 'equip' ? equip(u, String(m.slot), m.id == null ? null : String(m.id)) : joinClub(u, String(m.plan), S, Date.now(), clubCfg(store.house));
       if (!r.ok) return r;
-      if (m.t !== 'equip') store.house.shopPreviewActs = (store.house.shopPreviewActs ?? 0) + 1;
-      store.save(); reply({ t: 'shop', shop: shopView(u, S, Date.now(), clubCfg(store.house)) }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
+      if (m.t === 'club') store.house.shopPreviewActs = (store.house.shopPreviewActs ?? 0) + 1;
+      store.save(); env.lobbyChanged(); reply({ t: 'shop', shop: shopView(u, S, Date.now(), clubCfg(store.house)) }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
     }
     case 'leagues': tickLeagues(store.house, store); reply({ t: 'leagues', list: leaguesView(store.house, u) }); return null;
     case 'wallet': reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); return null;

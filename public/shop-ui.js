@@ -23,6 +23,7 @@ function action(S, it, { t }) {
     return `<button class="sp-btn use" data-act="shopuse" data-slot="${slot}" data-id="${it.id}">${t('shop.use')}</button>`;
   }
   if (it.club) return `<button class="sp-btn clubb" data-act="nav" data-v="club">${t('shop.club.incl')}</button>`;
+  if (sh.balance) return S.balance >= it.price ? `<button class="sp-btn buy" data-act="shopbuy" data-id="${it.id}">${price(it.price)}</button>` : `<div class="sp-btn soon">${price(it.price)} · ${t('shop.nofunds')}</div>`;
   if (sh.preview) return `<button class="sp-btn buy" data-act="shopbuy" data-id="${it.id}"><s>${price(it.price)}</s> ${t('shop.free')}</button>`;
   return `<div class="sp-btn soon">${price(it.price)} · ${t('shop.soon')}</div>`;
 }
@@ -45,7 +46,7 @@ export function shopView(S, ctx) {
     ? `<button class="clubban on" data-act="nav" data-v="club"><span>👑</span><b>${t('club.active', { d: new Date(sh.club.until).toLocaleDateString(lang === 'pt' ? 'pt-PT' : lang === 'es' ? 'es-ES' : 'en-IE') })}</b></button>`
     : `<button class="clubban" data-act="nav" data-v="club"><span>👑</span><div><b>${t('club.title')}</b><small>${t('shop.club.banner')}</small></div><i>›</i></button>`;
   return `<section class="shop"><h1>${t('shop.title')}</h1>${seg}<p class="tag">${t('shop.note')}</p>
-    ${sh.preview ? `<p class="pvnote">🧪 ${t('shop.preview')}</p>` : `<p class="pvnote">${t('shop.nopay')}</p>`}
+    ${sh.balance ? `<p class="pvnote">💶 ${t('shop.balnote')}</p>` : sh.preview ? `<p class="pvnote">🧪 ${t('shop.preview')}</p>` : `<p class="pvnote">${t('shop.nopay')}</p>`}
     ${banner}<div class="stabs">${tabs}</div><div class="sgrid">${items}</div>${off}</section>`;
 }
 

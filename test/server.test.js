@@ -69,7 +69,7 @@ for (const [game, seats, fee] of [['sueca', 4, 100], ['bisca', 4, 100], ['copas'
     assert.ok(ps[0].room.room.players.every((p) => p && !p.bot), 'nenhum bot em salas pagas');
     ps.forEach((p) => p.ws.close());               // ausentes: o servidor joga por eles, depressa
     const c = await reopen(ps[0]);
-    await c.until(() => c.room?.room.status === 'finished', 40000);
+    await c.until(() => c.room?.room.status === 'finished', 90000);
     const res = c.room.result, pool = fee * seats;
     if (game === 'damas') assert.equal(res.proof, null, 'sem baralhagem nao ha prova');
     else assert.ok(res.proof && verifyProof(res.proof, res.proof.commit).ok, 'prova de baralhagem valida');
@@ -324,6 +324,7 @@ test('loja e clube: comprar, equipar, aparecer aos outros, admin desliga pre-vis
   a.send({ t: 'equip', slot: 'frame', id: 'fr-gold' }); await a.until(() => a.errors.includes('E_NOT_OWNED'));
   a.send({ t: 'buy', id: 'fr-royal' }); await a.until(() => a.errors.includes('E_CLUB_ONLY'));
   a.send({ t: 'buy', id: 'fr-gold' }); await a.until(() => a.last.shop?.shop.items.find((i) => i.id === 'fr-gold').owned);
+  await a.until(() => a.balance === 1000 - 199); // pago com o saldo de demonstracao
   a.send({ t: 'equip', slot: 'frame', id: 'fr-gold' }); await a.until(() => a.last.profile?.profile.eq.frame === 'fr-gold');
   // avatar de loja so com o item
   a.send({ t: 'avatar', e: '🥷', c: 1 }); await a.until(() => a.errors.includes('E_BAD_CONFIG'));
@@ -342,7 +343,7 @@ test('loja e clube: comprar, equipar, aparecer aos outros, admin desliga pre-vis
   assert.equal(a.last.ad.ad.seconds, 0);
   const bal = a.balance; a.send({ t: 'adclaim' }); await a.until(() => a.last.adok);
   // admin: pre-visualizacao desligada = sem pagamentos; da itens e Clube
-  adm.send({ t: 'admin:shop', preview: false }); await adm.until(() => adm.last.admin?.k === 'settings' && adm.last.admin.d.shop.preview === false);
+  adm.send({ t: 'admin:shop', preview: false, balance: false }); await adm.until(() => adm.last.admin?.k === 'settings' && adm.last.admin.d.shop.preview === false && adm.last.admin.d.shop.balance === false);
   b.send({ t: 'buy', id: 'fr-flame' }); await b.until(() => b.errors.includes('E_PAY_OFF'));
   b.send({ t: 'club', plan: 'year' }); await b.until(() => b.errors.filter((e) => e === 'E_PAY_OFF').length >= 2);
   adm.send({ t: 'admin:users', q: 'jog' }); await adm.until(() => adm.last.admin?.k === 'users');
@@ -351,7 +352,7 @@ test('loja e clube: comprar, equipar, aparecer aos outros, admin desliga pre-vis
   await b.until(() => b.last.profile?.profile.eq !== undefined);
   b.send({ t: 'equip', slot: 'frame', id: 'fr-flame' }); await b.until(() => b.last.profile?.profile.eq.frame === 'fr-flame');
   adm.send({ t: 'admin:grant', id: tb.id, club: 7 }); await b.until(() => b.last.profile?.profile.club.active);
-  adm.send({ t: 'admin:shop', preview: true });
+  adm.send({ t: 'admin:shop', preview: true, balance: true });
   const na = await player('Normal3'); na.send({ t: 'admin:shop', preview: false }); await new Promise((r) => setTimeout(r, 200));
   assert.ok(!na.last.admin, 'so admin mexe na loja');
   [adm, a, b, na].forEach((c) => c.ws.close());

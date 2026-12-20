@@ -379,6 +379,8 @@ pt: {
   'merch.locked.t': 'Precisas de uma subscrição do Clube ativa para ver a loja e trocar moedas por produtos reais.',
   'club.closed': 'As subscrições estão fechadas de momento. Volta em breve.',
   'err.E_CLUB_OFF': 'As subscrições do Clube estão fechadas de momento.',
+  'shop.balnote': 'Compra com o teu saldo de demonstração (€ virtual, sem valor real).',
+  'shop.nofunds': 'saldo insuficiente',
 },
 en: {
   'demo': '🧪 Prototype with <b>demo balance in €</b> — no real money, no payments.',
@@ -756,6 +758,8 @@ en: {
   'merch.locked.t': 'You need an active Club subscription to see the store and exchange coins for real products.',
   'club.closed': 'Subscriptions are closed for now. Check back soon.',
   'err.E_CLUB_OFF': 'Club subscriptions are closed for now.',
+  'shop.balnote': 'Buy with your demo balance (virtual €, no real value).',
+  'shop.nofunds': 'not enough balance',
 },
 es: {
   'demo': '🧪 Prototipo con <b>saldo de demostración en €</b> — sin dinero real ni pagos.',
@@ -1133,6 +1137,8 @@ es: {
   'merch.locked.t': 'Necesitas una suscripción al Club activa para ver la tienda y canjear monedas por productos reales.',
   'club.closed': 'Las suscripciones están cerradas por ahora. Vuelve pronto.',
   'err.E_CLUB_OFF': 'Las suscripciones del Club están cerradas por ahora.',
+  'shop.balnote': 'Compra con tu saldo de demostración (€ virtual, sin valor real).',
+  'shop.nofunds': 'saldo insuficiente',
 },
 };
 
