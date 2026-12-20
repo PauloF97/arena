@@ -1,0 +1,117 @@
+import http from 'node:http';
+import fs from 'node:fs';
+import path from 'node:path';
+import { WebSocketServer } from 'ws';
+import { Store, START_BALANCE } from './store.js';
+import { handle } from './protocol.js';
+import { Manager, GAMES, PRESETS, RAKE, LINE_SHARE, FEES, RAKE_OPTIONS, PAYOUTS } from './rooms.js';
+
+const PORT = Number(process.env.PORT) || 3000;
+const PUBLIC = path.join(import.meta.dirname, '..', 'public');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json' };
+
+const store = new Store();
+const conns = new Map(); // userId -> Set<ws>
+let lobbyTimer = null;
+
+const send = (ws, obj) => ws.readyState === 1 && ws.send(JSON.stringify(obj));
+const sendUser = (userId, obj) => conns.get(userId)?.forEach((ws) => send(ws, obj));
+const isOnline = (userId) => (conns.get(userId)?.size ?? 0) > 0;
+
+function pushLobby() {
+  for (const [userId, set] of conns) {
+    const u = store.users.get(userId);
+    const msg = { t: 'lobby', rooms: mgr.lobby(userId), balance: u.balance, inRoom: mgr.userRoom.get(userId) ?? null };
+    set.forEach((ws) => send(ws, msg));
+  }
+}
+function lobbyChanged() {
+  if (lobbyTimer) return;
+  lobbyTimer = setTimeout(() => { lobbyTimer = null; pushLobby(); }, 60);
+}
+
+const mgr = new Manager(store, { sendUser, isOnline, lobbyChanged });
+const env = { mgr, store, startBalance: START_BALANCE, rake: RAKE, lobbyChanged };
+
+const server = http.createServer((req, res) => {
+  const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/api/health') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}'); }
+  const ENG = ['fair', 'verify', 'cards', 'rng', 'subedesce', 'bingo', 'sueca'];
+  const em = /^\/engine\/([a-z]+)\.js$/.exec(url.pathname);
+  if (em && ENG.includes(em[1])) {
+    return fs.readFile(path.join(import.meta.dirname, em[1] + '.js'), (err, data) => {
+      if (err) { res.writeHead(404); return res.end(); }
+      res.writeHead(200, { 'content-type': MIME['.js'], 'cache-control': 'no-cache' }); res.end(data);
+    });
+  }
+  let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
+  if (p === '/' || p === path.sep) p = '/index.html';
+  const file = path.join(PUBLIC, p);
+  if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
+  fs.readFile(file, (err, data) => {
+    if (err) { res.writeHead(404); return res.end('Not found'); }
+    res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
+    res.end(data);
+  });
+});
+
+const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+
+const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+const perIp = new Map();
+const MAX_PER_IP = 12;
+
+wss.on('connection', (ws, req) => {
+  const ip = ipOf(req);
+  if ((perIp.get(ip) ?? 0) >= MAX_PER_IP) return ws.close(1013, 'too many connections');
+  perIp.set(ip, (perIp.get(ip) ?? 0) + 1);
+  ws.on('close', () => { const n = (perIp.get(ip) ?? 1) - 1; n > 0 ? perIp.set(ip, n) : perIp.delete(ip); });
+  let bucket = 30, last = Date.now(); // limite de mensagens: 30 de reserva, 15 por segundo
+  ws.user = null;
+  ws.isAlive = true;
+  ws.on('pong', () => (ws.isAlive = true));
+  ws.on('message', (raw) => {
+    const now = Date.now(); bucket = Math.min(30, bucket + ((now - last) / 1000) * 15); last = now;
+    if (--bucket < 0) { bucket = 0; return; }
+    let m;
+    try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m.t !== 'string') return;
+
+    if (m.t === 'hello') {
+      const u = store.auth(m.token, m.name);
+      ws.user = u;
+      if (!conns.has(u.id)) conns.set(u.id, new Set());
+      conns.get(u.id).add(ws);
+      send(ws, { t: 'welcome', token: u.token, user: { id: u.id, name: u.name }, config: { rake: RAKE, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: GAMES, presets: PRESETS, fees: FEES, rakes: RAKE_OPTIONS, payouts: Object.fromEntries(Object.entries(PAYOUTS)) } });
+      send(ws, { t: 'lobby', rooms: mgr.lobby(u.id), balance: u.balance, inRoom: mgr.userRoom.get(u.id) ?? null });
+      const r = mgr.currentRoom(u.id);
+      if (r) send(ws, r.snapshotFor(u.id));
+      return;
+    }
+    const u = ws.user;
+    if (!u) return;
+    const res = handle(env, u, m, (o) => send(ws, o));
+    if (res && !res.ok) send(ws, { t: 'error', code: res.error });
+  });
+  ws.on('close', () => {
+    const u = ws.user;
+    if (!u) return;
+    conns.get(u.id)?.delete(ws);
+    if (!conns.get(u.id)?.size) conns.delete(u.id);
+  });
+});
+
+setInterval(() => {
+  for (const ws of wss.clients) {
+    if (!ws.isAlive) { ws.terminate(); continue; }
+    ws.isAlive = false; ws.ping();
+  }
+}, 30000).unref();
+
+server.listen(PORT, () => console.log(`Arena a correr em http://localhost:${PORT}${process.env.FAST ? ' (modo FAST)' : ''}`));
+
+// Plano gratis do Render: adormece sem trafego externo. Um pedido ao proprio endereco publico conta como trafego.
+// (RENDER_EXTERNAL_URL e definido pelo Render; em local nao existe e nada acontece.)
+if (process.env.RENDER_EXTERNAL_URL) {
+  setInterval(() => { fetch(process.env.RENDER_EXTERNAL_URL + '/api/health').catch(() => {}); }, 10 * 60 * 1000).unref();
+}

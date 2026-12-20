@@ -1,0 +1,548 @@
+import { t, eur, num, setLang, getLang, LANGS, storage } from './i18n.js';
+import { esc, hash, cardFace, cardBack, avatar, chipHtml, ballHtml } from './cards-ui.js';
+import { sfx, isMuted, setMuted } from './sfx.js';
+import { confetti, countUp } from './fx.js';
+
+const $app = document.getElementById('app');
+const S = { ws: null, user: null, balance: 0, shown: null, rooms: [], inRoom: null, config: null, room: null, view: 'lobby', house: null, connected: false, seen: new Set(), lastKey: '', create: null, profile: null, board: [], pAt: 0, commits: {}, sel: null, showLast: false, vr: {}, pf: false };
+const gameLabel = (g) => t('game.' + g);
+const rel = (seat, you, n = 4) => (seat - you + n) % n;
+
+// true so na primeira vez que uma chave aparece: e assim que as animacoes correm uma unica vez
+function fresh(key) { if (S.seen.has(key)) return false; S.seen.add(key); if (S.seen.size > 600) S.seen.clear(); return true; }
+
+/* ---------- ligacao ---------- */
+let retry = 0;
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  const ws = new WebSocket(`${proto}://${location.host}/ws`);
+  S.ws = ws;
+  ws.onopen = () => { retry = 0; S.connected = true; ws.send(JSON.stringify({ t: 'hello', token: storage.get('arena_token'), name: storage.get('arena_name') || undefined })); };
+  ws.onclose = () => { S.connected = false; render(); setTimeout(connect, Math.min(4000, 400 * ++retry)); };
+  ws.onmessage = (e) => onMsg(JSON.parse(e.data));
+}
+const send = (o) => S.ws?.readyState === 1 && S.ws.send(JSON.stringify(o));
+
+function onMsg(m) {
+  switch (m.t) {
+    case 'welcome':
+      storage.set('arena_token', m.token); storage.set('arena_name', m.user.name);
+      S.user = m.user; S.config = m.config; send({ t: 'profile' }); break;
+    case 'lobby':
+      if (S.shown == null) S.shown = m.balance;
+      S.rooms = m.rooms; S.balance = m.balance; S.inRoom = m.inRoom;
+      if (!m.inRoom && S.room && S.room.room.status !== 'finished') S.room = null;
+      if (S.room || S.create) { updateWallet(); return; } // em jogo ou a criar torneio: nao refazer o ecra (mataria as animacoes)
+      break;
+    case 'room': {
+      if (!S.room || S.room.room.id !== m.room.id) { S.seen.clear(); S.lastKey = ''; }
+      if (m.room.commit && m.room.status !== 'finished' && !S.commits[m.room.id]) S.commits[m.room.id] = m.room.commit;
+      const key = JSON.stringify([m.room.status, m.room.filled, m.room.countdownEnd, m.room.players, m.game, m.result, m.room.tour]);
+      const same = key === S.lastKey; S.lastKey = key; S.room = m; if (!same) S.sel = null;
+      if (same) { tick(); return; }
+      break;
+    }
+    case 'profile':
+      S.profile = m.profile; S.pAt = Date.now(); if (m.board) S.board = m.board;
+      if (S.room || S.create) return; break;
+    case 'ach': for (const id of m.ids) toast('🏅 ' + t('ach.' + id), true); sfx.win(); return;
+    case 'proof': runVerify('h' + m.i, m.proof, null); return;
+    case 'left': S.room = null; break;
+    case 'name': S.user.name = m.name; storage.set('arena_name', m.name); break;
+    case 'house': S.house = m; break;
+    case 'error': toast(t('err.' + m.code)); return;
+  }
+  render();
+}
+
+function toast(msg, ok) {
+  const el = document.createElement('div');
+  el.className = 'toast' + (ok ? ' ok' : '');
+  el.textContent = msg;
+  document.getElementById('toasts').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+function updateWallet() {
+  const w = $app.querySelector('[data-wallet]');
+  if (!w || S.shown === S.balance) return;
+  countUp(w, S.shown ?? S.balance, S.balance, eur, 800);
+  if (S.shown != null && S.balance < S.shown) sfx.chip();
+  S.shown = S.balance;
+}
+
+/* ---------- baralhagem verificavel ---------- */
+async function runVerify(key, proof, seen) {
+  S.vr[key] = { busy: true }; render();
+  try { const { verifyProof } = await import('./engine/verify.js'); S.vr[key] = verifyProof(proof, seen); }
+  catch { S.vr[key] = { ok: false, checks: [], err: true }; }
+  render();
+}
+function verifyBox(key, btnAttrs) {
+  const v = S.vr[key];
+  if (!v) return `<button class="btn sm ghost" data-act="verify" ${btnAttrs}>🔍 ${t('fair.verify')}</button>`;
+  if (v.busy) return `<p class="tag center">${t('loading')}</p>`;
+  if (v.err) return `<p class="tag center neg">${t('fair.err')}</p>`;
+  const lbl = (c) => c.id === 'hash' ? t('fair.hash') : c.id === 'seen' ? t('fair.seen') : t('fair.deal', { n: c.stage + 1, game: gameLabel(c.game) });
+  return `<div class="vbox ${v.ok ? 'ok' : 'bad'}"><b>${v.ok ? '✓ ' + t('fair.ok') : '✗ ' + t('fair.bad')}</b>${v.checks.map((c) => `<div class="${c.ok ? 'pos' : 'neg'}">${c.ok ? '✓' : '✗'} ${lbl(c)}</div>`).join('')}</div>`;
+}
+
+/* ---------- cabecalho ---------- */
+function header() {
+  const nav = [['lobby', 'nav.lobby'], ['profile', 'nav.profile'], ['help', 'nav.help'], ['house', 'nav.house']];
+  const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${k.toUpperCase()}</option>`).join('');
+  const name = S.user?.name ?? '…';
+  const inRoom = !!S.room;
+  const bal = `<b data-wallet>${eur(S.shown ?? S.balance)}</b>`;
+  const top = `<div class="bar"><div class="logo"><span class="gem"></span><span class="wm">ARENA</span></div><div class="sp"></div>
+    ${inRoom ? `<div class="chip gold"><span class="coin">€</span>${bal}</div>` : ''}
+    <button class="icon" data-act="sound" aria-label="sound" title="${isMuted() ? t('sound.off') : t('sound.on')}">${isMuted() ? '🔇' : '🔊'}</button>
+    <select class="lang" data-lang aria-label="Language">${langs}</select></div>`;
+  const acct = inRoom ? '' : `<div class="acct">
+      <button class="who" data-act="rename" title="${t('rename')}">${avatar(name, { size: 'md' })}<span class="wn"><b>${esc(name)}</b></span><i class="ed">✎</i>${S.profile ? `<span class="lv"><em>${t('lvl', { n: S.profile.level })}</em><i class="xp"><u style="width:${Math.round(S.profile.into / S.profile.need * 100)}%"></u></i></span>` : ''}</button>
+      <div class="bal"><span class="coin lg">€</span><span class="bt"><small>${t('bal.label')}</small>${bal}</span>${!S.inRoom ? `<button class="plus" data-act="topup" title="${t('topup')}" aria-label="${t('topup')}">+</button>` : ''}</div></div>`;
+  const navHtml = inRoom ? '' : `<nav class="nav">${nav.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}">${t(l)}</button>`).join('')}</nav>`;
+  const status = inRoom ? (S.connected ? '' : `<div class="demo"><b>${t('reconnecting')}</b></div>`) : `<div class="demo">${t('demo')} ${S.connected ? '' : `<b>${t('reconnecting')}</b>`}</div>`;
+  return `<header class="top">${top}${acct}${navHtml}${status}</header>`;
+}
+
+/* ---------- lobby ---------- */
+const tierOf = (fee) => (fee <= 100 ? 1 : fee <= 200 ? 2 : fee <= 500 ? 3 : 4);
+
+function gameArt(g) {
+  if (g === 'bingo') return `<div class="gart bingo">${[12, 47, 81].map((n, i) => `<span style="--i:${i}">${ballHtml(n, 'sm')}</span>`).join('')}</div>`;
+  const cards = g === 'sueca' ? ['7S', 'AH', 'KD'] : ['3C', '5H', 'JS'];
+  return `<div class="gart">${cards.map((c, i) => `<div class="card3d mini2" style="--i:${i}">${cardFace(c)}</div>`).join('')}</div>`;
+}
+
+function roomCard(r) {
+  const open = r.status === 'open';
+  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm' }) : '<span class="av sm empty"></span>')).join('');
+  const can = S.balance >= r.fee && !S.inRoom && open;
+  const rake = S.config ? Math.round(S.config.rake * 100) : 10;
+  return `<div class="rcard ${r.mine ? 'mine' : ''}">
+    <div class="rtop">${chipHtml(eur(r.fee), tierOf(r.fee))}
+      <div class="rprize"><small>${t('prize')}</small><b>${eur(r.prize)}</b></div></div>
+    <div class="seats">${seats}</div>
+    <div class="rmeta"><span class="fill">${r.filled}/${r.seats}</span><span class="dim">${t('pot', { pot: eur(r.pool), rake })}</span></div>
+    ${open ? `<button class="btn" data-act="join" data-id="${r.id}" ${can ? '' : 'disabled'}>${S.balance < r.fee ? t('noFunds') : t('join')}</button>` : `<button class="btn" disabled>${t('starting')}</button>`}
+  </div>`;
+}
+
+const gIcon = { sueca: '♠', subedesce: '♥', bingo: '●' };
+const gChips = (games) => games.map((g, i) => `<span class="gchip ${g}">${games.length > 1 ? i + 1 + '. ' : ''}${gIcon[g] ?? ''} ${esc(gameLabel(g))}</span>`).join('');
+
+function customCard(r) {
+  const open = r.status === 'open';
+  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm' }) : '<span class="av sm empty"></span>')).join('');
+  const can = S.balance >= r.fee && !S.inRoom && open;
+  return `<div class="rcard custom ${r.mine ? 'mine' : ''}">
+    <div class="cm-name"><b>${esc(r.name || t('tour.name'))}</b><small class="dim">${t('by', { name: esc(r.host || '') })}</small></div>
+    <div class="gchips">${gChips(r.games)}</div>
+    <div class="rtop">${chipHtml(eur(r.fee), tierOf(r.fee))}<div class="rprize"><small>${t('prize')}</small><b>${eur(r.prize)}</b></div></div>
+    <div class="seats">${seats}</div>
+    <div class="rmeta"><span class="fill">${r.filled}/${r.seats}</span><span class="dim">${t('pot', { pot: eur(r.pool), rake: r.rakePct })}</span></div>
+    ${open ? `<button class="btn" data-act="join" data-id="${r.id}" ${can ? '' : 'disabled'}>${S.balance < r.fee ? t('noFunds') : t('join')}</button>` : `<button class="btn" disabled>${t('starting')}</button>`}
+  </div>`;
+}
+
+function communitySection() {
+  const rooms = S.rooms.filter((r) => r.custom && r.status !== 'playing' && !r.isPrivate);
+  return `<section class="gsec cm"><div class="gh"><div class="cm-ico">🏆</div><div><h2>${t('sec.custom')}</h2><p class="blurb">${t('sec.custom.sub')}</p></div></div>
+    <div class="cm-actions"><button class="btn" data-act="cr-open" ${S.inRoom ? 'disabled' : ''}>➕ ${t('create.btn')}</button>
+      <form class="cm-code" data-form="code"><input name="code" maxlength="5" placeholder="${t('code.ph')}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('code.ph')}"><button class="btn ghost" type="submit" ${S.inRoom ? 'disabled' : ''}>🔑 ${t('code.go')}</button></form></div>
+    ${rooms.length ? `<div class="grid">${rooms.map(customCard).join('')}</div>` : `<p class="dim cm-empty">${t('cm.empty')}</p>`}</section>`;
+}
+
+/* ---------- criar torneio ---------- */
+const newCreate = () => ({ name: '', games: [], fee: 100, seats: 4, payout: 'podium', rake: 10, private: false });
+function createView() {
+  const c = S.create, cfg = S.config, cards = c.games.some((g) => g !== 'bingo'), multi = c.games.length > 1;
+  const seats = cards ? 4 : c.seats;
+  const pool = c.fee * seats, rake = Math.floor(pool * c.rake / 100);
+  const payouts = Object.entries(cfg.payouts).filter(([, sh]) => sh.length <= seats).map(([k]) => k);
+  if (!payouts.includes(c.payout)) c.payout = 'winner';
+  const sel = (name, opts, cur) => `<select data-cr="${name}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
+  const picker = Object.keys(cfg.games).map((g) => `<button type="button" class="gpick ${g}" data-act="cr-add" data-g="${g}" ${c.games.length >= 4 ? 'disabled' : ''}>${gIcon[g]} ${esc(gameLabel(g))}</button>`).join('');
+  const seq = c.games.length ? c.games.map((g, i) => `<span class="gchip ${g}">${i + 1}. ${gIcon[g]} ${esc(gameLabel(g))} <button type="button" data-act="cr-rm" data-i="${i}" aria-label="remove">✕</button></span>`).join('') : `<span class="dim">${t('cr.empty')}</span>`;
+  const ok = c.games.length > 0 && S.balance >= c.fee;
+  return `<div class="overlay"><div class="crbox" role="dialog" aria-label="${t('cr.title')}">
+    <h3>${t('cr.title')}</h3>
+    <label>${t('cr.name')}<input data-cr="name" maxlength="28" value="${esc(c.name)}" placeholder="${t('cr.name.ph')}" autocomplete="off"></label>
+    <div class="fld"><span>${t('cr.games')}</span><div class="picker">${picker}</div><div class="gchips seq">${seq}</div><small class="dim">${t('cr.games.hint')}</small></div>
+    <div class="two">
+      <label>${t('cr.fee')}${sel('fee', cfg.fees.map((f) => [f, eur(f)]), c.fee)}</label>
+      <label>${t('cr.seats')}${cards ? `<select disabled><option>${t('cr.seats.cards')}</option></select>` : sel('seats', Array.from({ length: 9 }, (_, i) => [i + 2, i + 2]), c.seats)}</label>
+    </div>
+    <div class="two">
+      <label>${t('cr.rake')}${sel('rake', cfg.rakes.map((r) => [r, r + '%']), c.rake)}</label>
+      <label>${t('cr.payout')}${multi ? sel('payout', payouts.map((k) => [k, t('payout.' + k)]), c.payout) : `<select disabled><option>${t('payout.winner')}</option></select>`}</label>
+    </div>
+    <label class="chk"><input type="checkbox" data-cr="private" ${c.private ? 'checked' : ''}> 🔒 ${t('cr.private')}</label>
+    <p class="tag">${t('cr.summary', { pool: eur(pool), rake: eur(rake), prize: eur(pool - rake) })}</p>
+    <p class="tag">${t('cr.single')}</p>
+    <div class="row center"><button class="btn" data-act="cr-go" ${ok ? '' : 'disabled'}>${t('cr.create')}</button><button class="btn ghost" data-act="cr-close">${t('cr.cancel')}</button></div></div></div>`;
+}
+
+const bonusLeft = () => Math.max(0, (S.profile?.bonusIn ?? 1) - (Date.now() - S.pAt));
+function bonusBanner() {
+  if (!S.profile || S.inRoom || bonusLeft() > 0) return '';
+  return `<button class="bonus" data-act="bonus"><span>🎁</span><b>${t('bonus.claim', { v: eur(S.profile.bonus) })}</b><small>${t('bonus.sub')}</small></button>`;
+}
+function lobbyView() {
+  const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p>
+    <div class="trust">${['rng', 'fees', 'exit', 'demo'].map((k) => `<span><i>✓</i>${t('trust.' + k)}</span>`).join('')}</div></div>
+    <div class="hero-cards" aria-hidden="true">
+      <div class="fc c1 card3d">${cardFace('AS')}</div><div class="fc c2 card3d">${cardFace('KH')}</div><div class="fc c3 card3d">${cardFace('7D')}</div>
+      <div class="fc b1">${ballHtml(7, 'lg')}</div><div class="fc b2">${ballHtml(64, 'md')}</div></div></section>`;
+  const playing = S.rooms.filter((r) => r.status === 'playing' && !r.custom);
+  const sections = Object.keys(S.config?.games ?? {}).map((g) => {
+    const open = S.rooms.filter((r) => !r.custom && r.game === g && r.status !== 'playing').sort((a, b) => a.fee - b.fee);
+    const live = playing.filter((r) => r.game === g).length;
+    return `<section class="gsec"><div class="gh">${gameArt(g)}<div><h2>${esc(gameLabel(g))}</h2><p class="blurb">${t('blurb.' + g)}${live ? ` <span class="livepill"><i></i>${t('live', { n: live })}</span>` : ''}</p></div></div>
+      <div class="grid">${open.map(roomCard).join('')}</div></section>`;
+  }).join('');
+  return hero + bonusBanner() + communitySection() + sections;
+}
+
+/* ---------- sala de espera ---------- */
+function waitView(room) {
+  const cd = room.status === 'countdown';
+  const wps = room.players.map((p) => (p
+    ? `<div class="wp">${avatar(p.name, { bot: p.bot, size: 'lg' })}<span>${esc(p.name)}</span></div>`
+    : `<div class="wp"><span class="av lg empty"></span><span class="dim">${t('free')}</span></div>`)).join('');
+  const p = cd ? 100 : Math.round((room.filled / room.seats) * 100);
+  const ring = cd ? `data-ring="${room.countdownEnd}" data-total="${Math.max(500, room.countdownEnd - Date.now())}"` : '';
+  return `<div class="waitroom"><div class="cdring ${cd ? 'live' : ''}" style="--p:${p}" ${ring}><div>${cd ? `<b data-cd="${room.countdownEnd}">5</b>` : `<b>${room.filled}/${room.seats}</b>`}</div></div>
+    ${room.code ? `<div class="codebox"><small>${t('code.share')}</small><b>${esc(room.code)}</b><button class="btn sm ghost" data-act="copy" data-code="${esc(room.code)}">${t('code.copy')}</button></div>` : ''}
+    <p class="waitmsg">${cd ? t('wait.full') : t('wait.open')}</p><div class="wps">${wps}</div>
+    <div class="row center">${room.status === 'open' ? `<button class="btn" data-act="bots">${t('fillBots')}</button>` : ''}<button class="btn ghost" data-act="leave">${t('leave')}</button></div></div>`;
+}
+
+/* ---------- mesa 3D (Sueca e Sobe e Desce) ---------- */
+function turnBanner(g, room, text, dk) {
+  const mine = g.turn === g.you;
+  if (mine && fresh(`my:${dk}:${g.hand.length}:${g.phase ?? ''}:${(g.bids ?? []).filter((x) => x != null).length}:${g.trick.length}`)) sfx.turn();
+  const tl = room.deadline && mine ? `<div class="timer"><i data-dl="${room.deadline}" data-total="${Math.max(500, room.deadline - Date.now())}"></i></div>` : '';
+  return `<div class="banner ${mine ? 'turn' : ''}">${mine ? text : g.turn == null ? '…' : t('turn.of', { name: esc(room.players[g.turn].name) })}${tl}</div>`;
+}
+
+function seatBox(room, g, seat, pos, badge, dk) {
+  const p = room.players[seat], turn = g.turn === seat;
+  const ring = turn && room.deadline ? `data-ring="${room.deadline}" data-total="${Math.max(500, room.deadline - Date.now())}"` : '';
+  const dealt = fresh(`deal:${dk}:${seat}`);
+  const backs = Array.from({ length: g.counts[seat] }, (_, i) => `<div class="card3d mini ${dealt ? 'deal' : ''}" style="--k:${i}">${cardBack()}</div>`).join('');
+  return `<div class="seat ${pos} ${turn ? 'turn' : ''}">
+    <div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md' })}${g.dealer === seat ? '<i class="dealer">D</i>' : ''}</div>
+    <div class="nm">${esc(p.name)}</div><div class="backs">${backs}</div>${badge}</div>`;
+}
+
+function handHtml(g, canPlay, dk) {
+  const n = g.hand.length, dealt = fresh(`hand:${dk}`);
+  if (dealt && n) sfx.deal();
+  return `<div class="hand">${g.hand.map((c, i) => {
+    const d = i - (n - 1) / 2, ok = canPlay && g.legal.includes(c), no = canPlay && !ok;
+    return `<button class="card3d hand-card ${ok ? 'ok' : ''} ${no ? 'no' : ''} ${ok && S.sel === c ? 'sel' : ''} ${dealt ? 'deal' : ''}" style="--d:${d.toFixed(2)};--k:${i}" data-act="play" data-card="${c}" ${ok ? '' : 'disabled'}>${cardFace(c)}</button>`;
+  }).join('')}</div>`;
+}
+
+function lastTrickHtml(room, g) {
+  if (!g.lastTrick || g.pending) return '';
+  const lt = g.lastTrick, open = S.showLast;
+  const btn = `<button class="lastbtn" data-act="lasttrick">${open ? '✕' : '↺'} ${t('last.btn')}</button>`;
+  if (!open) return btn;
+  const cards = lt.cards.map((p) => `<div class="lc ${p.seat === lt.winner ? 'w' : ''}"><div class="card3d">${cardFace(p.card)}</div><small>${esc((room.players[p.seat]?.name ?? '').replace(' 🤖', ''))}</small></div>`).join('');
+  return btn + `<div class="lastpanel"><div class="lcs">${cards}</div><p class="tag center">${t('trickToShort', { name: esc(room.players[lt.winner].name) })}</p></div>`;
+}
+function trickHtml(g, dk) {
+  const sweeping = !!g.pending, w = g.pending?.winner;
+  const dirs = { 0: [0, 240], 1: [-300, 0], 2: [0, -240], 3: [300, 0] };
+  const sv = sweeping ? dirs[rel(w, g.you)] : [0, 0];
+  const from = { 0: [0, 230], 1: [-290, -10], 2: [0, -220], 3: [290, -10] };
+  const cards = g.trick.map((p) => {
+    const r = rel(p.seat, g.you), isNew = fresh(`tc:${dk}:${p.card}`);
+    if (isNew) sfx.card();
+    return `<div class="tc p${r} ${isNew ? 'fly' : ''} ${w === p.seat ? 'win' : ''}" style="--rot:${(hash(p.card) % 15) - 7}deg;--fx:${from[r][0]}px;--fy:${from[r][1]}px;--spin:${r % 2 ? -40 : 40}deg"><div class="card3d">${cardFace(p.card)}</div></div>`;
+  }).join('');
+  if (sweeping && fresh(`sweep:${dk}:${g.trick[0]?.card}`)) setTimeout(() => sfx.sweep(), 800);
+  return `<div class="trickzone ${sweeping ? 'sweep' : ''}" style="--sx:${sv[0]}px;--sy:${sv[1]}px">${cards}</div>`;
+}
+
+function deckHtml(g, dk) {
+  const flip = fresh(`trump:${dk}`);
+  return `<div class="deck"><div class="stack">${[0, 1, 2].map((i) => `<div class="card3d dk" style="--i:${i}">${cardBack()}</div>`).join('')}</div>
+    <div class="card3d trump ${flip ? 'flipin' : ''}">${cardFace(g.trumpCard)}</div><span class="lbl">${t('trump')}</span></div>`;
+}
+const potHtml = (room) => `<div class="potbox"><div class="chipstack"><i></i><i></i><i></i></div><div><small>${t('prize')}</small><b>${eur(room.prize)}</b></div></div>`;
+
+function stage(room, g, { badge, mine, extra = '', dk, canPlay }) {
+  return `<div class="stage"><div class="felt-wrap"><div class="felt"></div></div>
+    ${potHtml(room)}${deckHtml(g, dk)}
+    ${seatBox(room, g, (g.you + 1) % 4, 'left', badge((g.you + 1) % 4), dk)}
+    ${seatBox(room, g, (g.you + 2) % 4, 'north', badge((g.you + 2) % 4), dk)}
+    ${seatBox(room, g, (g.you + 3) % 4, 'right', badge((g.you + 3) % 4), dk)}
+    ${trickHtml(g, dk)}${lastTrickHtml(room, g)}${extra}
+    <div class="me"><div class="meinfo ${g.turn === g.you ? 'turn' : ''}">${avatar(room.players[g.you].name, { size: 'sm' })}<span class="nm">${esc(room.players[g.you].name)} (${t('you')})</span>${mine}</div>
+      ${handHtml(g, canPlay, dk)}</div></div>`;
+}
+
+function suecaView(room, g) {
+  const myTeam = g.you % 2, partner = (g.you + 2) % 4, dk = room.id;
+  const us = g.points[myTeam], them = g.points[1 - myTeam];
+  const trickNo = Math.min(10, 10 - g.counts[g.you] + (g.trick.some((p) => p.seat === g.you) ? 0 : 1));
+  const banner = g.pending
+    ? `<div class="banner">${t('trickTo', { name: esc(room.players[g.pending.winner].name), pts: g.pending.points })}</div>`
+    : turnBanner(g, room, t('turn.sueca'), dk);
+  const bar = (label, v, cls) => `<div class="tm ${cls}"><div class="tl"><span>${label}</span><b>${v}</b></div><div class="tb"><i style="width:${Math.min(100, (v / 61) * 100)}%"></i></div></div>`;
+  return `<div class="scorebar">${bar(t('we', { a: esc(room.players[g.you].name), b: esc(room.players[partner].name) }), us, 'us')}
+      <div class="tn">${t('trickN', { n: trickNo })}</div>${bar(t('they'), them, 'them')}</div>${banner}
+    ${stage(room, g, { dk, canPlay: g.turn === g.you && !g.pending, badge: (s) => `<div class="badge">${t('tricksWon', { n: g.tricksWon[s] })}</div>`, mine: `<span class="badge">${t('tricksWon', { n: g.tricksWon[g.you] })}</span>` })}`;
+}
+
+function sdView(room, g) {
+  const dk = `${room.id}:${g.roundIdx}`, myTurn = g.turn === g.you;
+  let banner;
+  if (g.phase === 'roundEnd') banner = `<div class="banner">${t('roundEnd')}</div>`;
+  else if (g.pending) banner = `<div class="banner">${t('trickToShort', { name: esc(room.players[g.pending.winner].name) })}</div>`;
+  else if (g.phase === 'bid') banner = turnBanner(g, room, t('turn.bid'), dk);
+  else banner = turnBanner(g, room, t('turn.play'), dk);
+  const badge = (s) => {
+    const b = g.bids[s], w = g.tricksWon[s], cls = b == null ? '' : w > b ? 'bad' : w === b ? 'good' : '';
+    return `<div class="badge ${cls}" title="${t('betMade', { b: b ?? '?', w, s: g.scores[s] }).replace(/<[^>]+>/g, '')}">🎯 ${b ?? '?'} · ✔ ${w} · ${g.scores[s]}</div>`;
+  };
+  const nd = g.phase === 'play' && g.bids[g.you] != null ? g.bids[g.you] - g.tricksWon[g.you] : null;
+  const need = nd == null ? '' : `<span class="badge need ${nd === 0 ? 'good' : nd < 0 ? 'bad' : ''}">${nd > 0 ? t('need.more', { n: nd }) : nd === 0 ? t('need.done') : t('need.over')}</span>`;
+  const bidPanel = g.phase === 'bid' && myTurn
+    ? `<div class="bidpanel"><small>${t('turn.bid')}</small><em class="hint">${t('bid.hint')}</em><div class="bids">${Array.from({ length: g.size + 1 }, (_, k) => `<button class="bid-chip" data-act="bid" data-n="${k}" ${g.validBids.includes(k) ? '' : 'disabled'}>${k}</button>`).join('')}</div></div>` : '';
+  const hist = g.history.length ? `<details class="panel hist-d" open><summary>${t('betsTable')}</summary><table class="sc"><tr><th>${t('roundCol')}</th>${room.players.map((p) => `<th>${esc(p.name)}</th>`).join('')}</tr>
+    ${g.history.map((h, i) => `<tr><td>${i + 1} · ${h.size}</td>${h.bids.map((b, s) => `<td>${b}/${h.won[s]} <span class="${h.delta[s] >= 0 ? 'pos' : 'neg'}">${h.delta[s] >= 0 ? '+' : ''}${h.delta[s]}</span></td>`).join('')}</tr>`).join('')}
+    <tr><th>${t('total')}</th>${g.scores.map((s) => `<th>${s}</th>`).join('')}</tr></table></details>` : '';
+  return `<div class="scorebar sd"><div class="tn">${t('round', { n: Math.min(g.roundIdx + 1, g.rounds), total: g.rounds, size: g.size })}</div>
+      <div class="tn dim">${t('dealer', { name: esc(room.players[g.dealer].name) })}</div></div>${banner}
+    ${stage(room, g, { dk, canPlay: g.phase === 'play' && myTurn && !g.pending, badge, mine: badge(g.you) + need, extra: bidPanel })}${hist}`;
+}
+
+/* ---------- bingo ---------- */
+function bingoView(room, g) {
+  const m = new Set(g.drawn), dk = room.id;
+  const newBall = g.last != null && fresh(`ball:${dk}:${g.drawn.length}`);
+  const mineHit = newBall && g.card.flat().includes(g.last);
+  if (newBall) { sfx.ball(); if (mineHit) setTimeout(() => sfx.stamp(), 700); }
+  const nm = (arr) => arr.map((s) => esc(room.players[s].name)).join(', ');
+  const tb = Array.from({ length: 11 }, (_, i) => `<span class="tb" style="--d:${(2.4 + (i % 5) * 0.7).toFixed(1)}s;--r:${28 + (i % 4) * 14}px;--a0:${i * 33}deg;--bh:${(i * 40) % 360};--bs:30px;${i % 2 ? 'animation-direction:reverse' : ''}">${ballHtml(1 + ((i * 17) % 90), 'sm')}</span>`).join('');
+  const recent = g.drawn.slice(-9, -1).reverse().map((n) => ballHtml(n, 'xs')).join('');
+  const lineP = Math.floor(room.prize * (S.config?.lineShare ?? 0.2));
+  const cells = g.card.flat().map((n) => `<div class="tcell ${n ? (m.has(n) ? 'hit' + (mineHit && n === g.last ? ' new' : '') : '') : 'blank'}">${n || ''}</div>`).join('');
+  const board = Array.from({ length: 90 }, (_, i) => `<span class="${m.has(i + 1) ? 'd' : ''}" style="--bh:${Math.floor(i / 10) * 40}">${i + 1}</span>`).join('');
+  return `<div class="scorebar sd"><div class="tn">${t('ball', { n: g.drawn.length })}</div>
+      <div class="tn dim">${t('prize')} · <b>${t('line')}</b> ${eur(lineP)} · <b>${t('bingo')}</b> ${eur(room.prize - lineP)}</div></div>
+    ${g.lineWinners ? `<div class="banner win">${t('lineWin', { names: nm(g.lineWinners) })}</div>` : ''}
+    ${g.bingoWinners ? `<div class="banner turn">${t('bingoWin', { names: nm(g.bingoWinners) })}</div>` : ''}
+    <div class="bingo"><div class="bcol"><div class="machine">
+        <div class="cage ${newBall ? 'drawing' : ''}">${tb}<i class="glass"></i></div><div class="chute"></div>
+        <div class="bigball ${newBall ? 'drop' : ''}">${g.last != null ? ballHtml(g.last, 'xl') : '<span class="ball3d xl empty"><i>–</i></span>'}</div></div>
+        <div class="hist">${recent}</div></div>
+      <div class="bcol"><div class="ticket"><div class="tgrid">${cells}</div></div><p class="tag center">${t('autoMark')}</p>
+        <div class="board">${board}</div></div></div>`;
+}
+
+/* ---------- resultado ---------- */
+function resultView(room) {
+  const r = S.room.result, seat = S.room.seat, me = r.payouts[seat], net = me - room.fee;
+  const win = me > room.fee, isFresh = fresh('result:' + room.id);
+  if (isFresh) { if (win) { sfx.win(); confetti(); } else if (me < room.fee) sfx.lose(); }
+  const signed = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c));
+  const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs' })} ${r.winners.includes(i) ? '🏆 ' : r.lineWinners.includes(i) ? '🎯 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}${r.totals ? ` <small class="dim">· ${t('pts', { n: r.totals[i] })}</small>` : ''}</td><td>${r.payouts[i] ? '+' + eur(r.payouts[i]) : eur(0)}</td></tr>`).join('');
+  const title = me > room.fee ? `<h3 class="win">${t('res.win')}</h3>` : me === room.fee ? `<h3>${t('res.tie')}</h3>` : me > 0 ? `<h3>${t('res.part')}</h3>` : `<h3 class="lose">${t('res.lose')}</h3>`;
+  return `<div class="overlay ${isFresh ? '' : 'still'}"><div class="result ${win ? 'won' : ''}">${win ? '<div class="rays"></div>' : ''}<div class="trophy">${win ? '🏆' : me === room.fee ? '🤝' : '🎴'}</div>${title}
+    <p class="dim">${esc(t(r.summary.k, r.summary))}</p>
+    <div class="amt ${net >= 0 ? 'pos' : 'neg'}" ${isFresh ? `data-anim="${net}"` : ''}>${signed(net)}</div><p class="tag center">${t('res.detail', { p: eur(me), e: eur(room.fee) })}</p>
+    <table class="rt">${rows}</table>
+    <p class="tag center">${t('res.house', { h: eur(r.houseTake) })}</p>
+    ${r.proof ? `<div class="fairbox"><small>🔒 ${t('fair.title')}</small>${verifyBox('res', '')}</div>` : ''}
+    <div class="row center"><button class="btn" data-act="again">${t('res.again')}</button><button class="btn ghost" data-act="back">${t('res.back')}</button></div></div></div>`;
+}
+
+function roomView() {
+  const { room, game } = S.room;
+  const title = room.custom ? esc(room.name || t('tour.name')) : esc(gameLabel(room.game));
+  const head = `<div class="rhead"><h1>${title}</h1>${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span><span class="pill">${t('rake.pill', { r: room.rakePct })}</span>${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">🧪 ${t('demo.short')}</span></div>`;
+  if (room.status === 'open' || room.status === 'countdown') return head + waitView(room);
+  let body = '';
+  if (game) body = game.game === 'sueca' ? suecaView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
+  const bar = room.tour ? tourBar(room) : '';
+  const inter = room.tour?.inter && !room.tour.inter.last && room.status === 'playing' ? interView(room) : '';
+  return head + bar + body + inter + (room.status === 'finished' ? resultView(room) : '');
+}
+
+/* ---------- torneio com varios jogos ---------- */
+function standings(room, withDelta) {
+  const tr = room.tour, me = S.room.seat, pts = tr.inter?.points;
+  const rows = room.players.map((p, i) => ({ i, name: p?.name ?? '', total: tr.totals[i], d: pts?.[i] ?? 0 })).sort((a, b) => b.total - a.total);
+  return rows.map((r, k) => `<tr class="${r.i === me ? 'mine' : ''}"><td>${k + 1}.</td><td>${esc(r.name)}${r.i === me ? ` (${t('you')})` : ''}</td><td>${withDelta && r.d ? `<span class="pos">+${r.d}</span> ` : ''}<b>${t('pts', { n: r.total })}</b></td></tr>`).join('');
+}
+function tourBar(room) {
+  const tr = room.tour, me = S.room.seat;
+  const order = room.players.map((p, i) => i).sort((a, b) => tr.totals[b] - tr.totals[a]);
+  const top = order.slice(0, 4);
+  if (!top.includes(me) && me >= 0) top[3] = me;
+  const chips = top.map((i) => `<span class="tp ${i === me ? 'me2' : ''}">${esc((room.players[i]?.name ?? '').replace(' 🤖', ''))} <b>${tr.totals[i]}</b></span>`).join('');
+  return `<div class="tourbar"><span class="ts">${t('tour.stage', { n: Math.min(tr.stage + 1, tr.total), m: tr.total })}</span><div class="gchips">${gChips(room.games.map((g, i) => g)).replace(/gchip /g, 'gchip mini ')}</div><div class="tps">${chips}</div></div>`;
+}
+function interView(room) {
+  const tr = room.tour, nxt = room.games[tr.inter.stage + 1];
+  return `<div class="overlay"><div class="result"><div class="trophy">🏁</div><h3>${t('tour.inter', { n: tr.inter.stage + 1, game: esc(gameLabel(tr.inter.game)) })}</h3>
+    <p class="dim">${t('tour.standings')}</p><table class="rt">${standings(room, true)}</table>
+    <p class="tag center">${nxt ? t('tour.next', { game: esc(gameLabel(nxt)) }) : t('tour.final')}</p></div></div>`;
+}
+
+/* ---------- perfil ---------- */
+const ACH = ['first_game', 'first_win', 'wins5', 'games10', 'all3', 'tour_win', 'big_win', 'streak3'];
+const ACH_ICON = { first_game: '🎴', first_win: '🥇', wins5: '🏆', games10: '🎲', all3: '🃏', tour_win: '👑', big_win: '💰', streak3: '🔥' };
+function profileView() {
+  const p = S.profile;
+  if (!p) { send({ t: 'profile' }); return `<div class="panel">${t('loading')}</div>`; }
+  const now = Date.now(), left = bonusLeft();
+  const hrs = Math.ceil(left / 3600000);
+  const rate = p.played ? Math.round((p.won / p.played) * 100) : 0;
+  const signed = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c));
+  const stat = (k, v) => `<div class="st"><b>${v}</b><small>${t(k)}</small></div>`;
+  const ach = ACH.map((id) => `<div class="ach ${p.ach.includes(id) ? 'on' : ''}"><i>${ACH_ICON[id]}</i><b>${t('ach.' + id)}</b><small>${t('ach.' + id + '.d')}</small></div>`).join('');
+  const hist = p.history.length ? p.history.map((h) => `<div class="hrow"><span class="hg">${h.game === 'tour' ? '🏆' : ({ sueca: '♠', subedesce: '↕', bingo: '●' })[h.game] ?? ''}</span>
+      <span class="hn"><b>${esc(h.name || (h.game === 'tour' ? t('tour.name') : gameLabel(h.game)))}</b><small>${new Date(h.at).toLocaleDateString(getLang(), { day: '2-digit', month: 'short' })} · ${t('entry')} ${eur(h.fee)}</small></span>
+      <b class="${h.net >= 0 ? 'pos' : 'neg'}">${signed(h.net)}</b>
+      ${h.hasProof ? (S.vr['h' + h.i] ? verifyBox('h' + h.i, '') : `<button class="btn sm ghost" data-act="hverify" data-i="${h.i}">🔍</button>`) : ''}</div>`).join('') : `<p class="tag">${t('hist.empty')}</p>`;
+  const lim = (v) => `<option value="${v ?? ''}" ${p.limit === v ? 'selected' : ''}>${v == null ? t('lim.none') : eur(v)}</option>`;
+  const pend = p.limitNext ? `<p class="tag">${t('lim.pending', { v: p.limitNext.v == null ? t('lim.none') : eur(p.limitNext.v), h: Math.max(1, Math.ceil((p.limitNext.at - now) / 3600000)) })}</p>` : '';
+  const paused = p.pauseUntil > now ? `<p class="tag neg">${t('pause.active', { h: Math.ceil((p.pauseUntil - now) / 3600000) })}</p>` : '';
+  const board = S.board.length ? S.board.map((b, i) => `<div class="hrow"><span class="hg">${i + 1}.</span><span class="hn"><b>${esc(b.name)}</b><small>${t('lvl', { n: Math.floor(Math.sqrt(b.xp / 60)) + 1 })} · ${b.won}/${b.played}</small></span><b class="gold">${b.xp} XP</b></div>`).join('') : '';
+  return `<div class="profile">
+    <div class="panel pf-head">${avatar(p.name, { size: 'lg' })}<div class="pf-n"><h2>${esc(p.name)}</h2><span class="lvl">${t('lvl', { n: p.level })}</span>
+      <i class="xp big"><u style="width:${Math.round(p.into / p.need * 100)}%"></u></i><small>${t('xp.to', { a: p.into, b: p.need })}</small></div></div>
+    <div class="stats">${stat('st.played', p.played)}${stat('st.won', p.won)}${stat('st.rate', rate + '%')}${stat('st.net', `<span class="${p.net >= 0 ? 'pos' : 'neg'}">${signed(p.net)}</span>`)}</div>
+    <div class="panel"><h3>${t('bonus.title')}</h3>${left > 0 ? `<p class="tag">${t('bonus.wait', { h: hrs })}</p>` : `<button class="btn sm" data-act="bonus">🎁 ${t('bonus.claim', { v: eur(p.bonus) })}</button>`}</div>
+    <div class="panel"><h3>${t('ach.title')}</h3><div class="achs">${ach}</div></div>
+    <div class="panel"><h3>${t('hist.title')}</h3>${hist}</div>
+    ${board ? `<div class="panel"><h3>${t('board.title')}</h3>${board}</div>` : ''}
+    <div class="panel"><h3>🛡 ${t('rg.title')}</h3><p class="tag">${t('rg.t')}</p>
+      <label class="fld">${t('lim.label')}<select data-pf="limit">${lim(null)}${p.limits.map(lim).join('')}</select></label>
+      <p class="tag">${t('lim.spent', { a: eur(p.spent) })}</p>${pend}
+      <label class="fld">${t('pause.label')}<select data-pf="pause"><option value="">—</option>${p.pauses.map((h) => `<option value="${h}">${h < 48 ? h + ' h' : h / 24 + ' ' + t('days')}</option>`).join('')}</select></label>${paused}
+      <p class="tag">${t('rg.note')}</p></div></div>`;
+}
+
+/* ---------- ajuda e casa ---------- */
+function helpView() {
+  const r = S.config ? Math.round(S.config.rake * 100) : 10;
+  return `<div class="help panel"><h3>${t('help.fair')}</h3><p>${t('help.fair.t')}</p>
+  <h3>${t('help.money')}</h3>${t('help.money.html', { r, rest: 100 - r })}
+  <h3>${t('help.sueca')}</h3><p>${t('help.sueca.t')}</p>
+  <h3>${t('help.sd')}</h3><p>${t('help.sd.t')}</p>
+  <h3>${t('help.bingo')}</h3><p>${t('help.bingo.t')}</p>
+  <h3>${t('help.time')}</h3><p>${t('help.time.t')}</p>
+  <h3>${t('help.real')}</h3><p>${t('help.real.t')}</p></div>`;
+}
+function houseView() {
+  if (!S.house) { send({ t: 'house' }); return `<div class="panel">${t('loading')}</div>`; }
+  const h = S.house.house;
+  const by = Object.entries(h.byGame || {}).map(([g, v]) => `<div>${esc(gameLabel(g))}</div><div>${eur(v)}</div>`).join('') || '<div>—</div><div>—</div>';
+  return `<div class="panel"><h3 style="margin-top:0">${t('house.title')}</h3>
+    <div class="kv"><div>${t('house.rooms')}</div><div>${num(h.roomsPlayed)}</div><div>${t('house.rake', { r: Math.round(S.house.rake * 100) })}</div><div><b class="gold">${eur(h.rake)}</b></div>${by}
+    <div>${t('house.botIn')}</div><div>${eur(h.botFunded)}</div><div>${t('house.botWon')}</div><div>${eur(h.botWon)}</div></div>
+    <p class="tag">${t('house.note')}</p><button class="btn sm ghost" data-act="house">${t('house.refresh')}</button></div>`;
+}
+
+/* ---------- render ---------- */
+function render() {
+  let body;
+  if (!S.config) body = `<div class="panel">${t('connecting')}</div>`;
+  else if (S.room) body = roomView();
+  else if (S.view === 'profile') body = profileView();
+  else if (S.view === 'help') body = helpView();
+  else if (S.view === 'house') body = houseView();
+  else body = lobbyView();
+  $app.classList.toggle('in-room', !!S.room);
+  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.create && !S.room && S.config ? createView() : '');
+  const w = $app.querySelector('[data-wallet]');
+  if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, eur, 800); if (S.balance < S.shown) sfx.chip(); }
+  S.shown = S.balance;
+  $app.querySelectorAll('[data-anim]').forEach((el) => {
+    const to = Number(el.dataset.anim);
+    countUp(el, 0, to, (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c)), 1100);
+  });
+  tick();
+}
+
+function tick() {
+  const now = Date.now();
+  document.querySelectorAll('[data-cd]').forEach((el) => (el.textContent = Math.max(0, Math.ceil((el.dataset.cd - now) / 1000))));
+  document.querySelectorAll('[data-dl]').forEach((el) => (el.style.width = Math.max(0, Math.min(100, ((el.dataset.dl - now) / el.dataset.total) * 100)) + '%'));
+  document.querySelectorAll('[data-ring]').forEach((el) => el.style.setProperty('--p', Math.max(0, Math.min(100, ((el.dataset.ring - now) / el.dataset.total) * 100)).toFixed(1)));
+}
+setInterval(tick, 200);
+
+/* ---------- eventos ---------- */
+$app.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const a = el.dataset.act;
+  if (a === 'sound') { setMuted(!isMuted()); if (!isMuted()) sfx.chip(); render(); return; }
+  if (a === 'join') { sfx.chip(); send({ t: 'join', roomId: el.dataset.id }); }
+  else if (a === 'leave') send({ t: 'leave' });
+  else if (a === 'bots') send({ t: 'bots' });
+  else if (a === 'play') {
+    const c = el.dataset.card;
+    if (matchMedia('(pointer: coarse)').matches && S.sel !== c) { // no telemovel: 1.º toque levanta a carta, 2.º toque joga
+      S.sel = c; sfx.card();
+      $app.querySelectorAll('.hand-card.sel').forEach((x) => x.classList.remove('sel'));
+      el.classList.add('sel'); return;
+    }
+    S.sel = null; send({ t: 'act', a: { t: 'play', card: c } });
+  }
+  else if (a === 'bid') { sfx.chip(); send({ t: 'act', a: { t: 'bid', n: Number(el.dataset.n) } }); }
+  else if (a === 'topup') send({ t: 'topup' });
+  else if (a === 'cr-open') { S.create = newCreate(); render(); }
+  else if (a === 'cr-close') { S.create = null; render(); }
+  else if (a === 'cr-add') { if (S.create.games.length < 4) S.create.games.push(el.dataset.g); sfx.chip(); render(); }
+  else if (a === 'cr-rm') { S.create.games.splice(Number(el.dataset.i), 1); render(); }
+  else if (a === 'cr-go') {
+    const c = S.create, cards = c.games.some((g) => g !== 'bingo');
+    send({ t: 'create', cfg: { name: c.name, games: c.games, fee: c.fee, seats: cards ? 4 : c.seats, rake: c.rake, payout: c.games.length > 1 ? c.payout : 'winner', private: c.private } });
+    S.create = null; sfx.chip();
+  }
+  else if (a === 'copy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('code.copied'), true), () => toast(el.dataset.code, true)); }
+  else if (a === 'nav') { S.view = el.dataset.v; if (S.view === 'profile') send({ t: 'profile' }); render(); }
+  else if (a === 'bonus') { sfx.win(); send({ t: 'bonus' }); }
+  else if (a === 'lasttrick') { S.showLast = !S.showLast; render(); }
+  else if (a === 'again') { S.room = null; S.lastKey = ''; S.showLast = false; send({ t: 'again' }); render(); }
+  else if (a === 'verify') { const pr = S.room?.result?.proof; if (pr) runVerify('res', pr, S.commits[S.room.room.id]); }
+  else if (a === 'hverify') send({ t: 'proof', i: Number(el.dataset.i) });
+  else if (a === 'back') { S.room = null; S.lastKey = ''; render(); }
+  else if (a === 'house') send({ t: 'house' });
+  else if (a === 'rename') { const n = prompt(t('rename.prompt'), S.user?.name || ''); if (n) send({ t: 'name', name: n }); }
+});
+$app.addEventListener('input', (e) => { if (S.create && e.target.matches('[data-cr=name]')) S.create.name = e.target.value; });
+$app.addEventListener('submit', (e) => {
+  if (!e.target.matches('[data-form=code]')) return;
+  e.preventDefault();
+  const code = new FormData(e.target).get('code');
+  if (code) send({ t: 'code', code });
+});
+$app.addEventListener('change', (e) => {
+  const k = e.target.dataset?.cr;
+  if (S.create && k && k !== 'name') {
+    S.create[k] = k === 'private' ? e.target.checked : k === 'payout' ? e.target.value : Number(e.target.value);
+    render(); return;
+  }
+  if (e.target.dataset?.pf) {
+    const v = e.target.value;
+    if (e.target.dataset.pf === 'limit') send({ t: 'limit', v: v === '' ? null : Number(v) });
+    else if (v && confirm(t('pause.confirm'))) send({ t: 'pause', h: Number(v) });
+    else render();
+    return;
+  }
+  if (e.target.matches('[data-lang]')) { setLang(e.target.value); document.title = 'Arena · ' + ['sueca', 'subedesce', 'bingo'].map(gameLabel).join(', '); render(); }
+});
+
+document.title = 'Arena · ' + ['sueca', 'subedesce', 'bingo'].map(gameLabel).join(', ');
+connect();
+window.__arena = S;

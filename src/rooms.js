@@ -1,0 +1,419 @@
+import { secureRng } from './rng.js';
+import * as Sueca from './sueca.js';
+import * as SD from './subedesce.js';
+import * as Bingo from './bingo.js';
+import { suecaBot, sdBid, sdPlay } from './bots.js';
+import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
+import { ensure, canSpend, noteSpend, recordGame, publicProfile } from './profile.js';
+
+export const RAKE = 0.10;       // comissao da casa
+export const LINE_SHARE = 0.20; // % do premio liquido do bingo que vai para a "linha"
+
+const F = globalThis.process?.env?.FAST ? 1 / 25 : 1;
+const t = (ms) => Math.max(15, Math.round(ms * F));
+export const T = {
+  COUNTDOWN: t(5000), TURN: t(20000), BOT: t(900), ABSENT: t(1800),
+  TRICK: t(1400), ROUND: t(3200), BINGO: t(2200), CLEANUP: t(180000),
+};
+
+export const GAMES = { sueca: {}, subedesce: {}, bingo: {} };
+
+// Torneios criados por jogadores
+export const FEES = [50, 100, 200, 500, 1000, 2000];          // cêntimos
+export const RAKE_OPTIONS = [0, 5, 10, 15];                  // % da comissão
+export const PAYOUTS = { winner: [1], top2: [0.7, 0.3], podium: [0.6, 0.3, 0.1] };
+export const MAX_GAMES = 4;
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+// reparte o prémio pela classificação (empates dividem os lugares em conjunto)
+export function rankPayouts(totals, net, shares) {
+  const n = totals.length, order = [...Array(n).keys()].sort((a, b) => totals[b] - totals[a]);
+  const payouts = Array(n).fill(0); let i = 0;
+  while (i < n) {
+    let j = i; while (j + 1 < n && totals[order[j + 1]] === totals[order[i]]) j++;
+    const grp = order.slice(i, j + 1); let sh = 0;
+    for (let k = i; k <= j; k++) sh += shares[k] ?? 0;
+    const each = Math.floor((net * sh) / grp.length);
+    grp.forEach((sd) => (payouts[sd] = each)); i = j + 1;
+  }
+  return payouts;
+}
+
+export const PRESETS = [
+  // fee em cêntimos de euro
+  { key: 'sueca-100', game: 'sueca', fee: 100, seats: 4 },
+  { key: 'sueca-200', game: 'sueca', fee: 200, seats: 4 },
+  { key: 'sueca-500', game: 'sueca', fee: 500, seats: 4 },
+  { key: 'subedesce-100', game: 'subedesce', fee: 100, seats: 4 },
+  { key: 'subedesce-500', game: 'subedesce', fee: 500, seats: 4 },
+  { key: 'bingo-50', game: 'bingo', fee: 50, seats: 10 },
+  { key: 'bingo-200', game: 'bingo', fee: 200, seats: 10 },
+];
+
+const BOT_NAMES = ['Rui', 'Inês', 'Tiago', 'Marta', 'Duarte', 'Sofia', 'Gonçalo', 'Beatriz', 'Miguel', 'Carla', 'Hugo', 'Rita'];
+const split = (total, ids) => (ids.length ? Math.floor(total / ids.length) : 0);
+
+/* ---------- adaptadores: ligam cada motor ao ciclo da sala ---------- */
+function makeAdapter(game, n, rng) {
+  if (game === 'sueca') {
+    const st = Sueca.newSueca(rng);
+    return {
+      game, tick: false, st,
+      actor: () => (st.done || st.pending ? null : st.turn),
+      bot: (seat) => ({ t: 'play', card: suecaBot(st, seat) }),
+      act: (seat, a) => (a?.t === 'play' ? Sueca.play(st, seat, a.card) : { ok: false, error: 'E_BAD_ACTION' }),
+      resolveDelay: () => (st.pending ? { ms: T.TRICK, fn: () => Sueca.finishTrick(st) } : null),
+      done: () => st.done,
+      log: () => ({ decks: st.deckLog }),
+      view: (seat) => ({
+        game, you: seat, hand: st.hands[seat], legal: st.turn === seat && !st.pending && !st.done ? Sueca.legal(st, seat) : [],
+        trump: st.trump, trumpCard: st.trumpCard, dealer: st.dealer, turn: st.done || st.pending ? null : st.turn, trick: st.trick,
+        pending: st.pending, counts: st.hands.map((h) => h.length), points: st.points, tricksWon: st.tricksWon,
+        lastTrick: st.lastTrick, done: st.done,
+      }),
+      settle(pool, net, fee) {
+        const r = Sueca.result(st);
+        const payouts = Array(n).fill(0);
+        if (r.winnerTeam === null) { payouts.fill(fee); return { payouts, winners: [], summary: { k: 'sum.draw' } }; }
+        const ws = [0, 1, 2, 3].filter((s) => Sueca.team(s) === r.winnerTeam);
+        ws.forEach((s) => (payouts[s] = split(net, ws)));
+        return { payouts, winners: ws, summary: { k: 'sum.sueca', a: r.points[r.winnerTeam], b: r.points[1 - r.winnerTeam] } };
+      },
+    };
+  }
+  if (game === 'subedesce') {
+    const st = SD.newSD(n, rng);
+    return {
+      game, tick: false, st,
+      actor: () => ((st.phase === 'bid' || st.phase === 'play') && !st.pending ? st.turn : null),
+      bot: (seat) => (st.phase === 'bid' ? { t: 'bid', n: sdBid(st, seat) } : { t: 'play', card: sdPlay(st, seat) }),
+      act: (seat, a) => {
+        if (a?.t === 'bid') return SD.bid(st, seat, a.n);
+        if (a?.t === 'play') return SD.play(st, seat, a.card);
+        return { ok: false, error: 'E_BAD_ACTION' };
+      },
+      resolveDelay: () => {
+        if (st.pending) return { ms: T.TRICK, fn: () => SD.finishTrick(st) };
+        if (st.phase === 'roundEnd') return { ms: T.ROUND, fn: () => SD.nextRound(st) };
+        return null;
+      },
+      done: () => st.done,
+      log: () => ({ decks: st.deckLog }),
+      view: (seat) => ({
+        game, you: seat, hand: st.hands[seat] ?? [], phase: st.phase, size: st.size, roundIdx: st.roundIdx, rounds: SD.ROUNDS.length,
+        legal: st.phase === 'play' && st.turn === seat && !st.pending ? SD.legal(st, seat) : [],
+        validBids: st.phase === 'bid' && st.turn === seat ? SD.validBids(st, seat) : [],
+        bids: st.bids, tricksWon: st.tricksWon, scores: st.scores, history: st.history, dealer: st.dealer,
+        trump: st.trump, trumpCard: st.trumpCard, turn: st.pending || st.done ? null : st.turn, trick: st.trick,
+        pending: st.pending, counts: st.hands.map((h) => h.length), lastTrick: st.lastTrick, done: st.done,
+      }),
+      settle(pool, net) {
+        const ws = SD.winners(st);
+        const payouts = Array(n).fill(0);
+        ws.forEach((s) => (payouts[s] = split(net, ws)));
+        return { payouts, winners: ws, summary: { k: 'sum.sd', scores: st.scores.join(' / ') } };
+      },
+    };
+  }
+  const st = Bingo.newBingo(n, rng);
+  return {
+    game, tick: true, st,
+    draw: () => Bingo.draw(st),
+    done: () => st.done,
+    log: () => ({ cards: st.cards, order: st.order }),
+    view: (seat) => ({
+      game, you: seat, card: st.cards[seat], drawn: st.drawn, last: st.drawn.at(-1) ?? null,
+      lineWinners: st.lineWinners, bingoWinners: st.bingoWinners, done: st.done,
+    }),
+    settle(pool, net) {
+      const payouts = Array(n).fill(0);
+      const linePrize = Math.floor(net * LINE_SHARE), bingoPrize = net - linePrize;
+      (st.lineWinners || []).forEach((s) => (payouts[s] += split(linePrize, st.lineWinners)));
+      (st.bingoWinners || []).forEach((s) => (payouts[s] += split(bingoPrize, st.bingoWinners)));
+      return { payouts, winners: st.bingoWinners || [], lineWinners: st.lineWinners || [], summary: { k: 'sum.bingo', n: st.drawn.length } };
+    },
+  };
+}
+
+/* ---------- sala ---------- */
+export class Room {
+  constructor(id, preset, mgr) {
+    this.id = id; this.preset = preset; this.mgr = mgr;
+    this.status = 'open'; this.seats = Array(preset.seats).fill(null);
+    this.ad = null; this.timer = null; this.interval = null; this.countdownEnd = null; this.deadline = null; this.result = null;
+    this.games = preset.games ?? [preset.game];
+    this.rake = preset.rake ?? RAKE;
+    this.stage = 0; this.totals = Array(preset.seats).fill(0); this.inter = null;
+    this.seed = null; this.commit = null; this.stageLogs = [];
+    this.pool = preset.fee * preset.seats;
+    this.net = this.pool - Math.floor(this.pool * this.rake);
+  }
+  get multi() { return this.games.length > 1; }
+  get curGame() { return this.games[Math.min(this.stage, this.games.length - 1)]; }
+  get filled() { return this.seats.filter(Boolean).length; }
+  seatOf(userId) { return this.seats.findIndex((s) => s && !s.bot && s.userId === userId); }
+
+  meta(forUserId) {
+    const { fee, seats } = this.preset;
+    const mine = this.seatOf(forUserId) >= 0;
+    return {
+      id: this.id, game: this.curGame, fee, seats,
+      custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
+      commit: this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
+      tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
+      players: this.seats.map((s) => (s ? { name: s.name, bot: !!s.bot } : null)),
+      mine, countdownEnd: this.countdownEnd, deadline: this.deadline,
+    };
+  }
+  snapshotFor(userId) {
+    const seat = this.seatOf(userId);
+    return { t: 'room', room: this.meta(userId), seat, game: this.ad ? this.ad.view(seat) : null, result: this.result };
+  }
+  pushAll() {
+    for (const s of this.seats) if (s && !s.bot) this.mgr.ctx.sendUser(s.userId, this.snapshotFor(s.userId));
+    this.mgr.ctx.lobbyChanged();
+  }
+
+  addHuman(user) {
+    const i = this.seats.indexOf(null);
+    this.seats[i] = { userId: user.id, name: user.name };
+    this.mgr.store.adjust(user, -this.preset.fee);
+    noteSpend(user, this.preset.fee);
+  }
+  removeHuman(user) {
+    const i = this.seatOf(user.id);
+    this.seats[i] = null;
+    this.mgr.store.adjust(user, this.preset.fee);
+    noteSpend(user, -this.preset.fee);
+  }
+  fillBots() {
+    const names = [...BOT_NAMES].sort(() => Math.random() - 0.5);
+    this.seats.forEach((s, i) => {
+      if (s) return;
+      this.seats[i] = { bot: true, name: names.pop() + ' 🤖' };
+      this.mgr.store.house.botFunded += this.preset.fee;
+    });
+  }
+
+  maybeCountdown() {
+    if (this.status !== 'open' || this.filled < this.seats.length) return;
+    this.status = 'countdown';
+    this.countdownEnd = Date.now() + T.COUNTDOWN;
+    this.timer = setTimeout(() => this.start(), T.COUNTDOWN);
+    this.pushAll();
+    this.mgr.ensureOpen();
+  }
+  cancelCountdown() {
+    clearTimeout(this.timer); this.timer = null;
+    this.status = 'open'; this.countdownEnd = null;
+  }
+
+  start() {
+    this.status = 'playing'; this.countdownEnd = null;
+    this.stage = 0; this.totals = Array(this.preset.seats).fill(0); this.inter = null;
+    this.seed = randomSeed(); this.commit = sha256hex(this.seed); this.stageLogs = [];
+    this.startStage();
+  }
+  startStage() {
+    this.inter = null;
+    this.ad = makeAdapter(this.curGame, this.preset.seats, seededRng(stageSeed(this.seed, this.stage)));
+    if (this.ad.tick) {
+      this.interval = setInterval(() => {
+        this.ad.draw();
+        this.pushAll();
+        if (this.ad.done()) this.finish();
+      }, T.BINGO);
+    }
+    this.pushAll();
+    this.step();
+  }
+
+  step() {
+    clearTimeout(this.timer); this.timer = null; this.deadline = null;
+    if (this.status !== 'playing' || this.ad.tick) return;
+    if (this.ad.done()) return this.finish();
+    const rd = this.ad.resolveDelay();
+    if (rd) { this.timer = setTimeout(() => { rd.fn(); this.afterChange(); }, rd.ms); return; }
+    const seat = this.ad.actor();
+    const s = this.seats[seat];
+    const present = !s.bot && this.mgr.ctx.isOnline(s.userId);
+    const ms = present ? T.TURN : s.bot ? T.BOT : T.ABSENT;
+    if (present) this.deadline = Date.now() + ms;
+    this.timer = setTimeout(() => {
+      const res = this.ad.act(seat, this.ad.bot(seat));
+      if (!res.ok) console.error('bot move rejected', this.id, seat, res.error);
+      this.afterChange();
+    }, ms);
+    this.pushAll();
+  }
+  afterChange() { this.pushAll(); this.step(); }
+
+  action(user, a) {
+    if (this.status !== 'playing' || this.ad.tick) return { ok: false, error: 'E_NO_GAME' };
+    const seat = this.seatOf(user.id);
+    if (seat < 0 || this.ad.actor() !== seat) return { ok: false, error: 'E_NOT_TURN' };
+    const res = this.ad.act(seat, a);
+    if (res.ok) this.afterChange();
+    return res;
+  }
+
+  // fim de um jogo: num torneio de varios jogos acumula pontos e passa ao seguinte
+  finish() {
+    clearTimeout(this.timer); clearInterval(this.interval); this.timer = this.interval = null;
+    this.stageLogs.push({ game: this.curGame, log: this.ad.log() });
+    if (!this.multi) return this.finalize(this.ad.settle(this.pool, this.net, this.preset.fee));
+    const o = this.ad.settle(1000, 1000, 250);           // 1000 = 100 pontos de torneio repartidos
+    const points = o.payouts.map((x) => Math.floor(x / 10));
+    points.forEach((pt, i) => (this.totals[i] += pt));
+    if (this.stage + 1 < this.games.length) {
+      this.inter = { stage: this.stage, game: this.curGame, points };
+      this.pushAll();
+      this.timer = setTimeout(() => { this.stage++; this.startStage(); }, T.ROUND * 2);
+      return;
+    }
+    this.inter = { stage: this.stage, game: this.curGame, points, last: true };
+    const payouts = rankPayouts(this.totals, this.net, PAYOUTS[this.preset.payout] ?? PAYOUTS.winner);
+    const top = Math.max(...this.totals);
+    this.finalize({ payouts, winners: this.totals.map((v, i) => (v === top ? i : -1)).filter((i) => i >= 0), summary: { k: 'sum.tour', scores: this.totals.join(' / ') } });
+  }
+
+  finalize(out) {
+    const fee = this.preset.fee;
+    const paid = out.payouts.reduce((a, b) => a + b, 0);
+    const houseTake = this.pool - paid;
+    const store = this.mgr.store, house = store.house, humans = [];
+    out.payouts.forEach((amount, i) => {
+      const s = this.seats[i];
+      if (s.bot) house.botWon += amount;
+      else {
+        const u = ensure(store.users.get(s.userId));
+        if (amount > 0) store.adjust(u, amount);
+        u.played++; if (out.winners.includes(i) && amount > 0) u.won++;
+        humans.push([u, i, amount]);
+      }
+    });
+    house.rake += houseTake; house.roomsPlayed++;
+    const gk = this.multi ? 'tour' : this.preset.game;
+    house.byGame[gk] = (house.byGame[gk] || 0) + houseTake;
+    this.status = 'finished'; this.deadline = null;
+    this.result = {
+      payouts: out.payouts, winners: out.winners, lineWinners: out.lineWinners || [], summary: out.summary,
+      houseTake, names: this.seats.map((s) => s.name), totals: this.multi ? this.totals : null,
+      proof: { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
+    };
+    for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
+    for (const [u, , amount] of humans) {
+      const ids = recordGame(u, { game: this.preset.game, name: this.preset.name, fee, payout: amount, players: this.preset.seats, proof: this.result.proof, multi: this.multi });
+      if (ids.length) this.mgr.ctx.sendUser(u.id, { t: 'ach', ids });
+      this.mgr.ctx.sendUser(u.id, { t: 'profile', profile: publicProfile(u) });
+    }
+    this.pushAll();
+    store.save();
+    setTimeout(() => this.mgr.rooms.delete(this.id), T.CLEANUP).unref?.();
+  }
+}
+
+/* ---------- gestor ---------- */
+export class Manager {
+  constructor(store, ctx) {
+    this.store = store; this.ctx = ctx;
+    this.rooms = new Map(); this.userRoom = new Map(); this.lastRoom = new Map(); this.seq = 0;
+    this.ensureOpen();
+  }
+  ensureOpen() {
+    for (const p of PRESETS) {
+      const has = [...this.rooms.values()].some((r) => r.preset.key === p.key && r.status === 'open');
+      if (!has) { const id = `r${++this.seq}`; this.rooms.set(id, new Room(id, p, this)); }
+    }
+    this.ctx.lobbyChanged();
+  }
+  lobby(userId) {
+    return [...this.rooms.values()].filter((r) => r.status !== 'finished' && (!r.preset.private || r.seatOf(userId) >= 0)).map((r) => r.meta(userId));
+  }
+  currentRoom(userId) { return this.rooms.get(this.userRoom.get(userId)); }
+
+  create(user, cfg) {
+    if (this.userRoom.has(user.id)) return { ok: false, error: 'E_ALREADY_IN_ROOM' };
+    cfg = cfg || {};
+    const games = Array.isArray(cfg.games) ? cfg.games.filter((g) => g in GAMES).slice(0, MAX_GAMES) : [];
+    if (!games.length) return { ok: false, error: 'E_BAD_CONFIG' };
+    const cards = games.some((g) => g !== 'bingo');
+    const seats = cards ? 4 : Math.min(10, Math.max(2, Math.floor(Number(cfg.seats) || 4)));
+    const fee = Number(cfg.fee), rakePct = Number(cfg.rake);
+    if (!FEES.includes(fee) || !RAKE_OPTIONS.includes(rakePct)) return { ok: false, error: 'E_BAD_CONFIG' };
+    const payout = games.length > 1 ? (cfg.payout in PAYOUTS ? cfg.payout : 'winner') : 'winner';
+    if (PAYOUTS[payout].length > seats) return { ok: false, error: 'E_BAD_CONFIG' };
+    if (user.balance < fee) return { ok: false, error: 'E_INSUFFICIENT' };
+    const lim = canSpend(user, fee); if (!lim.ok) return lim;
+    const id = `r${++this.seq}`;
+    let code = null;
+    if (cfg.private) {
+      do { code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); }
+      while ([...this.rooms.values()].some((r) => r.preset.code === code));
+    }
+    const name = String(cfg.name || '').replace(/[<>]/g, '').trim().slice(0, 28) || null;
+    const preset = { key: `custom:${id}`, custom: true, game: games[0], games, fee, seats, rake: rakePct / 100, payout, name, private: !!cfg.private, code, host: user.name };
+    const r = new Room(id, preset, this);
+    this.rooms.set(id, r);
+    r.addHuman(user);
+    this.userRoom.set(user.id, id);
+    r.pushAll();
+    return { ok: true };
+  }
+  again(user) {
+    const p = this.lastRoom.get(user.id);
+    if (!p) return { ok: false, error: 'E_NO_GAME' };
+    if (p.custom) return this.create(user, { name: p.name, games: p.games, seats: p.seats, fee: p.fee, rake: Math.round(p.rake * 100), payout: p.payout, private: p.private });
+    const r = [...this.rooms.values()].find((x) => x.preset.key === p.key && x.status === 'open');
+    return r ? this.join(user, r.id) : { ok: false, error: 'E_ROOM_UNAVAILABLE' };
+  }
+  board() {
+    return [...this.store.users.values()].filter((u) => (u.xp ?? 0) > 0).sort((a, b) => b.xp - a.xp).slice(0, 10)
+      .map((u) => ({ name: u.name, xp: u.xp, won: u.won, played: u.played }));
+  }
+  joinCode(user, code) {
+    const c = String(code || '').trim().toUpperCase();
+    const r = [...this.rooms.values()].find((x) => x.preset.code && x.preset.code === c && x.status !== 'finished');
+    if (!r) return { ok: false, error: 'E_BAD_CODE' };
+    return this.join(user, r.id, true);
+  }
+  join(user, roomId, viaCode = false) {
+    if (this.userRoom.has(user.id)) return { ok: false, error: 'E_ALREADY_IN_ROOM' };
+    const r = this.rooms.get(roomId);
+    if (!r || r.status !== 'open' || (r.preset.private && !viaCode)) return { ok: false, error: 'E_ROOM_UNAVAILABLE' };
+    if (user.balance < r.preset.fee) return { ok: false, error: 'E_INSUFFICIENT' };
+    const lim = canSpend(user, r.preset.fee); if (!lim.ok) return lim;
+    r.addHuman(user);
+    this.userRoom.set(user.id, r.id);
+    r.pushAll();
+    r.maybeCountdown();
+    this.ensureOpen();
+    return { ok: true };
+  }
+  leave(user) {
+    const r = this.currentRoom(user.id);
+    if (!r) return { ok: false, error: 'E_NOT_IN_ROOM' };
+    if (r.status === 'playing') return { ok: false, error: 'E_ALREADY_STARTED' };
+    if (r.status === 'countdown') r.cancelCountdown();
+    r.removeHuman(user);
+    this.userRoom.delete(user.id);
+    this.ctx.sendUser(user.id, { t: 'left' });
+    if (r.preset.custom && r.filled === 0) this.rooms.delete(r.id);
+    else r.pushAll();
+    this.ensureOpen();
+    return { ok: true };
+  }
+  fillBots(user) {
+    const r = this.currentRoom(user.id);
+    if (!r || r.status !== 'open') return { ok: false, error: 'E_JOIN_FIRST' };
+    r.fillBots();
+    r.pushAll();
+    r.maybeCountdown();
+    return { ok: true };
+  }
+  action(user, a) {
+    const r = this.currentRoom(user.id);
+    if (!r) return { ok: false, error: 'E_NOT_IN_ROOM' };
+    return r.action(user, a);
+  }
+}

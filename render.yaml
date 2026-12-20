@@ -1,0 +1,14 @@
+# Blueprint do Render (plano gratuito). Cria um servico web que serve o site e o servidor de jogo.
+services:
+  - type: web
+    name: arena
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci --omit=dev
+    startCommand: node src/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: 22
