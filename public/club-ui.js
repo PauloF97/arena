@@ -94,6 +94,9 @@ const line = (m, me, esc, muted) => muted.has(m.uid) ? '' : `<div class="cmsg ${
 export function initChat(c) {
   ctx = c;
   dock = document.createElement('div'); dock.id = 'chatdock'; document.body.appendChild(dock);
+  // o teclado do telemovel nao tapa a caixa de escrita: acompanha a area visivel
+  const vv = window.visualViewport, fit = () => { const kb = vv ? Math.max(0, window.innerHeight - vv.height - vv.offsetTop) : 0; dock.style.setProperty('--kb', kb + 'px'); const l = document.getElementById('chatlog'); if (l) l.scrollTop = l.scrollHeight; };
+  vv?.addEventListener('resize', fit); vv?.addEventListener('scroll', fit);
   dock.addEventListener('click', (e) => {
     const b = e.target.closest('[data-c]'); if (!b) return; const { S, send, t, toast } = ctx, k = b.dataset.c;
     if (k === 'toggle') { S.chatOpen = !S.chatOpen; S.chatUnread = 0; sig = ''; syncChat(); if (S.chatOpen) dock.querySelector('input')?.focus(); }
@@ -114,9 +117,10 @@ export function syncChat() {
   const emo = ['👍', '😂', '🔥', '🍀', '👏', '😮', '😢', '🎉', '🤝', '😎'].map((e) => `<button type="button" data-c="emo" data-e="${e}">${e}</button>`).join('');
   const sheet = S.chatOpen ? `<div class="chatsheet"><div class="chead"><b>💬 ${t('chat.title')}</b><button data-c="toggle" aria-label="close">✕</button></div>
     <div id="chatlog" class="clog">${log.length ? log.map((m) => line(m, m.uid === S.user?.id, esc, S.muted)).join('') : `<p class="dim">${t('chat.empty')}</p>`}</div>
-    <p class="tag">${r.chat === 'emoji' ? t('chat.emojionly') : t('chat.rules')}</p><div class="emo">${emo}</div>
-    ${r.chat === 'on' ? `<form class="cin"><input maxlength="120" placeholder="${t('chat.ph')}" autocomplete="off"><button class="btn sm">➤</button></form>` : ''}</div>` : '';
-  dock.innerHTML = `${sheet}<button class="chatfab" data-c="toggle" aria-label="chat">💬${S.chatUnread ? `<i>${S.chatUnread}</i>` : ''}</button>`;
+    <div class="emo">${emo}</div>
+    ${r.chat === 'on' ? `<form class="cin"><input enterkeyhint="send" maxlength="120" placeholder="${t('chat.ph')}" autocomplete="off"><button class="btn sm">➤</button></form>` : ''}</div>` : '';
+  dock.classList.toggle('open', !!S.chatOpen);
+  dock.innerHTML = `${S.chatOpen ? '<div class="cbackdrop" data-c="toggle"></div>' : ''}${sheet}<button class="chatfab" data-c="toggle" aria-label="chat">💬${S.chatUnread ? `<i>${S.chatUnread}</i>` : ''}</button>`;
   const el = document.getElementById('chatlog'); if (el) el.scrollTop = el.scrollHeight;
 }
 export function chatIn(m) {
