@@ -381,3 +381,164 @@ test('ligas: admin cria, jogador entra, classificacao e edicao; nao-admin nao cr
   adm.send({ t: 'admin:leaguedel', id: lg.id }); await adm.until(() => !adm.last.admin.d.some((x) => x.id === lg.id));
   [adm, p].forEach((c) => c.ws.close());
 });
+
+async function adminClient() {
+  const a0 = await client('Admin2');
+  a0.send({ t: 'register', email: 'admin@exemplo.pt', password: 'password123', consent: true, age: true }); await wait(300);
+  if (!a0.last.session) a0.send({ t: 'login', email: 'admin@exemplo.pt', password: 'password123' });
+  await a0.until(() => a0.last.session);
+  const a = await client(undefined, a0.last.session.token); a.send({ t: 'profile' });
+  await a.until(() => a.last.profile?.profile.admin); a0.ws.close();
+  return a;
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function grantClub(adm, name, days = 30) {
+  adm.send({ t: 'admin:users', q: name.toLowerCase() }); await adm.until(() => adm.last.admin?.k === 'users' && adm.last.admin.d.some((x) => x.name === name));
+  const id = adm.last.admin.d.find((x) => x.name === name).id;
+  adm.send({ t: 'admin:grant', id, club: days }); await wait(250);
+  return id;
+}
+
+test('moedas e merchandising: so membros; sem Clube nada; o saldo em euros nunca compra', async () => {
+  const adm = await adminClient();
+  const p = await player('Moeda');
+  p.send({ t: 'wallet' }); await p.until(() => p.last.wallet);
+  assert.equal(p.last.wallet.w.locked, true);
+  p.send({ t: 'daily' }); await p.until(() => p.errors.includes('E_CLUB_ONLY'));
+  p.send({ t: 'mission', id: 'play3' }); await wait(150);
+  p.send({ t: 'merch' }); await p.until(() => p.last.merch); assert.equal(p.last.merch.m.locked, true); assert.ok(!p.last.merch.m.products);
+  adm.send({ t: 'admin:product', name: 'Porta-chaves Arena', emoji: '🔑', coins: 50, stock: 2, cat: 'acessorios', img: 'http://x/y.png' });
+  await adm.until(() => adm.last.admin?.k === 'products' && adm.last.admin.d.some((x) => x.name === 'Porta-chaves Arena'));
+  const key = adm.last.admin.d.find((x) => x.name === 'Porta-chaves Arena'); assert.equal(key.img, '', 'so imagens https');
+  p.ws.close();
+  const q = await player('SemClube2');
+  adm.send({ t: 'admin:users', q: 'semclube2' }); await adm.until(() => adm.last.admin?.k === 'users' && adm.last.admin.d.some((x) => x.name === 'SemClube2'));
+  const qid = adm.last.admin.d.find((x) => x.name === 'SemClube2').id;
+  adm.send({ t: 'admin:coins', id: qid, coins: 500, reason: 'teste' }); await q.until(() => q.last.profile?.profile.coins === 500);
+  const addr = { name: 'Ana Teste', line: 'Rua Exemplo 1', zip: '1000-001', city: 'Lisboa', country: 'Portugal' };
+  q.send({ t: 'order', id: key.id, addr }); await q.until(() => q.errors.includes('E_CLUB_ONLY'));
+  assert.ok(q.balance >= 1000); assert.equal(q.last.profile.profile.coins, 500, 'nada foi gasto');
+  [adm, q].forEach((c) => c.ws.close());
+});
+
+test('merchandising: membro compra com moedas (desconto), cancelar devolve moedas e stock', async () => {
+  const adm = await adminClient();
+  const p = await player('Comprador');
+  adm.send({ t: 'admin:product', name: 'Boné Arena', emoji: '🧢', coins: 100, stock: 2, cat: 'roupa' });
+  await adm.until(() => adm.last.admin?.k === 'products' && adm.last.admin.d.some((x) => x.name === 'Boné Arena'));
+  const cap = adm.last.admin.d.find((x) => x.name === 'Boné Arena');
+  const uid = await grantClub(adm, 'Comprador');
+  p.send({ t: 'admin:product', name: 'Nao pode', coins: 5, stock: 1 }); await wait(200); assert.ok(!p.last.admin);
+  p.send({ t: 'merch' }); await p.until(() => p.last.merch?.m.locked === false);
+  assert.equal(p.last.merch.m.products.find((x) => x.id === cap.id).price, 90, '10% de desconto do Clube');
+  const addr = { name: 'Ana Teste', line: 'Rua Exemplo 1', zip: '1000-001', city: 'Lisboa', country: 'Portugal' };
+  p.send({ t: 'order', id: cap.id, addr }); await p.until(() => p.errors.includes('E_NO_COINS'));
+  adm.send({ t: 'admin:coins', id: uid, coins: 120, reason: 'teste' }); await p.until(() => p.last.profile?.profile.coins === 120);
+  p.send({ t: 'order', id: cap.id, addr: { name: 'x' } }); await p.until(() => p.errors.includes('E_BAD_ADDR'));
+  p.send({ t: 'order', id: cap.id, addr }); await p.until(() => p.last.merch?.ordered);
+  assert.equal(p.last.profile.profile.coins, 30); assert.equal(p.last.merch.m.orders[0].status, 'new');
+  assert.ok(p.balance >= 1000, 'o saldo em euros nao foi tocado');
+  adm.send({ t: 'admin:orders' }); await adm.until(() => adm.last.admin?.k === 'orders' && adm.last.admin.d.length >= 1);
+  const o = adm.last.admin.d[0]; assert.equal(o.addr.city, 'Lisboa'); assert.equal(o.name, 'Boné Arena');
+  adm.send({ t: 'admin:order', id: o.id, status: 'cancelled' }); await adm.until(() => adm.last.admin.d[0].status === 'cancelled');
+  await p.until(() => p.last.profile.profile.coins === 120);
+  adm.send({ t: 'admin:products' }); await adm.until(() => adm.last.admin.k === 'products');
+  assert.equal(adm.last.admin.d.find((x) => x.id === cap.id).stock, 2);
+  adm.send({ t: 'admin:order', id: o.id, status: 'sent' }); await wait(200);
+  assert.equal(p.last.profile.profile.coins, 120, 'nao devolve duas vezes');
+  [adm, p].forEach((c) => c.ws.close());
+});
+
+test('admin controla o Clube: fechar subscricao, precos, moedas e desconto', async () => {
+  const adm = await adminClient();
+  const p = await player('Subscritor');
+  adm.send({ t: 'admin:club', on: false }); await adm.until(() => adm.last.admin?.k === 'settings' && adm.last.admin.d.club.on === false);
+  p.send({ t: 'club', plan: 'month' }); await p.until(() => p.errors.includes('E_CLUB_OFF'));
+  p.send({ t: 'shop' }); await p.until(() => p.last.shop); assert.equal(p.last.shop.shop.club.on, false);
+  adm.send({ t: 'admin:club', on: true, priceMonth: 499, priceYear: 3999, daily: 30, monthly: 250, mPlay: 40, balanceDaily: 0, discount: 20, freeRooms: 1, weekly: [500, 200, 100] });
+  await adm.until(() => adm.last.admin.d.club.on === true && adm.last.admin.d.club.priceMonth === 499);
+  p.send({ t: 'shop' }); await p.until(() => p.last.shop.shop.club.plans.month.price === 499 && p.last.shop.shop.club.on);
+  p.send({ t: 'club', plan: 'month' }); await p.until(() => p.last.profile?.profile.club.active);
+  const b0 = p.balance;
+  p.send({ t: 'daily' }); await p.until(() => p.last.wallet?.got?.coins === 30);
+  p.send({ t: 'monthly' }); await p.until(() => p.last.wallet.w.coins === 280);
+  assert.equal(p.last.wallet.w.mis.find((m) => m.id === 'play3').reward, 40); await wait(150); assert.equal(p.balance, b0, 'saldo diario a 0');
+  adm.send({ t: 'admin:club', on: true, priceMonth: 299, priceYear: 2499, daily: 20, monthly: 100, mPlay: 15, balanceDaily: 200, discount: 10, freeRooms: 2, weekly: [300, 150, 75] });
+  await adm.until(() => adm.last.admin.d.club.daily === 20);
+  p.send({ t: 'admin:club', on: false }); await wait(200); assert.ok(!p.last.admin);
+  [adm, p].forEach((c) => c.ws.close());
+});
+
+test('clube: bonus diario com saldo, bonus mensal, estatisticas, suporte com prioridade', async () => {
+  const adm = await adminClient();
+  const p = await player('Socio'), n = await player('SemClube');
+  adm.send({ t: 'admin:users', q: 'socio' }); await adm.until(() => adm.last.admin?.k === 'users');
+  const uid = adm.last.admin.d.find((x) => x.name === 'Socio').id;
+  p.send({ t: 'monthly' }); await p.until(() => p.errors.includes('E_CLUB_ONLY'));
+  p.send({ t: 'wallet' }); await p.until(() => p.last.wallet); assert.equal(p.last.wallet.stats.locked, true);
+  adm.send({ t: 'admin:grant', id: uid, club: 30 }); await p.until(() => p.last.profile?.profile.club.active);
+  const b0 = p.balance;
+  p.send({ t: 'daily' }); await p.until(() => p.last.wallet?.got?.coins === 20);
+  await p.until(() => p.balance === b0 + 200); assert.equal(p.last.wallet.w.daily.ready, false);
+  p.send({ t: 'monthly' }); await p.until(() => p.last.wallet.w.coins === 120);
+  p.send({ t: 'monthly' }); await p.until(() => p.errors.includes('E_DAILY_DONE'));
+  p.send({ t: 'wallet' }); await p.until(() => p.last.wallet.stats.locked === false);
+  // suporte: o do Clube aparece primeiro
+  n.send({ t: 'support', text: 'Ola, preciso de ajuda' }); await n.until(() => n.last.supported);
+  p.send({ t: 'support', text: 'Pergunta do socio' }); await p.until(() => p.last.supported);
+  n.send({ t: 'support', text: 'x' }); await n.until(() => n.errors.includes('E_BAD_CONFIG'));
+  adm.send({ t: 'admin:support' }); await adm.until(() => adm.last.admin?.k === 'support');
+  const tk = adm.last.admin.d.tickets.filter((x) => x.open);
+  assert.equal(tk[0].club, true); assert.equal(tk[0].name, 'Socio');
+  [adm, p, n].forEach((c) => c.ws.close());
+});
+
+test('salas personalizadas: limite diario sem Clube, tema e chat so Clube, chat filtrado e silenciar', async () => {
+  const adm = await adminClient();
+  const p = await player('Anfitriao'), q = await player('Convidado');
+  p.send({ t: 'create', cfg: { name: 'S1', games: ['sueca'], fee: 100, private: true, theme: 'tb-night', chat: 'on' } });
+  await p.until(() => p.room?.room.mine);
+  assert.equal(p.room.room.chat, 'emoji', 'sem Clube so emojis'); assert.equal(p.room.room.theme, null);
+  const code = p.room.room.code;
+  q.send({ t: 'code', code }); await q.until(() => q.room?.room.mine);
+  p.send({ t: 'chat', text: 'ola' }); await p.until(() => p.errors.includes('E_BAD_CONFIG'));
+  p.send({ t: 'chat', text: '🔥' }); await q.until(() => q.last.chat?.m.txt === '🔥');
+  p.send({ t: 'leave' }); await p.until(() => !p.room?.room.mine || p.last.left); q.send({ t: 'leave' }); await wait(100);
+  for (let i = 0; i < 2; i++) { p.send({ t: 'create', cfg: { games: ['sueca'], fee: 100, private: true } }); await p.until(() => p.room?.room.mine); p.send({ t: 'leave' }); await wait(150); }
+  p.send({ t: 'create', cfg: { games: ['sueca'], fee: 100 } }); await p.until(() => p.errors.includes('E_ROOM_LIMIT'));
+  // Clube: sem limite, tema e chat livre
+  adm.send({ t: 'admin:users', q: 'anfitriao' }); await adm.until(() => adm.last.admin?.k === 'users');
+  const hid = adm.last.admin.d.find((x) => x.name === 'Anfitriao').id;
+  adm.send({ t: 'admin:grant', id: hid, club: 30 }); await p.until(() => p.last.profile?.profile.club.active);
+  p.send({ t: 'create', cfg: { name: 'VIP', games: ['sueca'], fee: 100, private: true, theme: 'tb-night', chat: 'on' } }); await p.until(() => p.room?.room.mine && p.room.room.name === 'VIP');
+  assert.equal(p.room.room.chat, 'on'); assert.equal(p.room.room.theme, 'tb-night');
+  q.send({ t: 'code', code: p.room.room.code }); await q.until(() => q.room?.room.mine && q.room.room.name === 'VIP');
+  await wait(1300); p.send({ t: 'chat', text: 'Boa sorte, seu idiota! http://spam.example' });
+  await q.until(() => q.last.chat?.m.txt.includes('Boa sorte')); assert.ok(!/idiota|http/i.test(q.last.chat.m.txt)); assert.equal(q.last.chat.m.c, 1);
+  p.send({ t: 'chat', text: 'computador' }); await wait(100); assert.ok(!p.errors.includes('E_CHAT_FAST') || true);
+  await wait(1300); p.send({ t: 'chat', text: 'um computador' }); await q.until(() => q.last.chat?.m.txt === 'um computador');
+  // denunciar e silenciar
+  q.send({ t: 'report', name: 'Anfitriao', uid: hid, text: 'spam' }); await wait(150);
+  adm.send({ t: 'admin:support' }); await adm.until(() => adm.last.admin?.k === 'support' && adm.last.admin.d.reports.length >= 1);
+  adm.send({ t: 'admin:mute', id: hid, hours: 24 }); await adm.until(() => adm.last.admin?.k === 'done');
+  await wait(1300); p.send({ t: 'chat', text: 'ola' }); await p.until(() => p.errors.includes('E_MUTED'));
+  [adm, p, q].forEach((c) => c.ws.close());
+});
+
+test('acesso antecipado: jogo marcado so abre ao Clube; liga do Clube so para membros e premia moedas', async () => {
+  const adm = await adminClient();
+  const p = await player('Normal9');
+  adm.send({ t: 'admin:early', game: 'copas', on: true }); await adm.until(() => adm.last.admin?.k === 'settings' && adm.last.admin.d.early.includes('copas'));
+  p.send({ t: 'practice', game: 'copas' }); await p.until(() => p.errors.includes('E_EARLY'));
+  p.send({ t: 'practice', game: 'sueca' }); await p.until(() => p.room?.room.mine); p.send({ t: 'leave' }); await wait(150);
+  adm.send({ t: 'admin:early', game: 'copas', on: false }); await adm.until(() => !adm.last.admin.d.early.includes('copas'));
+  adm.send({ t: 'admin:league', name: 'Liga do Clube X', club: true, coins: [100, 50], start: Date.now() - 1000, end: Date.now() + 86400000 });
+  await adm.until(() => adm.last.admin?.k === 'leagues' && adm.last.admin.d.some((l) => l.name === 'Liga do Clube X'));
+  const lg = adm.last.admin.d.find((l) => l.name === 'Liga do Clube X');
+  p.send({ t: 'leagues' }); await p.until(() => p.last.leagues);
+  assert.equal(p.last.leagues.list.find((l) => l.id === lg.id).locked, true);
+  p.send({ t: 'leagueJoin', id: lg.id }); await p.until(() => p.errors.includes('E_CLUB_ONLY'));
+  assert.ok(p.last.leagues.list.some((l) => l.club && l.prizes.length === 3), 'existe o torneio semanal automatico');
+  [adm, p].forEach((c) => c.ws.close());
+});

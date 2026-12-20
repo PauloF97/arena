@@ -1,4 +1,5 @@
 import http from 'node:http';
+import { tickLeagues } from './club.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
@@ -36,7 +37,7 @@ function lobbyChanged() {
 
 const mgr = new Manager(store, { sendUser, isOnline, lobbyChanged });
 const env = { mgr, store, startBalance: START_BALANCE, rake: RAKE, lobbyChanged };
-const config = () => ({ accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
+const config = () => ({ accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), early: store.house.settings.early ?? [], fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
 const configChanged = () => { for (const set of conns.values()) set.forEach((ws) => send(ws, { t: 'config', config: config() })); };
 const actx = { sendUser, isOnline, onlineCount: () => conns.size, configChanged };
 
@@ -66,7 +67,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
 const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const perIp = new Map();
-const GATED = new Set(['join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin']); // so jogam contas registadas
+const GATED = new Set(['join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support']); // so jogam contas registadas
 const MAX_PER_IP = Number(process.env.MAX_PER_IP) || 60; // muitos telemoveis partilham o mesmo IP (rede movel, wifi de grupo)
 
 wss.on('connection', (ws, req) => {
@@ -113,7 +114,7 @@ wss.on('connection', (ws, req) => {
     if (GATED.has(m.t) && u.banned) return send(ws, { t: 'error', code: 'E_BANNED' });
     if (m.t.startsWith('admin:')) {
       if (!u.admin || !u.email) return;
-      const r = adminHandle(env, u, m, (o) => send(ws, o), actx);
+      let r; try { r = adminHandle(env, u, m, (o) => send(ws, o), actx); } catch (e) { console.error('admin', m.t, e.message); r = { ok: false, error: 'E_SERVER' }; }
       if (r && !r.ok) send(ws, { t: 'error', code: r.error });
       return;
     }
@@ -149,6 +150,8 @@ setInterval(() => {
     ws.isAlive = false; ws.ping();
   }
 }, 30000).unref();
+setInterval(() => tickLeagues(store.house, store), 10 * 60 * 1000).unref();
+if (store.ready) tickLeagues(store.house, store);
 
 server.listen(PORT, () => console.log(`Arena a correr em http://localhost:${PORT}${process.env.FAST ? ' (modo FAST)' : ''}`));
 

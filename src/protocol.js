@@ -1,6 +1,9 @@
 // Mensagens do cliente (iguais no servidor Node e na versao que corre no browser).
 import { adInfo, adStart, adClaim } from './ads.js';
 import { publicProfile, setLimit, setPause, claimBonus, ensure, setAvatar } from './profile.js';
+import { clubCfg } from './clubcfg.js';
+import { walletView, claimDaily, claimMonthly, claimMission, statsView, addReport, addTicket, tickLeagues } from './club.js';
+import { merchView, placeOrder } from './merch.js';
 import { shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin } from './shop.js';
 
 export function handle(env, u, m, reply) {
@@ -25,15 +28,26 @@ export function handle(env, u, m, reply) {
       store.save(); env.lobbyChanged();
       reply({ t: 'adok', reward: r.reward, ads: adInfo(u, store.house.settings.ad) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
     }
-    case 'shop': reply({ t: 'shop', shop: shopView(u, store.house.settings.shop) }); return null;
+    case 'shop': reply({ t: 'shop', shop: shopView(u, store.house.settings.shop, Date.now(), clubCfg(store.house)) }); return null;
     case 'buy': case 'equip': case 'club': {
       const S = store.house.settings.shop;
-      const r = m.t === 'buy' ? buy(u, String(m.id), S) : m.t === 'equip' ? equip(u, String(m.slot), m.id == null ? null : String(m.id)) : joinClub(u, String(m.plan), S);
+      const r = m.t === 'buy' ? buy(u, String(m.id), S) : m.t === 'equip' ? equip(u, String(m.slot), m.id == null ? null : String(m.id)) : joinClub(u, String(m.plan), S, Date.now(), clubCfg(store.house));
       if (!r.ok) return r;
       if (m.t !== 'equip') store.house.shopPreviewActs = (store.house.shopPreviewActs ?? 0) + 1;
-      store.save(); reply({ t: 'shop', shop: shopView(u, S) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
+      store.save(); reply({ t: 'shop', shop: shopView(u, S, Date.now(), clubCfg(store.house)) }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
     }
-    case 'leagues': reply({ t: 'leagues', list: leaguesView(store.house, u) }); return null;
+    case 'leagues': tickLeagues(store.house, store); reply({ t: 'leagues', list: leaguesView(store.house, u) }); return null;
+    case 'wallet': reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); return null;
+    case 'daily': case 'monthly': case 'mission': {
+      const r = m.t === 'daily' ? claimDaily(u, store) : m.t === 'monthly' ? claimMonthly(u, clubCfg(store.house)) : claimMission(u, String(m.id), clubCfg(store.house));
+      if (!r.ok) return r;
+      store.save(); env.lobbyChanged(); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u), got: { coins: r.coins, balance: r.balance ?? 0 } }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
+    }
+    case 'merch': reply({ t: 'merch', m: merchView(store.house, u) }); return null;
+    case 'order': { const r = placeOrder(store.house, u, m); if (!r.ok) return r; store.save(); reply({ t: 'merch', m: merchView(store.house, u), ordered: true }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true }; }
+    case 'chat': return mgr.chat(u, m.text);
+    case 'report': { const r = addReport(store.house, u, m); store.save(); return r; }
+    case 'support': { const r = addTicket(store.house, u, m.text); if (!r.ok) return r; store.save(); reply({ t: 'supported' }); return { ok: true }; }
     case 'leagueJoin': { const r = leagueJoin(store.house, u, String(m.id)); if (!r.ok) return r; store.save(); reply({ t: 'leagues', list: leaguesView(store.house, u) }); return { ok: true }; }
     case 'house': reply({ t: 'house', house: store.house, rake: mgr.rakePct() / 100 }); return null;
     case 'profile': reply({ t: 'profile', profile: publicProfile(ensure(u)), board: mgr.board(), ads: adInfo(u, store.house.settings.ad) }); return null;

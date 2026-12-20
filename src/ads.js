@@ -1,6 +1,7 @@
 // Saldo gratis por ver um anuncio patrocinado (o saldo e virtual). O servidor controla tempo, limite diario e intervalo.
 import { dayKey, ensure } from './profile.js';
 import { isClub } from './shop.js';
+import { noteAd } from './club.js';
 
 export const AD_DEFAULT = { on: true, reward: 50, seconds: 15, perDay: 10, cooldown: 30, title: 'Espaço patrocinado', text: 'O teu anúncio pode aparecer aqui.', url: '', cta: 'Saber mais' };
 
@@ -26,7 +27,7 @@ export function adClaim(u, ad, store, now = Date.now()) {
   if (!isClub(u, now) && now - u.adPending < ad.seconds * 1000 - 400) return { ok: false, error: 'E_AD_WAIT' };
   const d = day(u, now);
   if (d.n >= ad.perDay) return { ok: false, error: 'E_AD_LIMIT' };
-  d.n++; u.adAt = now; u.adPending = null;
+  d.n++; u.adAt = now; u.adPending = null; noteAd(u, now);
   store.adjust(u, ad.reward);
   store.house.adViews = (store.house.adViews ?? 0) + 1; store.house.adPaid = (store.house.adPaid ?? 0) + ad.reward;
   return { ok: true, reward: ad.reward };

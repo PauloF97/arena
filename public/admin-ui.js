@@ -2,7 +2,7 @@
 export const AVATARS = ['🦊','🐯','🦁','🐼','🐸','🦉','🐙','🦄','🐲','🦅','🐺','🐻','🎩','👑','🃏','⭐','🔥','🌙','🍀','🎯','🚀','💎','🧿','🎲'];
 export const AV_COLORS = 12;
 
-const TABS = [['overview', 'Resumo'], ['users', 'Utilizadores'], ['rooms', 'Salas e torneios'], ['ads', 'Anúncios'], ['shop', 'Loja e Clube'], ['leagues', 'Ligas'], ['settings', 'Definições'], ['audit', 'Registo']];
+const TABS = [['overview', 'Resumo'], ['users', 'Utilizadores'], ['rooms', 'Salas e torneios'], ['ads', 'Anúncios'], ['shop', 'Loja e Clube'], ['leagues', 'Ligas'], ['merch', 'Merchandising'], ['support', 'Suporte'], ['settings', 'Definições'], ['audit', 'Registo']];
 const ITEMS = 'fr-gold fr-flame fr-emerald fr-ice av-ninja av-wizard av-robot dk-gold dk-red tb-blue tb-red pc-gold pc-blue';
 const ymd = (ts) => new Date(ts).toISOString().slice(0, 10);
 const GNAME = { sueca: 'Sueca', bisca: 'Bisca', copas: 'Copas', domino: 'Dominó', damas: 'Damas', subedesce: 'Sobe e Desce', bingo: 'Bingo' };
@@ -12,6 +12,8 @@ const load = (tab, send, S) => {
   else if (tab === 'users') send({ t: 'admin:users', q: S.adm.q || '' });
   else if (tab === 'rooms') send({ t: 'admin:rooms' });
   else if (tab === 'leagues') send({ t: 'admin:leagues' });
+  else if (tab === 'merch') { send({ t: 'admin:products' }); send({ t: 'admin:orders' }); }
+  else if (tab === 'support') send({ t: 'admin:support' });
   else if (tab === 'audit') send({ t: 'admin:audit' });
 };
 
@@ -35,7 +37,7 @@ export function adminView(S, { eur, esc, t }) {
       <div class="panel"><h3>💰 Comissão acumulada (saldo demo)</h3><p class="adbig">${eur(o.house.rake)}</p><div class="kv"><div>Jogos concluídos</div><div>${o.house.roomsPlayed}</div>${by}<div>Saldo total dos jogadores</div><div>${eur(o.balances)}</div><div>Contas anónimas</div><div>${o.anon}</div><div>Anúncios vistos</div><div>${o.house.adViews}</div><div>Saldo dado por anúncios</div><div>${eur(o.house.adPaid)}</div></div></div>`;
   } else if (a.tab === 'users') {
     const rows = (d.users || []).map((u) => `<div class="adrow"><div class="adn"><b>${esc(u.name)}</b>${u.admin ? ' <em>admin</em>' : ''}${u.banned ? ' <em class="bad">suspensa</em>' : ''}${u.online ? ' <i class="on"></i>' : ''}<small>${esc(u.email)} · ${u.played} jogos · criada ${dt(u.created)}</small></div><b class="gold">${eur(u.balance)}</b>
-      <div class="adact"><button class="btn sm ghost" data-act="adm-add" data-id="${u.id}" data-name="${esc(u.name)}">± Saldo</button><button class="btn sm ghost" data-act="adm-set" data-id="${u.id}" data-name="${esc(u.name)}">= Saldo</button><button class="btn sm ghost" data-act="adm-item" data-id="${u.id}" data-name="${esc(u.name)}">🎁 Item</button><button class="btn sm ghost" data-act="adm-club" data-id="${u.id}" data-name="${esc(u.name)}">👑 Clube</button>${u.admin ? '' : `<button class="btn sm ghost" data-act="adm-ban" data-id="${u.id}" data-on="${u.banned ? 0 : 1}" data-name="${esc(u.name)}">${u.banned ? 'Reativar' : 'Suspender'}</button>`}</div></div>`).join('') || '<p class="tag">Sem resultados.</p>';
+      <div class="adact"><button class="btn sm ghost" data-act="adm-add" data-id="${u.id}" data-name="${esc(u.name)}">± Saldo</button><button class="btn sm ghost" data-act="adm-set" data-id="${u.id}" data-name="${esc(u.name)}">= Saldo</button><button class="btn sm ghost" data-act="adm-item" data-id="${u.id}" data-name="${esc(u.name)}">🎁 Item</button><button class="btn sm ghost" data-act="adm-club" data-id="${u.id}" data-name="${esc(u.name)}">👑 Clube</button><button class="btn sm ghost" data-act="adm-coins" data-id="${u.id}" data-name="${esc(u.name)}">🪙 Moedas (${u.coins ?? 0})</button><button class="btn sm ghost" data-act="adm-mute" data-id="${u.id}" data-name="${esc(u.name)}">🔇 Chat</button>${u.admin ? '' : `<button class="btn sm ghost" data-act="adm-ban" data-id="${u.id}" data-on="${u.banned ? 0 : 1}" data-name="${esc(u.name)}">${u.banned ? 'Reativar' : 'Suspender'}</button>`}</div></div>`).join('') || '<p class="tag">Sem resultados.</p>';
     body = `<form data-form="adm-search" class="adsearch"><input name="q" value="${esc(a.q || '')}" placeholder="Procurar por nome, email ou id"><button class="btn sm">Procurar</button></form><div class="panel">${rows}</div>`;
   } else if (a.tab === 'rooms') {
     const rows = (d.rooms || []).map((r) => `<div class="adrow"><div class="adn"><b>${esc(r.name || r.game.split('+').map((g) => GNAME[g]).join(' + '))}</b>${r.isPrivate ? ' 🔒' : ''}<small>${r.status} · entrada ${eur(r.fee)} · comissão ${r.rakePct}% · ${r.players.length}/${r.seats}${r.players.length ? ' · ' + r.players.map(esc).join(', ') : ''}</small></div>
@@ -57,11 +59,25 @@ export function adminView(S, { eur, esc, t }) {
       <button class="btn sm" type="submit">Guardar</button></form></div>`;
   } else if (a.tab === 'shop' && d.settings) {
     const sh = d.settings.shop ?? { on: true, preview: true };
-    body = `<div class="panel"><h3>Loja e Clube</h3><p class="tag">Só aparência (molduras, avatares, baralhos, mesas, peças) e o Clube (sem anúncios e itens exclusivos). Nada dá saldo, prémios nem vantagem nos jogos.</p>
+    const C = d.settings.club ?? {}, cf = (n, l, v, x = '') => `<label class="fld">${l}<input name="${n}" value="${esc(String(v ?? ''))}" type="number" min="0" step="any" ${x}></label>`;
+    const clubPanel = `<div class="panel"><h3>👑 Subscrição do Clube</h3><p class="tag">O Clube dá acesso às Moedas Arena, às missões e ao merchandising. Fechar a subscrição impede novos membros e renovações; quem já é membro mantém os benefícios até ao fim do período.</p>
+      <div class="adrow"><div class="adn"><b>Subscrição</b><small>${C.on ? 'ABERTA: os jogadores podem subscrever' : 'FECHADA: ninguém novo entra nem renova'}</small></div><div class="adact"><button class="btn sm ${C.on ? 'ghost' : ''}" data-act="adm-clubon" data-on="${C.on ? 0 : 1}">${C.on ? 'Fechar' : 'Abrir'}</button></div></div>
+      <form data-form="adm-clubcfg" class="acctform">
+      ${cf('priceMonth', 'Preço mensal (€)', (C.priceMonth ?? 0) / 100)}${cf('priceYear', 'Preço anual (€)', (C.priceYear ?? 0) / 100)}
+      ${cf('daily', 'Moedas por dia (bónus diário)', C.daily)}${cf('streakStep', 'Moedas extra por cada dia seguido', C.streakStep)}${cf('streakMax', 'Máximo de moedas extra por sequência', C.streakMax)}${cf('monthly', 'Moedas do bónus mensal', C.monthly)}
+      ${cf('mPlay', 'Missão «jogar 3 partidas» (moedas)', C.mPlay)}${cf('mPaid', 'Missão «sala com entrada» (moedas)', C.mPaid)}${cf('mAds', 'Missão «ver 2 anúncios» (moedas)', C.mAds)}
+      ${cf('balanceDaily', 'Saldo demo diário do Clube (€)', (C.balanceDaily ?? 0) / 100)}${cf('discount', 'Desconto em merchandising (%)', C.discount)}${cf('freeRooms', 'Salas personalizadas por dia sem Clube', C.freeRooms)}
+      ${cf('w1', 'Torneio semanal: moedas 1.º', C.weekly?.[0])}${cf('w2', 'Torneio semanal: moedas 2.º', C.weekly?.[1])}${cf('w3', 'Torneio semanal: moedas 3.º', C.weekly?.[2])}
+      <button class="btn sm" type="submit">Guardar</button></form></div>`;
+    body = clubPanel + `<div class="panel"><h3>Loja e Clube</h3><p class="tag">Só aparência (molduras, avatares, baralhos, mesas, peças) e o Clube (sem anúncios e itens exclusivos). Nada dá saldo, prémios nem vantagem nos jogos.</p>
       <div class="adrow"><div class="adn"><b>Loja</b><small>${sh.on ? 'ligada' : 'desligada'}</small></div><div class="adact"><button class="btn sm ${sh.on ? 'ghost' : ''}" data-act="adm-shop" data-k="on" data-v="${sh.on ? 0 : 1}">${sh.on ? 'Desligar' : 'Ligar'}</button></div></div>
       <div class="adrow"><div class="adn"><b>Modo pré-visualização</b><small>${sh.preview ? 'LIGADO: todos os itens e o Clube ativam-se grátis, sem cobrar (não há pagamentos ligados)' : 'DESLIGADO: comprar devolve "pagamentos ainda não ligados"; só tu podes dar itens'}</small></div><div class="adact"><button class="btn sm ${sh.preview ? 'ghost' : ''}" data-act="adm-shop" data-k="preview" data-v="${sh.preview ? 0 : 1}">${sh.preview ? 'Desligar' : 'Ligar'}</button></div></div>
       <p class="tag">Para cobrar a sério falta ligar um processador de pagamentos (por exemplo Stripe), com conta tua, entidade e faturação. Até lá, deixa a pré-visualização desligada quando quiseres impedir ativações grátis e dá itens e Clube aos utilizadores no separador Utilizadores (botões 🎁 e 👑).</p>
-      <p class="tag">Ativações em pré-visualização até agora: <b>${d.overview?.shopActs ?? 0}</b></p></div>`;
+      <p class="tag">Ativações em pré-visualização até agora: <b>${d.overview?.shopActs ?? 0}</b> · Moedas Arena em circulação: <b>${d.overview?.coins ?? 0}</b></p></div>
+      <div class="panel"><h3>Acesso antecipado (só Clube)</h3><p class="tag">Os jogos marcados só abrem a membros do Clube; os outros veem "Acesso antecipado" até os abrires a todos.</p>
+      ${Object.keys(GNAME).map((g) => { const on = (d.settings.early ?? []).includes(g); return `<div class="adrow"><div class="adn"><b>${GNAME[g]}</b><small>${on ? 'só Clube' : 'aberto a todos'}</small></div><div class="adact"><button class="btn sm ${on ? '' : 'ghost'}" data-act="adm-early" data-game="${g}" data-on="${on ? 0 : 1}">${on ? 'Abrir a todos' : 'Só Clube'}</button></div></div>`; }).join('')}</div>
+      <div class="panel"><h3>Torneio semanal do Clube</h3><p class="tag">Todas as semanas é criada uma liga só para membros, com prémios em Moedas Arena (300 / 150 / 75) pagos automaticamente no fim.</p>
+      <div class="adrow"><div class="adn"><b>Criação automática</b><small>${d.settings.weekly === false ? 'desligada' : 'ligada'}</small></div><div class="adact"><button class="btn sm ghost" data-act="adm-weekly" data-on="${d.settings.weekly === false ? 1 : 0}">${d.settings.weekly === false ? 'Ligar' : 'Desligar'}</button></div></div></div>`;
   } else if (a.tab === 'leagues') {
     const e = a.edit, f = (n, l, v, x = '') => `<label class="fld">${l}<input name="${n}" value="${esc(String(v ?? ''))}" ${x}></label>`;
     const rows = (d.leagues || []).map((l) => `<div class="adrow"><div class="adn"><b>${esc(l.name)}</b>${l.on ? '' : ' <em class="bad">desligada</em>'}<small>${l.game === 'any' ? 'todos os jogos' : GNAME[l.game]} · ${ymd(l.start)} → ${ymd(l.end)} · ${l.players} inscritos${l.sponsor?.name ? ' · ' + esc(l.sponsor.name) : ''}</small></div>
@@ -72,7 +88,30 @@ export function adminView(S, { eur, esc, t }) {
       <label class="fld">Jogo<select name="game">${['any', ...Object.keys(GNAME)].map((g) => `<option value="${g}" ${(e?.game ?? 'any') === g ? 'selected' : ''}>${g === 'any' ? 'Todos os jogos' : GNAME[g]}</option>`).join('')}</select></label>
       ${f('start', 'Início', ymd(e?.start ?? Date.now()), 'type=date required')}${f('end', 'Fim', ymd(e?.end ?? Date.now() + 30 * 86400000), 'type=date required')}
       ${f('p1', '1.º prémio', e?.prizes?.[0]?.label, 'maxlength=40')}${f('p2', '2.º prémio', e?.prizes?.[1]?.label, 'maxlength=40')}${f('p3', '3.º prémio', e?.prizes?.[2]?.label, 'maxlength=40')}${f('desc', 'Descrição curta', e?.desc, 'maxlength=200')}
+      <label class="chk"><input type="checkbox" name="club" ${e?.club ? 'checked' : ''}><span>👑 Só para membros do Clube</span></label>
+      ${f('c1', 'Moedas 1.º lugar (opcional)', e?.coins?.[0], 'type=number min=0')}${f('c2', 'Moedas 2.º lugar', e?.coins?.[1], 'type=number min=0')}${f('c3', 'Moedas 3.º lugar', e?.coins?.[2], 'type=number min=0')}
       <button class="btn sm" type="submit">${e ? 'Guardar alterações' : 'Criar liga'}</button>${e ? ' <button class="btn sm ghost" type="button" data-act="adm-lnew">Cancelar</button>' : ''}</form></div>`;
+  } else if (a.tab === 'merch') {
+    const e = a.pedit, f = (n, l, v, x = '') => `<label class="fld">${l}<input name="${n}" value="${esc(String(v ?? ''))}" ${x}></label>`;
+    const ST = { new: 'Nova', sent: 'Enviada', delivered: 'Entregue', cancelled: 'Cancelada' };
+    const prods = (d.products || []).map((p) => `<div class="adrow"><div class="adn"><b>${esc(p.emoji)} ${esc(p.name)}</b>${p.on ? '' : ' <em class="bad">oculto</em>'}<small>${p.coins} 🪙 · stock ${p.stock} · ${p.cat}</small></div>
+      <div class="adact"><button class="btn sm ghost" data-act="adm-pedit" data-id="${p.id}">Editar</button><button class="btn sm ghost" data-act="adm-pon" data-id="${p.id}" data-on="${p.on ? 0 : 1}">${p.on ? 'Ocultar' : 'Mostrar'}</button><button class="btn sm ghost" data-act="adm-pdel" data-id="${p.id}" data-name="${esc(p.name)}">Apagar</button></div></div>`).join('') || '<p class="tag">Sem produtos.</p>';
+    const ords = (d.orders || []).map((o) => `<div class="adrow"><div class="adn"><b>${o.id} · ${esc(o.name)}</b> <em class="${o.status === 'cancelled' ? 'bad' : ''}">${ST[o.status]}</em><small>${dt(o.at)} · ${o.coins} 🪙 · ${esc(o.uname)}${o.email ? ' (' + esc(o.email) + ')' : ''}<br>${esc(o.addr.name)} — ${esc(o.addr.line)}, ${esc(o.addr.zip)} ${esc(o.addr.city)}, ${esc(o.addr.country)}${o.addr.phone ? ' · ' + esc(o.addr.phone) : ''}${o.track ? '<br>Seguimento: ' + esc(o.track) : ''}</small></div>
+      ${['new', 'sent'].includes(o.status) ? `<div class="adact">${o.status === 'new' ? `<button class="btn sm" data-act="adm-osent" data-id="${o.id}">Marcar enviada</button>` : ''}<button class="btn sm ghost" data-act="adm-odone" data-id="${o.id}">Entregue</button><button class="btn sm ghost" data-act="adm-ocancel" data-id="${o.id}">Cancelar e devolver 🪙</button></div>` : ''}</div>`).join('') || '<p class="tag">Sem encomendas.</p>';
+    const on = d.settings?.merch?.on !== false;
+    body = `<div class="panel"><h3>Merchandising</h3><p class="tag">Só membros do Clube com subscrição ativa veem a loja e trocam Moedas Arena por produtos reais. As moedas só se ganham por atividade e nunca se convertem a partir do saldo. O stock, o envio e a faturação são da tua responsabilidade. As moradas só tu as vês, usa-as só para o envio.</p>
+      <div class="adrow"><div class="adn"><b>Loja de merchandising</b><small>${on ? 'ligada' : 'desligada'}</small></div><div class="adact"><button class="btn sm ghost" data-act="adm-merchon" data-on="${on ? 0 : 1}">${on ? 'Desligar' : 'Ligar'}</button></div></div></div>
+      <div class="panel"><h3>Produtos</h3>${prods}</div>
+      <div class="panel"><h3>${e ? 'Editar produto' : 'Novo produto'}</h3><form data-form="adm-product" class="acctform"><input type="hidden" name="id" value="${esc(e?.id ?? '')}">
+      ${f('name', 'Nome', e?.name, 'maxlength=60 required')}${f('emoji', 'Emoji (se não houver foto)', e?.emoji ?? '🎁', 'maxlength=4')}${f('img', 'Foto (https://…, opcional)', e?.img, 'maxlength=300')}${f('desc', 'Descrição curta', e?.desc, 'maxlength=200')}
+      ${f('coins', 'Preço em Moedas Arena', e?.coins ?? 500, 'type=number min=1 required')}${f('stock', 'Stock', e?.stock ?? 10, 'type=number min=0 required')}
+      <label class="fld">Categoria<select name="cat">${['acessorios', 'roupa', 'jogos', 'outros'].map((c) => `<option value="${c}" ${(e?.cat ?? 'acessorios') === c ? 'selected' : ''}>${c}</option>`).join('')}</select></label>
+      <button class="btn sm" type="submit">${e ? 'Guardar' : 'Criar produto'}</button>${e ? ' <button class="btn sm ghost" type="button" data-act="adm-pnew">Cancelar</button>' : ''}</form></div>
+      <div class="panel"><h3>Encomendas</h3>${ords}</div>`;
+  } else if (a.tab === 'support') {
+    const s = d.support ?? { tickets: [], reports: [] };
+    body = `<div class="panel"><h3>Pedidos de suporte</h3><p class="tag">Os membros do Clube aparecem primeiro.</p>${s.tickets.map((x) => `<div class="adrow"><div class="adn"><b>${x.club ? '👑 ' : ''}${esc(x.name)}</b>${x.open ? '' : ' <em>fechado</em>'}<small>${dt(x.at)}${x.email ? ' · ' + esc(x.email) : ''}<br>${esc(x.text)}</small></div>${x.open ? `<div class="adact"><button class="btn sm ghost" data-act="adm-tkdone" data-id="${x.id}">Fechar</button></div>` : ''}</div>`).join('') || '<p class="tag">Sem pedidos.</p>'}</div>
+      <div class="panel"><h3>Denúncias do chat</h3>${s.reports.map((x) => `<div class="adrow"><div class="adn"><b>${esc(x.target)}</b> denunciado por ${esc(x.from)}${x.open ? '' : ' <em>tratado</em>'}<small>${dt(x.at)} · “${esc(x.text)}”</small></div>${x.open ? `<div class="adact"><button class="btn sm" data-act="adm-mute" data-id="${x.targetId}" data-name="${esc(x.target)}">Silenciar</button><button class="btn sm ghost" data-act="adm-tkdone" data-id="${x.id}">Tratado</button></div>` : ''}</div>`).join('') || '<p class="tag">Sem denúncias.</p>'}</div>`;
   } else if (a.tab === 'audit') {
     body = `<div class="panel">${(d.audit || []).map((x) => `<div class="adrow"><div class="adn"><b>${esc(x.what)}</b><small>${dt(x.at)} · ${esc(x.who || '')}</small></div></div>`).join('') || '<p class="tag">Sem registos.</p>'}</div>`;
   }
@@ -103,6 +142,20 @@ export function adminClick(S, el, send, render, confirmFn) {
   if (a === 'adm-lnew') { S.adm.edit = null; render(); return true; }
   if (a === 'adm-lon') { send({ t: 'admin:league', id: el.dataset.id, on: el.dataset.on === '1' }); return true; }
   if (a === 'adm-ldel') { if (confirmFn(`Apagar a liga "${el.dataset.name}" e a classificação?`)) send({ t: 'admin:leaguedel', id: el.dataset.id }); return true; }
+  if (a === 'adm-clubon') { send({ t: 'admin:club', on: el.dataset.on === '1' }); return true; }
+  if (a === 'adm-coins') { const v = prompt(`Moedas a dar (ou tirar, com -) a ${el.dataset.name}:`, '100'); if (v && Number(v)) send({ t: 'admin:coins', id: el.dataset.id, coins: Number(v), reason: prompt('Motivo (fica no registo):') || '' }); return true; }
+  if (a === 'adm-mute') { const v = prompt(`Silenciar o chat de ${el.dataset.name} durante quantas horas? (0 = reativar)`, '24'); if (v != null && v !== '') send({ t: 'admin:mute', id: el.dataset.id, hours: Number(v) }); return true; }
+  if (a === 'adm-early') { send({ t: 'admin:early', game: el.dataset.game, on: el.dataset.on === '1' }); return true; }
+  if (a === 'adm-weekly') { send({ t: 'admin:weekly', on: el.dataset.on === '1' }); return true; }
+  if (a === 'adm-merchon') { send({ t: 'admin:merchon', on: el.dataset.on === '1' }); return true; }
+  if (a === 'adm-pedit') { S.adm.pedit = (S.adm.data.products || []).find((p) => p.id === el.dataset.id) ?? null; render(); return true; }
+  if (a === 'adm-pnew') { S.adm.pedit = null; render(); return true; }
+  if (a === 'adm-pon') { send({ t: 'admin:product', id: el.dataset.id, on: el.dataset.on === '1' }); return true; }
+  if (a === 'adm-pdel') { if (confirmFn(`Apagar o produto "${el.dataset.name}"?`)) send({ t: 'admin:productdel', id: el.dataset.id }); return true; }
+  if (a === 'adm-osent') { const tr = prompt('Código de seguimento (opcional):') ?? ''; send({ t: 'admin:order', id: el.dataset.id, status: 'sent', track: tr }); return true; }
+  if (a === 'adm-odone') { send({ t: 'admin:order', id: el.dataset.id, status: 'delivered' }); return true; }
+  if (a === 'adm-ocancel') { if (confirmFn('Cancelar a encomenda? As moedas e o stock são devolvidos.')) send({ t: 'admin:order', id: el.dataset.id, status: 'cancelled' }); return true; }
+  if (a === 'adm-tkdone') { send({ t: 'admin:ticket', id: el.dataset.id }); return true; }
   if (a === 'adm-game') { send({ t: 'admin:game', game: el.dataset.game, on: el.dataset.on === '1' }); return true; }
   return false;
 }
@@ -114,8 +167,18 @@ export function adminSubmit(S, e, send) {
   if (f === 'adm-league') {
     e.preventDefault(); const fd = new FormData(e.target), id = fd.get('id');
     send({ t: 'admin:league', ...(id ? { id } : {}), name: fd.get('name'), sponsor: fd.get('sponsor'), url: fd.get('url'), game: fd.get('game'), desc: fd.get('desc'),
-      start: Date.parse(fd.get('start') + 'T00:00:00'), end: Date.parse(fd.get('end') + 'T23:59:59'), prizes: [fd.get('p1'), fd.get('p2'), fd.get('p3')].filter(Boolean) });
+      start: Date.parse(fd.get('start') + 'T00:00:00'), end: Date.parse(fd.get('end') + 'T23:59:59'), prizes: [fd.get('p1'), fd.get('p2'), fd.get('p3')].filter(Boolean), club: fd.get('club') === 'on', coins: [fd.get('c1'), fd.get('c2'), fd.get('c3')].filter(Boolean).map(Number) });
     S.adm.edit = null; return true;
+  }
+  if (f === 'adm-product') {
+    e.preventDefault(); const fd = new FormData(e.target), id = fd.get('id');
+    send({ t: 'admin:product', ...(id ? { id } : {}), name: fd.get('name'), emoji: fd.get('emoji'), img: fd.get('img'), desc: fd.get('desc'), coins: fd.get('coins'), stock: fd.get('stock'), cat: fd.get('cat') });
+    S.adm.pedit = null; return true;
+  }
+  if (f === 'adm-clubcfg') {
+    e.preventDefault(); const fd = new FormData(e.target), n = (k) => Number(fd.get(k));
+    send({ t: 'admin:club', priceMonth: Math.round(n('priceMonth') * 100), priceYear: Math.round(n('priceYear') * 100), daily: n('daily'), streakStep: n('streakStep'), streakMax: n('streakMax'), monthly: n('monthly'), mPlay: n('mPlay'), mPaid: n('mPaid'), mAds: n('mAds'), balanceDaily: Math.round(n('balanceDaily') * 100), discount: n('discount'), freeRooms: n('freeRooms'), weekly: [n('w1'), n('w2'), n('w3')] });
+    return true;
   }
   if (f === 'adm-rake') { e.preventDefault(); send({ t: 'admin:rake', pct: Number(new FormData(e.target).get('pct')) }); return true; }
   return false;

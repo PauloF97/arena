@@ -1,3 +1,4 @@
+import { missionsView, merchView, benefits, statsPanel, supportBox } from './club-ui.js';
 // Loja, Clube e Ligas (ecras). So aparencia: nada aqui da saldo, premios ou vantagem nos jogos.
 const SLOTS = ['frame', 'avatar', 'deck', 'table', 'pieces'];
 const SLOT_ICON = { frame: '🖼', avatar: '🙂', deck: '🂠', table: '🟩', pieces: '⛀' };
@@ -30,6 +31,10 @@ export function shopView(S, ctx) {
   const { t, esc, getLang } = ctx, lang = getLang(), sh = S.shop;
   if (!sh) return `<div class="panel">${t('connecting')}</div>`;
   if (!sh.on) return `<div class="panel"><h2>${t('shop.title')}</h2><p class="tag">${t('shop.off')}</p></div>`;
+  const mode = ['cos', 'merch', 'mis'].includes(S.shopMode) ? S.shopMode : 'cos';
+  const seg = `<div class="seg">${[['cos', '🎨'], ['merch', '🛍'], ['mis', '🪙']].map(([k, ic]) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ic} ${t('shop.mode.' + k)}</button>`).join('')}</div>`;
+  if (mode === 'merch') return `<section class="shop"><h1>${t('shop.title')}</h1>${seg}${merchView(S, ctx)}</section>`;
+  if (mode === 'mis') return `<section class="shop"><h1>${t('shop.title')}</h1>${seg}${missionsView(S, ctx)}</section>`;
   const tab = SLOTS.includes(S.shopTab) ? S.shopTab : 'frame';
   const tabs = SLOTS.map((s) => `<button class="stab ${s === tab ? 'on' : ''}" data-act="shoptab" data-s="${s}">${SLOT_ICON[s]} ${t('shop.tab.' + s)}</button>`).join('');
   const items = sh.items.filter((i) => i.type === tab).map((it) => `<div class="sitem ${it.club ? 'isclub' : ''}">
@@ -39,7 +44,7 @@ export function shopView(S, ctx) {
   const banner = sh.club.active
     ? `<button class="clubban on" data-act="nav" data-v="club"><span>👑</span><b>${t('club.active', { d: new Date(sh.club.until).toLocaleDateString(lang === 'pt' ? 'pt-PT' : lang === 'es' ? 'es-ES' : 'en-IE') })}</b></button>`
     : `<button class="clubban" data-act="nav" data-v="club"><span>👑</span><div><b>${t('club.title')}</b><small>${t('shop.club.banner')}</small></div><i>›</i></button>`;
-  return `<section class="shop"><h1>${t('shop.title')}</h1><p class="tag">${t('shop.note')}</p>
+  return `<section class="shop"><h1>${t('shop.title')}</h1>${seg}<p class="tag">${t('shop.note')}</p>
     ${sh.preview ? `<p class="pvnote">🧪 ${t('shop.preview')}</p>` : `<p class="pvnote">${t('shop.nopay')}</p>`}
     ${banner}<div class="stabs">${tabs}</div><div class="sgrid">${items}</div>${off}</section>`;
 }
@@ -48,14 +53,16 @@ export function clubView(S, ctx) {
   const { t, getLang } = ctx, lang = getLang(), sh = S.shop;
   if (!sh) return `<div class="panel">${t('connecting')}</div>`;
   const plans = sh.club.plans, cur = S.clubPlan === 'month' ? 'month' : 'year';
-  const feats = [1, 2, 3, 4, 5].map((n) => `<li><i>✓</i>${t('club.f' + n)}</li>`).join('');
   const perMonth = price(Math.round(plans.year.price / 12));
   const date = (ts) => new Date(ts).toLocaleDateString(lang === 'pt' ? 'pt-PT' : lang === 'es' ? 'es-ES' : 'en-IE');
   const plan = (k, label, sub, best) => `<button class="cplan ${cur === k ? 'on' : ''} ${best ? 'best' : ''}" data-act="clubplan" data-plan="${k}">${best ? `<em class="stag">${t('club.best')}</em>` : ''}<small>${label}</small><b>${price(plans[k].price)}</b><small>${sub}</small></button>`;
-  return `<section class="club"><div class="clubhero"><span class="cbadge">${t('shop.club')}</span><div class="crown">👑</div><h1>${t('club.title')}</h1><p>${t('club.tag')}</p><ul>${feats}</ul></div>
+  return `<section class="club"><div class="clubhero"><span class="cbadge">${t('shop.club')}</span><div class="crown">👑</div><h1>${t('club.title')}</h1><p>${t('club.tag')}</p></div>${benefits(ctx)}
     ${sh.club.active ? `<p class="pvnote ok">👑 ${t('club.active', { d: date(sh.club.until) })}</p>` : ''}
-    <div class="cplans">${plan('month', t('club.month'), t('club.per.m'), false)}${plan('year', t('club.year'), t('club.permonth', { v: perMonth }), true)}</div>
-    ${sh.preview ? `<button class="btn big" data-act="clubjoin">${sh.club.active ? t('club.extend') : t('club.join')} · ${t('shop.free')}</button><p class="pvnote">🧪 ${t('club.pv')}</p>` : `<button class="btn big" disabled>${t('shop.soon')}</button><p class="pvnote">${t('shop.nopay')}</p>`}
+    ${sh.club.on === false ? `<p class="pvnote">${t('club.closed')}</p>` : `<div class="cplans">${plan('month', t('club.month'), t('club.per.m'), false)}${plan('year', t('club.year'), t('club.permonth', { v: perMonth }), true)}</div>
+    ${sh.preview ? `<button class="btn big" data-act="clubjoin">${sh.club.active ? t('club.extend') : t('club.join')} · ${t('shop.free')}</button><p class="pvnote">🧪 ${t('club.pv')}</p>` : `<button class="btn big" disabled>${t('shop.soon')}</button><p class="pvnote">${t('shop.nopay')}</p>`}`}
+    ${sh.club.active ? `<div class="panel"><h3>🎁 ${t('club.claims')}</h3>${S.wallet && !S.wallet.locked ? `${S.wallet.daily.ready ? `<button class="btn big" data-act="daily">${t('wal.daily.claim', { c: S.wallet.daily.coins })} ${S.wallet.daily.balance ? ' · +' + (S.wallet.daily.balance / 100).toFixed(2).replace('.', ',') + ' €' : ''}</button>` : `<p class="pvnote ok">✓ ${t('wal.daily.done', { c: S.wallet.daily.coins })}</p>`}
+      ${S.wallet.monthly.ready ? `<button class="btn big ghost" data-act="monthly">${t('wal.monthly', { c: S.wallet.monthly.coins })}</button>` : `<p class="pvnote ok">✓ ${t('wal.monthly.done')}</p>`}` : ''}</div>` : ''}
+    ${statsPanel(S, ctx)}${supportBox(S, ctx)}
     <p class="tag center">${t('club.note')}</p><p class="center"><button class="btn ghost" data-act="nav" data-v="shop">${t('club.tostore')}</button></p></section>`;
 }
 

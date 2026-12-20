@@ -23,6 +23,9 @@ export const CATALOG = [
   { id: 'tb-blue', type: 'table', price: 199, isNew: true, n: L('Feltro azul', 'Blue felt', 'Fieltro azul'), d: L('Mesa de clube', 'Club table', 'Mesa de club') },
   { id: 'tb-red', type: 'table', price: 199, n: L('Feltro bordô', 'Burgundy felt', 'Fieltro burdeos'), d: L('Mesa de casino', 'Casino table', 'Mesa de casino') },
   { id: 'tb-night', type: 'table', club: true, n: L('Noite', 'Night', 'Noche'), d: L('Exclusiva do Clube', 'Club exclusive', 'Exclusiva del Club') },
+  { id: 'fr-aurora', type: 'frame', club: true, month: '2026-12', n: L('Aurora', 'Aurora', 'Aurora'), d: L('Item do mês · Clube', 'Item of the month · Club', 'Artículo del mes · Club') },
+  { id: 'dk-aurora', type: 'deck', club: true, month: '2026-12', n: L('Aurora', 'Aurora', 'Aurora'), d: L('Item do mês · Clube', 'Item of the month · Club', 'Artículo del mes · Club') },
+  { id: 'tb-aurora', type: 'table', club: true, month: '2026-12', n: L('Aurora', 'Aurora', 'Aurora'), d: L('Item do mês · Clube', 'Item of the month · Club', 'Artículo del mes · Club') },
   { id: 'pc-classic', type: 'pieces', def: true, n: L('Clássicas', 'Classic', 'Clásicas'), d: L('Brancas e vermelhas', 'White and red', 'Blancas y rojas') },
   { id: 'pc-gold', type: 'pieces', price: 149, isNew: true, n: L('Ouro e ébano', 'Gold & ebony', 'Oro y ébano'), d: L('Peças de luxo', 'Luxury pieces', 'Piezas de lujo') },
   { id: 'pc-blue', type: 'pieces', price: 149, n: L('Azul e laranja', 'Blue & orange', 'Azul y naranja'), d: L('Peças', 'Pieces', 'Piezas') },
@@ -47,10 +50,10 @@ export const avatarAllowed = (u, e, now = Date.now()) => AVATARS.includes(e) || 
 // aparencia que os outros jogadores veem (moldura e distintivo)
 export const fxOf = (u, now = Date.now()) => { const q = equipped(u, now); return { f: q.frame ?? null, c: isClub(u, now) ? 1 : 0 }; };
 
-export function shopView(u, S, now = Date.now()) {
+export function shopView(u, S, now = Date.now(), C = null) {
   const club = isClub(u, now);
-  return { on: S.on, preview: S.preview, items: CATALOG.map(({ id, type, price, club: c, isNew, def, emoji, n, d }) => ({ id, type, price: price ?? 0, club: !!c, isNew: !!isNew, def: !!def, emoji: emoji ?? null, n, d, owned: own(u, id), usable: usable(u, id, now) })),
-    eq: equipped(u, now), club: { active: club, until: u.club?.until ?? 0, plans: PLANS } };
+  return { on: S.on, preview: S.preview, items: CATALOG.filter((i) => !i.month || i.month <= new Date(now).toISOString().slice(0, 7)).map(({ id, type, price, club: c, isNew, def, emoji, n, d, month }) => ({ id, type, month: month ?? null, price: price ?? 0, club: !!c, isNew: !!isNew, def: !!def, emoji: emoji ?? null, n, d, owned: own(u, id), usable: usable(u, id, now) })),
+    eq: equipped(u, now), club: { active: club, until: u.club?.until ?? 0, on: C ? C.on : true, plans: { month: { days: 30, price: C?.priceMonth ?? PLANS.month.price }, year: { days: 365, price: C?.priceYear ?? PLANS.year.price } } } };
 }
 
 export function buy(u, id, S, now = Date.now()) {
@@ -70,8 +73,9 @@ export function equip(u, slot, id, now = Date.now()) {
   if (BY_ID[id]?.type !== slot || !usable(u, id, now)) return { ok: false, error: 'E_NOT_OWNED' };
   u.eq[slot] = id; return { ok: true };
 }
-export function joinClub(u, plan, S, now = Date.now()) {
+export function joinClub(u, plan, S, now = Date.now(), C = null) {
   if (!S.on) return { ok: false, error: 'E_SHOP_OFF' };
+  if (C && !C.on) return { ok: false, error: 'E_CLUB_OFF' };
   const p = PLANS[plan];
   if (!p) return { ok: false, error: 'E_BAD_CONFIG' };
   if (!S.preview) return { ok: false, error: 'E_PAY_OFF' };
@@ -99,7 +103,8 @@ export function cleanLeague(m, cur = null, now = Date.now()) {
   if (end <= start || end - start > 366 * 86400000) return null;
   const prizes = (Array.isArray(m.prizes) ? m.prizes : cur?.prizes ?? []).slice(0, 5).map((p, i) => ({ place: i + 1, label: clean(typeof p === 'string' ? p : p?.label, 40) })).filter((p) => p.label);
   let url = clean(m.url ?? cur?.sponsor?.url, 300); if (url && !/^https:\/\//i.test(url)) url = '';
-  return { name, game, start, end, prizes, desc: clean(m.desc ?? cur?.desc, 200), sponsor: { name: clean(m.sponsor ?? cur?.sponsor?.name, 40), url }, on: m.on === undefined ? (cur?.on ?? true) : !!m.on };
+  return { name, game, start, end, prizes, desc: clean(m.desc ?? cur?.desc, 200), sponsor: { name: clean(m.sponsor ?? cur?.sponsor?.name, 40), url }, on: m.on === undefined ? (cur?.on ?? true) : !!m.on,
+    club: m.club === undefined ? !!cur?.club : !!m.club, coins: (Array.isArray(m.coins) ? m.coins : cur?.coins ?? []).slice(0, 5).map((c) => Math.max(0, Math.min(100000, Math.round(Number(c)) || 0))).filter((c) => c > 0) };
 }
 export const leagueOpen = (l, now = Date.now()) => l.on && now >= l.start && now < l.end;
 export function leagueRecord(house, u, games, won, now = Date.now()) {
@@ -113,7 +118,7 @@ export function leaguesView(house, u, now = Date.now()) {
   return (house.leagues ?? []).filter((l) => l.on || false).map((l) => {
     const rows = Object.entries(l.scores).map(([id, s]) => ({ id, name: s.n, p: s.p })).sort((a, b) => b.p - a.p || a.name.localeCompare(b.name));
     const idx = rows.findIndex((r) => r.id === u.id);
-    return { id: l.id, name: l.name, game: l.game, start: l.start, end: l.end, prizes: l.prizes, desc: l.desc, sponsor: l.sponsor, open: leagueOpen(l, now), ended: now >= l.end, players: rows.length, joined: idx >= 0,
+    return { id: l.id, name: l.name, game: l.game, start: l.start, end: l.end, prizes: l.prizes, club: !!l.club, locked: !!l.club && !isClub(u, now), desc: l.desc, sponsor: l.sponsor, open: leagueOpen(l, now), ended: now >= l.end, players: rows.length, joined: idx >= 0,
       top: rows.slice(0, 10).map((r, i) => ({ pos: i + 1, name: r.name, p: r.p, me: r.id === u.id })), me: idx >= 0 ? { pos: idx + 1, p: rows[idx].p } : null };
   }).sort((a, b) => Number(b.open) - Number(a.open) || a.end - b.end);
 }
@@ -121,6 +126,7 @@ export function leagueJoin(house, u, id, now = Date.now()) {
   const l = (house.leagues ?? []).find((x) => x.id === id);
   if (!l || !l.on) return { ok: false, error: 'E_BAD_CONFIG' };
   if (now >= l.end) return { ok: false, error: 'E_LEAGUE_ENDED' };
+  if (l.club && !isClub(u, now)) return { ok: false, error: 'E_CLUB_ONLY' };
   l.scores[u.id] ??= { n: u.name, p: 0 };
   return { ok: true };
 }

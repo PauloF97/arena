@@ -6,7 +6,8 @@ import * as Bisca from './bisca.js';
 import * as Copas from './copas.js';
 import * as Domino from './domino.js';
 import * as Damas from './damas.js';
-import { fxOf, leagueRecord } from './shop.js';
+import { fxOf, leagueRecord, isClub } from './shop.js';
+import { roomPerks, noteGame, cleanChat, isMuted } from './club.js';
 import { suecaBot, sdBid, sdPlay, biscaBot, copasBot, dominoBot } from './bots.js';
 import { damasBot } from './damas.js';
 import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
@@ -272,11 +273,24 @@ export class Room {
     return {
       id: this.id, game: this.curGame, fee, seats,
       practice: !!this.preset.practice, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
+      theme: this.preset.theme ?? null, chat: this.preset.practice ? 'off' : (this.preset.chat ?? 'emoji'),
       commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
       players: this.seats.map((s) => (s ? { name: s.name, bot: !!s.bot, av: s.av ?? null, fx: s.fx ?? null } : null)),
       mine, countdownEnd: this.countdownEnd, deadline: this.deadline,
     };
+  }
+  chatSay(user, text) {
+    const mode = this.preset.chat ?? 'emoji';
+    if (mode === 'off') return { ok: false, error: 'E_CHAT_OFF' };
+    if (isMuted(user)) return { ok: false, error: 'E_MUTED' };
+    const now = Date.now(); this.chatAt ??= new Map();
+    if (now - (this.chatAt.get(user.id) ?? 0) < 1200) return { ok: false, error: 'E_CHAT_FAST' };
+    const txt = cleanChat(text, mode); if (!txt) return { ok: false, error: 'E_BAD_CONFIG' };
+    this.chatAt.set(user.id, now);
+    const m = { uid: user.id, n: user.name, c: isClub(user) ? 1 : 0, txt, ts: now };
+    for (const s of this.seats) if (s && !s.bot) this.mgr.ctx.sendUser(s.userId, { t: 'chat', rid: this.id, m });
+    return { ok: true };
   }
   snapshotFor(userId) {
     const seat = this.seatOf(userId);
@@ -417,7 +431,7 @@ export class Room {
     for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
     for (const [u, , amount] of humans) {
       const ids = recordGame(u, { game: this.preset.game, name: this.preset.name, fee, payout: amount, players: this.preset.seats, proof: this.result.proof, multi: this.multi });
-      leagueRecord(store.house, u, this.games, amount > fee);
+      leagueRecord(store.house, u, this.games, amount > fee); noteGame(u, fee > 0);
       if (ids.length) this.mgr.ctx.sendUser(u.id, { t: 'ach', ids });
       this.mgr.ctx.sendUser(u.id, { t: 'profile', profile: publicProfile(u) });
     }
@@ -493,6 +507,15 @@ export class Manager {
       for (const s of r.seats) if (s && !s.bot) { const u = this.store.users.get(s.userId); if (u) { this.store.adjust(u, r.preset.fee); noteSpend(u, -r.preset.fee); } }
     }
   }
+  earlyBlock(user, games) {
+    const e = this.store.house.settings.early ?? [];
+    return games.some((g) => e.includes(g)) && !isClub(user) ? { ok: false, error: 'E_EARLY' } : null;
+  }
+  chat(user, text) {
+    const r = this.currentRoom(user.id);
+    if (!r || r.preset.practice) return { ok: false, error: 'E_NOT_IN_ROOM' };
+    return r.chatSay(user, text);
+  }
   currentRoom(userId) { return this.rooms.get(this.userRoom.get(userId)); }
 
   create(user, cfg) {
@@ -509,6 +532,8 @@ export class Manager {
     if (PAYOUTS[payout].length > seats) return { ok: false, error: 'E_BAD_CONFIG' };
     if (user.balance < fee) return { ok: false, error: 'E_INSUFFICIENT' };
     const lim = canSpend(user, fee); if (!lim.ok) return lim;
+    const early = this.earlyBlock(user, games); if (early) return early;
+    const perks = roomPerks(user, cfg, this.store.house.settings.club?.freeRooms ?? 2); if (!perks.ok) return perks;
     const id = `r${++this.seq}`;
     let code = null;
     if (cfg.private) {
@@ -516,7 +541,8 @@ export class Manager {
       while ([...this.rooms.values()].some((r) => r.preset.code === code));
     }
     const name = String(cfg.name || '').replace(/[<>]/g, '').trim().slice(0, 28) || null;
-    const preset = { key: `custom:${id}`, custom: true, game: games[0], games, fee, seats, rake: rakePct / 100, payout, name, private: !!cfg.private, code, host: user.name };
+    const preset = { key: `custom:${id}`, custom: true, game: games[0], games, fee, seats, rake: rakePct / 100, payout, name, private: !!cfg.private, code, host: user.name, theme: perks.theme, chat: perks.chat };
+    user.crDay.n++;
     const r = new Room(id, preset, this);
     this.rooms.set(id, r);
     r.addHuman(user);
@@ -528,7 +554,7 @@ export class Manager {
     const p = this.lastRoom.get(user.id);
     if (!p) return { ok: false, error: 'E_NO_GAME' };
     if (p.practice) return this.practice(user, p.game);
-    if (p.custom) return this.create(user, { name: p.name, games: p.games, seats: p.seats, fee: p.fee, rake: Math.round(p.rake * 100), payout: p.payout, private: p.private });
+    if (p.custom) return this.create(user, { name: p.name, games: p.games, seats: p.seats, fee: p.fee, rake: Math.round(p.rake * 100), payout: p.payout, private: p.private, theme: p.theme, chat: p.chat });
     const r = [...this.rooms.values()].find((x) => x.preset.key === p.key && x.status === 'open');
     return r ? this.join(user, r.id) : { ok: false, error: 'E_ROOM_UNAVAILABLE' };
   }
@@ -547,6 +573,7 @@ export class Manager {
     const r = this.rooms.get(roomId);
     if (!r || r.status !== 'open' || (r.preset.private && !viaCode)) return { ok: false, error: 'E_ROOM_UNAVAILABLE' };
     if (!r.games.every((g) => this.gameOn(g))) return { ok: false, error: 'E_GAME_OFF' };
+    const early = this.earlyBlock(user, r.games); if (early) return early;
     if (user.balance < r.preset.fee) return { ok: false, error: 'E_INSUFFICIENT' };
     const lim = canSpend(user, r.preset.fee); if (!lim.ok) return lim;
     r.addHuman(user);
@@ -573,6 +600,7 @@ export class Manager {
   practice(user, game) {
     if (this.userRoom.has(user.id)) return { ok: false, error: 'E_ALREADY_IN_ROOM' };
     if (!this.gameOn(game)) return { ok: false, error: 'E_GAME_OFF' };
+    const early = this.earlyBlock(user, [game]); if (early) return early;
     const id = `r${++this.seq}`;
     const seats = game === 'bingo' ? 5 : game === 'damas' ? 2 : 4;
     const preset = { key: `practice:${id}`, practice: true, game, games: [game], fee: 0, seats, rake: 0, payout: 'winner', private: true, name: null };

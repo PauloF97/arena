@@ -3,6 +3,9 @@ import { GAMES } from './rooms.js';
 import { publicProfile, ensure } from './profile.js';
 import { cleanAd } from './ads.js';
 import { grant, cleanLeague, BY_ID, LEAGUE_MAX } from './shop.js';
+import { addCoins, ticketsSorted } from './club.js';
+import { clubCfg, cleanClubCfg } from './clubcfg.js';
+import { cleanProduct, setOrder, MAX_PRODUCTS } from './merch.js';
 
 const list = (process.env.ADMIN_EMAILS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 export const isAdminEmail = (email) => !!email && list.includes(String(email).toLowerCase());
@@ -18,7 +21,7 @@ export function adminHandle(env, u, m, reply, ctx) {
       reply({ t: 'admin', k: 'overview', d: {
         users: reg.length, anon: all.length - reg.length, online: ctx.onlineCount(), balances: reg.reduce((a, x) => a + x.balance, 0),
         rooms: { open: rooms.filter((r) => r.status === 'open').length, live: rooms.filter((r) => ['playing', 'countdown'].includes(r.status)).length },
-        house: { rake: h.rake, roomsPlayed: h.roomsPlayed, byGame: h.byGame, adViews: h.adViews ?? 0, adPaid: h.adPaid ?? 0 }, shopActs: h.shopPreviewActs ?? 0, settings: S, games: Object.keys(GAMES),
+        house: { rake: h.rake, roomsPlayed: h.roomsPlayed, byGame: h.byGame, adViews: h.adViews ?? 0, adPaid: h.adPaid ?? 0 }, shopActs: h.shopPreviewActs ?? 0, coins: all.reduce((a, x) => a + (x.coins ?? 0), 0), openOrders: (h.orders ?? []).filter((o) => ['new', 'sent'].includes(o.status)).length, openTickets: (h.tickets ?? []).filter((x) => x.open).length + (h.reports ?? []).filter((x) => x.open).length, settings: S, games: Object.keys(GAMES),
       } });
       return null;
     }
@@ -26,7 +29,7 @@ export function adminHandle(env, u, m, reply, ctx) {
       const q = String(m.q || '').toLowerCase().trim();
       const rows = [...store.users.values()].filter((x) => x.email && (!q || x.email.includes(q) || x.name.toLowerCase().includes(q) || x.id.includes(q)))
         .sort((a, b) => (b.created ?? 0) - (a.created ?? 0)).slice(0, 60)
-        .map((x) => ({ id: x.id, name: x.name, email: x.email, balance: x.balance, played: x.played, won: x.won, created: x.created ?? null, banned: !!x.banned, admin: !!x.admin, online: ctx.isOnline(x.id) }));
+        .map((x) => ({ id: x.id, name: x.name, email: x.email, balance: x.balance, coins: x.coins ?? 0, club: (x.club?.until ?? 0) > Date.now(), played: x.played, won: x.won, created: x.created ?? null, banned: !!x.banned, admin: !!x.admin, online: ctx.isOnline(x.id) }));
       reply({ t: 'admin', k: 'users', d: rows });
       return null;
     }
@@ -113,6 +116,60 @@ export function adminHandle(env, u, m, reply, ctx) {
     case 'admin:leaguedel': {
       h.leagues = (h.leagues ?? []).filter((l) => { if (l.id === String(m.id)) { store.audit(u.email, `liga "${l.name}" apagada`); return false; } return true; });
       store.save(); reply({ t: 'admin', k: 'leagues', d: h.leagues.map((l) => ({ ...l, scores: undefined, players: Object.keys(l.scores).length })) }); return null;
+    }
+    case 'admin:coins': {
+      const x = find(); if (!x) return { ok: false, error: 'E_NO_USER' };
+      const n = Math.round(Number(m.coins));
+      if (!Number.isFinite(n) || n === 0 || Math.abs(n) > 100000) return { ok: false, error: 'E_BAD_CONFIG' };
+      addCoins(x, n); store.save(); store.audit(u.email, `moedas de ${x.email}: ${n > 0 ? '+' : ''}${n} (${String(m.reason || '').slice(0, 60) || 'sem motivo'})`);
+      ctx.sendUser(x.id, { t: 'profile', profile: publicProfile(ensure(x)) });
+      reply({ t: 'admin', k: 'done', d: { id: x.id } }); return null;
+    }
+    case 'admin:early': {
+      const g = String(m.game); if (!(g in GAMES)) return { ok: false, error: 'E_BAD_CONFIG' };
+      S.early = (S.early ?? []).filter((x) => x !== g); if (m.on) S.early.push(g);
+      store.audit(u.email, `acesso antecipado ${g}: ${m.on ? 'so Clube' : 'aberto a todos'}`); store.save();
+      reply({ t: 'admin', k: 'settings', d: S }); ctx.configChanged(); return null;
+    }
+    case 'admin:merchon': { S.merch = { on: !!m.on }; store.audit(u.email, `merchandising ${m.on ? 'ligado' : 'desligado'}`); store.save(); reply({ t: 'admin', k: 'settings', d: S }); return null; }
+    case 'admin:club': {
+      S.club = cleanClubCfg(clubCfg(h), m); store.save();
+      store.audit(u.email, `Clube: subscricao ${S.club.on ? 'aberta' : 'fechada'}, ${S.club.priceMonth}/${S.club.priceYear} cent, moedas diarias ${S.club.daily}, desconto ${S.club.discount}%`);
+      reply({ t: 'admin', k: 'settings', d: S }); return null;
+    }
+    case 'admin:weekly': { S.weekly = !!m.on; store.save(); reply({ t: 'admin', k: 'settings', d: S }); return null; }
+    case 'admin:products': reply({ t: 'admin', k: 'products', d: h.products }); return null;
+    case 'admin:product': {
+      const cur = m.id ? h.products.find((p) => p.id === String(m.id)) : null;
+      if (m.id && !cur) return { ok: false, error: 'E_BAD_CONFIG' };
+      if (!cur && h.products.length >= MAX_PRODUCTS) return { ok: false, error: 'E_BAD_CONFIG' };
+      const c = cleanProduct(m, cur); if (!c) return { ok: false, error: 'E_BAD_CONFIG' };
+      if (cur) Object.assign(cur, c); else h.products.push({ id: 'p' + Date.now().toString(36), ...c });
+      store.audit(u.email, `produto "${c.name}" ${cur ? 'alterado' : 'criado'} (${c.coins} moedas, stock ${c.stock})`);
+      store.save(); reply({ t: 'admin', k: 'products', d: h.products }); return null;
+    }
+    case 'admin:productdel': {
+      h.products = h.products.filter((p) => { if (p.id === String(m.id)) { store.audit(u.email, `produto "${p.name}" apagado`); return false; } return true; });
+      store.save(); reply({ t: 'admin', k: 'products', d: h.products }); return null;
+    }
+    case 'admin:orders': reply({ t: 'admin', k: 'orders', d: h.orders.slice(0, 100) }); return null;
+    case 'admin:order': {
+      const r = setOrder(h, store, m.id, String(m.status), m.track); if (!r.ok) return r;
+      store.audit(u.email, `encomenda ${r.order.id}: ${r.order.status}`); store.save();
+      const x = store.users.get(r.order.uid); if (x) ctx.sendUser(x.id, { t: 'profile', profile: publicProfile(ensure(x)) });
+      reply({ t: 'admin', k: 'orders', d: h.orders.slice(0, 100) }); return null;
+    }
+    case 'admin:support': reply({ t: 'admin', k: 'support', d: { tickets: ticketsSorted(h).slice(0, 60), reports: h.reports.slice(0, 40) } }); return null;
+    case 'admin:ticket': {
+      const t = h.tickets.find((x) => x.id === String(m.id)); if (t) t.open = false;
+      const r = h.reports.find((x) => x.id === String(m.id)); if (r) r.open = false;
+      store.save(); reply({ t: 'admin', k: 'support', d: { tickets: ticketsSorted(h).slice(0, 60), reports: h.reports.slice(0, 40) } }); return null;
+    }
+    case 'admin:mute': {
+      const x = find(); if (!x || x.admin) return { ok: false, error: 'E_NO_USER' };
+      const hrs = Math.max(0, Math.min(720, Math.round(Number(m.hours) || 0)));
+      x.muteUntil = hrs ? Date.now() + hrs * 3600000 : 0; store.audit(u.email, `chat de ${x.email ?? x.name}: ${hrs ? 'silenciado ' + hrs + 'h' : 'reativado'}`); store.save();
+      reply({ t: 'admin', k: 'done', d: { id: x.id } }); return null;
     }
     case 'admin:audit': reply({ t: 'admin', k: 'audit', d: h.audit.slice(0, 100) }); return null;
     default: return null;
