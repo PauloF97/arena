@@ -8,7 +8,7 @@ const PATH = {
   D: 'M12 1.5l8.5 10.5L12 22.5 3.5 12z',
   C: 'M12 2.2a4.3 4.3 0 0 0-3.9 6.1A4.5 4.5 0 1 0 10.8 15c-.2 2.6-1 4.5-2.6 6.3h7.6c-1.6-1.8-2.4-3.7-2.6-6.3a4.5 4.5 0 1 0 2.7-6.7A4.3 4.3 0 0 0 12 2.2z',
 };
-export const suitSvg = (s, cls = '') => `<svg class="pip ${cls}" viewBox="0 0 24 24" aria-hidden="true"><path d="${PATH[s]}"/></svg>`;
+export const suitSvg = (s, cls = '') => `<svg class="pip ${cls}" viewBox="0 0 24 24" aria-hidden="true"><use href="#s-${s}"/></svg>`;
 
 // posicoes dos pips (coluna 0=esq 1=centro 2=dir, linha 0..4)
 const PIPS = {
@@ -17,7 +17,7 @@ const PIPS = {
   7: [[0, 0], [2, 0], [1, 1], [0, 2], [2, 2], [0, 4], [2, 4]],
 };
 // figuras de valete, dama e rei (meia figura, repetida espelhada como num baralho real)
-function courtSvg(r, red) {
+function courtInner(r, red) {
   const A = red ? '#c4262e' : '#1f4aa8', B = red ? '#1f4aa8' : '#c4262e', G = '#f2c230', SK = '#f3d0a6', K = '#2a1d10';
   const crown = r === 'J'
     ? `<path d="M14.2 6 Q20 -1.2 25.8 6 Z" fill="${B}" stroke="${K}" stroke-width=".4"/><path d="M24 2.5 q5 -3 6 -1 q-3 1 -4 4" fill="none" stroke="${G}" stroke-width="1"/>`
@@ -37,9 +37,14 @@ function courtSvg(r, red) {
     ${beard}${crown}
     <circle cx="17.8" cy="8.4" r=".55" fill="${K}"/><circle cx="22.2" cy="8.4" r=".55" fill="${K}"/><path d="M18.6 11 Q20 11.9 21.4 11" fill="none" stroke="#8a3b2b" stroke-width=".4"/>
     ${hold}</g>`;
-  return `<svg class="figure" viewBox="0 0 40 56" preserveAspectRatio="none" aria-hidden="true"><rect x=".4" y=".4" width="39.2" height="55.2" rx="1.2" fill="#fbf4de" stroke="${K}" stroke-opacity=".55" stroke-width=".5"/>
-    <path d="M0 28 L40 28" stroke="${K}" stroke-opacity=".25" stroke-width=".4"/>${half}<g transform="rotate(180 20 28)">${half}</g></svg>`;
+  return `<symbol id="c-${r}${red ? 'r' : 'b'}" viewBox="0 0 40 56" preserveAspectRatio="none"><rect x=".4" y=".4" width="39.2" height="55.2" rx="1.2" fill="#fbf4de" stroke="${K}" stroke-opacity=".55" stroke-width=".5"/>
+    <path d="M0 28 L40 28" stroke="${K}" stroke-opacity=".25" stroke-width=".4"/>${half}<g transform="rotate(180 20 28)">${half}</g></symbol>`;
 }
+
+// sprite unico no documento: as cartas so referenciam (<use>), em vez de recriarem dezenas de paths a cada ecra
+const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>${Object.entries(PATH).map(([k, d]) => `<symbol id="s-${k}" viewBox="0 0 24 24"><path d="${d}"/></symbol>`).join('')}${['J', 'Q', 'K'].flatMap((r) => [courtInner(r, true), courtInner(r, false)]).join('')}</defs></svg>`;
+if (typeof document !== 'undefined' && !document.getElementById('cardsprite')) { const d = document.createElement('div'); d.id = 'cardsprite'; d.innerHTML = SPRITE; document.body.prepend(d); }
+const courtSvg = (r, red) => `<svg class="figure" viewBox="0 0 40 56" preserveAspectRatio="none" aria-hidden="true"><use href="#c-${r}${red ? 'r' : 'b'}"/></svg>`;
 
 export function cardFace(c) {
   const r = c[0], s = c[1], red = s === 'H' || s === 'D';

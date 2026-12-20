@@ -19,8 +19,8 @@ export const LINE_SHARE = 0.20; // % do premio liquido do bingo que vai para a "
 const F = globalThis.process?.env?.FAST ? 1 / 25 : 1;
 const t = (ms) => Math.max(15, Math.round(ms * F));
 export const T = {
-  COUNTDOWN: t(5000), TURN: t(20000), BOT: t(900), ABSENT: t(1800),
-  TRICK: t(2600), ROUND: t(3200), BINGO: t(2200), CLEANUP: t(180000),
+  COUNTDOWN: t(5000), TURN: t(20000), BOT: t(700), ABSENT: t(1800),
+  TRICK: t(1900), ROUND: t(3200), BINGO: t(2200), CLEANUP: t(180000),
 };
 
 export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, damas: {}, subedesce: {}, bingo: {} };

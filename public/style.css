@@ -198,8 +198,8 @@ button.card3d:not(:disabled):hover .shine{transform:translateX(130%);transition:
 @keyframes fly{from{transform:translate(calc(-50% + var(--fx)),calc(-50% + var(--fy))) rotate(calc(var(--rot) + var(--spin))) scale(1.25);opacity:.2}to{transform:translate(-50%,-50%) rotate(var(--rot)) scale(1);opacity:1}}
 @keyframes sweep{to{transform:translate(calc(-50% + var(--sx)),calc(-50% + var(--sy))) rotate(25deg) scale(.45);opacity:0}}
 .tc.fly{animation:fly .5s cubic-bezier(.16,.9,.3,1) backwards}
-.trickzone.sweep .tc{animation:sweep .5s ease-in 1.9s forwards}
-.trickzone.sweep .tc.fly{animation:fly .5s cubic-bezier(.16,.9,.3,1) backwards,sweep .5s ease-in 1.9s forwards}
+.trickzone.sweep .tc{animation:sweep .4s ease-in 1.35s forwards}
+.trickzone.sweep .tc.fly{animation:fly .5s cubic-bezier(.16,.9,.3,1) backwards,sweep .4s ease-in 1.35s forwards}
 
 .me{position:absolute;left:0;right:0;bottom:0;z-index:5;display:flex;flex-direction:column;align-items:center;gap:6px}
 .meinfo{display:flex;align-items:center;gap:8px}
@@ -929,3 +929,16 @@ html.immersive body{position:fixed;inset:0;width:100%}
 .immersive .serieschip,.immersive .scorebar,.immersive .banner{flex:none}
 .immersive main.inroom{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 .immersive .fsfab,.immersive .chatfab{width:44px;height:44px}
+/* desempenho: menos repinturas na mesa */
+.stage{contain:layout style}
+.felt-wrap{will-change:transform;transform:translateZ(0)}
+.card3d{backface-visibility:hidden}
+@media (max-width:900px),(pointer:coarse){
+  .topbar,.tabbar,.scorebar,.chatsheet,.overlay,.chip{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  main.inroom .banner.turn{animation:none}
+  main.inroom .av.fr-gold,main.inroom .av.fr-flame,main.inroom .av.fr-royal,main.inroom .av.fr-aurora{animation:none}
+  .felt::after{display:none}
+  .trophy,.rays{animation:none}
+  .hand .card3d.ok .face{box-shadow:0 0 0 2px var(--gold),0 4px 8px #0006}
+}
+.hand-card.sent{opacity:0!important;pointer-events:none;transition:none!important}

@@ -69,7 +69,7 @@ function onMsg(m) {
     case 'ok': toast(t('pe.pw.ok'), true); S.pwOk = true; break;
     case 'deleted': storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); return;
     case 'admin': adminOnMsg(S, m); break;
-    case 'error': toast(t('err.' + m.code)); return;
+    case 'error': document.querySelectorAll('.hand-card.sent').forEach((x) => x.classList.remove('sent')); toast(t('err.' + m.code)); return;
   }
   render();
 }
@@ -297,7 +297,7 @@ const endDrag = (e, cancel) => {
   if (!d.on) return;
   d.el.classList.remove('dragging', 'over'); d.el.style.transform = '';
   window.__noClick = Date.now();
-  if (!cancel && d.over) { S.sel = null; send({ t: 'act', a: { t: 'play', card: d.el.dataset.card } }); }
+  if (!cancel && d.over) { S.sel = null; d.el.classList.add('sent'); send({ t: 'act', a: { t: 'play', card: d.el.dataset.card } }); }
 };
 document.addEventListener('pointerup', (e) => endDrag(e, false));
 document.addEventListener('pointercancel', (e) => endDrag(e, true));
@@ -414,7 +414,7 @@ function trickHtml(g, dk) {
     if (isNew) sfx.card();
     return `<div class="tc p${r} ${isNew ? 'fly' : ''} ${w === p.seat ? 'win' : ''}" style="--rot:${(hash(p.card) % 15) - 7}deg;--fx:${from[r][0]}px;--fy:${from[r][1]}px;--spin:${r % 2 ? -40 : 40}deg"><div class="card3d">${cardFace(p.card)}</div></div>`;
   }).join('');
-  if (sweeping && fresh(`sweep:${dk}:${g.trick[0]?.card}`)) setTimeout(() => sfx.sweep(), 1900);
+  if (sweeping && fresh(`sweep:${dk}:${g.trick[0]?.card}`)) setTimeout(() => sfx.sweep(), 1350);
   return `<div class="trickzone ${sweeping ? 'sweep' : ''}" style="--sx:${sv[0]}px;--sy:${sv[1]}px">${cards}</div>`;
 }
 
@@ -793,7 +793,7 @@ $app.addEventListener('click', (e) => {
       $app.querySelectorAll('.hand-card.sel').forEach((x) => x.classList.remove('sel'));
       el.classList.add('sel'); return;
     }
-    S.sel = null; send({ t: 'act', a: { t: 'play', card: c } });
+    S.sel = null; el.classList.add('sent'); send({ t: 'act', a: { t: 'play', card: c } });
   }
   else if (a === 'dplay') {
     const id = el.dataset.tile, ms = S.room?.game?.moves?.filter((m) => m.tile === id) ?? [];
