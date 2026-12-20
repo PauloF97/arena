@@ -257,13 +257,15 @@ export class Room {
     this.ad = null; this.timer = null; this.interval = null; this.countdownEnd = null; this.deadline = null; this.result = null;
     this.games = preset.games ?? [preset.game];
     this.rake = preset.rake ?? mgr.rakePct() / 100;
+    this.series = preset.series ?? null; this.score = this.series ? Array(preset.seats).fill(0) : null;
     this.stage = 0; this.totals = Array(preset.seats).fill(0); this.inter = null;
     this.seed = null; this.commit = null; this.stageLogs = [];
     this.pool = preset.fee * preset.seats;
     this.net = this.pool - Math.floor(this.pool * this.rake);
   }
-  get multi() { return this.games.length > 1; }
-  get curGame() { return this.games[Math.min(this.stage, this.games.length - 1)]; }
+  get multi() { return this.games.length > 1 && !this.series; }
+  get curGame() { return this.series ? this.series.games[this.stage % this.series.games.length] : this.games[Math.min(this.stage, this.games.length - 1)]; }
+  teamOf(seat) { return this.preset.game === 'copas' ? seat : seat % 2; }
   get filled() { return this.seats.filter(Boolean).length; }
   seatOf(userId) { return this.seats.findIndex((s) => s && !s.bot && s.userId === userId); }
 
@@ -273,8 +275,10 @@ export class Room {
     return {
       id: this.id, game: this.curGame, fee, seats,
       practice: !!this.preset.practice, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
-      theme: this.preset.theme ?? null, chat: this.preset.practice ? 'off' : (this.preset.chat ?? 'emoji'),
+      theme: this.preset.theme ?? null, chat: this.preset.practice && !this.preset.friends ? 'off' : (this.preset.chat ?? 'emoji'),
+      friends: !!this.preset.friends, mode: this.preset.mode ?? null, hostMine: this.preset.hostId === forUserId,
       commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
+      series: this.series ? { target: this.series.target, games: this.series.games, round: this.stage, score: this.score, teams: this.preset.game !== 'copas', inter: this.inter } : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
       players: this.seats.map((s) => (s ? { name: s.name, bot: !!s.bot, av: s.av ?? null, fx: s.fx ?? null } : null)),
       mine, countdownEnd: this.countdownEnd, deadline: this.deadline,
@@ -301,8 +305,8 @@ export class Room {
     this.mgr.ctx.lobbyChanged();
   }
 
-  addHuman(user) {
-    const i = this.seats.indexOf(null);
+  addHuman(user, seat = null) {
+    const i = seat != null && this.seats[seat] === null ? seat : this.seats.indexOf(null);
     this.seats[i] = { userId: user.id, name: user.name, av: user.av ?? null, fx: fxOf(user) };
     this.mgr.store.adjust(user, -this.preset.fee);
     noteSpend(user, this.preset.fee);
@@ -337,6 +341,7 @@ export class Room {
   start() {
     this.status = 'playing'; this.countdownEnd = null;
     this.stage = 0; this.totals = Array(this.preset.seats).fill(0); this.inter = null;
+    if (this.series) this.score = Array(this.preset.seats).fill(0);
     this.seed = randomSeed(); this.commit = sha256hex(this.seed); this.stageLogs = [];
     this.startStage();
   }
@@ -387,6 +392,7 @@ export class Room {
   finish() {
     clearTimeout(this.timer); clearInterval(this.interval); this.timer = this.interval = null;
     this.stageLogs.push({ game: this.curGame, log: this.ad.log() });
+    if (this.series) return this.finishSeries();
     if (!this.multi) return this.finalize(this.ad.settle(this.pool, this.net, this.preset.fee));
     const o = this.ad.settle(1000, 1000, 250);           // 1000 = 100 pontos de torneio repartidos
     const points = o.payouts.map((x) => Math.floor(x / 10));
@@ -401,6 +407,25 @@ export class Room {
     const payouts = rankPayouts(this.totals, this.net, PAYOUTS[this.preset.payout] ?? PAYOUTS.winner);
     const top = Math.max(...this.totals);
     this.finalize({ payouts, winners: this.totals.map((v, i) => (v === top ? i : -1)).filter((i) => i >= 0), summary: { k: 'sum.tour', scores: this.totals.join(' / ') } });
+  }
+
+  // mesa de amigos em serie: cada jogo ganho da um risco; ganha quem chegar primeiro ao alvo
+  finishSeries() {
+    const o = this.ad.settle(1000, 1000, 250), win = new Set();
+    for (const s of o.winners) win.add(this.teamOf(s));
+    const teams = this.preset.game === 'copas' ? 4 : 2;
+    const gain = win.size && win.size < teams ? [...win] : [];       // empate: ninguem pontua
+    for (const k of gain) this.score[k]++;
+    const top = Math.max(...this.score);
+    if (top >= this.series.target) {
+      const wk = this.score.map((v, k) => (v === top ? k : -1)).filter((k) => k >= 0);
+      const winners = this.seats.map((_, i) => i).filter((i) => wk.includes(this.teamOf(i)));
+      this.inter = { round: this.stage, game: this.curGame, gain, last: true };
+      return this.finalize({ payouts: Array(this.preset.seats).fill(0), winners, summary: { k: 'sum.series', scores: this.preset.game === 'copas' ? this.score.join(' – ') : this.score.slice(0, 2).join(' – '), n: this.stage + 1 } });
+    }
+    this.inter = { round: this.stage, game: this.curGame, gain };
+    this.pushAll();
+    this.timer = setTimeout(() => { this.stage++; this.startStage(); }, T.ROUND * 2);
   }
 
   finalize(out) {
@@ -448,7 +473,7 @@ Room.prototype.finalizePractice = function (out) {
   this.result = {
     payouts: out.payouts.map(() => 0), winners: out.winners, lineWinners: out.lineWinners || [], summary: out.summary,
     houseTake: 0, names: this.seats.map((s) => s.name), totals: null, practice: true,
-    proof: noShuffle(this.games) ? null : { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
+    proof: this.series || noShuffle(this.games) ? null : { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
   };
   for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
   this.pushAll();
@@ -461,6 +486,7 @@ Room.prototype.destroy = function () {
   this.mgr.rooms.delete(this.id);
 };
 
+const FRIEND_GAMES = ['sueca', 'bisca', 'copas', 'domino'];
 export class Manager {
   constructor(store, ctx) {
     this.store = store; this.ctx = ctx;
@@ -513,7 +539,7 @@ export class Manager {
   }
   chat(user, text) {
     const r = this.currentRoom(user.id);
-    if (!r || r.preset.practice) return { ok: false, error: 'E_NOT_IN_ROOM' };
+    if (!r || (r.preset.practice && !r.preset.friends)) return { ok: false, error: 'E_NOT_IN_ROOM' };
     return r.chatSay(user, text);
   }
   currentRoom(userId) { return this.rooms.get(this.userRoom.get(userId)); }
@@ -553,6 +579,7 @@ export class Manager {
   again(user) {
     const p = this.lastRoom.get(user.id);
     if (!p) return { ok: false, error: 'E_NO_GAME' };
+    if (p.friends) return this.friends(user, { games: p.series?.games ?? [p.game], target: p.series?.target ?? 1, mode: p.mode });
     if (p.practice) return this.practice(user, p.game);
     if (p.custom) return this.create(user, { name: p.name, games: p.games, seats: p.seats, fee: p.fee, rake: Math.round(p.rake * 100), payout: p.payout, private: p.private, theme: p.theme, chat: p.chat });
     const r = [...this.rooms.values()].find((x) => x.preset.key === p.key && x.status === 'open');
@@ -574,6 +601,13 @@ export class Manager {
     if (!r || r.status !== 'open' || (r.preset.private && !viaCode)) return { ok: false, error: 'E_ROOM_UNAVAILABLE' };
     if (!r.games.every((g) => this.gameOn(g))) return { ok: false, error: 'E_GAME_OFF' };
     const early = this.earlyBlock(user, r.games); if (early) return early;
+    if (r.preset.friends) {                          // mesa de amigos: gratis, sem saldo; o modo sugere o lugar do parceiro
+      const pref = r.preset.mode === 'duo' ? 2 : r.preset.mode === 'duel' ? 1 : null;
+      r.addHuman(user, pref); this.userRoom.set(user.id, r.id);
+      r.pushAll(); if (r.filled === r.seats.length) r.maybeCountdown();
+      this.ctx.lobbyChanged();
+      return { ok: true };
+    }
     if (user.balance < r.preset.fee) return { ok: false, error: 'E_INSUFFICIENT' };
     const lim = canSpend(user, r.preset.fee); if (!lim.ok) return lim;
     r.addHuman(user);
@@ -586,6 +620,7 @@ export class Manager {
   leave(user) {
     const r = this.currentRoom(user.id);
     if (!r) return { ok: false, error: 'E_NOT_IN_ROOM' };
+    if (r.preset.friends) return this.leaveFriends(user, r);
     if (r.preset.practice) { const uid = user.id; r.destroy(); this.ctx.sendUser(uid, { t: 'left' }); this.ctx.lobbyChanged(); return { ok: true }; }
     if (r.status === 'playing') return { ok: false, error: 'E_ALREADY_STARTED' };
     if (r.status === 'countdown') r.cancelCountdown();
@@ -611,6 +646,63 @@ export class Manager {
     this.userRoom.set(user.id, id);
     r.pushAll();
     r.maybeCountdown();
+    return { ok: true };
+  }
+  /* ---------- mesa de amigos: gratis, privada, com bots nos lugares livres ---------- */
+  friends(user, cfg) {
+    if (this.userRoom.has(user.id)) return { ok: false, error: 'E_ALREADY_IN_ROOM' };
+    const list = (Array.isArray(cfg?.games) && cfg.games.length ? cfg.games : [cfg?.game]).map(String);
+    const game = list[0];
+    if (list.length > 8 || list.some((g) => !FRIEND_GAMES.includes(g) || !this.gameOn(g))) return { ok: false, error: 'E_BAD_CONFIG' };
+    if (list.includes('copas') && list.some((g) => g !== 'copas')) return { ok: false, error: 'E_BAD_CONFIG' };
+    const target = Math.max(1, Math.min(20, Math.floor(Number(cfg?.target)) || 1));
+    const early = this.earlyBlock(user, [...new Set(list)]); if (early) return early;
+    const series = list.length > 1 || target > 1 ? { games: list, target } : null;
+    const mode = game !== 'copas' && ['duo', 'duel'].includes(cfg?.mode) ? cfg.mode : 'full';
+    const id = `r${++this.seq}`;
+    let code;
+    do { code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); }
+    while ([...this.rooms.values()].some((x) => x.preset.code === code));
+    const preset = { key: `friends:${id}`, practice: true, friends: true, game, games: series ? list : [game], series, fee: 0, seats: 4, rake: 0, payout: 'winner', private: true, name: null, code, host: user.name, hostId: user.id, mode, chat: 'on' };
+    const r = new Room(id, preset, this);
+    this.rooms.set(id, r);
+    r.addHuman(user, 0);
+    this.userRoom.set(user.id, id);
+    r.pushAll();
+    return { ok: true };
+  }
+  sit(user, seat) {
+    const r = this.currentRoom(user.id);
+    if (!r || !r.preset.friends) return { ok: false, error: 'E_NOT_IN_ROOM' };
+    if (r.status !== 'open') return { ok: false, error: 'E_ALREADY_STARTED' };
+    const from = r.seatOf(user.id);
+    if (!Number.isInteger(seat) || seat < 0 || seat >= r.seats.length || r.seats[seat]) return { ok: false, error: 'E_SEAT_TAKEN' };
+    r.seats[seat] = r.seats[from]; r.seats[from] = null;
+    r.pushAll();
+    return { ok: true };
+  }
+  fstart(user) {
+    const r = this.currentRoom(user.id);
+    if (!r || !r.preset.friends) return { ok: false, error: 'E_NOT_IN_ROOM' };
+    if (r.preset.hostId !== user.id) return { ok: false, error: 'E_NOT_HOST' };
+    if (r.status !== 'open') return { ok: false, error: 'E_ALREADY_STARTED' };
+    r.fillBots(); r.maybeCountdown();
+    return { ok: true };
+  }
+  leaveFriends(user, r) {
+    const uid = user.id, i = r.seatOf(uid);
+    if (r.status === 'countdown') { r.cancelCountdown(); r.seats = r.seats.map((s) => (s?.bot ? null : s)); }
+    if (r.status === 'playing') {                    // quem sai dá o lugar a um bot e o jogo continua
+      r.seats[i] = { bot: true, name: user.name + ' 🤖' };
+    } else r.seats[i] = null;
+    this.userRoom.delete(uid); this.ctx.sendUser(uid, { t: 'left' });
+    const humans = r.seats.filter((s) => s && !s.bot);
+    if (!humans.length) r.destroy();
+    else {
+      if (r.preset.hostId === uid) { r.preset.hostId = humans[0].userId; r.preset.host = humans[0].name; }
+      r.pushAll();
+    }
+    this.ctx.lobbyChanged();
     return { ok: true };
   }
   action(user, a) {

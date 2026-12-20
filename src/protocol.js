@@ -12,6 +12,9 @@ export function handle(env, u, m, reply) {
     case 'join': return mgr.join(u, String(m.roomId));
     case 'create': return mgr.create(u, m.cfg);
     case 'code': return mgr.joinCode(u, m.code);
+    case 'friends': return mgr.friends(u, m);
+    case 'sit': return mgr.sit(u, Number(m.seat));
+    case 'fstart': return mgr.fstart(u);
     case 'again': return mgr.again(u);
     case 'leave': return mgr.leave(u);
     case 'practice': return mgr.practice(u, String(m.game));

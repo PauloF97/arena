@@ -67,7 +67,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
 const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const perIp = new Map();
-const GATED = new Set(['join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support']); // so jogam contas registadas
+const GATED = new Set(['join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
 const MAX_PER_IP = Number(process.env.MAX_PER_IP) || 60; // muitos telemoveis partilham o mesmo IP (rede movel, wifi de grupo)
 
 wss.on('connection', (ws, req) => {

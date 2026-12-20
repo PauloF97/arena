@@ -864,3 +864,40 @@ b.gold{color:#f0c867;text-shadow:0 0 8px #f0c86755}
 .lockbig{font-size:40px;text-align:center;margin-bottom:4px}.panel.locked{text-align:center}.panel.locked .btn{margin-top:8px}
 
 .panel h3 .stag,.wbal .stag{position:static;display:inline-block;margin-left:6px;vertical-align:middle}
+
+/* Mesa de amigos */
+.cm-actions{flex-wrap:wrap}
+.crbox .fmodes{display:grid;gap:8px}
+.crbox .opt{display:flex;gap:12px;align-items:center;text-align:left;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:inherit;cursor:pointer}
+.crbox .opt.on{border-color:#e8c15a;background:rgba(232,193,90,.12)}
+.crbox .opt i{font-style:normal;font-size:22px}
+.crbox .opt span{display:flex;flex-direction:column;gap:2px}
+.crbox .opt small{opacity:.7}
+.waitroom.friends .ftable{position:relative;height:340px;max-width:420px;margin:12px auto}
+.ffelt{position:absolute;inset:44px 54px;border-radius:50%;background:radial-gradient(#1c6b45,#0e3b27);border:2px solid rgba(232,193,90,.35);box-shadow:inset 0 0 30px rgba(0,0,0,.5)}
+.fvs{position:absolute;left:0;right:0;top:50%;transform:translateY(-50%);text-align:center;font-size:13px;opacity:.95;z-index:1}
+.fvs .us,.fseat small.us{color:#7fe3a0}.fvs .them,.fseat small.them{color:#ff9b8a}
+.fseat{position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;width:104px;background:none;border:0;color:inherit;font:inherit;text-align:center;z-index:2}
+.fseat b{font-size:13px;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fseat small{font-size:11px}
+.fseat.fs-t{top:0;left:50%;transform:translateX(-50%)}
+.fseat.fs-b{bottom:0;left:50%;transform:translateX(-50%)}
+.fseat.fs-l{left:0;top:50%;transform:translateY(-50%)}
+.fseat.fs-r{right:0;top:50%;transform:translateY(-50%)}
+.fseat.empty{cursor:pointer}
+.fseat.empty:disabled{opacity:.5;cursor:default}
+.fseat .av.empty{display:grid;place-items:center;border:2px dashed rgba(255,255,255,.4);border-radius:50%;width:56px;height:56px;font-size:22px}
+.fseat.me b{color:#e8c15a}
+.waitroom.friends .codebox{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap}
+.waitroom.friends .codebox small{width:100%;text-align:center}
+.waitroom.friends .btn.big{display:block;margin:10px auto}
+.gpick.on{border-color:#e8c15a;background:rgba(232,193,90,.16)}
+.seriesbar{margin:10px 16px;padding:10px 12px;border-radius:14px;background:#151a2e;border:1px solid #2a3150}
+.seriesbar .sh{display:flex;justify-content:space-between;gap:8px;font-size:13px;margin-bottom:6px}
+.srow{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid #232a47}
+.srow .sn{flex:0 1 38%;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srow.us .sn{color:#7fe3a0}.srow.them .sn{color:#ff9b8a}
+.srow .tk{flex:1;color:#e8c15a;font-weight:800;font-size:20px;letter-spacing:3px;min-width:0}
+.srow .tk .five{font-style:normal;text-decoration:line-through;text-decoration-thickness:2px;margin-right:6px}
+.srow .sc{min-width:20px;text-align:right}.srow .ball{font-size:20px}
+.result .seriesbar{margin:10px 0}

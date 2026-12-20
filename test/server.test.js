@@ -543,3 +543,60 @@ test('acesso antecipado: jogo marcado so abre ao Clube; liga do Clube so para me
   assert.ok(p.last.leagues.list.some((l) => l.club && l.prizes.length === 3), 'existe o torneio semanal automatico');
   [adm, p].forEach((c) => c.ws.close());
 });
+
+test('mesa de amigos: gratis, parceiro em frente, escolher lugar, bots nos livres, chat e sair a meio', async () => {
+  const a = await player('AmigoA'), b = await player('AmigoB'), c = await player('AmigoC');
+  const bal = [a.balance, b.balance];
+  a.send({ t: 'friends', game: 'damas', mode: 'duo' }); await a.until(() => a.errors.includes('E_BAD_CONFIG'));
+  a.send({ t: 'friends', game: 'sueca', mode: 'duo' }); await a.until(() => a.room?.room.friends);
+  assert.equal(a.room.room.fee, 0); assert.equal(a.room.room.hostMine, true); assert.equal(a.room.room.mode, 'duo'); assert.equal(a.room.room.chat, 'on');
+  const code = a.room.room.code; assert.ok(code);
+  b.send({ t: 'code', code }); await b.until(() => b.room?.room.mine);
+  assert.equal(b.room.seat, 2, 'o parceiro senta-se em frente'); assert.equal(b.room.room.hostMine, false);
+  b.send({ t: 'fstart' }); await b.until(() => b.errors.includes('E_NOT_HOST'));
+  b.send({ t: 'sit', seat: 0 }); await b.until(() => b.errors.includes('E_SEAT_TAKEN'));
+  b.send({ t: 'sit', seat: 1 }); await b.until(() => b.room.seat === 1);
+  b.send({ t: 'sit', seat: 2 }); await b.until(() => b.room.seat === 2);
+  c.send({ t: 'code', code }); await c.until(() => c.room?.room.mine); assert.equal(c.room.seat, 1);
+  c.send({ t: 'leave' }); await c.until(() => c.last.left && !c.room?.room.mine || c.last.left);
+  a.send({ t: 'chat', text: 'Bora!' }); await b.until(() => b.last.chat?.m.txt === 'Bora!');
+  a.send({ t: 'fstart' }); await a.until(() => a.room.room.status === 'countdown' || a.room.room.status === 'playing');
+  await a.until(() => a.room.room.players.filter((p) => p?.bot).length === 2); assert.ok(!a.room.room.players[0].bot && !a.room.room.players[2].bot);
+  await a.until(() => a.room.room.status === 'playing');
+  b.send({ t: 'leave' }); await b.until(() => b.last.left);
+  await a.until(() => a.room.room.players[2]?.bot, 5000);
+  assert.deepEqual([a.balance, b.balance], bal, 'nao mexe no saldo');
+  a.send({ t: 'leave' }); await a.until(() => a.last.left);
+  a.send({ t: 'practice', game: 'sueca' }); await a.until(() => a.room?.room.practice && !a.room.room.friends); // a sala antiga foi desfeita
+  [a, b, c].forEach((x) => x.ws.close());
+});
+
+test('mesa de amigos: 4 pessoas em 2 contra 2 arrancam sozinhas e jogam ate ao fim sem dinheiro', async () => {
+  const ps = []; for (let i = 0; i < 4; i++) ps.push(await player('F' + i));
+  ps[0].send({ t: 'friends', game: 'sueca', mode: 'full' }); await ps[0].until(() => ps[0].room?.room.friends);
+  const code = ps[0].room.room.code;
+  for (let i = 1; i < 4; i++) { ps[i].send({ t: 'code', code }); await ps[i].until(() => ps[i].room?.room.mine); }
+  await ps[0].until(() => ps[0].room.room.players.every((p) => p && !p.bot));
+  await ps[0].until(() => ps[0].room.room.status === 'playing', 20000);
+  ps.forEach((p) => p.ws.close());
+  const c = await reopen(ps[0]);
+  await c.until(() => c.room?.room.status === 'finished', 90000);
+  assert.equal(c.room.result.houseTake, 0); assert.equal(c.room.result.practice, true);
+  c.ws.close();
+});
+
+test('mesa de amigos em serie: varios jogos, riscos por equipa, primeiro a 2 vitorias', async () => {
+  const a = await player('Serie');
+  a.send({ t: 'friends', games: ['sueca', 'bisca'], target: 2, mode: 'duo' }); await a.until(() => a.room?.room.friends);
+  const m = a.room.room;
+  assert.equal(m.series.target, 2); assert.deepEqual(m.series.games, ['sueca', 'bisca']); assert.equal(m.game, 'sueca');
+  a.send({ t: 'friends', games: ['copas', 'sueca'], target: 2 });
+  a.send({ t: 'fstart' }); await a.until(() => a.room.room.status === 'playing', 20000);
+  a.ws.close();
+  const c = await reopen(a);
+  await c.until(() => c.room?.room.status === 'finished', 150000);
+  const r = c.room.room;
+  assert.equal(c.room.result.summary.k, 'sum.series'); assert.equal(c.room.result.houseTake, 0);
+  assert.ok(Math.max(...r.series.score) >= 2); assert.ok(r.series.round >= 1);
+  c.ws.close();
+});

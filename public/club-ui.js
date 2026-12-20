@@ -106,7 +106,7 @@ export function initChat(c) {
 export function syncChat() {
   if (!dock) return;
   const { S, t, esc } = ctx, r = S.room?.room;
-  const on = !!r && !r.practice && r.chat !== 'off';
+  const on = !!r && (!r.practice || r.friends) && r.chat !== 'off';
   const log = S.chatlog?.[r?.id] ?? [];
   const next = on ? `${r.id}|${r.chat}|${S.chatOpen ? 1 : 0}|${S.muted.size}|${S.chatUnread || 0}` : '';
   if (next === sig) return; sig = next;
