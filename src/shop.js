@@ -35,6 +35,8 @@ export const SLOTS = ['frame', 'avatar', 'deck', 'table', 'pieces'];
 export const DEFAULTS = { deck: 'dk-blue', table: 'tb-green', pieces: 'pc-classic' };
 export const PLANS = { month: { days: 30, price: 299 }, year: { days: 365, price: 2499 } };
 export const SHOP_DEFAULT = { on: true, preview: true, balance: true };
+// o modo gratis so existe se o servidor o permitir (CLUB_PREVIEW=1); em producao com pagamentos fica sempre fechado
+export const effShop = (S) => ({ ...S, preview: !!S.preview && process.env.CLUB_PREVIEW === '1' });
 
 export const isClub = (u, now = Date.now()) => (u.club?.until ?? 0) > now;
 const own = (u, id) => { const it = BY_ID[id]; return !!it && (it.def || (u.inv ?? []).includes(id)); };
@@ -53,7 +55,7 @@ export const fxOf = (u, now = Date.now()) => { const q = equipped(u, now); retur
 export function shopView(u, S, now = Date.now(), C = null) {
   const club = isClub(u, now);
   return { on: S.on, preview: S.preview, balance: !!S.balance, items: CATALOG.filter((i) => !i.month || i.month <= new Date(now).toISOString().slice(0, 7)).map(({ id, type, price, club: c, isNew, def, emoji, n, d, month }) => ({ id, type, month: month ?? null, price: price ?? 0, club: !!c, isNew: !!isNew, def: !!def, emoji: emoji ?? null, n, d, owned: own(u, id), usable: usable(u, id, now) })),
-    eq: equipped(u, now), club: { active: club, until: u.club?.until ?? 0, on: C ? C.on : true, plans: { month: { days: 30, price: C?.priceMonth ?? PLANS.month.price }, year: { days: 365, price: C?.priceYear ?? PLANS.year.price } } } };
+    eq: equipped(u, now), club: { active: club, managed: !!u.club?.stripe?.customer, until: u.club?.until ?? 0, on: C ? C.on : true, plans: { month: { days: 30, price: C?.priceMonth ?? PLANS.month.price }, year: { days: 365, price: C?.priceYear ?? PLANS.year.price } } } };
 }
 
 export function buy(u, id, S, now = Date.now(), store = null) {

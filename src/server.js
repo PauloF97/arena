@@ -1,5 +1,7 @@
 import http from 'node:http';
 import { tickLeagues } from './club.js';
+import { stripeEnabled, createCheckout, createPortal, verifyWebhook, applyEvent } from './stripe.js';
+import { clubCfg } from './clubcfg.js';
 import fs from 'node:fs';
 import path from 'node:path';
 import { WebSocketServer } from 'ws';
@@ -37,12 +39,24 @@ function lobbyChanged() {
 
 const mgr = new Manager(store, { sendUser, isOnline, lobbyChanged });
 const env = { mgr, store, startBalance: START_BALANCE, rake: RAKE, lobbyChanged };
-const config = () => ({ accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), early: store.house.settings.early ?? [], fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
+const config = () => ({ pay: stripeEnabled(), accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), early: store.house.settings.early ?? [], fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
 const configChanged = () => { for (const set of conns.values()) set.forEach((ws) => send(ws, { t: 'config', config: config() })); };
 const actx = { sendUser, isOnline, onlineCount: () => conns.size, configChanged };
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
+  if (url.pathname === '/api/stripe/webhook' && req.method === 'POST') {
+    if (!stripeEnabled()) { res.writeHead(503); return res.end(); }
+    const chunks = []; let n = 0;
+    req.on('data', (c) => { n += c.length; if (n > 1e6) { res.writeHead(413); res.end(); req.destroy(); } else chunks.push(c); });
+    req.on('end', () => {
+      const ev = verifyWebhook(Buffer.concat(chunks).toString('utf8'), req.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET);
+      if (!ev) { res.writeHead(400); return res.end('bad signature'); }
+      try { if (applyEvent(ev, store)) { store.save(); const o = ev.data.object, uid = o.client_reference_id || o.metadata?.userId; if (uid) sendUser(uid, { t: 'club-paid' }); } } catch (e) { console.error('stripe event', ev.type, e.message); res.writeHead(500); return res.end(); }
+      res.writeHead(200, { 'content-type': 'application/json' }); res.end('{"received":true}');
+    });
+    return;
+  }
   if (url.pathname === '/api/health') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}'); }
   const ENG = ['fair', 'verify', 'cards', 'rng', 'subedesce', 'bingo', 'sueca', 'domino', 'damas'];
   const em = /^\/engine\/([a-z]+)\.js$/.exec(url.pathname);
@@ -67,7 +81,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
 const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const perIp = new Map();
-const GATED = new Set(['join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
+const GATED = new Set(['join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'clubpay', 'clubportal', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
 const MAX_PER_IP = Number(process.env.MAX_PER_IP) || 60; // muitos telemoveis partilham o mesmo IP (rede movel, wifi de grupo)
 
 wss.on('connection', (ws, req) => {
@@ -117,6 +131,14 @@ wss.on('connection', (ws, req) => {
       let r; try { r = adminHandle(env, u, m, (o) => send(ws, o), actx); } catch (e) { console.error('admin', m.t, e.message); r = { ok: false, error: 'E_SERVER' }; }
       if (r && !r.ok) send(ws, { t: 'error', code: r.error });
       return;
+    }
+    if (m.t === 'clubpay' || m.t === 'clubportal') {
+      if (!stripeEnabled()) return send(ws, { t: 'error', code: 'E_PAY_OFF' });
+      const origin = req.headers.origin || '';
+      const run = m.t === 'clubpay'
+        ? (clubCfg(store.house).on ? createCheckout(u, m.plan === 'month' ? 'month' : 'year', clubCfg(store.house), origin) : Promise.reject(new Error('club off')))
+        : createPortal(u, origin);
+      return void run.then((url) => send(ws, { t: 'redirect', url })).catch((e) => { console.error('stripe', m.t, e.message); send(ws, { t: 'error', code: 'E_PAY_FAIL' }); });
     }
     if (m.t === 'password') {
       return void acc.changePassword(u, m.old, m.new).then((r) => {

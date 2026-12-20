@@ -4,7 +4,7 @@ import { publicProfile, setLimit, setPause, claimBonus, ensure, setAvatar } from
 import { clubCfg } from './clubcfg.js';
 import { walletView, claimDaily, claimMonthly, claimMission, statsView, addReport, addTicket, tickLeagues } from './club.js';
 import { merchView, placeOrder } from './merch.js';
-import { shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin } from './shop.js';
+import { effShop, shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin } from './shop.js';
 
 export function handle(env, u, m, reply) {
   const { mgr, store } = env;
@@ -31,9 +31,9 @@ export function handle(env, u, m, reply) {
       store.save(); env.lobbyChanged();
       reply({ t: 'adok', reward: r.reward, ads: adInfo(u, store.house.settings.ad) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
     }
-    case 'shop': reply({ t: 'shop', shop: shopView(u, store.house.settings.shop, Date.now(), clubCfg(store.house)) }); return null;
+    case 'shop': reply({ t: 'shop', shop: shopView(u, effShop(store.house.settings.shop), Date.now(), clubCfg(store.house)) }); return null;
     case 'buy': case 'equip': case 'club': {
-      const S = store.house.settings.shop;
+      const S = effShop(store.house.settings.shop);
       const r = m.t === 'buy' ? buy(u, String(m.id), S, Date.now(), store) : m.t === 'equip' ? equip(u, String(m.slot), m.id == null ? null : String(m.id)) : joinClub(u, String(m.plan), S, Date.now(), clubCfg(store.house));
       if (!r.ok) return r;
       if (m.t === 'club') store.house.shopPreviewActs = (store.house.shopPreviewActs ?? 0) + 1;

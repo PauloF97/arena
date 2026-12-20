@@ -32,7 +32,9 @@ function onMsg(m) {
   switch (m.t) {
     case 'welcome':
       storage.set('arena_token', m.token); storage.set('arena_name', m.user.name);
-      S.user = m.user; S.config = m.config; send({ t: 'profile' }); break;
+      S.user = m.user; S.config = m.config; send({ t: 'profile' });
+      if (/[?&]club=ok/.test(location.search)) { history.replaceState(null, '', location.pathname + location.hash); toast(t('club.paid'), true); send({ t: 'shop' }); send({ t: 'wallet' }); }
+      break;
     case 'lobby':
       if (S.shown == null) S.shown = m.balance;
       S.rooms = m.rooms; S.balance = m.balance; S.inRoom = m.inRoom;
@@ -69,6 +71,8 @@ function onMsg(m) {
     case 'ok': toast(t('pe.pw.ok'), true); S.pwOk = true; break;
     case 'deleted': storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); return;
     case 'admin': adminOnMsg(S, m); break;
+    case 'redirect': if (/^https:\/\/[a-z0-9.-]*stripe\.com\//.test(m.url)) location.href = m.url; return;
+    case 'club-paid': toast(t('club.paid'), true); send({ t: 'shop' }); send({ t: 'wallet' }); send({ t: 'profile' }); return;
     case 'error': document.querySelectorAll('.hand-card.sent').forEach((x) => x.classList.remove('sent')); toast(t('err.' + m.code)); return;
   }
   render();
@@ -780,6 +784,8 @@ $app.addEventListener('click', (e) => {
   if (a === 'join') { sfx.chip(); send({ t: 'join', roomId: el.dataset.id }); }
   else if (a === 'leave') { setImmersive(false); send({ t: 'leave' }); }
   else if (a === 'fs') setImmersive(!S.immersive);
+  else if (a === 'clubpay') { el.disabled = true; send({ t: 'clubpay', plan: S.clubPlan === 'month' ? 'month' : 'year' }); }
+  else if (a === 'clubportal') send({ t: 'clubportal' });
   else if (a === 'practice') { sfx.chip(); send({ t: 'practice', game: el.dataset.g }); }
   else if (a === 'authmode') { e.preventDefault(); S.acctMode = el.dataset.m; if (el.dataset.go) S.scrollAuth = true; render(); }
   else if (a === 'avemoji') { S.avDraft = { ...(S.avDraft || S.profile.av || { c: 0 }), e: el.dataset.e || null }; render(); }

@@ -429,6 +429,10 @@ pt: {
   'fs.title': 'Ecrã inteiro',
   'fr.series.short': '1º a {n}',
   'fr.series.g': 'Jogo {n}',
+  'club.pay.note': 'Pagamento seguro feito pelo Stripe. Podes cancelar quando quiseres.',
+  'club.manage': 'Gerir subscrição / cancelar',
+  'club.paid': 'Clube ativado! Obrigado 👑',
+  'err.E_PAY_FAIL': 'Não foi possível abrir o pagamento. Tenta de novo.',
 },
 en: {
   'demo': '🧪 Prototype with <b>demo balance in €</b> — no real money, no payments.',
@@ -856,6 +860,10 @@ en: {
   'fs.title': 'Full screen',
   'fr.series.short': 'first to {n}',
   'fr.series.g': 'Game {n}',
+  'club.pay.note': 'Secure payment by Stripe. Cancel any time.',
+  'club.manage': 'Manage / cancel subscription',
+  'club.paid': 'Club activated! Thank you 👑',
+  'err.E_PAY_FAIL': 'Could not open the payment page. Try again.',
 },
 es: {
   'demo': '🧪 Prototipo con <b>saldo de demostración en €</b> — sin dinero real ni pagos.',
@@ -1283,6 +1291,10 @@ es: {
   'fs.title': 'Pantalla completa',
   'fr.series.short': 'primero a {n}',
   'fr.series.g': 'Juego {n}',
+  'club.pay.note': 'Pago seguro con Stripe. Cancela cuando quieras.',
+  'club.manage': 'Gestionar / cancelar suscripción',
+  'club.paid': '¡Club activado! Gracias 👑',
+  'err.E_PAY_FAIL': 'No se pudo abrir el pago. Inténtalo de nuevo.',
 },
 };
 
