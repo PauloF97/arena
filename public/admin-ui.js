@@ -137,7 +137,7 @@ export function adminClick(S, el, send, render, confirmFn) {
   if (a === 'adm-ban') { if (confirmFn(`${el.dataset.on === '1' ? 'Suspender' : 'Reativar'} ${el.dataset.name}?`)) send({ t: 'admin:ban', id: el.dataset.id, on: el.dataset.on === '1' }); return true; }
   if (a === 'adm-close') { if (confirmFn('Fechar a sala e devolver as entradas a todos?')) send({ t: 'admin:closeroom', id: el.dataset.id }); return true; }
   if (a === 'adm-item') { const it = prompt(`Item para dar a ${el.dataset.name}:\n${ITEMS}`); if (it && it.trim()) send({ t: 'admin:grant', id: el.dataset.id, item: it.trim() }); return true; }
-  if (a === 'adm-club') { const d = prompt(`Dias de Clube para dar a ${el.dataset.name} (1-3650):`, '30'); if (d && Number(d) > 0) send({ t: 'admin:grant', id: el.dataset.id, club: Number(d) }); return true; }
+  if (a === 'adm-club') { const d = prompt(`Dias de Clube para dar a ${el.dataset.name} (1-3650, 3650 = ~10 anos). Escreve 0 para RETIRAR o Clube:`, '30'); if (d === '0') send({ t: 'admin:grant', id: el.dataset.id, revoke: true }); else if (d && Number(d) > 0) send({ t: 'admin:grant', id: el.dataset.id, club: Number(d) }); return true; }
   if (a === 'adm-shop') { send({ t: 'admin:shop', [el.dataset.k]: el.dataset.v === '1' }); return true; }
   if (a === 'adm-ledit') { S.adm.edit = (S.adm.data.leagues || []).find((l) => l.id === el.dataset.id) ?? null; render(); return true; }
   if (a === 'adm-lnew') { S.adm.edit = null; render(); return true; }

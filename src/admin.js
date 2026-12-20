@@ -98,8 +98,8 @@ export function adminHandle(env, u, m, reply, ctx) {
     }
     case 'admin:grant': {
       const x = find(); if (!x) return { ok: false, error: 'E_NO_USER' };
-      const r = grant(x, { item: m.item, club: m.club }); if (!r.ok) return r;
-      store.audit(u.email, `deu ${m.club ? `Clube ${Math.round(Number(m.club))} dias` : (BY_ID[m.item]?.n.pt ?? m.item)} a ${x.email}`);
+      const r = grant(x, { item: m.item, club: m.club, revoke: m.revoke }); if (!r.ok) return r;
+      store.audit(u.email, m.revoke ? `retirou o Clube a ${x.email}` : `deu ${m.club ? `Clube ${Math.round(Number(m.club))} dias` : (BY_ID[m.item]?.n.pt ?? m.item)} a ${x.email}`);
       store.save(); ctx.sendUser(x.id, { t: 'profile', profile: publicProfile(ensure(x)) });
       reply({ t: 'admin', k: 'done', d: { id: x.id } }); return null;
     }

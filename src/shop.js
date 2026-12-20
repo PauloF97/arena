@@ -89,7 +89,8 @@ export function joinClub(u, plan, S, now = Date.now(), C = null) {
   return { ok: true };
 }
 export function grant(u, what, now = Date.now()) {          // so para administradores
-  if (what.club) { const d = Math.min(3650, Math.max(1, Math.round(Number(what.club)))); u.club = { until: Math.max(now, u.club?.until ?? 0) + d * 86400000, plan: 'grant' }; return { ok: true }; }
+  if (what.club) { const d = Math.min(3650, Math.max(1, Math.round(Number(what.club)))); u.club = { ...(u.club ?? {}), until: Math.max(now, u.club?.until ?? 0) + d * 86400000, plan: u.club?.plan ?? 'grant' }; return { ok: true }; }
+  if (what.club === 0 || what.revoke) { if (u.club) u.club = { ...u.club, until: 0 }; return { ok: true }; }
   const it = BY_ID[what.item];
   if (!it || it.def || it.club) return { ok: false, error: 'E_BAD_CONFIG' };
   if (!(u.inv ??= []).includes(it.id)) u.inv.push(it.id);
