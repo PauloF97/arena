@@ -662,3 +662,17 @@ body::before{background:radial-gradient(900px 520px at 10% -8%,#1b2147 0,transpa
 .trainrow{margin:6px 0 12px}
 .bonus{display:none}
 .rhead{align-items:center}
+
+/* ===== PROPOSTA: mesa de jogo premium ===== */
+.felt{background:radial-gradient(ellipse at 50% 30%,#1c7a58 0%,#10593f 40%,#0a3a2b 75%,#06241a 100%);
+  box-shadow:0 0 0 3px #c8932f,0 0 0 6px #5b3d10,0 0 0 8px #1a1206,0 40px 70px -10px #000e,0 0 80px #f1c15d14,inset 0 0 110px #000b,inset 0 0 0 1px #ffffff1a}
+.felt::before{color:#f1c15d14;letter-spacing:.5em}
+.scorebar{background:linear-gradient(180deg,#171c30cc,#0f1222cc);border:1px solid #ffffff1a;border-radius:14px;backdrop-filter:blur(8px)}
+.banner.turn{padding:7px 14px;border-radius:99px;background:linear-gradient(90deg,#f1c15d1f,#f1c15d0a);border-color:#f1c15d88;font-size:13.5px}
+.avwrap .av{border-color:#0d1020}
+.nm{background:#080a12cc;border:1px solid #ffffff14}
+.potbox{background:#080a12dd;border-color:#f1c15d55}
+.rhead{margin:10px 0 6px;gap:8px}.rhead h1{font-size:21px}
+.rhead .pill.demo-s{display:none}
+.hand{padding:0 6px}
+@media(max-width:480px){.hand .card3d{--cw:52px;margin-left:calc(52px*-.38)}.hand .card3d:first-child{margin-left:0}}
