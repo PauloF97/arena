@@ -22,3 +22,6 @@ Se uma falhar, as outras acordam o servidor.
   (A persistência definitiva fica para a fase do Supabase.)
 - Reinícios ocasionais cancelam jogos a decorrer.
 - ~750 horas/mês de instância: chega para 1 serviço ligado sempre.
+
+## Administrador
+Define na Render (Environment) a variavel `ADMIN_EMAILS` com o email (ou varios, separados por virgula) das contas que podem abrir o separador **Admin**. A conta tem de existir (registo normal) e o email tem de coincidir. Sem esta variavel ninguem e admin.

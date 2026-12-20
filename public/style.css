@@ -569,3 +569,5 @@ summary{cursor:pointer;font-weight:700}
   .lp-games{grid-template-columns:repeat(3,1fr)}.lp-two{grid-template-columns:1fr 1fr}
 }
 .lp-txt .lp-cards{position:relative;right:auto;width:100%}
+.lp-txt .lp-cards{height:230px;margin:18px 0 30px}
+.lp-hero{padding-bottom:34px}
