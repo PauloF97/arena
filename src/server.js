@@ -62,7 +62,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
 const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const perIp = new Map();
-const MAX_PER_IP = 12;
+const MAX_PER_IP = Number(process.env.MAX_PER_IP) || 60; // muitos telemoveis partilham o mesmo IP (rede movel, wifi de grupo)
 
 wss.on('connection', (ws, req) => {
   const ip = ipOf(req);
