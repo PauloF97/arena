@@ -208,3 +208,47 @@ test('domino: rejeita passar com jogada, peca alheia e ponta errada', () => {
   assert.equal(domino.play(st, s, { t: 'play', tile: st.hands[s].find((x) => x !== st.start), end: 'R' }).ok, false);
   assert.ok(domino.play(st, s, { t: 'play', tile: st.start, end: 'R' }).ok);
 });
+
+import * as damas from '../src/damas.js';
+const sq = (r, c) => r * 8 + c;
+const boardOf = (pcs) => { const b = Array(64).fill(null); for (const [r, c, p] of pcs) b[sq(r, c)] = p; return b; };
+
+test('damas: posicao inicial, captura obrigatoria, para tras e lei da maioria', () => {
+  const st = damas.newDamas();
+  assert.equal(damas.legalMoves(st.board, 0).length, 7);
+  // captura obrigatoria: so existe a captura, mesmo havendo outras jogadas
+  let b = boardOf([[5, 2, 'w'], [4, 3, 'r'], [7, 0, 'w'], [0, 1, 'r']]);
+  let ms = damas.legalMoves(b, 0);
+  assert.ok(ms.length && ms.every((m) => m.caps.length === 1));
+  // peca comum captura para tras
+  b = boardOf([[4, 3, 'w'], [5, 4, 'r'], [0, 1, 'r']]);
+  ms = damas.legalMoves(b, 0);
+  assert.deepEqual(ms.map((m) => [m.from, m.path[0], m.caps[0]]), [[sq(4, 3), sq(6, 5), sq(5, 4)]]);
+  // maioria: sequencia de 2 capturas prevalece sobre captura simples
+  b = boardOf([[7, 0, 'w'], [6, 1, 'r'], [4, 3, 'r'], [7, 6, 'w'], [6, 5, 'r']]);
+  ms = damas.legalMoves(b, 0);
+  assert.ok(ms.every((m) => m.caps.length === 2), JSON.stringify(ms));
+});
+
+test('damas: dama voadora captura de longe e promocao so no fim da jogada', () => {
+  let b = boardOf([[7, 0, 'W'], [4, 3, 'r'], [0, 7, 'r']]);
+  let ms = damas.legalMoves(b, 0);
+  assert.ok(ms.some((m) => m.caps[0] === sq(4, 3) && m.path[0] === sq(3, 4)));
+  b = boardOf([[1, 2, 'w'], [7, 6, 'r']]);
+  const m = damas.legalMoves(b, 0).find((x) => x.path[0] === sq(0, 1));
+  assert.equal(damas.applyMove(b, m, 0)[sq(0, 1)], 'W');
+});
+
+test('damas: 200 jogos bot contra bot terminam com resultado valido', () => {
+  for (let g = 0; g < 200; g++) {
+    const s = damas.newDamas();
+    let k = 0;
+    while (!s.done && k++ < 500) assert.ok(damas.play(s, s.turn, damas.damasBot(s, s.turn, 1)).ok);
+    assert.ok(s.done);
+    const r = damas.result(s);
+    assert.ok(r.draw || r.winnerSeat === 0 || r.winnerSeat === 1);
+  }
+  const s = damas.newDamas();
+  assert.equal(damas.play(s, 1, { t: 'move', from: 0, to: 9 }).ok, false);
+  assert.equal(damas.play(s, 0, { t: 'move', from: sq(5, 0), to: sq(2, 3) }).ok, false);
+});

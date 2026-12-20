@@ -5,7 +5,9 @@ import * as Bingo from './bingo.js';
 import * as Bisca from './bisca.js';
 import * as Copas from './copas.js';
 import * as Domino from './domino.js';
+import * as Damas from './damas.js';
 import { suecaBot, sdBid, sdPlay, biscaBot, copasBot, dominoBot } from './bots.js';
+import { damasBot } from './damas.js';
 import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
 import { ensure, canSpend, noteSpend, recordGame, publicProfile } from './profile.js';
 
@@ -19,7 +21,7 @@ export const T = {
   TRICK: t(1400), ROUND: t(3200), BINGO: t(2200), CLEANUP: t(180000),
 };
 
-export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, subedesce: {}, bingo: {} };
+export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, damas: {}, subedesce: {}, bingo: {} };
 
 // Torneios criados por jogadores
 export const FEES = [50, 100, 200, 500, 1000, 2000];          // cêntimos
@@ -53,6 +55,8 @@ export const PRESETS = [
   { key: 'copas-200', game: 'copas', fee: 200, seats: 4 },
   { key: 'domino-100', game: 'domino', fee: 100, seats: 4 },
   { key: 'domino-200', game: 'domino', fee: 200, seats: 4 },
+  { key: 'damas-100', game: 'damas', fee: 100, seats: 2 },
+  { key: 'damas-200', game: 'damas', fee: 200, seats: 2 },
   { key: 'subedesce-100', game: 'subedesce', fee: 100, seats: 4 },
   { key: 'subedesce-500', game: 'subedesce', fee: 500, seats: 4 },
   { key: 'bingo-50', game: 'bingo', fee: 50, seats: 10 },
@@ -60,6 +64,7 @@ export const PRESETS = [
 ];
 
 const BOT_NAMES = ['Rui', 'Inês', 'Tiago', 'Marta', 'Duarte', 'Sofia', 'Gonçalo', 'Beatriz', 'Miguel', 'Carla', 'Hugo', 'Rita'];
+const noShuffle = (games) => games.every((g) => g === 'damas');   // sem baralhagem nao ha prova a mostrar
 const split = (total, ids) => (ids.length ? Math.floor(total / ids.length) : 0);
 
 /* ---------- adaptadores: ligam cada motor ao ciclo da sala ---------- */
@@ -166,6 +171,28 @@ function makeAdapter(game, n, rng) {
       },
     };
   }
+  if (game === 'damas') {
+    const st = Damas.newDamas();
+    return {
+      game, tick: false, st,
+      actor: () => (st.done ? null : st.turn),
+      bot: (seat) => damasBot(st, seat),
+      act: (seat, a) => Damas.play(st, seat, a || {}),
+      resolveDelay: () => null,
+      done: () => st.done,
+      log: () => ({}),
+      view: (seat) => ({
+        game, you: seat, board: st.board, turn: st.done ? null : st.turn, moves: st.turn === seat && !st.done ? Damas.moves(st, seat).map((m) => ({ from: m.from, to: m.path[m.path.length - 1], caps: m.caps.length })) : [],
+        last: st.last, counts: [Damas.count(st.board, 0), Damas.count(st.board, 1)], quiet: st.quiet, done: st.done,
+      }),
+      settle(pool, net, fee) {
+        const r = Damas.result(st), payouts = Array(n).fill(0);
+        if (r.draw) { payouts.fill(fee); return { payouts, winners: [], summary: { k: 'sum.damasdraw' } }; }
+        payouts[r.winnerSeat] = net;
+        return { payouts, winners: [r.winnerSeat], summary: { k: 'sum.damas', a: Damas.count(st.board, r.winnerSeat), b: Damas.count(st.board, 1 - r.winnerSeat) } };
+      },
+    };
+  }
   if (game === 'subedesce') {
     const st = SD.newSD(n, rng);
     return {
@@ -244,7 +271,7 @@ export class Room {
     return {
       id: this.id, game: this.curGame, fee, seats,
       practice: !!this.preset.practice, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
-      commit: this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
+      commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
       players: this.seats.map((s) => (s ? { name: s.name, bot: !!s.bot, av: s.av ?? null } : null)),
       mine, countdownEnd: this.countdownEnd, deadline: this.deadline,
@@ -384,7 +411,7 @@ export class Room {
     this.result = {
       payouts: out.payouts, winners: out.winners, lineWinners: out.lineWinners || [], summary: out.summary,
       houseTake, names: this.seats.map((s) => s.name), totals: this.multi ? this.totals : null,
-      proof: { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
+      proof: noShuffle(this.games) ? null : { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
     };
     for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
     for (const [u, , amount] of humans) {
@@ -405,7 +432,7 @@ Room.prototype.finalizePractice = function (out) {
   this.result = {
     payouts: out.payouts.map(() => 0), winners: out.winners, lineWinners: out.lineWinners || [], summary: out.summary,
     houseTake: 0, names: this.seats.map((s) => s.name), totals: null, practice: true,
-    proof: { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
+    proof: noShuffle(this.games) ? null : { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
   };
   for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
   this.pushAll();
@@ -471,6 +498,7 @@ export class Manager {
     cfg = cfg || {};
     const games = Array.isArray(cfg.games) ? cfg.games.filter((g) => this.gameOn(g)).slice(0, MAX_GAMES) : [];
     if (!games.length) return { ok: false, error: 'E_BAD_CONFIG' };
+    if (games.includes('damas')) return { ok: false, error: 'E_BAD_CONFIG' };   // Damas: 2 jogadores, so em salas fixas
     const cards = games.some((g) => g !== 'bingo');
     const seats = cards ? 4 : Math.min(10, Math.max(2, Math.floor(Number(cfg.seats) || 4)));
     const fee = Number(cfg.fee), rakePct = this.rakePct();
@@ -544,7 +572,7 @@ export class Manager {
     if (this.userRoom.has(user.id)) return { ok: false, error: 'E_ALREADY_IN_ROOM' };
     if (!this.gameOn(game)) return { ok: false, error: 'E_GAME_OFF' };
     const id = `r${++this.seq}`;
-    const seats = game === 'bingo' ? 5 : 4;
+    const seats = game === 'bingo' ? 5 : game === 'damas' ? 2 : 4;
     const preset = { key: `practice:${id}`, practice: true, game, games: [game], fee: 0, seats, rake: 0, payout: 'winner', private: true, name: null };
     const r = new Room(id, preset, this);
     this.rooms.set(id, r);

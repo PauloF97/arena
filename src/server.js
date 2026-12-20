@@ -43,7 +43,7 @@ const actx = { sendUser, isOnline, onlineCount: () => conns.size, configChanged 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/health') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end('{"ok":true}'); }
-  const ENG = ['fair', 'verify', 'cards', 'rng', 'subedesce', 'bingo', 'sueca', 'domino'];
+  const ENG = ['fair', 'verify', 'cards', 'rng', 'subedesce', 'bingo', 'sueca', 'domino', 'damas'];
   const em = /^\/engine\/([a-z]+)\.js$/.exec(url.pathname);
   if (em && ENG.includes(em[1])) {
     return fs.readFile(path.join(import.meta.dirname, em[1] + '.js'), (err, data) => {
