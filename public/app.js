@@ -2,9 +2,11 @@ import { t, eur, num, setLang, getLang, LANGS, storage } from './i18n.js';
 import { esc, hash, cardFace, cardBack, avatar, chipHtml, ballHtml } from './cards-ui.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 import { confetti, countUp } from './fx.js';
+import { landingView, legalView, legalPage, footerHtml } from './site.js';
+import { AVATARS, AV_COLORS, adminView, adminOnMsg, adminClick, adminSubmit } from './admin-ui.js';
 
 const $app = document.getElementById('app');
-const S = { ws: null, user: null, balance: 0, shown: null, rooms: [], inRoom: null, config: null, room: null, view: 'lobby', house: null, connected: false, seen: new Set(), lastKey: '', create: null, profile: null, board: [], pAt: 0, commits: {}, sel: null, showLast: false, vr: {}, pf: false };
+const S = { ws: null, user: null, balance: 0, shown: null, rooms: [], inRoom: null, config: null, room: null, view: 'lobby', house: null, connected: false, seen: new Set(), lastKey: '', create: null, profile: null, board: [], pAt: 0, commits: {}, sel: null, showLast: false, vr: {}, pf: false, acctMode: 'register', adm: { tab: 'overview', data: {} } };
 const gameLabel = (g) => t('game.' + g);
 const rel = (seat, you, n = 4) => (seat - you + n) % n;
 
@@ -32,7 +34,7 @@ function onMsg(m) {
       if (S.shown == null) S.shown = m.balance;
       S.rooms = m.rooms; S.balance = m.balance; S.inRoom = m.inRoom;
       if (!m.inRoom && S.room && S.room.room.status !== 'finished') S.room = null;
-      if (S.room || S.create || S.view === 'profile') { updateWallet(); return; } // em jogo ou a criar torneio: nao refazer o ecra (mataria as animacoes)
+      if (!loggedIn() || S.room || S.create || S.view === 'profile' || S.view === 'admin') { updateWallet(); return; } // em jogo ou a criar torneio: nao refazer o ecra (mataria as animacoes)
       break;
     case 'room': {
       if (!S.room || S.room.room.id !== m.room.id) { S.seen.clear(); S.lastKey = ''; }
@@ -43,20 +45,25 @@ function onMsg(m) {
       break;
     }
     case 'profile':
-      S.profile = m.profile; S.pAt = Date.now(); if (m.board) S.board = m.board;
+      S.profile = m.profile; if (S.user && m.profile.name) S.user.name = m.profile.name; S.pAt = Date.now(); if (m.board) S.board = m.board;
       if (S.room || S.create) return; break;
     case 'ach': for (const id of m.ids) toast('🏅 ' + t('ach.' + id), true); sfx.win(); return;
     case 'proof': runVerify('h' + m.i, m.proof, null); return;
     case 'session': // login noutra conta: guarda o novo token e volta a ligar
       storage.set('arena_token', m.token); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); return;
     case 'left': S.room = null; break;
-    case 'name': S.user.name = m.name; storage.set('arena_name', m.name); break;
+    case 'name': S.user.name = m.name; if (S.profile) S.profile.name = m.name; storage.set('arena_name', m.name); break;
     case 'house': S.house = m; break;
+    case 'config': S.config = m.config; break;
+    case 'ok': toast(t('pe.pw.ok'), true); S.pwOk = true; break;
+    case 'deleted': storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); return;
+    case 'admin': adminOnMsg(S, m); break;
     case 'error': toast(t('err.' + m.code)); return;
   }
   render();
 }
 
+const loggedIn = () => !!S.profile?.email;
 function toast(msg, ok) {
   const el = document.createElement('div');
   el.className = 'toast' + (ok ? ' ok' : '');
@@ -90,7 +97,7 @@ function verifyBox(key, btnAttrs) {
 
 /* ---------- cabecalho ---------- */
 function header() {
-  const nav = [['lobby', 'nav.lobby'], ['profile', 'nav.profile'], ['help', 'nav.help'], ['house', 'nav.house']];
+  const nav = [['lobby', 'nav.lobby'], ['profile', 'nav.profile'], ['help', 'nav.help'], ...(S.profile?.admin ? [['admin', 'nav.admin']] : [])];
   const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${k.toUpperCase()}</option>`).join('');
   const name = S.user?.name ?? '…';
   const inRoom = !!S.room;
@@ -100,7 +107,7 @@ function header() {
     <button class="icon" data-act="sound" aria-label="sound" title="${isMuted() ? t('sound.off') : t('sound.on')}">${isMuted() ? '🔇' : '🔊'}</button>
     <select class="lang" data-lang aria-label="Language">${langs}</select></div>`;
   const acct = inRoom ? '' : `<div class="acct">
-      <button class="who" data-act="rename" title="${t('rename')}">${avatar(name, { size: 'md' })}<span class="wn"><b>${esc(name)}</b></span><i class="ed">✎</i>${S.profile ? `<span class="lv"><em>${t('lvl', { n: S.profile.level })}</em><i class="xp"><u style="width:${Math.round(S.profile.into / S.profile.need * 100)}%"></u></i></span>` : ''}</button>
+      <button class="who" data-act="rename" title="${t('rename')}">${avatar(name, { size: 'md', av: S.profile?.av })}<span class="wn"><b>${esc(name)}</b></span><i class="ed">✎</i>${S.profile ? `<span class="lv"><em>${t('lvl', { n: S.profile.level })}</em><i class="xp"><u style="width:${Math.round(S.profile.into / S.profile.need * 100)}%"></u></i></span>` : ''}</button>
       <div class="bal"><span class="coin lg">€</span><span class="bt"><small>${t('bal.label')}</small>${bal}</span>${!S.inRoom ? `<button class="plus" data-act="topup" title="${t('topup')}" aria-label="${t('topup')}">+</button>` : ''}</div></div>`;
   const navHtml = inRoom ? '' : `<nav class="nav">${nav.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}">${t(l)}</button>`).join('')}</nav>`;
   const status = inRoom ? (S.connected ? '' : `<div class="demo"><b>${t('reconnecting')}</b></div>`) : `<div class="demo">${t('demo')} ${S.connected ? '' : `<b>${t('reconnecting')}</b>`}</div>`;
@@ -118,7 +125,7 @@ function gameArt(g) {
 
 function roomCard(r) {
   const open = r.status === 'open';
-  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm' }) : '<span class="av sm empty"></span>')).join('');
+  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm', av: p.av }) : '<span class="av sm empty"></span>')).join('');
   const can = S.balance >= r.fee && !S.inRoom && open;
   const rake = S.config ? Math.round(S.config.rake * 100) : 10;
   return `<div class="rcard ${r.mine ? 'mine' : ''}">
@@ -135,7 +142,7 @@ const gChips = (games) => games.map((g, i) => `<span class="gchip ${g}">${games.
 
 function customCard(r) {
   const open = r.status === 'open';
-  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm' }) : '<span class="av sm empty"></span>')).join('');
+  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm', av: p.av }) : '<span class="av sm empty"></span>')).join('');
   const can = S.balance >= r.fee && !S.inRoom && open;
   return `<div class="rcard custom ${r.mine ? 'mine' : ''}">
     <div class="cm-name"><b>${esc(r.name || t('tour.name'))}</b><small class="dim">${t('by', { name: esc(r.host || '') })}</small></div>
@@ -160,7 +167,7 @@ const newCreate = () => ({ name: '', games: [], fee: 100, seats: 4, payout: 'pod
 function createView() {
   const c = S.create, cfg = S.config, cards = c.games.some((g) => g !== 'bingo'), multi = c.games.length > 1;
   const seats = cards ? 4 : c.seats;
-  const pool = c.fee * seats, rake = Math.floor(pool * c.rake / 100);
+  const rakePct = Math.round(cfg.rake * 100), pool = c.fee * seats, rake = Math.floor(pool * rakePct / 100);
   const payouts = Object.entries(cfg.payouts).filter(([, sh]) => sh.length <= seats).map(([k]) => k);
   if (!payouts.includes(c.payout)) c.payout = 'winner';
   const sel = (name, opts, cur) => `<select data-cr="${name}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
@@ -176,10 +183,10 @@ function createView() {
       <label>${t('cr.seats')}${cards ? `<select disabled><option>${t('cr.seats.cards')}</option></select>` : sel('seats', Array.from({ length: 9 }, (_, i) => [i + 2, i + 2]), c.seats)}</label>
     </div>
     <div class="two">
-      <label>${t('cr.rake')}${sel('rake', cfg.rakes.map((r) => [r, r + '%']), c.rake)}</label>
       <label>${t('cr.payout')}${multi ? sel('payout', payouts.map((k) => [k, t('payout.' + k)]), c.payout) : `<select disabled><option>${t('payout.winner')}</option></select>`}</label>
     </div>
     <label class="chk"><input type="checkbox" data-cr="private" ${c.private ? 'checked' : ''}> 🔒 ${t('cr.private')}</label>
+    <p class="tag">🔒 ${t('cr.rakefixed', { r: rakePct })}</p>
     <p class="tag">${t('cr.summary', { pool: eur(pool), rake: eur(rake), prize: eur(pool - rake) })}</p>
     <p class="tag">${t('cr.single')}</p>
     <div class="row center"><button class="btn" data-act="cr-go" ${ok ? '' : 'disabled'}>${t('cr.create')}</button><button class="btn ghost" data-act="cr-close">${t('cr.cancel')}</button></div></div></div>`;
@@ -200,28 +207,30 @@ function lobbyView() {
     <div class="hero-cards" aria-hidden="true">
       <div class="fc c1 card3d">${cardFace('AS')}</div><div class="fc c2 card3d">${cardFace('KH')}</div><div class="fc c3 card3d">${cardFace('7D')}</div>
       <div class="fc b1">${ballHtml(7, 'lg')}</div><div class="fc b2">${ballHtml(64, 'md')}</div></div></section>`;
-  const playing = S.rooms.filter((r) => r.status === 'playing' && !r.custom);
+  const playing = S.rooms.filter((r) => r.status === 'playing' && !r.custom && !r.practice);
   const sections = Object.keys(S.config?.games ?? {}).map((g) => {
-    const open = S.rooms.filter((r) => !r.custom && r.game === g && r.status !== 'playing').sort((a, b) => a.fee - b.fee);
+    const open = S.rooms.filter((r) => !r.custom && !r.practice && r.game === g && r.status !== 'playing').sort((a, b) => a.fee - b.fee);
     const live = playing.filter((r) => r.game === g).length;
     return `<section class="gsec"><div class="gh">${gameArt(g)}<div><h2>${esc(gameLabel(g))}</h2><p class="blurb">${t('blurb.' + g)}${live ? ` <span class="livepill"><i></i>${t('live', { n: live })}</span>` : ''}</p></div></div>
+      <div class="trainrow"><button class="btn sm ghost" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>${t('practice.btn')}</button><small class="dim">${t('practice.hint')}</small></div>
       <div class="grid">${open.map(roomCard).join('')}</div></section>`;
   }).join('');
-  return hero + bonusBanner() + saveBanner() + communitySection() + sections;
+  return hero + bonusBanner() + communitySection() + sections;
 }
 
 /* ---------- sala de espera ---------- */
 function waitView(room) {
   const cd = room.status === 'countdown';
   const wps = room.players.map((p) => (p
-    ? `<div class="wp">${avatar(p.name, { bot: p.bot, size: 'lg' })}<span>${esc(p.name)}</span></div>`
+    ? `<div class="wp">${avatar(p.name, { bot: p.bot, size: 'lg', av: p.av })}<span>${esc(p.name)}</span></div>`
     : `<div class="wp"><span class="av lg empty"></span><span class="dim">${t('free')}</span></div>`)).join('');
   const p = cd ? 100 : Math.round((room.filled / room.seats) * 100);
   const ring = cd ? `data-ring="${room.countdownEnd}" data-total="${Math.max(500, room.countdownEnd - Date.now())}"` : '';
   return `<div class="waitroom"><div class="cdring ${cd ? 'live' : ''}" style="--p:${p}" ${ring}><div>${cd ? `<b data-cd="${room.countdownEnd}">5</b>` : `<b>${room.filled}/${room.seats}</b>`}</div></div>
     ${room.code ? `<div class="codebox"><small>${t('code.share')}</small><b>${esc(room.code)}</b><button class="btn sm ghost" data-act="copy" data-code="${esc(room.code)}">${t('code.copy')}</button></div>` : ''}
-    <p class="waitmsg">${cd ? t('wait.full') : t('wait.open')}</p><div class="wps">${wps}</div>
-    <div class="row center">${room.status === 'open' ? `<button class="btn" data-act="bots">${t('fillBots')}</button>` : ''}<button class="btn ghost" data-act="leave">${t('leave')}</button></div></div>`;
+    <p class="waitmsg">${cd ? t('wait.full') : t('wait.need', { n: room.seats - room.filled })}</p><div class="wps">${wps}</div>
+    ${cd || room.practice ? '' : `<p class="tag center">${t('wait.hint')}</p><p class="tag center">${t('wait.invite')}</p>`}
+    <div class="row center"><button class="btn ghost" data-act="leave">${room.practice ? t('practice.cancel') : t('leave')}</button></div></div>`;
 }
 
 /* ---------- mesa 3D (Sueca e Sobe e Desce) ---------- */
@@ -238,7 +247,7 @@ function seatBox(room, g, seat, pos, badge, dk) {
   const dealt = fresh(`deal:${dk}:${seat}`);
   const backs = Array.from({ length: g.counts[seat] }, (_, i) => `<div class="card3d mini ${dealt ? 'deal' : ''}" style="--k:${i}">${cardBack()}</div>`).join('');
   return `<div class="seat ${pos} ${turn ? 'turn' : ''}">
-    <div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md' })}${g.dealer === seat ? '<i class="dealer">D</i>' : ''}</div>
+    <div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av })}${g.dealer === seat ? '<i class="dealer">D</i>' : ''}</div>
     <div class="nm">${esc(p.name)}</div><div class="backs">${backs}</div>${badge}</div>`;
 }
 
@@ -278,7 +287,7 @@ function deckHtml(g, dk) {
   return `<div class="deck"><div class="stack">${[0, 1, 2].map((i) => `<div class="card3d dk" style="--i:${i}">${cardBack()}</div>`).join('')}</div>
     <div class="card3d trump ${flip ? 'flipin' : ''}">${cardFace(g.trumpCard)}</div><span class="lbl">${t('trump')}</span></div>`;
 }
-const potHtml = (room) => `<div class="potbox"><div class="chipstack"><i></i><i></i><i></i></div><div><small>${t('prize')}</small><b>${eur(room.prize)}</b></div></div>`;
+const potHtml = (room) => room.practice ? '' : `<div class="potbox"><div class="chipstack"><i></i><i></i><i></i></div><div><small>${t('prize')}</small><b>${eur(room.prize)}</b></div></div>`;
 
 function stage(room, g, { badge, mine, extra = '', dk, canPlay }) {
   return `<div class="stage"><div class="felt-wrap"><div class="felt"></div></div>
@@ -287,7 +296,7 @@ function stage(room, g, { badge, mine, extra = '', dk, canPlay }) {
     ${seatBox(room, g, (g.you + 2) % 4, 'north', badge((g.you + 2) % 4), dk)}
     ${seatBox(room, g, (g.you + 3) % 4, 'right', badge((g.you + 3) % 4), dk)}
     ${trickHtml(g, dk)}${lastTrickHtml(room, g)}${extra}
-    <div class="me"><div class="meinfo ${g.turn === g.you ? 'turn' : ''}">${avatar(room.players[g.you].name, { size: 'sm' })}<span class="nm">${esc(room.players[g.you].name)} (${t('you')})</span>${mine}</div>
+    <div class="me"><div class="meinfo ${g.turn === g.you ? 'turn' : ''}">${avatar(room.players[g.you].name, { size: 'sm', av: room.players[g.you].av })}<span class="nm">${esc(room.players[g.you].name)} (${t('you')})</span>${mine}</div>
       ${handHtml(g, canPlay, dk)}</div></div>`;
 }
 
@@ -352,12 +361,22 @@ function bingoView(room, g) {
 }
 
 /* ---------- resultado ---------- */
+function practiceResult(room) {
+  const r = S.room.result, seat = S.room.seat, win = r.winners.includes(seat), isFresh = fresh('result:' + room.id);
+  if (isFresh && win) { sfx.win(); confetti(); }
+  const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs', av: p?.av })} ${r.winners.includes(i) ? '🏆 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}</td></tr>`).join('');
+  return `<div class="overlay ${isFresh ? '' : 'still'}"><div class="result ${win ? 'won' : ''}"><div class="trophy">${win ? '🏆' : '🎴'}</div><h3 class="${win ? 'win' : ''}">${win ? t('practice.win') : t('practice.lose')}</h3>
+    <p class="dim">${esc(t(r.summary.k, r.summary))}</p><table class="rt">${rows}</table><p class="tag center">${t('practice.note')}</p>
+    <div class="fairbox"><small>🔒 ${t('fair.title')}</small>${verifyBox('res', '')}</div>
+    <div class="row center"><button class="btn" data-act="again">${t('practice.again')}</button><button class="btn ghost" data-act="back">${t('res.back')}</button></div></div></div>`;
+}
 function resultView(room) {
+  if (room.practice) return practiceResult(room);
   const r = S.room.result, seat = S.room.seat, me = r.payouts[seat], net = me - room.fee;
   const win = me > room.fee, isFresh = fresh('result:' + room.id);
   if (isFresh) { if (win) { sfx.win(); confetti(); } else if (me < room.fee) sfx.lose(); }
   const signed = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c));
-  const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs' })} ${r.winners.includes(i) ? '🏆 ' : r.lineWinners.includes(i) ? '🎯 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}${r.totals ? ` <small class="dim">· ${t('pts', { n: r.totals[i] })}</small>` : ''}</td><td>${r.payouts[i] ? '+' + eur(r.payouts[i]) : eur(0)}</td></tr>`).join('');
+  const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs', av: p?.av })} ${r.winners.includes(i) ? '🏆 ' : r.lineWinners.includes(i) ? '🎯 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}${r.totals ? ` <small class="dim">· ${t('pts', { n: r.totals[i] })}</small>` : ''}</td><td>${r.payouts[i] ? '+' + eur(r.payouts[i]) : eur(0)}</td></tr>`).join('');
   const title = me > room.fee ? `<h3 class="win">${t('res.win')}</h3>` : me === room.fee ? `<h3>${t('res.tie')}</h3>` : me > 0 ? `<h3>${t('res.part')}</h3>` : `<h3 class="lose">${t('res.lose')}</h3>`;
   return `<div class="overlay ${isFresh ? '' : 'still'}"><div class="result ${win ? 'won' : ''}">${win ? '<div class="rays"></div>' : ''}<div class="trophy">${win ? '🏆' : me === room.fee ? '🤝' : '🎴'}</div>${title}
     <p class="dim">${esc(t(r.summary.k, r.summary))}</p>
@@ -371,7 +390,7 @@ function resultView(room) {
 function roomView() {
   const { room, game } = S.room;
   const title = room.custom ? esc(room.name || t('tour.name')) : esc(gameLabel(room.game));
-  const head = `<div class="rhead"><h1>${title}</h1>${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span><span class="pill">${t('rake.pill', { r: room.rakePct })}</span>${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">🧪 ${t('demo.short')}</span></div>`;
+  const head = `<div class="rhead"><h1>${title}</h1>${room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span><span class="pill">${t('rake.pill', { r: room.rakePct })}</span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">🧪 ${t('demo.short')}</span></div>`;
   if (room.status === 'open' || room.status === 'countdown') return head + waitView(room);
   let body = '';
   if (game) body = game.game === 'sueca' ? suecaView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
@@ -405,16 +424,26 @@ function interView(room) {
 function acctPanel(p) {
   if (!S.config?.accounts) return '';
   if (p.email) return `<div class="panel"><h3>👤 ${t('acct.title')}</h3><p class="tag">${t('acct.on', { e: esc(p.email) })}</p><button class="btn sm ghost" data-act="logout">${t('acct.logout')}</button></div>`;
-  const mode = S.acctMode === 'login' ? 'login' : 'register';
-  return `<div class="panel"><h3>👤 ${t('acct.title')}</h3><p class="tag">${t(mode === 'login' ? 'acct.login.t' : 'acct.reg.t')}</p>
-    <form data-form="acct-${mode}" class="acctform"><input type="email" name="email" required autocomplete="email" inputmode="email" placeholder="${t('acct.email')}" maxlength="120">
-    <input type="password" name="password" required minlength="8" maxlength="72" autocomplete="${mode === 'login' ? 'current-password' : 'new-password'}" placeholder="${t('acct.pw')}">
-    <button class="btn sm" type="submit">${t(mode === 'login' ? 'acct.login' : 'acct.reg')}</button></form>
-    <p class="tag"><a href="#" data-act="acctmode" data-m="${mode === 'login' ? 'register' : 'login'}">${t(mode === 'login' ? 'acct.toreg' : 'acct.tologin')}</a></p>
-    <p class="tag">${t('acct.note')}</p></div>`;
+  return '';
 }
 
 /* ---------- perfil ---------- */
+function profileEdit(p) {
+  const cur = p.av || { e: null, c: 0 };
+  const emojis = [null, ...AVATARS].map((e) => `<button type="button" class="avopt ${cur.e === e ? 'on' : ''}" data-act="avemoji" data-e="${e ?? ''}">${e ?? 'Aa'}</button>`).join('');
+  const colors = Array.from({ length: AV_COLORS }, (_, c) => `<button type="button" class="avc ${cur.c === c ? 'on' : ''}" style="--h:${c * 30}" data-act="avcolor" data-c="${c}" aria-label="${c}"></button>`).join('');
+  const d = S.avDraft || cur;
+  return `<div class="panel"><h3>✏️ ${t('pe.title')}</h3>
+    <div class="avprev">${avatar(S.pn ?? p.name, { size: 'lg', av: d })}</div>
+    <form data-form="profile" class="acctform"><label class="fld">${t('pe.name')}<input name="name" required minlength="2" maxlength="16" value="${esc(S.pn ?? p.name)}"></label>
+    <div class="fld"><span>${t('pe.avatar')}</span><div class="avgrid">${emojis}</div><div class="avcolors">${colors}</div></div>
+    <button class="btn sm" type="submit">${t('pe.save')}</button></form>
+    <details class="pe-more"><summary>${t('pe.pw')}</summary><form data-form="password" class="acctform">
+      <input type="password" name="old" required autocomplete="current-password" placeholder="${t('pe.pw.old')}"><input type="password" name="new" required minlength="8" maxlength="72" autocomplete="new-password" placeholder="${t('pe.pw.new')}"><button class="btn sm" type="submit">${t('pe.pw')}</button></form></details>
+    <details class="pe-more"><summary class="neg">${t('pe.del')}</summary><p class="tag">${t('pe.del.t')}</p><form data-form="deleteacct" class="acctform">
+      <input type="password" name="password" required autocomplete="current-password" placeholder="${t('pe.del.pw')}"><button class="btn sm danger" type="submit">${t('pe.del')}</button></form></details></div>`;
+}
+
 const ACH = ['first_game', 'first_win', 'wins5', 'games10', 'all3', 'tour_win', 'big_win', 'streak3'];
 const ACH_ICON = { first_game: '🎴', first_win: '🥇', wins5: '🏆', games10: '🎲', all3: '🃏', tour_win: '👑', big_win: '💰', streak3: '🔥' };
 function profileView() {
@@ -435,9 +464,10 @@ function profileView() {
   const paused = p.pauseUntil > now ? `<p class="tag neg">${t('pause.active', { h: Math.ceil((p.pauseUntil - now) / 3600000) })}</p>` : '';
   const board = S.board.length ? S.board.map((b, i) => `<div class="hrow"><span class="hg">${i + 1}.</span><span class="hn"><b>${esc(b.name)}</b><small>${t('lvl', { n: Math.floor(Math.sqrt(b.xp / 60)) + 1 })} · ${b.won}/${b.played}</small></span><b class="gold">${b.xp} XP</b></div>`).join('') : '';
   return `<div class="profile">
-    <div class="panel pf-head">${avatar(p.name, { size: 'lg' })}<div class="pf-n"><h2>${esc(p.name)}</h2><span class="lvl">${t('lvl', { n: p.level })}</span>
+    <div class="panel pf-head">${avatar(p.name, { size: 'lg', av: p.av })}<div class="pf-n"><h2>${esc(p.name)}</h2><span class="lvl">${t('lvl', { n: p.level })}</span>
       <i class="xp big"><u style="width:${Math.round(p.into / p.need * 100)}%"></u></i><small>${t('xp.to', { a: p.into, b: p.need })}</small></div></div>
     <div class="stats">${stat('st.played', p.played)}${stat('st.won', p.won)}${stat('st.rate', rate + '%')}${stat('st.net', `<span class="${p.net >= 0 ? 'pos' : 'neg'}">${signed(p.net)}</span>`)}</div>
+    ${profileEdit(p)}
     ${acctPanel(p)}
     <div class="panel"><h3>${t('bonus.title')}</h3>${left > 0 ? `<p class="tag">${t('bonus.wait', { h: hrs })}</p>` : `<button class="btn sm" data-act="bonus">🎁 ${t('bonus.claim', { v: eur(p.bonus) })}</button>`}</div>
     <div class="panel"><h3>${t('ach.title')}</h3><div class="achs">${ach}</div></div>
@@ -474,14 +504,21 @@ function houseView() {
 /* ---------- render ---------- */
 function render() {
   let body;
-  if (!S.config) body = `<div class="panel">${t('connecting')}</div>`;
+  const pub = legalPage();
+  if (pub) { $app.classList.remove('in-room'); $app.innerHTML = legalView(); return; }
+  if (S.config && S.profile && !loggedIn()) {
+    $app.classList.remove('in-room'); $app.innerHTML = landingView(S, { gameArt, gameLabel });
+    if (S.scrollAuth) { S.scrollAuth = false; document.getElementById('auth')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    return;
+  }
+  if (!S.config || !S.profile) body = `<div class="panel">${t('connecting')}</div>`;
   else if (S.room) body = roomView();
   else if (S.view === 'profile') body = profileView();
   else if (S.view === 'help') body = helpView();
-  else if (S.view === 'house') body = houseView();
+  else if (S.view === 'admin' && S.profile.admin) body = adminView(S, { eur, esc, t, gameLabel });
   else body = lobbyView();
   $app.classList.toggle('in-room', !!S.room);
-  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.create && !S.room && S.config ? createView() : '');
+  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '');
   const w = $app.querySelector('[data-wallet]');
   if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, eur, 800); if (S.balance < S.shown) sfx.chip(); }
   S.shown = S.balance;
@@ -508,7 +545,11 @@ $app.addEventListener('click', (e) => {
   if (a === 'sound') { setMuted(!isMuted()); if (!isMuted()) sfx.chip(); render(); return; }
   if (a === 'join') { sfx.chip(); send({ t: 'join', roomId: el.dataset.id }); }
   else if (a === 'leave') send({ t: 'leave' });
-  else if (a === 'bots') send({ t: 'bots' });
+  else if (a === 'practice') { sfx.chip(); send({ t: 'practice', game: el.dataset.g }); }
+  else if (a === 'authmode') { e.preventDefault(); S.acctMode = el.dataset.m; if (el.dataset.go) S.scrollAuth = true; render(); }
+  else if (a === 'avemoji') { S.avDraft = { ...(S.avDraft || S.profile.av || { c: 0 }), e: el.dataset.e || null }; render(); }
+  else if (a === 'avcolor') { S.avDraft = { ...(S.avDraft || S.profile.av || { e: null }), c: Number(el.dataset.c) }; render(); }
+  else if (adminClick(S, el, send, render, confirm, t)) { /* tratado */ }
   else if (a === 'play') {
     const c = el.dataset.card;
     if (matchMedia('(pointer: coarse)').matches && S.sel !== c) { // no telemovel: 1.º toque levanta a carta, 2.º toque joga
@@ -526,13 +567,12 @@ $app.addEventListener('click', (e) => {
   else if (a === 'cr-rm') { S.create.games.splice(Number(el.dataset.i), 1); render(); }
   else if (a === 'cr-go') {
     const c = S.create, cards = c.games.some((g) => g !== 'bingo');
-    send({ t: 'create', cfg: { name: c.name, games: c.games, fee: c.fee, seats: cards ? 4 : c.seats, rake: c.rake, payout: c.games.length > 1 ? c.payout : 'winner', private: c.private } });
+    send({ t: 'create', cfg: { name: c.name, games: c.games, fee: c.fee, seats: cards ? 4 : c.seats, payout: c.games.length > 1 ? c.payout : 'winner', private: c.private } });
     S.create = null; sfx.chip();
   }
   else if (a === 'copy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('code.copied'), true), () => toast(el.dataset.code, true)); }
-  else if (a === 'nav') { S.view = el.dataset.v; if (S.view === 'profile') send({ t: 'profile' }); render(); }
+  else if (a === 'nav') { S.view = el.dataset.v; if (S.view === 'profile') send({ t: 'profile' }); if (S.view === 'admin') send({ t: 'admin:overview' }); render(); }
   else if (a === 'goprofile') { S.view = 'profile'; send({ t: 'profile' }); render(); }
-  else if (a === 'acctmode') { e.preventDefault(); S.acctMode = el.dataset.m; render(); }
   else if (a === 'logout') {
     if (confirm(t('acct.logout.confirm'))) { storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); }
   }
@@ -552,9 +592,16 @@ $app.addEventListener('submit', (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
     if (f === 'acct-login' && S.profile?.played > 0 && !S.profile.email && !confirm(t('acct.login.warn'))) return;
-    send({ t: f === 'acct-login' ? 'login' : 'register', email: fd.get('email'), password: fd.get('password') });
+    send(f === 'acct-login' ? { t: 'login', email: fd.get('email'), password: fd.get('password') } : { t: 'register', email: fd.get('email'), password: fd.get('password'), name: fd.get('name'), consent: fd.get('terms') === 'on', age: fd.get('age') === 'on' });
     return;
   }
+  if (f === 'profile') {
+    e.preventDefault(); const fd = new FormData(e.target), d = S.avDraft || S.profile.av || { e: null, c: 0 };
+    send({ t: 'name', name: fd.get('name') }); send({ t: 'avatar', e: d.e ?? null, c: d.c ?? 0 }); S.avDraft = null; S.pn = null; toast(t('pe.saved'), true); return;
+  }
+  if (f === 'password') { e.preventDefault(); const fd = new FormData(e.target); send({ t: 'password', old: fd.get('old'), new: fd.get('new') }); e.target.reset(); return; }
+  if (f === 'deleteacct') { e.preventDefault(); if (confirm(t('pe.del.confirm'))) send({ t: 'deleteacct', password: new FormData(e.target).get('password') }); return; }
+  if (adminSubmit(S, e, send)) return;
   if (!e.target.matches('[data-form=code]')) return;
   e.preventDefault();
   const code = new FormData(e.target).get('code');
@@ -577,5 +624,6 @@ $app.addEventListener('change', (e) => {
 });
 
 document.title = 'Arena · ' + ['sueca', 'subedesce', 'bingo'].map(gameLabel).join(', ');
+window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 connect();
 window.__arena = S;

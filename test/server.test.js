@@ -13,7 +13,7 @@ let proc;
 
 before(async () => {
   fs.writeFileSync(DATA, JSON.stringify({ users: [{ id: 'u_poor', token: 'poortoken', name: 'Pobre', balance: 5, played: 0, won: 0 }], house: {} }));
-  proc = spawn('node', ['src/server.js'], { env: { ...process.env, PORT: String(PORT), FAST: '1', DATA_FILE: DATA }, stdio: ['ignore', 'pipe', 'inherit'] });
+  proc = spawn('node', ['src/server.js'], { env: { ...process.env, PORT: String(PORT), FAST: '1', DATA_FILE: DATA, ADMIN_EMAILS: 'admin@exemplo.pt' }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((res, rej) => { proc.stdout.on('data', (d) => String(d).includes('a correr') && res()); setTimeout(() => rej(new Error('server timeout')), 5000); });
 });
 after(() => { proc.kill(); fs.rmSync(DATA, { force: true }); });
@@ -36,30 +36,76 @@ function client(name, token) {
   return new Promise((res) => ws.on('open', () => { c.send({ t: 'hello', name, token }); c.until(() => c.balance !== null).then(() => res(c)); }));
 }
 
-for (const [key, game, seats, fee] of [['sueca-100', 'sueca', 4, 100], ['subedesce-100', 'subedesce', 4, 100], ['bingo-50', 'bingo', 10, 50]]) {
-  test(`${game}: sala com bots joga ate ao fim e os pontos batem certo`, async () => {
-    const c = await client('Teste ' + game);
-    const before = c.balance;
-    const room = c.rooms.find((r) => r.id && r.status === 'open' && r.game === game && r.fee === fee);
+
+let seq = 0;
+// cliente com conta (so quem tem conta joga)
+async function player(name) {
+  const c = await client(name);
+  c.send({ t: 'register', email: `jog${process.pid}x${++seq}@exemplo.pt`, password: 'password123', consent: true, age: true });
+  await c.until(() => c.last.profile?.profile.email);
+  c.token = c.last.welcome.token;
+  return c;
+}
+const reopen = (c) => client(undefined, c.token);
+
+for (const [game, seats, fee] of [['sueca', 4, 100], ['subedesce', 4, 100], ['bingo', 10, 50]]) {
+  test(`${game}: sala paga so com humanos; ao encher comeca e os pontos batem certo`, async () => {
+    const ps = [];
+    for (let i = 0; i < seats; i++) ps.push(await player('H' + i));
+    const room = ps[0].rooms.find((r) => r.status === 'open' && r.game === game && r.fee === fee);
     assert.ok(room, 'sala aberta existe');
-    c.send({ t: 'join', roomId: room.id });
-    await c.until(() => c.room?.room.mine);
-    c.send({ t: 'bots' });
-    await c.until(() => c.room?.room.status === 'finished', 25000);
-    const res = c.room.result;
-    const pool = fee * seats;
+    const before = ps.map((p) => p.balance);
+    for (let i = 0; i < seats - 1; i++) {
+      ps[i].send({ t: 'join', roomId: room.id });
+      await ps[i].until(() => ps[i].room?.room.mine);
+    }
+    await new Promise((r) => setTimeout(r, 400));
+    assert.equal(ps[0].room.room.status, 'open', 'sem bots: espera por humanos');
+    assert.equal(ps[0].room.room.filled, seats - 1);
+    ps[seats - 1].send({ t: 'join', roomId: room.id });
+    await ps[0].until(() => ps[0].room?.room.status === 'countdown' || ps[0].room?.room.status === 'playing');
+    await ps[0].until(() => ps[0].rooms.some((r) => r.id !== room.id && r.status === 'open' && r.game === game && r.fee === fee)); // abre nova sala igual
+    await ps[0].until(() => ps[0].room?.room.status === 'playing');
+    assert.ok(ps[0].room.room.players.every((p) => p && !p.bot), 'nenhum bot em salas pagas');
+    ps.forEach((p) => p.ws.close());               // ausentes: o servidor joga por eles, depressa
+    const c = await reopen(ps[0]);
+    await c.until(() => c.room?.room.status === 'finished', 40000);
+    const res = c.room.result, pool = fee * seats;
     assert.ok(res.proof && verifyProof(res.proof, res.proof.commit).ok, 'prova de baralhagem valida');
     assert.equal(res.payouts.reduce((a, b) => a + b, 0) + res.houseTake, pool, 'premios + casa = bolo');
-    assert.ok(res.payouts.every((p) => p >= 0));
-    assert.ok(res.houseTake >= Math.floor(pool * 0.1) - 0 || res.houseTake === 0, 'comissao plausivel');
-    await c.until(() => c.balance === before - fee + res.payouts[c.room.seat]);
-    assert.equal(c.balance, before - fee + res.payouts[c.room.seat], 'carteira = antes - entrada + premio');
+    assert.ok(res.houseTake >= Math.floor(pool * 0.1), 'comissao >= 10%');
+    await c.until(() => c.balance === before[0] - fee + res.payouts[c.room.seat]);
     c.ws.close();
   });
 }
 
+test(`treino com bots: sem dinheiro, sem comissao, sem estatisticas`, async () => {
+  const p = await player('Treino');
+  p.send({ t: 'house' }); await p.until(() => p.last.house);
+  const h0 = JSON.stringify(p.last.house.house);
+  const bal = p.balance;
+  p.send({ t: 'practice', game: 'sueca' });
+  await p.until(() => p.room?.room.practice);
+  assert.equal(p.room.room.fee, 0); assert.equal(p.room.room.pool, 0);
+  assert.ok(p.room.room.players.filter(Boolean).length === 4 && p.room.room.players.filter((x) => x.bot).length === 3);
+  assert.equal(p.balance, bal);
+  const token = p.token; p.ws.close();
+  const c = await client(undefined, token);
+  await c.until(() => c.room?.room.status === 'finished', 40000);
+  const r = c.room.result;
+  assert.ok(r.practice && r.payouts.every((x) => x === 0) && r.houseTake === 0);
+  assert.ok(verifyProof(r.proof, r.proof.commit).ok, 'treino tambem tem prova verificavel');
+  assert.equal(c.balance, bal, 'saldo intacto');
+  c.send({ t: 'house' }); c.last.house = null; c.send({ t: 'house' });
+  await c.until(() => c.last.house);
+  assert.equal(JSON.stringify(c.last.house.house), h0, 'a casa nao ganha nem perde com treinos');
+  c.send({ t: 'profile' }); await c.until(() => c.last.profile);
+  assert.equal(c.last.profile.profile.played, 0, 'treino nao conta como jogo');
+  c.ws.close();
+});
+
 test('sair antes de comecar devolve a entrada; nao da para entrar em 2 salas', async () => {
-  const c = await client('Sai');
+  const c = await player('Sai');
   const start = c.balance;
   const [r1, r2] = c.rooms.filter((r) => r.status === 'open');
   c.send({ t: 'join', roomId: r1.id });
@@ -69,66 +115,47 @@ test('sair antes de comecar devolve a entrada; nao da para entrar em 2 salas', a
   assert.equal(c.errors[0], 'E_ALREADY_IN_ROOM');
   c.send({ t: 'leave' });
   await c.until(() => c.balance === start);
-  assert.equal(c.balance, start);
+  c.send({ t: 'bots' }); // ja nao existe: nunca ha bots em salas pagas
   c.ws.close();
 });
 
-test('pontos insuficientes impede a entrada e nao desconta nada', async () => {
-  const c = await client('Pobre', 'poortoken');
-  assert.equal(c.balance, 5);
-  const room = c.rooms.find((r) => r.status === 'open');
-  c.send({ t: 'join', roomId: room.id });
+test('saldo insuficiente impede a entrada e nao desconta nada', async () => {
+  const c = await player('Pobre');
+  const bal = c.balance;
+  c.send({ t: 'create', cfg: { games: ['sueca'], fee: 2000, rake: 10 } });
   await c.until(() => c.errors.length > 0);
   assert.equal(c.errors[0], 'E_INSUFFICIENT');
-  assert.equal(c.balance, 5);
+  assert.equal(c.balance, bal);
   c.ws.close();
 });
 
-test('so ha um open por tipo de sala; sala cheia gera nova sala aberta', async () => {
-  const c = await client('Reposicao');
-  const before = c.rooms.filter((r) => r.status === 'open' && r.game === 'sueca' && r.fee === 100).length;
-  assert.equal(before, 1);
-  const room = c.rooms.find((r) => r.status === 'open' && r.game === 'sueca' && r.fee === 100);
-  c.send({ t: 'join', roomId: room.id });
-  await c.until(() => c.room?.room.mine);
-  c.send({ t: 'bots' });
-  await c.until(() => c.rooms.some((r) => r.id !== room.id && r.status === 'open' && r.game === 'sueca' && r.fee === 100));
-  await c.until(() => c.room?.room.status === 'finished', 25000);
-  c.ws.close();
-});
-
-test('torneio de 3 jogos: pontos acumulados, premio top-2, comissao a 5% e contas certas', async () => {
-  const c = await client('Organizador');
-  const before = c.balance;
-  c.send({ t: 'create', cfg: { name: 'Noite <b>de amigos</b>', games: ['sueca', 'bingo', 'subedesce'], fee: 100, rake: 5, payout: 'top2', private: false } });
-  await c.until(() => c.room?.room.mine);
-  assert.equal(c.room.room.games.length, 3);
-  assert.equal(c.room.room.rakePct, 5);
-  assert.ok(!c.room.room.name.includes('<'), 'nome limpo');
-  c.send({ t: 'bots' });
-  await c.until(() => c.room?.room.status === 'playing');
-  const token = c.last.welcome.token; c.ws.close();          // ausente: os bots jogam por ele depressa
-  await new Promise((r) => setTimeout(r, 12000));
-  const c2 = await client('Organizador', token);
-  await c2.until(() => c2.room?.room.status === 'finished', 30000);
-  Object.assign(c, { room: c2.room, balance: c2.balance, ws: c2.ws, until: c2.until }); c.until = c2.until;
+test('torneio de 3 jogos entre humanos: pontos acumulados, premio top-2, comissao fixa 10%', async () => {
+  const o = await player('Organizador');
+  o.send({ t: 'create', cfg: { name: 'Noite <b>de amigos</b>', games: ['sueca', 'bingo', 'subedesce'], fee: 100, rake: 5, payout: 'top2', private: true } }); // a comissao pedida pelo cliente e ignorada
+  await o.until(() => o.room?.room.mine);
+  assert.equal(o.room.room.games.length, 3); assert.equal(o.room.room.rakePct, 10, 'comissao fixa da casa, nao escolhida pelo jogador');
+  assert.ok(!o.room.room.name.includes('<'), 'nome limpo');
+  const code = o.room.room.code, others = [];
+  for (let i = 0; i < 3; i++) { const p = await player('A' + i); p.send({ t: 'code', code }); await p.until(() => p.room?.room.mine); others.push(p); }
+  await o.until(() => o.room.room.status === 'playing');
+  const before = o.balance;
+  [o, ...others].forEach((p) => p.ws.close());
+  const c = await reopen(o);
+  await c.until(() => c.room?.room.status === 'finished', 45000);
   const res = c.room.result, pool = 400;
   assert.equal(res.totals.length, 4);
-  assert.equal(res.totals.reduce((a, b) => a + b, 0) > 0, true);
   assert.equal(res.payouts.reduce((a, b) => a + b, 0) + res.houseTake, pool);
-  assert.ok(res.houseTake >= 20, 'casa >= 5%');
-  assert.ok(res.payouts.filter((p) => p > 0).length >= 1);
-  await c2.until(() => c2.balance === before - 100 + res.payouts[c2.room.seat]);
-  c2.ws.close();
+  assert.ok(res.houseTake >= 40, 'casa >= 10%');
+  await c.until(() => c.balance === before + res.payouts[c.room.seat]);
+  c.ws.close();
 });
 
 test('sala privada: invisivel no lobby, entra-se so com codigo; codigo errado falha', async () => {
-  const a = await client('Dono'), b = await client('Amigo');
+  const a = await player('Dono'), b = await player('Amigo');
   a.send({ t: 'create', cfg: { games: ['bingo'], seats: 3, fee: 50, rake: 0, private: true } });
   await a.until(() => a.room?.room.mine);
   const code = a.room.room.code;
   assert.match(code, /^[A-Z2-9]{5}$/);
-  await b.until(() => b.rooms.length > 0);
   assert.ok(!b.rooms.some((r) => r.id === a.room.room.id), 'privada nao aparece');
   b.send({ t: 'join', roomId: a.room.room.id });
   await b.until(() => b.errors.length > 0);
@@ -139,18 +166,19 @@ test('sala privada: invisivel no lobby, entra-se so com codigo; codigo errado fa
   b.send({ t: 'code', code: code.toLowerCase() });
   await b.until(() => b.room?.room.mine);
   assert.equal(b.room.room.filled, 2);
-  assert.equal(b.room.room.code, code);
-  a.send({ t: 'bots' });
-  await a.until(() => a.room?.room.status === 'finished', 30000);
-  const r = a.room.result;
+  const c3 = await player('Terceiro'); c3.send({ t: 'code', code }); await c3.until(() => c3.room?.room.mine);
+  await a.until(() => a.room.room.status === 'playing');
+  [a, b, c3].forEach((x) => x.ws.close());
+  const r0 = await reopen(a);
+  await r0.until(() => r0.room?.room.status === 'finished', 30000);
+  const r = r0.room.result;
   assert.ok(verifyProof(r.proof, r.proof.commit).ok, 'prova valida (sala privada)');
   assert.equal(r.payouts.reduce((x, y) => x + y, 0) + r.houseTake, 150);
-  assert.equal(r.houseTake, 0 + (150 - r.payouts.reduce((x, y) => x + y, 0)), 'sem comissao: so arredondamentos');
-  a.ws.close(); b.ws.close();
+  r0.ws.close();
 });
 
 test('configuracao invalida e rejeitada', async () => {
-  const c = await client('Config');
+  const c = await player('Config');
   c.send({ t: 'create', cfg: { games: ['xadrez'], fee: 100, rake: 10 } });
   await c.until(() => c.errors.length === 1); assert.equal(c.errors[0], 'E_BAD_CONFIG');
   c.send({ t: 'create', cfg: { games: ['sueca'], fee: 123, rake: 10 } });
@@ -162,19 +190,28 @@ test('contas com email: registar, entrar noutro dispositivo, erros, bloqueio e s
   const a = await client('Ana');
   const raw = [];
   a.ws.on('message', (r) => raw.push(String(r)));
-  a.send({ t: 'register', email: 'mau', password: 'password123' });
+  a.send({ t: 'register', email: 'mau', password: 'password123', consent: true, age: true });
   await a.until(() => a.errors.includes('E_BAD_EMAIL'));
-  a.send({ t: 'register', email: 'ana@exemplo.pt', password: 'curta' });
+  a.send({ t: 'register', email: 'ana@exemplo.pt', password: 'curta', consent: true, age: true });
   await a.until(() => a.errors.includes('E_WEAK_PASSWORD'));
-  a.send({ t: 'register', email: 'Ana@Exemplo.pt', password: 'password123' });
+  a.send({ t: 'register', email: 'ana@exemplo.pt', password: 'password123', consent: true });
+  await a.until(() => a.errors.includes('E_CONSENT'));
+  a.send({ t: 'join', roomId: 'r1' });
+  await a.until(() => a.errors.includes('E_LOGIN_REQUIRED'));
+  a.send({ t: 'practice', game: 'sueca' });
+  await a.until(() => a.errors.filter((e) => e === 'E_LOGIN_REQUIRED').length === 2);
+  a.send({ t: 'register', email: 'ana@exemplo.pt', password: 'curta', consent: true, age: true });
+  await a.until(() => a.errors.includes('E_WEAK_PASSWORD'));
+  a.send({ t: 'register', email: 'Ana@Exemplo.pt', password: 'password123', consent: true, age: true, name: 'Ana Silva' });
   await a.until(() => a.last.profile?.profile.email === 'ana@exemplo.pt');
-  a.send({ t: 'register', email: 'outro@exemplo.pt', password: 'password123' });
+  a.send({ t: 'register', email: 'outro@exemplo.pt', password: 'password123', consent: true, age: true });
   await a.until(() => a.errors.includes('E_HAVE_ACCOUNT'));
   assert.ok(!raw.join('').includes('password123') && !raw.join('').includes('s1$'), 'nunca devolve a palavra-passe nem o hash');
   const token = a.last.welcome.token;
+  assert.equal(a.last.profile.profile.name, 'Ana Silva', 'nome escolhido no registo');
 
   const b = await client('Outro');
-  b.send({ t: 'register', email: 'ana@exemplo.pt', password: 'password123' });
+  b.send({ t: 'register', email: 'ana@exemplo.pt', password: 'password123', consent: true, age: true });
   await b.until(() => b.errors.includes('E_EMAIL_TAKEN'));
   b.send({ t: 'login', email: 'ana@exemplo.pt', password: 'errada-errada' });
   await b.until(() => b.errors.includes('E_BAD_LOGIN'));
@@ -194,4 +231,56 @@ test('contas com email: registar, entrar noutro dispositivo, erros, bloqueio e s
   await d.until(() => d.errors.filter((e) => e === 'E_TOO_MANY').length >= 2);
   assert.ok(!d.last.session, 'bloqueado mesmo com a palavra-passe certa');
   [a, b, c, d].forEach((x) => x.ws.close());
+});
+
+test('painel de admin: so admins; comissao fixa, saldo, bloqueio, jogos e registo', async () => {
+  const adm = await client('Admin');
+  adm.send({ t: 'register', email: 'admin@exemplo.pt', password: 'password123', consent: true, age: true });
+  await adm.until(() => adm.last.profile?.profile.email);
+  assert.equal(adm.last.profile.profile.admin, true);
+  const pl = await player('Normal');
+  pl.send({ t: 'admin:overview' }); pl.send({ t: 'admin:rake', pct: 0 });
+  await new Promise((r) => setTimeout(r, 300));
+  assert.ok(!pl.last.admin, 'jogador normal nao recebe nada do admin');
+  adm.send({ t: 'admin:overview' }); await adm.until(() => adm.last.admin?.k === 'overview');
+  assert.ok(adm.last.admin.d.users >= 2);
+  // saldo
+  adm.send({ t: 'admin:users', q: 'jog' }); await adm.until(() => adm.last.admin?.k === 'users');
+  const target = adm.last.admin.d.find((u) => u.name === 'Normal');
+  adm.send({ t: 'admin:balance', id: target.id, mode: 'add', cents: 550, reason: 'teste' });
+  await pl.until(() => pl.balance === 1550);
+  adm.send({ t: 'admin:balance', id: target.id, mode: 'set', cents: -5 });
+  await adm.until(() => adm.errors.includes('E_BAD_CONFIG'));
+  // comissao
+  adm.send({ t: 'admin:rake', pct: 12 }); await adm.until(() => adm.last.config?.config.rake === 0.12 || adm.last.admin?.k === 'settings');
+  await pl.until(() => pl.last.config?.config.rake === 0.12);
+  pl.send({ t: 'create', cfg: { games: ['bingo'], seats: 2, fee: 50, private: true } });
+  await pl.until(() => pl.room?.room.mine);
+  assert.equal(pl.room.room.rakePct, 12);
+  pl.send({ t: 'leave' }); await pl.until(() => !pl.room?.room.mine || pl.last.left);
+  adm.send({ t: 'admin:rake', pct: 10 });
+  // jogo desligado
+  adm.send({ t: 'admin:game', game: 'bingo', on: false });
+  await pl.until(() => !pl.last.config.config.games.bingo);
+  pl.send({ t: 'practice', game: 'bingo' }); await pl.until(() => pl.errors.includes('E_GAME_OFF'));
+  adm.send({ t: 'admin:game', game: 'bingo', on: true });
+  await pl.until(() => pl.last.config.config.games.bingo);
+  // bloqueio
+  adm.send({ t: 'admin:ban', id: target.id, on: true });
+  await pl.until(() => pl.last.profile?.profile.banned);
+  pl.send({ t: 'practice', game: 'sueca' }); await pl.until(() => pl.errors.includes('E_BANNED'));
+  adm.send({ t: 'admin:audit' }); await adm.until(() => adm.last.admin?.k === 'audit');
+  assert.ok(adm.last.admin.d.length >= 4);
+  [adm, pl].forEach((x) => x.ws.close());
+});
+
+test('perfil: avatar valido, nome, palavra-passe e apagar conta', async () => {
+  const p = await player('Perfil');
+  p.send({ t: 'avatar', e: '🦊', c: 3 }); await p.until(() => p.last.profile?.profile.av?.e === '🦊');
+  p.send({ t: 'avatar', e: '<script>', c: 3 }); await p.until(() => p.errors.includes('E_BAD_CONFIG'));
+  p.send({ t: 'password', old: 'errada-errada', new: 'novapass123' }); await p.until(() => p.errors.includes('E_BAD_LOGIN'));
+  p.send({ t: 'password', old: 'password123', new: 'novapass123' }); await p.until(() => p.last.ok?.k === 'password');
+  p.send({ t: 'deleteacct', password: 'password123' }); await p.until(() => p.errors.filter((e) => e === 'E_BAD_LOGIN').length === 2);
+  p.send({ t: 'deleteacct', password: 'novapass123' }); await p.until(() => p.last.deleted);
+  p.ws.close();
 });

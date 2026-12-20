@@ -5,7 +5,8 @@ import { randomBytes } from 'node:crypto';
 export const START_BALANCE = 1000; // 10,00 EUR de saldo de demonstracao (em cêntimos)
 const DEFAULT_FILE = path.join(import.meta.dirname, '..', 'data', 'state.json');
 
-const emptyHouse = () => ({ rake: 0, botFunded: 0, botWon: 0, roomsPlayed: 0, byGame: {} });
+const emptyHouse = () => ({ rake: 0, botFunded: 0, botWon: 0, roomsPlayed: 0, byGame: {}, settings: { rakePct: 10, off: [] }, audit: [] });
+const fixHouse = (h) => { const x = { ...emptyHouse(), ...(h || {}) }; x.settings = { ...emptyHouse().settings, ...(x.settings || {}) }; return x; };
 
 // Persistencia simples em ficheiro JSON. Na fase 2 isto passa para a base de dados.
 export class Store {
@@ -35,7 +36,7 @@ export class Store {
     if (!this.remote) return;
     const d = await this.rpc('arena_load', {});
     for (const u of d.users || []) { this.users.set(u.id, u); this.byToken.set(u.token, u); if (u.email) this.byEmail.set(u.email, u); this.sent.set(u.id, JSON.stringify(u)); }
-    this.house = { ...emptyHouse(), ...(d.house || {}) };
+    this.house = fixHouse(d.house);
     this.sentHouse = JSON.stringify(this.house); this.ready = true;
     console.log(`Supabase: ${this.users.size} contas carregadas`);
   }
@@ -62,7 +63,7 @@ export class Store {
     try {
       const raw = JSON.parse(fs.readFileSync(this.file, 'utf8'));
       for (const u of raw.users || []) { this.users.set(u.id, u); this.byToken.set(u.token, u); if (u.email) this.byEmail.set(u.email, u); }
-      this.house = { ...emptyHouse(), ...(raw.house || {}) };
+      this.house = fixHouse(raw.house);
     } catch { /* primeiro arranque */ }
   }
   save() {
@@ -88,11 +89,16 @@ export class Store {
   auth(token, name) {
     let u = typeof token === 'string' ? this.byToken.get(token) : null;
     if (!u) {
-      u = { id: 'u_' + randomBytes(5).toString('hex'), token: randomBytes(16).toString('hex'), name: this.cleanName(name), balance: START_BALANCE, played: 0, won: 0 };
+      u = { id: 'u_' + randomBytes(5).toString('hex'), token: randomBytes(16).toString('hex'), name: this.cleanName(name), balance: START_BALANCE, played: 0, won: 0, created: Date.now() };
       this.users.set(u.id, u); this.byToken.set(u.token, u);
     } else if (name) u.name = this.cleanName(name);
     this.save();
     return u;
+  }
+  audit(who, what) { this.house.audit.unshift({ at: Date.now(), who, what: String(what).slice(0, 200) }); this.house.audit.length = Math.min(this.house.audit.length, 200); this.save(); }
+  async remove(u) {
+    if (this.remote) await this.rpc('arena_delete', { p_id: u.id });
+    this.users.delete(u.id); this.byToken.delete(u.token); if (u.email) this.byEmail.delete(u.email); this.sent.delete(u.id); this.save();
   }
   adjust(user, delta) { user.balance += delta; this.save(); }
 }

@@ -6,6 +6,7 @@ import { Store, START_BALANCE } from './store.js';
 import { handle } from './protocol.js';
 import * as acc from './accounts.js';
 import { publicProfile } from './profile.js';
+import { adminHandle, isAdminEmail } from './admin.js';
 import { Manager, GAMES, PRESETS, RAKE, LINE_SHARE, FEES, RAKE_OPTIONS, PAYOUTS } from './rooms.js';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -35,6 +36,9 @@ function lobbyChanged() {
 
 const mgr = new Manager(store, { sendUser, isOnline, lobbyChanged });
 const env = { mgr, store, startBalance: START_BALANCE, rake: RAKE, lobbyChanged };
+const config = () => ({ accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
+const configChanged = () => { for (const set of conns.values()) set.forEach((ws) => send(ws, { t: 'config', config: config() })); };
+const actx = { sendUser, isOnline, onlineCount: () => conns.size, configChanged };
 
 const server = http.createServer((req, res) => {
   const url = new URL(req.url, 'http://x');
@@ -62,6 +66,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
 const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const perIp = new Map();
+const GATED = new Set(['join', 'create', 'code', 'again', 'practice', 'topup', 'bonus']); // so jogam contas registadas
 const MAX_PER_IP = Number(process.env.MAX_PER_IP) || 60; // muitos telemoveis partilham o mesmo IP (rede movel, wifi de grupo)
 
 wss.on('connection', (ws, req) => {
@@ -82,10 +87,11 @@ wss.on('connection', (ws, req) => {
 
     if (m.t === 'hello') {
       const u = store.auth(m.token, m.name);
+      u.admin = isAdminEmail(u.email);
       ws.user = u;
       if (!conns.has(u.id)) conns.set(u.id, new Set());
       conns.get(u.id).add(ws);
-      send(ws, { t: 'welcome', token: u.token, user: { id: u.id, name: u.name }, config: { accounts: true, rake: RAKE, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: GAMES, presets: PRESETS, fees: FEES, rakes: RAKE_OPTIONS, payouts: Object.fromEntries(Object.entries(PAYOUTS)) } });
+      send(ws, { t: 'welcome', token: u.token, user: { id: u.id, name: u.name }, config: config() });
       send(ws, { t: 'lobby', rooms: mgr.lobby(u.id), balance: u.balance, inRoom: mgr.userRoom.get(u.id) ?? null });
       const r = mgr.currentRoom(u.id);
       if (r) send(ws, r.snapshotFor(u.id));
@@ -95,13 +101,36 @@ wss.on('connection', (ws, req) => {
     if (!u) return;
     if (m.t === 'register' || m.t === 'login') {
       if (mgr.userRoom.has(u.id)) return send(ws, { t: 'error', code: 'E_LEAVE_FIRST' });
-      const run = m.t === 'register' ? acc.register(store, u, m.email, m.password) : acc.login(store, ipOf(req), m.email, m.password);
+      const run = m.t === 'register' ? acc.register(store, u, m.email, m.password, { consent: m.consent === true && m.age === true, name: m.name }) : acc.login(store, ipOf(req), m.email, m.password);
       run.then((r) => {
         if (!r.ok) return send(ws, { t: 'error', code: r.error });
-        if (m.t === 'register') send(ws, { t: 'profile', profile: publicProfile(u) });
+        if (m.t === 'register') { u.admin = isAdminEmail(u.email); send(ws, { t: 'profile', profile: publicProfile(u) }); }
         else send(ws, { t: 'session', token: r.user.token });
       }).catch(() => send(ws, { t: 'error', code: 'E_SERVER' }));
       return;
+    }
+    if (GATED.has(m.t) && !u.email) return send(ws, { t: 'error', code: 'E_LOGIN_REQUIRED' });
+    if (GATED.has(m.t) && u.banned) return send(ws, { t: 'error', code: 'E_BANNED' });
+    if (m.t.startsWith('admin:')) {
+      if (!u.admin || !u.email) return;
+      const r = adminHandle(env, u, m, (o) => send(ws, o), actx);
+      if (r && !r.ok) send(ws, { t: 'error', code: r.error });
+      return;
+    }
+    if (m.t === 'password') {
+      return void acc.changePassword(u, m.old, m.new).then((r) => {
+        if (!r.ok) return send(ws, { t: 'error', code: r.error });
+        store.save(); send(ws, { t: 'ok', k: 'password' });
+      }).catch(() => send(ws, { t: 'error', code: 'E_SERVER' }));
+    }
+    if (m.t === 'deleteacct') {
+      if (mgr.userRoom.has(u.id)) return send(ws, { t: 'error', code: 'E_LEAVE_FIRST' });
+      if (u.admin) return send(ws, { t: 'error', code: 'E_BAD_CONFIG' });
+      return void acc.verifyPassword(u, m.password).then(async (good) => {
+        if (!good) return send(ws, { t: 'error', code: 'E_BAD_LOGIN' });
+        await store.remove(u);
+        send(ws, { t: 'deleted' });
+      }).catch(() => send(ws, { t: 'error', code: 'E_SERVER' }));
     }
     const res = handle(env, u, m, (o) => send(ws, o));
     if (res && !res.ok) send(ws, { t: 'error', code: res.error });

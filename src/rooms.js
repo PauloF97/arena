@@ -142,7 +142,7 @@ export class Room {
     this.status = 'open'; this.seats = Array(preset.seats).fill(null);
     this.ad = null; this.timer = null; this.interval = null; this.countdownEnd = null; this.deadline = null; this.result = null;
     this.games = preset.games ?? [preset.game];
-    this.rake = preset.rake ?? RAKE;
+    this.rake = preset.rake ?? mgr.rakePct() / 100;
     this.stage = 0; this.totals = Array(preset.seats).fill(0); this.inter = null;
     this.seed = null; this.commit = null; this.stageLogs = [];
     this.pool = preset.fee * preset.seats;
@@ -158,10 +158,10 @@ export class Room {
     const mine = this.seatOf(forUserId) >= 0;
     return {
       id: this.id, game: this.curGame, fee, seats,
-      custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
+      practice: !!this.preset.practice, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
       commit: this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
-      players: this.seats.map((s) => (s ? { name: s.name, bot: !!s.bot } : null)),
+      players: this.seats.map((s) => (s ? { name: s.name, bot: !!s.bot, av: s.av ?? null } : null)),
       mine, countdownEnd: this.countdownEnd, deadline: this.deadline,
     };
   }
@@ -176,7 +176,7 @@ export class Room {
 
   addHuman(user) {
     const i = this.seats.indexOf(null);
-    this.seats[i] = { userId: user.id, name: user.name };
+    this.seats[i] = { userId: user.id, name: user.name, av: user.av ?? null };
     this.mgr.store.adjust(user, -this.preset.fee);
     noteSpend(user, this.preset.fee);
   }
@@ -191,7 +191,6 @@ export class Room {
     this.seats.forEach((s, i) => {
       if (s) return;
       this.seats[i] = { bot: true, name: names.pop() + ' 🤖' };
-      this.mgr.store.house.botFunded += this.preset.fee;
     });
   }
 
@@ -282,6 +281,7 @@ export class Room {
     const paid = out.payouts.reduce((a, b) => a + b, 0);
     const houseTake = this.pool - paid;
     const store = this.mgr.store, house = store.house, humans = [];
+    if (this.preset.practice) return this.finalizePractice(out);
     out.payouts.forEach((amount, i) => {
       const s = this.seats[i];
       if (s.bot) house.botWon += amount;
@@ -314,14 +314,56 @@ export class Room {
 }
 
 /* ---------- gestor ---------- */
+// Treino contra bots: sem dinheiro, sem premio, sem comissao, sem estatisticas.
+Room.prototype.finalizePractice = function (out) {
+  this.status = 'finished'; this.deadline = null;
+  this.result = {
+    payouts: out.payouts.map(() => 0), winners: out.winners, lineWinners: out.lineWinners || [], summary: out.summary,
+    houseTake: 0, names: this.seats.map((s) => s.name), totals: null, practice: true,
+    proof: { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
+  };
+  for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
+  this.pushAll();
+  setTimeout(() => this.mgr.rooms.delete(this.id), T.CLEANUP).unref?.();
+};
+Room.prototype.destroy = function () {
+  clearTimeout(this.timer); clearInterval(this.interval); this.timer = this.interval = null;
+  this.status = 'finished';
+  for (const s of this.seats) if (s && !s.bot) this.mgr.userRoom.delete(s.userId);
+  this.mgr.rooms.delete(this.id);
+};
+
 export class Manager {
   constructor(store, ctx) {
     this.store = store; this.ctx = ctx;
     this.rooms = new Map(); this.userRoom = new Map(); this.lastRoom = new Map(); this.seq = 0;
     this.ensureOpen();
   }
+  rakePct() { return this.store.house.settings.rakePct; }
+  gameOn(g) { return g in GAMES && !this.store.house.settings.off.includes(g); }
+  // Nova comissao: aplica-se a salas ainda vazias; quem ja entrou numa sala mantem a comissao que viu.
+  applyRake() {
+    for (const r of this.rooms.values()) {
+      if (r.status !== 'open' || r.filled > 0 || r.preset.rake != null) continue;
+      r.rake = this.rakePct() / 100; r.net = r.pool - Math.floor(r.pool * r.rake);
+    }
+    this.ctx.lobbyChanged();
+  }
+  // Fecha uma sala por terminar e devolve as entradas.
+  closeRoom(id) {
+    const r = this.rooms.get(id);
+    if (!r || r.status === 'finished') return false;
+    for (const s of r.seats) if (s && !s.bot) {
+      const u = this.store.users.get(s.userId);
+      if (u && !r.preset.practice) { this.store.adjust(u, r.preset.fee); noteSpend(u, -r.preset.fee); }
+      this.userRoom.delete(s.userId); this.ctx.sendUser(s.userId, { t: 'left' });
+    }
+    r.destroy(); this.ensureOpen(); return true;
+  }
   ensureOpen() {
+    for (const [id, r] of this.rooms) if (r.status === 'open' && !r.preset.custom && !r.preset.practice && !this.gameOn(r.preset.game) && r.filled === 0) this.rooms.delete(id);
     for (const p of PRESETS) {
+      if (!this.gameOn(p.game)) continue;
       const has = [...this.rooms.values()].some((r) => r.preset.key === p.key && r.status === 'open');
       if (!has) { const id = `r${++this.seq}`; this.rooms.set(id, new Room(id, p, this)); }
     }
@@ -342,12 +384,12 @@ export class Manager {
   create(user, cfg) {
     if (this.userRoom.has(user.id)) return { ok: false, error: 'E_ALREADY_IN_ROOM' };
     cfg = cfg || {};
-    const games = Array.isArray(cfg.games) ? cfg.games.filter((g) => g in GAMES).slice(0, MAX_GAMES) : [];
+    const games = Array.isArray(cfg.games) ? cfg.games.filter((g) => this.gameOn(g)).slice(0, MAX_GAMES) : [];
     if (!games.length) return { ok: false, error: 'E_BAD_CONFIG' };
     const cards = games.some((g) => g !== 'bingo');
     const seats = cards ? 4 : Math.min(10, Math.max(2, Math.floor(Number(cfg.seats) || 4)));
-    const fee = Number(cfg.fee), rakePct = Number(cfg.rake);
-    if (!FEES.includes(fee) || !RAKE_OPTIONS.includes(rakePct)) return { ok: false, error: 'E_BAD_CONFIG' };
+    const fee = Number(cfg.fee), rakePct = this.rakePct();
+    if (!FEES.includes(fee)) return { ok: false, error: 'E_BAD_CONFIG' };
     const payout = games.length > 1 ? (cfg.payout in PAYOUTS ? cfg.payout : 'winner') : 'winner';
     if (PAYOUTS[payout].length > seats) return { ok: false, error: 'E_BAD_CONFIG' };
     if (user.balance < fee) return { ok: false, error: 'E_INSUFFICIENT' };
@@ -370,6 +412,7 @@ export class Manager {
   again(user) {
     const p = this.lastRoom.get(user.id);
     if (!p) return { ok: false, error: 'E_NO_GAME' };
+    if (p.practice) return this.practice(user, p.game);
     if (p.custom) return this.create(user, { name: p.name, games: p.games, seats: p.seats, fee: p.fee, rake: Math.round(p.rake * 100), payout: p.payout, private: p.private });
     const r = [...this.rooms.values()].find((x) => x.preset.key === p.key && x.status === 'open');
     return r ? this.join(user, r.id) : { ok: false, error: 'E_ROOM_UNAVAILABLE' };
@@ -388,6 +431,7 @@ export class Manager {
     if (this.userRoom.has(user.id)) return { ok: false, error: 'E_ALREADY_IN_ROOM' };
     const r = this.rooms.get(roomId);
     if (!r || r.status !== 'open' || (r.preset.private && !viaCode)) return { ok: false, error: 'E_ROOM_UNAVAILABLE' };
+    if (!r.games.every((g) => this.gameOn(g))) return { ok: false, error: 'E_GAME_OFF' };
     if (user.balance < r.preset.fee) return { ok: false, error: 'E_INSUFFICIENT' };
     const lim = canSpend(user, r.preset.fee); if (!lim.ok) return lim;
     r.addHuman(user);
@@ -400,6 +444,7 @@ export class Manager {
   leave(user) {
     const r = this.currentRoom(user.id);
     if (!r) return { ok: false, error: 'E_NOT_IN_ROOM' };
+    if (r.preset.practice) { const uid = user.id; r.destroy(); this.ctx.sendUser(uid, { t: 'left' }); this.ctx.lobbyChanged(); return { ok: true }; }
     if (r.status === 'playing') return { ok: false, error: 'E_ALREADY_STARTED' };
     if (r.status === 'countdown') r.cancelCountdown();
     r.removeHuman(user);
@@ -410,10 +455,17 @@ export class Manager {
     this.ensureOpen();
     return { ok: true };
   }
-  fillBots(user) {
-    const r = this.currentRoom(user.id);
-    if (!r || r.status !== 'open') return { ok: false, error: 'E_JOIN_FIRST' };
+  practice(user, game) {
+    if (this.userRoom.has(user.id)) return { ok: false, error: 'E_ALREADY_IN_ROOM' };
+    if (!this.gameOn(game)) return { ok: false, error: 'E_GAME_OFF' };
+    const id = `r${++this.seq}`;
+    const seats = game === 'bingo' ? 5 : 4;
+    const preset = { key: `practice:${id}`, practice: true, game, games: [game], fee: 0, seats, rake: 0, payout: 'winner', private: true, name: null };
+    const r = new Room(id, preset, this);
+    this.rooms.set(id, r);
+    r.addHuman(user);
     r.fillBots();
+    this.userRoom.set(user.id, id);
     r.pushAll();
     r.maybeCountdown();
     return { ok: true };

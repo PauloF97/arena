@@ -1,5 +1,5 @@
 // Mensagens do cliente (iguais no servidor Node e na versao que corre no browser).
-import { publicProfile, setLimit, setPause, claimBonus, ensure } from './profile.js';
+import { publicProfile, setLimit, setPause, claimBonus, ensure, setAvatar } from './profile.js';
 
 export function handle(env, u, m, reply) {
   const { mgr, store } = env;
@@ -9,13 +9,14 @@ export function handle(env, u, m, reply) {
     case 'code': return mgr.joinCode(u, m.code);
     case 'again': return mgr.again(u);
     case 'leave': return mgr.leave(u);
-    case 'bots': return mgr.fillBots(u);
+    case 'practice': return mgr.practice(u, String(m.game));
     case 'act': return mgr.action(u, m.a);
     case 'name': u.name = store.cleanName(m.name); store.save(); reply({ t: 'name', name: u.name }); return { ok: true };
+    case 'avatar': { const r = setAvatar(u, m.e ?? null, m.c); if (r.ok) { store.save(); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); } return r; }
     case 'topup':
       if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
       store.adjust(u, env.startBalance); env.lobbyChanged(); return { ok: true };
-    case 'house': reply({ t: 'house', house: store.house, rake: env.rake }); return null;
+    case 'house': reply({ t: 'house', house: store.house, rake: mgr.rakePct() / 100 }); return null;
     case 'profile': reply({ t: 'profile', profile: publicProfile(ensure(u)), board: mgr.board() }); return null;
     case 'bonus': {
       if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };

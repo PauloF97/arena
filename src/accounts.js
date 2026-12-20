@@ -32,13 +32,16 @@ export const noteFail = (key, now = Date.now()) => fails.set(key, [...(fails.get
 export const clearFails = (key) => fails.delete(key);
 
 // Devolve { ok, error } ou { ok, session: token, email }
-export async function register(store, user, email, password) {
+export async function register(store, user, email, password, opts = {}) {
   email = normEmail(email);
+  if (opts.consent !== true) return { ok: false, error: 'E_CONSENT' };
   if (!validEmail(email)) return { ok: false, error: 'E_BAD_EMAIL' };
   if (!validPassword(password)) return { ok: false, error: 'E_WEAK_PASSWORD' };
   if (user.email) return { ok: false, error: 'E_HAVE_ACCOUNT' };
   if (store.byEmail.has(email)) return { ok: false, error: 'E_EMAIL_TAKEN' };
   user.email = email; user.pw = await hashPassword(password);
+  user.consent = Date.now();
+  if (opts.name) user.name = store.cleanName(opts.name);
   store.byEmail.set(email, user); store.save();
   return { ok: true, email };
 }
@@ -54,3 +57,11 @@ export async function login(store, ip, email, password) {
   clearFails(key);
   return { ok: true, user: u };
 }
+
+export async function changePassword(user, oldPw, newPw) {
+  if (!validPassword(newPw)) return { ok: false, error: 'E_WEAK_PASSWORD' };
+  if (!user.pw || !(await checkPassword(oldPw, user.pw))) return { ok: false, error: 'E_BAD_LOGIN' };
+  user.pw = await hashPassword(newPw);
+  return { ok: true };
+}
+export async function verifyPassword(user, pw) { return !!user.pw && (await checkPassword(pw, user.pw)); }

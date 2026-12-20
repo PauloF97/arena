@@ -52,10 +52,10 @@ export function cardFace(c) {
 }
 export const cardBack = () => '<div class="face back"><span class="lat"></span><span class="mono">A</span></div>';
 
-export function avatar(name, { bot = false, size = '' } = {}) {
-  const hue = hash(name) % 360;
+export function avatar(name, { bot = false, size = '', av = null } = {}) {
+  const hue = av && !bot ? av.c * 30 : hash(name) % 360;
   const ini = String(name).replace(/🤖/g, '').trim().slice(0, 2).toUpperCase();
-  return `<span class="av ${size} ${bot ? 'bot' : ''}" style="--h:${hue}">${bot ? '🤖' : esc(ini)}</span>`;
+  return `<span class="av ${size} ${bot ? 'bot' : ''}" style="--h:${hue}">${bot ? '🤖' : av?.e ? av.e : esc(ini)}</span>`;
 }
 export const chipHtml = (label, tier) => `<div class="pchip t${tier}"><b>${label}</b></div>`;
 export const ballHtml = (n, cls = '') => `<span class="ball3d ${cls}" style="--bh:${Math.floor((n - 1) / 10) * 40}"><i>${n}</i></span>`;

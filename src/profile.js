@@ -78,9 +78,20 @@ export function recordGame(u, { game, name, fee, payout, players, proof, multi, 
 export function publicProfile(u, now = Date.now()) {
   tick(u, now);
   return {
-    name: u.name, email: u.email ?? null, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
+    name: u.name, email: u.email ?? null, av: u.av ?? null, admin: !!u.admin, banned: !!u.banned, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
     bonusIn: Math.max(0, BONUS_EVERY - (now - u.bonusAt)), bonus: BONUS,
     limit: u.limit, limitNext: u.limitNext, spent: u.day.spent, pauseUntil: u.pauseUntil, limits: LIMITS, pauses: PAUSES,
     history: u.history.map(({ proof, ...h }, i) => ({ ...h, i, hasProof: !!proof })),
   };
+}
+
+// Avatar: emoji + cor escolhidos de uma lista fixa (nada de uploads).
+export const AVATARS = ['🦊','🐯','🦁','🐼','🐸','🦉','🐙','🦄','🐲','🦅','🐺','🐻','🎩','👑','🃏','⭐','🔥','🌙','🍀','🎯','🚀','💎','🧿','🎲'];
+export const AV_COLORS = 12; // matiz = indice * 30
+export function setAvatar(u, e, c) {
+  if (e != null && !AVATARS.includes(e)) return { ok: false, error: 'E_BAD_CONFIG' };
+  c = Math.floor(Number(c));
+  if (!(c >= 0 && c < AV_COLORS)) return { ok: false, error: 'E_BAD_CONFIG' };
+  u.av = { e: e ?? null, c };
+  return { ok: true };
 }
