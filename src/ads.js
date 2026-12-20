@@ -1,5 +1,6 @@
 // Saldo gratis por ver um anuncio patrocinado (o saldo e virtual). O servidor controla tempo, limite diario e intervalo.
 import { dayKey, ensure } from './profile.js';
+import { isClub } from './shop.js';
 
 export const AD_DEFAULT = { on: true, reward: 50, seconds: 15, perDay: 10, cooldown: 30, title: 'Espaço patrocinado', text: 'O teu anúncio pode aparecer aqui.', url: '', cta: 'Saber mais' };
 
@@ -16,12 +17,13 @@ export function adStart(u, ad, now = Date.now()) {
   if (i.left <= 0) return { ok: false, error: 'E_AD_LIMIT' };
   if (i.nextIn > 0) return { ok: false, error: 'E_AD_WAIT' };
   u.adPending = now;
-  return { ok: true, ad: { title: ad.title, text: ad.text, url: ad.url, cta: ad.cta, seconds: ad.seconds, reward: ad.reward } };
+  const club = isClub(u, now);        // membros do Clube recebem sem ver o anuncio
+  return { ok: true, ad: club ? { title: '', text: '', url: '', cta: '', seconds: 0, reward: ad.reward, club: true } : { title: ad.title, text: ad.text, url: ad.url, cta: ad.cta, seconds: ad.seconds, reward: ad.reward } };
 }
 
 export function adClaim(u, ad, store, now = Date.now()) {
   if (!u.adPending || !ad.on) return { ok: false, error: 'E_AD_OFF' };
-  if (now - u.adPending < ad.seconds * 1000 - 400) return { ok: false, error: 'E_AD_WAIT' };
+  if (!isClub(u, now) && now - u.adPending < ad.seconds * 1000 - 400) return { ok: false, error: 'E_AD_WAIT' };
   const d = day(u, now);
   if (d.n >= ad.perDay) return { ok: false, error: 'E_AD_LIMIT' };
   d.n++; u.adAt = now; u.adPending = null;

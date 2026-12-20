@@ -1,5 +1,6 @@
 import { t, eur, num, setLang, getLang, LANGS, storage } from './i18n.js';
 import { esc, hash, cardFace, cardBack, avatar, chipHtml, ballHtml } from './cards-ui.js';
+import { shopView, clubView, leaguesView } from './shop-ui.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 import { confetti, countUp } from './fx.js';
 import { landingView, legalView, legalPage, footerHtml } from './site.js';
@@ -8,6 +9,7 @@ import { AVATARS, AV_COLORS, adminView, adminOnMsg, adminClick, adminSubmit } fr
 const $app = document.getElementById('app');
 const S = { ws: null, user: null, balance: 0, shown: null, rooms: [], inRoom: null, config: null, room: null, view: 'lobby', house: null, connected: false, seen: new Set(), lastKey: '', create: null, profile: null, board: [], pAt: 0, commits: {}, sel: null, showLast: false, vr: {}, pf: false, acctMode: 'register', menu: false, earn: false, ads: null, adCur: null, adm: { tab: 'overview', data: {} } };
 const gameLabel = (g) => t('game.' + g);
+const fxMe = () => (S.profile ? { f: S.profile.eq?.frame ?? null, c: S.profile.club?.active ? 1 : 0 } : null);
 const rel = (seat, you, n = 4) => (seat - you + n) % n;
 
 // true so na primeira vez que uma chave aparece: e assim que as animacoes correm uma unica vez
@@ -56,6 +58,8 @@ function onMsg(m) {
     case 'house': S.house = m; break;
     case 'config': S.config = m.config; break;
     case 'ad': S.ads = m.ads; S.pAt = Date.now(); S.adCur = { ...m.ad, end: Date.now() + m.ad.seconds * 1000 }; S.earn = true; break;
+    case 'shop': S.shop = m.shop; break;
+    case 'leagues': S.leagues = m.list; break;
     case 'adok': S.ads = m.ads; S.pAt = Date.now(); S.adCur = null; S.earn = false; toast(t('earn.ad.got', { v: eur(m.reward) }), true); sfx.win(); break;
     case 'ok': toast(t('pe.pw.ok'), true); S.pwOk = true; break;
     case 'deleted': storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); return;
@@ -65,6 +69,7 @@ function onMsg(m) {
   render();
 }
 
+const ctxUI = () => ({ t, esc, eur, getLang, gameLabel });
 const loggedIn = () => !!S.profile?.email;
 function toast(msg, ok) {
   const el = document.createElement('div');
@@ -101,7 +106,7 @@ function verifyBox(key, btnAttrs) {
 function header() {
   const inRoom = !!S.room;
   const bal = `<b data-wallet>${eur(S.shown ?? S.balance)}</b>`;
-  const items = [['lobby', 'nav.rooms', '♠'], ['profile', 'nav.profile', '◉'], ['help', 'nav.help', '?'], ...(S.profile?.admin ? [['admin', 'nav.admin', '⚙']] : [])];
+  const items = [['lobby', 'nav.rooms', '♠'], ['leagues', 'nav.leagues', '🏆'], ['shop', 'nav.shop', '🛍'], ['profile', 'nav.profile', '◉'], ['help', 'nav.help', '?'], ...(S.profile?.admin ? [['admin', 'nav.admin', '⚙']] : [])];
   const name = S.user?.name ?? '…';
   const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${l}</option>`).join('');
   const logo = `<a class="logo" href="#/" data-act="nav" data-v="lobby"><span class="gem"></span><span class="wm">ARENA</span></a>`;
@@ -109,7 +114,7 @@ function header() {
   if (inRoom) return `<header class="topbar"><div class="tb-in">${logo}<div class="sp"></div><div class="balpill static"><span class="coin">€</span>${bal}</div>
     <button class="icon" data-act="sound" aria-label="sound">${isMuted() ? '🔇' : '🔊'}</button></div>${offline}</header>`;
   const p = S.profile;
-  const menu = S.menu ? `<div class="usermenu" role="menu"><div class="um-head">${avatar(name, { size: 'md', av: p?.av })}<div><b>${esc(name)}</b><small>${p ? t('lvl', { n: p.level }) : ''} · ${esc(p?.email ?? '')}</small></div></div>
+  const menu = S.menu ? `<div class="usermenu" role="menu"><div class="um-head">${avatar(name, { size: 'md', av: p?.av, fx: fxMe() })}<div><b>${esc(name)}</b><small>${p ? t('lvl', { n: p.level }) : ''} · ${esc(p?.email ?? '')}</small></div></div>
       ${p ? `<i class="xp"><u style="width:${Math.round(p.into / p.need * 100)}%"></u></i>` : ''}
       ${items.map(([k, l]) => `<button class="um-i ${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}">${t(l)}</button>`).join('')}
       <button class="um-i" data-act="sound">${isMuted() ? '🔇 ' + t('sound.off') : '🔊 ' + t('sound.on')}</button>
@@ -119,7 +124,7 @@ function header() {
   const tabs = `<nav class="tabbar">${items.map(([k, l, ic]) => `<button class="${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}"><i>${ic}</i><span>${t(l)}</span></button>`).join('')}</nav>`;
   return `<header class="topbar"><div class="tb-in">${logo}${nav}<div class="sp"></div>
     <button class="balpill" data-act="earn" aria-label="${t('earn.title')}"><span class="coin">€</span><span class="bt">${bal}<small>${t('bal.label')}</small></span><i>+</i></button>
-    <button class="userbtn" data-act="usermenu" aria-label="${t('menu.account')}" aria-expanded="${!!S.menu}">${avatar(name, { size: 'sm', av: p?.av })}<em>▾</em></button></div>${menu}${offline}</header>${tabs}`;
+    <button class="userbtn" data-act="usermenu" aria-label="${t('menu.account')}" aria-expanded="${!!S.menu}">${avatar(name, { size: 'sm', av: p?.av, fx: fxMe() })}<em>▾</em></button></div>${menu}${offline}</header>${tabs}`;
 }
 
 /* ---------- lobby ---------- */
@@ -135,7 +140,7 @@ function gameArt(g) {
 
 function roomCard(r) {
   const open = r.status === 'open';
-  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm', av: p.av }) : '<span class="av sm empty"></span>')).join('');
+  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm', av: p.av, fx: p.fx }) : '<span class="av sm empty"></span>')).join('');
   const can = S.balance >= r.fee && !S.inRoom && open;
   const rake = S.config ? Math.round(S.config.rake * 100) : 10;
   return `<div class="rcard ${r.mine ? 'mine' : ''}">
@@ -152,7 +157,7 @@ const gChips = (games) => games.map((g, i) => `<span class="gchip ${g}">${games.
 
 function customCard(r) {
   const open = r.status === 'open';
-  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm', av: p.av }) : '<span class="av sm empty"></span>')).join('');
+  const seats = r.players.map((p) => (p ? avatar(p.name, { bot: p.bot, size: 'sm', av: p.av, fx: p.fx }) : '<span class="av sm empty"></span>')).join('');
   const can = S.balance >= r.fee && !S.inRoom && open;
   return `<div class="rcard custom ${r.mine ? 'mine' : ''}">
     <div class="cm-name"><b>${esc(r.name || t('tour.name'))}</b><small class="dim">${t('by', { name: esc(r.host || '') })}</small></div>
@@ -212,6 +217,7 @@ function bonusBanner() {
 function earnView() {
   const p = S.profile, a = S.ads, ad = S.adCur;
   const v = eur(a?.reward ?? 0);
+  if (ad?.club) return `<div class="overlay"><div class="earnbox"><h3>👑 ${t('club.title')}</h3><p>${t('earn.club')}</p><button class="btn" data-act="adclaim">${t('earn.club.claim', { v })}</button><button class="btn ghost" data-act="earn-close">${t('earn.close')}</button></div></div>`;
   if (ad) {
     const link = ad.url ? `<a class="adlink" href="${esc(ad.url)}" target="_blank" rel="noopener noreferrer sponsored">${esc(ad.cta)} ›</a>` : '';
     return `<div class="overlay"><div class="earnbox"><div class="adbox"><small class="adlabel">${t('earn.ad.label')}</small><h3>${esc(ad.title)}</h3><p>${esc(ad.text)}</p>${link}</div>
@@ -223,7 +229,7 @@ function earnView() {
   let adState;
   if (!a?.on) adState = `<p class="tag">${t('earn.ad.off')}</p>`;
   else if (a.left <= 0) adState = `<p class="tag">${t('earn.ad.none')}</p>`;
-  else { const wait = Math.max(0, a.nextIn - (Date.now() - S.pAt)); adState = wait > 0 ? `<p class="tag">${t('earn.ad.wait', { s: Math.ceil(wait / 1000) })}</p>` : `<button class="btn" data-act="adstart">▶ ${t('earn.ad.watch', { v })}</button><p class="tag">${t('earn.ad.left', { n: a.left })}</p>`; }
+  else { const wait = Math.max(0, a.nextIn - (Date.now() - S.pAt)); adState = wait > 0 ? `<p class="tag">${t('earn.ad.wait', { s: Math.ceil(wait / 1000) })}</p>` : `<button class="btn" data-act="adstart">${p?.club?.active ? '👑 ' + t('earn.club.claim', { v }) : '▶ ' + t('earn.ad.watch', { v })}</button><p class="tag">${t('earn.ad.left', { n: a.left })}</p>`; }
   return `<div class="overlay"><div class="earnbox"><h3>${t('earn.title')}</h3>
     <div class="ecard"><div><b>🎁 ${t('earn.bonus')}</b><p>${t('earn.bonus.t', { v: eur(p?.bonus ?? 0) })}</p></div>${left > 0 ? `<small class="dim">${t('earn.bonus.wait', { h: hrs })}</small>` : `<button class="btn sm" data-act="bonus">${t('bonus.claim', { v: eur(p?.bonus ?? 0) })}</button>`}</div>
     <div class="ecard col"><div><b>📺 ${t('earn.ad')}</b><p>${t('earn.ad.t', { s: a?.seconds ?? 15, v })}</p></div>${adState}</div>
@@ -255,7 +261,7 @@ function lobbyView() {
 function waitView(room) {
   const cd = room.status === 'countdown';
   const wps = room.players.map((p) => (p
-    ? `<div class="wp">${avatar(p.name, { bot: p.bot, size: 'lg', av: p.av })}<span>${esc(p.name)}</span></div>`
+    ? `<div class="wp">${avatar(p.name, { bot: p.bot, size: 'lg', av: p.av, fx: p.fx })}<span>${esc(p.name)}</span></div>`
     : `<div class="wp"><span class="av lg empty"></span><span class="dim">${t('free')}</span></div>`)).join('');
   const p = cd ? 100 : Math.round((room.filled / room.seats) * 100);
   const ring = cd ? `data-ring="${room.countdownEnd}" data-total="${Math.max(500, room.countdownEnd - Date.now())}"` : '';
@@ -280,7 +286,7 @@ function seatBox(room, g, seat, pos, badge, dk) {
   const dealt = fresh(`deal:${dk}:${seat}`);
   const backs = Array.from({ length: g.counts[seat] }, (_, i) => `<div class="card3d mini ${dealt ? 'deal' : ''}" style="--k:${i}">${cardBack()}</div>`).join('');
   return `<div class="seat ${pos} ${turn ? 'turn' : ''}">
-    <div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av })}${g.dealer === seat ? '<i class="dealer">D</i>' : ''}</div>
+    <div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av, fx: p.fx })}${g.dealer === seat ? '<i class="dealer">D</i>' : ''}</div>
     <div class="nm">${esc(p.name)}</div><div class="backs">${backs}</div>${badge}</div>`;
 }
 
@@ -353,7 +359,7 @@ function domSeat(room, g, seat, pos) {
   const p = room.players[seat], turn = g.turn === seat;
   const ring = turn && room.deadline ? `data-ring="${room.deadline}" data-total="${Math.max(500, room.deadline - Date.now())}"` : '';
   const backs = Array.from({ length: g.counts[seat] }, () => '<i class="dback"></i>').join('');
-  return `<div class="seat ${pos} ${turn ? 'turn' : ''}"><div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av })}</div>
+  return `<div class="seat ${pos} ${turn ? 'turn' : ''}"><div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av, fx: p.fx })}</div>
     <div class="nm">${esc(p.name)}</div><div class="backs dbacks">${backs}</div></div>`;
 }
 function dominoView(room, g) {
@@ -404,7 +410,7 @@ function damasView(room, g) {
   const plate = (seat, you) => {
     const p = room.players[seat], turn = g.turn === seat, taken = lost(1 - seat);
     const ring = turn && room.deadline ? `data-ring="${room.deadline}" data-total="${Math.max(500, room.deadline - Date.now())}"` : '';
-    return `<div class="dpl ${turn ? 'turn' : ''}"><span class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'sm', av: p.av })}</span>
+    return `<div class="dpl ${turn ? 'turn' : ''}"><span class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'sm', av: p.av, fx: p.fx })}</span>
       <b>${esc(p.name)}${you ? ` (${t('you')})` : ''}</b><span class="dsp"></span><span class="dcap">${Array.from({ length: taken }, () => `<i class="${seat === 0 ? 'r' : 'w'}"></i>`).join('')}</span><small>${seat === 0 ? t('dm.white') : t('dm.red')}</small></div>`;
   };
   const forced = mine && mv.some((m) => m.caps > 0);
@@ -477,7 +483,7 @@ function bingoView(room, g) {
 function practiceResult(room) {
   const r = S.room.result, seat = S.room.seat, win = r.winners.includes(seat), isFresh = fresh('result:' + room.id);
   if (isFresh && win) { sfx.win(); confetti(); }
-  const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs', av: p?.av })} ${r.winners.includes(i) ? '🏆 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}</td></tr>`).join('');
+  const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs', av: p?.av, fx: p?.fx })} ${r.winners.includes(i) ? '🏆 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}</td></tr>`).join('');
   return `<div class="overlay ${isFresh ? '' : 'still'}"><div class="result ${win ? 'won' : ''}"><div class="trophy">${win ? '🏆' : '🎴'}</div><h3 class="${win ? 'win' : ''}">${win ? t('practice.win') : t('practice.lose')}</h3>
     <p class="dim">${esc(t(r.summary.k, r.summary))}</p><table class="rt">${rows}</table><p class="tag center">${t('practice.note')}</p>
     ${r.proof ? `<div class="fairbox"><small>🔒 ${t('fair.title')}</small>${verifyBox('res', '')}</div>` : ''}
@@ -489,7 +495,7 @@ function resultView(room) {
   const win = me > room.fee, isFresh = fresh('result:' + room.id);
   if (isFresh) { if (win) { sfx.win(); confetti(); } else if (me < room.fee) sfx.lose(); }
   const signed = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c));
-  const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs', av: p?.av })} ${r.winners.includes(i) ? '🏆 ' : r.lineWinners.includes(i) ? '🎯 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}${r.totals ? ` <small class="dim">· ${t('pts', { n: r.totals[i] })}</small>` : ''}</td><td>${r.payouts[i] ? '+' + eur(r.payouts[i]) : eur(0)}</td></tr>`).join('');
+  const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs', av: p?.av, fx: p?.fx })} ${r.winners.includes(i) ? '🏆 ' : r.lineWinners.includes(i) ? '🎯 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}${r.totals ? ` <small class="dim">· ${t('pts', { n: r.totals[i] })}</small>` : ''}</td><td>${r.payouts[i] ? '+' + eur(r.payouts[i]) : eur(0)}</td></tr>`).join('');
   const title = me > room.fee ? `<h3 class="win">${t('res.win')}</h3>` : me === room.fee ? `<h3>${t('res.tie')}</h3>` : me > 0 ? `<h3>${t('res.part')}</h3>` : `<h3 class="lose">${t('res.lose')}</h3>`;
   return `<div class="overlay ${isFresh ? '' : 'still'}"><div class="result ${win ? 'won' : ''}">${win ? '<div class="rays"></div>' : ''}<div class="trophy">${win ? '🏆' : me === room.fee ? '🤝' : '🎴'}</div>${title}
     <p class="dim">${esc(t(r.summary.k, r.summary))}</p>
@@ -577,7 +583,7 @@ function profileView() {
   const paused = p.pauseUntil > now ? `<p class="tag neg">${t('pause.active', { h: Math.ceil((p.pauseUntil - now) / 3600000) })}</p>` : '';
   const board = S.board.length ? S.board.map((b, i) => `<div class="hrow"><span class="hg">${i + 1}.</span><span class="hn"><b>${esc(b.name)}</b><small>${t('lvl', { n: Math.floor(Math.sqrt(b.xp / 60)) + 1 })} · ${b.won}/${b.played}</small></span><b class="gold">${b.xp} XP</b></div>`).join('') : '';
   return `<div class="profile">
-    <div class="panel pf-head">${avatar(p.name, { size: 'lg', av: p.av })}<div class="pf-n"><h2>${esc(p.name)}</h2><span class="lvl">${t('lvl', { n: p.level })}</span>
+    <div class="panel pf-head">${avatar(p.name, { size: 'lg', av: p.av, fx: fxMe() })}<div class="pf-n"><h2>${esc(p.name)}</h2><span class="lvl">${t('lvl', { n: p.level })}</span>
       <i class="xp big"><u style="width:${Math.round(p.into / p.need * 100)}%"></u></i><small>${t('xp.to', { a: p.into, b: p.need })}</small></div></div>
     <div class="stats">${stat('st.played', p.played)}${stat('st.won', p.won)}${stat('st.rate', rate + '%')}${stat('st.net', `<span class="${p.net >= 0 ? 'pos' : 'neg'}">${signed(p.net)}</span>`)}</div>
     ${profileEdit(p)}
@@ -632,8 +638,12 @@ function render() {
   else if (S.room) body = roomView();
   else if (S.view === 'profile') body = profileView();
   else if (S.view === 'help') body = helpView();
+  else if (S.view === 'shop') body = shopView(S, ctxUI());
+  else if (S.view === 'club') body = clubView(S, ctxUI());
+  else if (S.view === 'leagues') body = leaguesView(S, ctxUI());
   else if (S.view === 'admin' && S.profile.admin) body = adminView(S, { eur, esc, t, gameLabel });
   else body = lobbyView();
+  { const q = S.profile?.eq ?? {}, d = document.documentElement.dataset; d.deck = q.deck ?? 'dk-blue'; d.table = q.table ?? 'tb-green'; d.pieces = q.pieces ?? 'pc-classic'; }
   $app.classList.toggle('in-room', !!S.room);
   $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '');
   const w = $app.querySelector('[data-wallet]');
@@ -696,6 +706,12 @@ $app.addEventListener('click', (e) => {
     else if (mv.some((m) => m.from === i)) { S.dsel = i; sfx.card(); render(); }
     else if (S.dsel != null) { S.dsel = null; render(); }
   }
+  else if (a === 'shoptab') { S.shopTab = el.dataset.s; render(); }
+  else if (a === 'shopbuy') { sfx.chip(); send({ t: 'buy', id: el.dataset.id }); }
+  else if (a === 'shopuse') { const id = el.dataset.id || null, slot = el.dataset.slot; sfx.card(); if (slot === 'avatar') { const it = S.shop?.items.find((x) => x.id === id); send({ t: 'avatar', e: it?.emoji ?? null, c: S.profile?.av?.c ?? 0 }); } else send({ t: 'equip', slot, id }); }
+  else if (a === 'clubplan') { S.clubPlan = el.dataset.plan; render(); }
+  else if (a === 'clubjoin') { sfx.win(); send({ t: 'club', plan: S.clubPlan === 'month' ? 'month' : 'year' }); }
+  else if (a === 'ljoin') { sfx.chip(); send({ t: 'leagueJoin', id: el.dataset.id }); }
   else if (a === 'dpass') send({ t: 'act', a: { t: 'pass' } });
   else if (a === 'bid') { sfx.chip(); send({ t: 'act', a: { t: 'bid', n: Number(el.dataset.n) } }); }
   else if (a === 'earn') { S.earn = true; S.adCur = null; S.menu = false; send({ t: 'profile' }); render(); }
@@ -713,7 +729,7 @@ $app.addEventListener('click', (e) => {
     S.create = null; sfx.chip();
   }
   else if (a === 'copy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('code.copied'), true), () => toast(el.dataset.code, true)); }
-  else if (a === 'nav') { e.preventDefault(); S.menu = false; S.view = el.dataset.v; if (S.view === 'profile') send({ t: 'profile' }); if (S.view === 'admin') send({ t: 'admin:overview' }); render(); }
+  else if (a === 'nav') { e.preventDefault(); S.menu = false; S.view = el.dataset.v; if (S.view === 'profile') send({ t: 'profile' }); if (S.view === 'shop' || S.view === 'club') send({ t: 'shop' }); if (S.view === 'leagues') send({ t: 'leagues' }); if (S.view === 'admin') send({ t: 'admin:overview' }); render(); }
   else if (a === 'goprofile') { S.view = 'profile'; send({ t: 'profile' }); render(); }
   else if (a === 'logout') {
     if (confirm(t('acct.logout.confirm'))) { storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); }

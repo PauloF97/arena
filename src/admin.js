@@ -2,6 +2,7 @@
 import { GAMES } from './rooms.js';
 import { publicProfile, ensure } from './profile.js';
 import { cleanAd } from './ads.js';
+import { grant, cleanLeague, BY_ID, LEAGUE_MAX } from './shop.js';
 
 const list = (process.env.ADMIN_EMAILS || '').split(',').map((x) => x.trim().toLowerCase()).filter(Boolean);
 export const isAdminEmail = (email) => !!email && list.includes(String(email).toLowerCase());
@@ -17,7 +18,7 @@ export function adminHandle(env, u, m, reply, ctx) {
       reply({ t: 'admin', k: 'overview', d: {
         users: reg.length, anon: all.length - reg.length, online: ctx.onlineCount(), balances: reg.reduce((a, x) => a + x.balance, 0),
         rooms: { open: rooms.filter((r) => r.status === 'open').length, live: rooms.filter((r) => ['playing', 'countdown'].includes(r.status)).length },
-        house: { rake: h.rake, roomsPlayed: h.roomsPlayed, byGame: h.byGame, adViews: h.adViews ?? 0, adPaid: h.adPaid ?? 0 }, settings: S, games: Object.keys(GAMES),
+        house: { rake: h.rake, roomsPlayed: h.roomsPlayed, byGame: h.byGame, adViews: h.adViews ?? 0, adPaid: h.adPaid ?? 0 }, shopActs: h.shopPreviewActs ?? 0, settings: S, games: Object.keys(GAMES),
       } });
       return null;
     }
@@ -83,6 +84,35 @@ export function adminHandle(env, u, m, reply, ctx) {
     case 'admin:ad': {
       S.ad = cleanAd(S.ad, m); store.save(); store.audit(u.email, `anuncios: ${S.ad.on ? 'ligados' : 'desligados'}, ${S.ad.reward} cent por ver, ${S.ad.perDay}/dia`);
       reply({ t: 'admin', k: 'settings', d: S }); return null;
+    }
+    case 'admin:shop': {
+      const sh = S.shop;
+      if (m.preview !== undefined) sh.preview = !!m.preview;
+      if (m.on !== undefined) sh.on = !!m.on;
+      store.audit(u.email, `loja: ${sh.on ? 'ligada' : 'desligada'}, pre-visualizacao ${sh.preview ? 'ligada (tudo gratis)' : 'desligada (sem pagamentos)'}`);
+      store.save(); reply({ t: 'admin', k: 'settings', d: S }); return null;
+    }
+    case 'admin:grant': {
+      const x = find(); if (!x) return { ok: false, error: 'E_NO_USER' };
+      const r = grant(x, { item: m.item, club: m.club }); if (!r.ok) return r;
+      store.audit(u.email, `deu ${m.club ? `Clube ${Math.round(Number(m.club))} dias` : (BY_ID[m.item]?.n.pt ?? m.item)} a ${x.email}`);
+      store.save(); ctx.sendUser(x.id, { t: 'profile', profile: publicProfile(ensure(x)) });
+      reply({ t: 'admin', k: 'done', d: { id: x.id } }); return null;
+    }
+    case 'admin:leagues': { h.leagues ??= []; reply({ t: 'admin', k: 'leagues', d: h.leagues.map((l) => ({ ...l, scores: undefined, players: Object.keys(l.scores).length })) }); return null; }
+    case 'admin:league': {
+      h.leagues ??= [];
+      const cur = m.id ? h.leagues.find((l) => l.id === String(m.id)) : null;
+      if (m.id && !cur) return { ok: false, error: 'E_BAD_CONFIG' };
+      if (!cur && h.leagues.length >= LEAGUE_MAX) return { ok: false, error: 'E_BAD_CONFIG' };
+      const c = cleanLeague(m, cur); if (!c) return { ok: false, error: 'E_BAD_CONFIG' };
+      if (cur) Object.assign(cur, c); else h.leagues.push({ id: 'lg' + Date.now().toString(36), scores: {}, ...c });
+      store.audit(u.email, `liga "${c.name}" ${cur ? 'alterada' : 'criada'}`);
+      store.save(); reply({ t: 'admin', k: 'leagues', d: h.leagues.map((l) => ({ ...l, scores: undefined, players: Object.keys(l.scores).length })) }); return null;
+    }
+    case 'admin:leaguedel': {
+      h.leagues = (h.leagues ?? []).filter((l) => { if (l.id === String(m.id)) { store.audit(u.email, `liga "${l.name}" apagada`); return false; } return true; });
+      store.save(); reply({ t: 'admin', k: 'leagues', d: h.leagues.map((l) => ({ ...l, scores: undefined, players: Object.keys(l.scores).length })) }); return null;
     }
     case 'admin:audit': reply({ t: 'admin', k: 'audit', d: h.audit.slice(0, 100) }); return null;
     default: return null;

@@ -252,3 +252,58 @@ test('damas: 200 jogos bot contra bot terminam com resultado valido', () => {
   assert.equal(damas.play(s, 1, { t: 'move', from: 0, to: 9 }).ok, false);
   assert.equal(damas.play(s, 0, { t: 'move', from: sq(5, 0), to: sq(2, 3) }).ok, false);
 });
+
+import * as shop from '../src/shop.js';
+const mkU = (o = {}) => ({ id: 'u1', name: 'Ana', ...o });
+
+test('loja: predefinidos sao meus; comprar em pre-visualizacao; sem pre-visualizacao nao ha pagamento', () => {
+  const u = mkU(), on = { on: true, preview: true }, off = { on: true, preview: false };
+  assert.deepEqual(shop.equipped(u), { deck: 'dk-blue', table: 'tb-green', pieces: 'pc-classic' });
+  assert.equal(shop.buy(u, 'fr-gold', off).error, 'E_PAY_OFF');
+  assert.equal(shop.buy(u, 'dk-blue', on).ok, false);         // predefinido nao se compra
+  assert.equal(shop.buy(u, 'fr-royal', on).error, 'E_CLUB_ONLY');
+  assert.equal(shop.buy(u, 'nao-existe', on).ok, false);
+  assert.equal(shop.buy(u, 'fr-gold', { on: false, preview: true }).error, 'E_SHOP_OFF');
+  assert.ok(shop.buy(u, 'fr-gold', on).ok);
+  assert.equal(shop.buy(u, 'fr-gold', on).error, 'E_OWNED');
+});
+
+test('loja: equipar exige ser dono, slot certo; itens do Clube so com Clube ativo e caem ao acabar', () => {
+  const u = mkU(), on = { on: true, preview: true }, t0 = 1e12;
+  assert.equal(shop.equip(u, 'frame', 'fr-gold', t0).error, 'E_NOT_OWNED');
+  shop.buy(u, 'fr-gold', on); shop.buy(u, 'dk-gold', on);
+  assert.ok(shop.equip(u, 'frame', 'fr-gold', t0).ok);
+  assert.equal(shop.equip(u, 'deck', 'fr-gold', t0).error, 'E_NOT_OWNED');      // slot errado
+  assert.ok(shop.equip(u, 'deck', 'dk-gold', t0).ok);
+  assert.equal(shop.equipped(u, t0).deck, 'dk-gold');
+  assert.equal(shop.equip(u, 'table', 'tb-night', t0).error, 'E_NOT_OWNED');    // Clube
+  assert.ok(shop.joinClub(u, 'month', on, t0).ok);
+  assert.ok(shop.isClub(u, t0 + 1000) && shop.equip(u, 'table', 'tb-night', t0 + 1000).ok);
+  assert.equal(shop.equipped(u, t0 + 1000).table, 'tb-night');
+  assert.equal(shop.equipped(u, t0 + 31 * 86400000).table, 'tb-green', 'sem Clube volta ao predefinido');
+  assert.equal(shop.joinClub(u, 'week', on).ok, false);
+  assert.equal(shop.joinClub(mkU(), 'year', { on: true, preview: false }).error, 'E_PAY_OFF');
+  assert.ok(shop.avatarAllowed(u, '🦊') && !shop.avatarAllowed(mkU(), '🐉') && shop.avatarAllowed(u, '🐉', t0 + 1000));
+  assert.deepEqual(shop.fxOf(u, t0 + 1000).c, 1);
+});
+
+test('ligas: so pontua quem entrou, dentro das datas e do jogo certo; classificacao ordenada', () => {
+  const house = { leagues: [] }, t0 = 1e12;
+  const c = shop.cleanLeague({ name: 'Liga de Sueca', game: 'sueca', start: t0, end: t0 + 10 * 86400000, prizes: ['Vale 50', 'Vale 25'], sponsor: 'Marca', url: 'http://x.pt' }, null, t0);
+  assert.equal(c.sponsor.url, '', 'so https');
+  assert.equal(shop.cleanLeague({ name: 'ab' }), null);
+  assert.equal(shop.cleanLeague({ name: 'Liga ok', start: t0, end: t0 - 1 }, null, t0), null);
+  house.leagues.push({ id: 'L1', scores: {}, ...c });
+  const a = mkU({ id: 'a', name: 'Ana' }), b = mkU({ id: 'b', name: 'Bruno' }), z = mkU({ id: 'z', name: 'Zé' });
+  shop.leagueRecord(house, a, ['sueca'], true, t0 + 1);                       // ainda nao entrou: nao conta
+  assert.ok(shop.leagueJoin(house, a, 'L1', t0 + 1).ok); assert.ok(shop.leagueJoin(house, b, 'L1', t0 + 1).ok);
+  shop.leagueRecord(house, a, ['sueca'], true, t0 + 2);                       // 30
+  shop.leagueRecord(house, b, ['sueca'], false, t0 + 2);                      // 5
+  shop.leagueRecord(house, b, ['bingo'], true, t0 + 2);                       // jogo errado
+  shop.leagueRecord(house, b, ['sueca'], true, t0 + 11 * 86400000);           // fora das datas
+  const v = shop.leaguesView(house, a, t0 + 3)[0];
+  assert.deepEqual(v.top.map((r) => [r.name, r.p]), [['Ana', 30], ['Bruno', 5]]);
+  assert.equal(v.me.pos, 1); assert.equal(v.players, 2);
+  assert.equal(shop.leagueJoin(house, z, 'L1', t0 + 11 * 86400000).error, 'E_LEAGUE_ENDED');
+  assert.equal(shop.leagueJoin(house, z, 'nope').ok, false);
+});

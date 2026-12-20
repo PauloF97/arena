@@ -6,6 +6,7 @@ import * as Bisca from './bisca.js';
 import * as Copas from './copas.js';
 import * as Domino from './domino.js';
 import * as Damas from './damas.js';
+import { fxOf, leagueRecord } from './shop.js';
 import { suecaBot, sdBid, sdPlay, biscaBot, copasBot, dominoBot } from './bots.js';
 import { damasBot } from './damas.js';
 import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
@@ -273,7 +274,7 @@ export class Room {
       practice: !!this.preset.practice, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
       commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
-      players: this.seats.map((s) => (s ? { name: s.name, bot: !!s.bot, av: s.av ?? null } : null)),
+      players: this.seats.map((s) => (s ? { name: s.name, bot: !!s.bot, av: s.av ?? null, fx: s.fx ?? null } : null)),
       mine, countdownEnd: this.countdownEnd, deadline: this.deadline,
     };
   }
@@ -288,7 +289,7 @@ export class Room {
 
   addHuman(user) {
     const i = this.seats.indexOf(null);
-    this.seats[i] = { userId: user.id, name: user.name, av: user.av ?? null };
+    this.seats[i] = { userId: user.id, name: user.name, av: user.av ?? null, fx: fxOf(user) };
     this.mgr.store.adjust(user, -this.preset.fee);
     noteSpend(user, this.preset.fee);
   }
@@ -416,6 +417,7 @@ export class Room {
     for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
     for (const [u, , amount] of humans) {
       const ids = recordGame(u, { game: this.preset.game, name: this.preset.name, fee, payout: amount, players: this.preset.seats, proof: this.result.proof, multi: this.multi });
+      leagueRecord(store.house, u, this.games, amount > fee);
       if (ids.length) this.mgr.ctx.sendUser(u.id, { t: 'ach', ids });
       this.mgr.ctx.sendUser(u.id, { t: 'profile', profile: publicProfile(u) });
     }
