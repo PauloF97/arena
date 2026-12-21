@@ -10,7 +10,7 @@ import { landingView, legalView, legalPage, footerHtml, bizView } from './site.j
 import { AVATARS, AV_COLORS, adminView, adminOnMsg, adminClick, adminSubmit } from './admin-ui.js';
 import { duelViews } from './duel-ui.js';
 import { tutView, TUT } from './tutorial.js';
-import { dueloView, swapModal, swapPrompt, doSwap, setLevel as dlSetLevel, startDuel, endGame as dlEnd, duelResult, newSeed, inDuel } from './duelo-ui.js';
+import { dueloView, swapModal, swapPrompt, doSwap, setLevel as dlSetLevel, startDuel, endGame as dlEnd, duelResult, newSeed, inDuel, getDeck as dlDeck, pvpTick, pvpEnd, pvpResume, pvpActive } from './duelo-ui.js';
 import { stopViews, okWord } from './stop-ui.js';
 const tutSeen = () => { try { return JSON.parse(storage.get('arena_tut') || '[]'); } catch { return []; } };
 const tutOpen = (g, auto) => { if (!TUT[g]) return; S.tut = { game: g, step: 0, auto }; render(); };
@@ -41,7 +41,7 @@ function onMsg(m) {
   switch (m.t) {
     case 'welcome':
       storage.set('arena_token', m.token); storage.set('arena_name', m.user.name);
-      S.user = m.user; S.config = m.config; send({ t: 'profile' });
+      S.user = m.user; S.config = m.config; send({ t: 'profile' }); if (pvpActive()) setTimeout(() => send({ t: 'dsync' }), 400);
       if (/[?&](pack|gift)=ok/.test(location.search)) { const k = /gift=ok/.test(location.search) ? 'gift' : 'pack'; history.replaceState(null, '', location.pathname + location.hash); toast(t(k === 'gift' ? 'gift.paid' : 'pack.paid'), true); const re = () => { send({ t: 'shop' }); send({ t: 'packs' }); send({ t: 'profile' }); }; re(); setTimeout(re, 3000); setTimeout(re, 8000); }
       if (/[?&]club=ok/.test(location.search)) { history.replaceState(null, '', location.pathname + location.hash); toast(t('club.paid'), true); send({ t: 'shop' }); send({ t: 'wallet' }); }
       break;
@@ -71,6 +71,17 @@ function onMsg(m) {
       else if (m.did === 'contract') { sfx.win(); S.resModal = { ...m.got, title: 'ct.got' }; if (['epi', 'len'].includes(m.got.r)) confetti(2400, m.got.r === 'len' ? 'wn-jackpot' : 'wn-fireworks'); }
       break;
     case 'duelo': S.duelo = m.d; break;
+    case 'dq': S.dq = m.on ? Date.now() : null; if (m.on) { clearTimeout(S.dqT); S.dqT = setTimeout(() => { if (S.dq) render(); }, 15200); } break;
+    case 'dwait': S.dwait = m.code; break;
+    case 'dmatch': {
+      S.dq = null; S.dwait = null;
+      if (m.resume && pvpActive()) { pvpResume(m); return; }
+      if (inDuel()) return;
+      startDuel({ send, seed: m.seed, rewarded: false, S, pvp: m, onExit: () => { render(); if (loggedIn()) send({ t: 'duelo' }); } });
+      return;
+    }
+    case 'dtick': pvpTick(m); return;
+    case 'dend': S.duelo = m.d; pvpEnd(m); duelResult({ ...m, ranked: m.ranked }); return;
     case 'dstarted': { if (S.dlWait) { clearTimeout(S.dlWait); S.dlWait = null; dlGo(m.seed, true); } return; }
     case 'dres': S.duelo = m.d; duelResult(m); return;
     case 'boxnew': for (const k of m.tiers) toast(t('box.got', { t: t('box.t.' + k) }), true); sfx.win(); return;
@@ -1117,6 +1128,13 @@ $app.addEventListener('click', (e) => {
   else if (a === 'usermenu') { S.menu = !S.menu; render(); }
   else if (a === 'dl-level') { dlSetLevel(el.dataset.l); render(); }
   else if (a === 'dl-swap') { swapPrompt(S, el.dataset.c, render); }
+  else if (a === 'dl-queue') { send({ t: 'dq', deck: dlDeck() }); }
+  else if (a === 'dl-qx') { send({ t: 'dqx' }); S.dq = null; render(); }
+  else if (a === 'dl-botnow') { send({ t: 'dqx' }); S.dq = null; render(); dlPlay(); }
+  else if (a === 'dl-mkroom') { send({ t: 'dmk', deck: dlDeck() }); }
+  else if (a === 'dl-wx') { send({ t: 'dleave' }); S.dwait = null; render(); }
+  else if (a === 'dl-joincode') { const v = (document.getElementById('dlCode')?.value || '').trim().toUpperCase(); if (v) send({ t: 'dcode', code: v, deck: dlDeck() }); }
+  else if (a === 'dl-copy') { try { navigator.clipboard.writeText(el.dataset.c); toast('✓', true); } catch { /* sem area de transferencia */ } }
   else if (a === 'dl-info') { S.dlInfo = el.dataset.c; render(); }
   else if (a === 'dl-infox') { if (e.target === el) { S.dlInfo = null; render(); } }
   else if (a === 'dl-swapx') { if (e.target === el) { S.dlSwap = null; render(); } }

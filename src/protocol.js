@@ -71,6 +71,13 @@ export function handle(env, u, m, reply) {
       if (r.boxes?.length) reply({ t: 'boxnew', tiers: r.boxes });
       return null;
     }
+    case 'dq': return env.pvp ? env.pvp.enqueue(u, m.deck) : { ok: false, error: 'E_CANT_PLAY' };
+    case 'dqx': return env.pvp ? env.pvp.dequeue(u) : { ok: true };
+    case 'dmk': return env.pvp ? env.pvp.makeRoom(u, m.deck) : { ok: false, error: 'E_CANT_PLAY' };
+    case 'dcode': return env.pvp ? env.pvp.joinRoom(u, m.code, m.deck) : { ok: false, error: 'E_CANT_PLAY' };
+    case 'dplay': return env.pvp ? env.pvp.play(u, m.a) : { ok: false, error: 'E_CANT_PLAY' };
+    case 'dleave': return env.pvp ? env.pvp.leave(u) : { ok: true };
+    case 'dsync': return env.pvp ? env.pvp.sync(u) : { ok: true };
     case 'boxes': reply({ t: 'boxes', b: boxView(u) }); return null;
     case 'openbox': {
       if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };

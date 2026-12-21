@@ -9,15 +9,15 @@ const TX = {
   pt: { title: 'Duelo', play: '⚔️ JOGAR DUELO', train: 'Treino', easy: 'Fácil', normal: 'Normal', hard: 'Difícil', deck: 'O meu baralho', deckHint: 'Escolhe 8 cartas · energia média', coll: 'Cartas',
     league: 'Liga', trophies: 'troféus', next: 'para a próxima liga', rules: 'Duelo de 3 minutos: derruba mais torres que o adversário. A energia ⚡ enche sozinha. Arrasta uma carta para o teu lado da arena.',
     win: 'VITÓRIA!', lose: 'DERROTA', draw: 'EMPATE', again: 'Revanche', leave: 'Sair', quit: 'Desistir do duelo?', go: 'DUELO!', guest: 'Cria conta para guardar troféus e ganhar caixas.',
-    box: 'Caixa ganha!', noserver: 'Sem ligação: este duelo não conta para os troféus.', bot: 'Adversário 🤖', yourTurn: 'Arrasta uma carta para a arena', stats: 'Vitórias', cap: 'Limite diário de duelos com prémio atingido.', saved: 'Troféus', sudden: 'x2', m2: 'x2 ENERGIA!', m3: 'x3 ENERGIA!', ot: 'PRORROGAÇÃO' },
+    box: 'Caixa ganha!', noserver: 'Sem ligação: este duelo não conta para os troféus.', bot: 'Adversário 🤖', yourTurn: 'Arrasta uma carta para a arena', stats: 'Vitórias', cap: 'Limite diário de duelos com prémio atingido.', saved: 'Troféus', sudden: 'x2', online: 'Online', find: '🌐 Procurar adversário', mk: '👥 Criar sala com código', joinb: 'Entrar', codePh: 'CÓDIGO', searching: 'A procurar adversário…', cancel: 'Cancelar', botNow: 'Jogar contra o bot', waitCode: 'Partilha este código com o teu amigo', waiting: 'À espera do amigo…', friendly: 'sala de amigos', friendlyNote: 'Sala de amigos: não conta para troféus.', ranked: 'Online: vitória +25 🏆, derrota -20 🏆.', needAcc: 'Cria conta para jogar online.', copy: 'Copiar', copied: 'Copiado!', m2: 'x2 ENERGIA!', m3: 'x3 ENERGIA!', ot: 'PRORROGAÇÃO' },
   en: { title: 'Duel', play: '⚔️ PLAY DUEL', train: 'Practice', easy: 'Easy', normal: 'Normal', hard: 'Hard', deck: 'My deck', deckHint: 'Pick 8 cards · average cost', coll: 'Cards',
     league: 'League', trophies: 'trophies', next: 'to next league', rules: '3-minute duel: destroy more towers than your opponent. Energy ⚡ refills on its own. Drag a card to your side of the arena.',
     win: 'VICTORY!', lose: 'DEFEAT', draw: 'DRAW', again: 'Rematch', leave: 'Leave', quit: 'Forfeit the duel?', go: 'DUEL!', guest: 'Create an account to keep trophies and earn boxes.',
-    box: 'Box earned!', noserver: 'No connection: this duel does not count for trophies.', bot: 'Opponent 🤖', yourTurn: 'Drag a card onto the arena', stats: 'Wins', cap: 'Daily limit of rewarded duels reached.', saved: 'Trophies', sudden: 'x2', m2: 'x2 ENERGY!', m3: 'x3 ENERGY!', ot: 'OVERTIME' },
+    box: 'Box earned!', noserver: 'No connection: this duel does not count for trophies.', bot: 'Opponent 🤖', yourTurn: 'Drag a card onto the arena', stats: 'Wins', cap: 'Daily limit of rewarded duels reached.', saved: 'Trophies', sudden: 'x2', online: 'Online', find: '🌐 Find an opponent', mk: '👥 Create room with code', joinb: 'Join', codePh: 'CODE', searching: 'Looking for an opponent…', cancel: 'Cancel', botNow: 'Play the bot', waitCode: 'Share this code with your friend', waiting: 'Waiting for your friend…', friendly: 'friends room', friendlyNote: 'Friends room: does not count for trophies.', ranked: 'Online: win +25 🏆, loss -20 🏆.', needAcc: 'Create an account to play online.', copy: 'Copy', copied: 'Copied!', m2: 'x2 ENERGY!', m3: 'x3 ENERGY!', ot: 'OVERTIME' },
   es: { title: 'Duelo', play: '⚔️ JUGAR DUELO', train: 'Práctica', easy: 'Fácil', normal: 'Normal', hard: 'Difícil', deck: 'Mi mazo', deckHint: 'Elige 8 cartas · coste medio', coll: 'Cartas',
     league: 'Liga', trophies: 'trofeos', next: 'para la siguiente liga', rules: 'Duelo de 3 minutos: destruye más torres que tu rival. La energía ⚡ se recarga sola. Arrastra una carta a tu lado de la arena.',
     win: '¡VICTORIA!', lose: 'DERROTA', draw: 'EMPATE', again: 'Revancha', leave: 'Salir', quit: '¿Abandonar el duelo?', go: '¡DUELO!', guest: 'Crea una cuenta para guardar trofeos y ganar cajas.',
-    box: '¡Caja ganada!', noserver: 'Sin conexión: este duelo no cuenta para los trofeos.', bot: 'Rival 🤖', yourTurn: 'Arrastra una carta a la arena', stats: 'Victorias', cap: 'Límite diario de duelos con premio alcanzado.', saved: 'Trofeos', sudden: 'x2', m2: '¡x2 ENERGÍA!', m3: '¡x3 ENERGÍA!', ot: 'PRÓRROGA' },
+    box: '¡Caja ganada!', noserver: 'Sin conexión: este duelo no cuenta para los trofeos.', bot: 'Rival 🤖', yourTurn: 'Arrastra una carta a la arena', stats: 'Victorias', cap: 'Límite diario de duelos con premio alcanzado.', saved: 'Trofeos', sudden: 'x2', online: 'Online', find: '🌐 Buscar rival', mk: '👥 Crear sala con código', joinb: 'Entrar', codePh: 'CÓDIGO', searching: 'Buscando rival…', cancel: 'Cancelar', botNow: 'Jugar contra el bot', waitCode: 'Comparte este código con tu amigo', waiting: 'Esperando al amigo…', friendly: 'sala de amigos', friendlyNote: 'Sala de amigos: no cuenta para trofeos.', ranked: 'Online: victoria +25 🏆, derrota -20 🏆.', needAcc: 'Crea una cuenta para jugar online.', copy: 'Copiar', copied: '¡Copiado!', m2: '¡x2 ENERGÍA!', m3: '¡x3 ENERGÍA!', ot: 'PRÓRROGA' },
 };
 const NAMES = {
   pt: { esqueletos: 'Esqueletos', besteiro: 'Besteiro', berserkers: 'Berserkers', canhao: 'Canhão', besta: 'Torre de Besta', flechas: 'Chuva de Flechas', lanceiros: 'Lanceiros', espadachim: 'Espadachim', arqueiros: 'Arqueiros', cavaleiro: 'Cavaleiro', mago: 'Mago', ariete: 'Aríete', balao: 'Balão', catapulta: 'Catapulta', dragao: 'Dragão', golem: 'Golem', bolafogo: 'Bola de Fogo', raio: 'Raio' },
@@ -75,6 +75,7 @@ export function dueloView(S) {
       <div class="dh-bar"><i style="width:${pct}%"></i></div><small class="dim">${nx ? `${nx[0] - d.tr} ${tx.trophies} ${tx.next}` : '👑'}</small></div>
     <div class="dh-lv">${['easy', 'normal', 'hard'].map((k) => `<button class="${lvl === k ? 'on' : ''}" data-act="dl-level" data-l="${k}">${tx[k]}</button>`).join('')}</div>
     <button class="dh-play" data-act="dl-play">${tx.play}</button>
+    <div class="dh-online"><h3>🌐 ${tx.online}</h3>${S.profile?.email ? `<button class="dh-play alt" data-act="dl-queue">${tx.find}</button><p class="dim dh-rules">${tx.ranked}</p><div class="dh-row"><button class="dh-ghost" data-act="dl-mkroom">${tx.mk}</button></div><div class="dh-row"><input id="dlCode" class="dh-code" maxlength="6" placeholder="${tx.codePh}" autocapitalize="characters" autocomplete="off"><button class="dh-ghost" data-act="dl-joincode">${tx.joinb}</button></div>` : `<p class="tag">${tx.needAcc}</p>`}</div>
     <p class="dim dh-rules">${tx.rules}</p>
     <div class="dh-sec"><h3>${tx.deck}</h3><small>${tx.deckHint}: <b>${avg}</b> ⚡</small></div>
     <p class="dim dh-rules">${S_().info}</p><div class="dh-deck">${deck.map((c) => `<button class="dcb" data-act="dl-info" data-c="${c}">${cardHtml(c, 'sel')}</button>`).join('')}</div>
@@ -91,6 +92,8 @@ export function swapPrompt(S, newId, render) {
   S.dlSwap = newId; render();
 }
 export function swapModal(S) {
+  if (S.dq) return `<div class="overlay"><div class="crbox swapbox dq"><div class="dq-spin"></div><h3>${L().searching}</h3><button class="dh-ghost" data-act="dl-qx">${L().cancel}</button>${Date.now() - S.dq > 15000 ? `<button class="dh-play sm" data-act="dl-botnow">${L().botNow}</button>` : ''}</div></div>`;
+  if (S.dwait) return `<div class="overlay"><div class="crbox swapbox dq"><p class="tag">${L().waitCode}</p><div class="dq-code">${S.dwait}</div><div class="dq-spin"></div><small class="dim">${L().waiting}</small><div class="dh-row"><button class="dh-ghost" data-act="dl-copy" data-c="${S.dwait}">${L().copy}</button><button class="dh-ghost" data-act="dl-wx">${L().cancel}</button></div></div></div>`;
   if (S.dlInfo && !S.dlSwap) return `<div class="overlay" data-act="dl-infox"><div class="crbox swapbox"><div class="st-top">${cardHtml(S.dlInfo, 'sel')}${statsHtml(S.dlInfo)}</div>${isOpen(S.dlInfo) ? '' : `<p class="tag">🔒 ${S_().lockmsg.replace('{n}', unlockAt(S.dlInfo))}</p>`}<button class="dh-play sm" data-act="dl-infox">${S_().close}</button></div></div>`;
   if (!S.dlSwap) return '';
   const deck = getDeck(), tx = L();
@@ -103,10 +106,10 @@ export function setLevel(l) { storage.set('arena_duel_level', l); }
 // ---------- jogo ----------
 let G = null;   // estado do jogo em curso
 
-export function startDuel({ send, seed, rewarded, onExit, S }) {
+export function startDuel({ send, seed, rewarded, onExit, S, pvp }) {
   if (G) return;
   BEST = S?.duelo?.best || S?.duelo?.tr || 0;
-  const tx = L(), deck = getDeck(), level = getLevel();
+  const tx = L(), deck = pvp ? pvp.decks[pvp.me] : getDeck(), level = getLevel();
   const root = document.createElement('div'); root.id = 'dl'; root.className = 'dl';
   root.innerHTML = `<div class="dl-top"><button class="dl-x" data-d="quit" aria-label="x">✕</button><div class="dl-time"><b id="dlT">3:00</b><em id="dlX" hidden>${tx.sudden}</em></div><div class="dl-score"><span class="sc e" id="dlE">👑 0</span><span class="sc m" id="dlM">👑 0</span></div></div>
     <div class="dl-arena" id="dlA"><canvas id="dlC"></canvas><div class="dl-ov" id="dlO"></div><div class="dl-flash"></div><div class="dl-count" id="dlK"></div><div class="dl-hint" id="dlH">${tx.yourTurn}</div></div>
@@ -114,15 +117,17 @@ export function startDuel({ send, seed, rewarded, onExit, S }) {
       <div class="dl-hand" id="dlHand"></div></div><div class="dl-end" id="dlEnd" hidden></div>`;
   document.body.appendChild(root);
   const cv = root.querySelector('#dlC'), R = null;
-  const game = makeDuel(seed, level, deck);
-  G = { root, R, game, send, seed, rewarded, onExit, level, deck, plays: [], acc: 0, last: performance.now(), count: 3.2, started: false, sel: -1, over: false, raf: 0, handSig: '', S, shown: [0, 0], dead: false, endAt: 0 };
+  const game = pvp ? new Duel({ seed, level: 'none', decks: pvp.decks }) : makeDuel(seed, level, deck);
+  G = { me: pvp ? pvp.me : 0, pvp, allowed: 0, sched: new Map(), root, R, game, send, seed, rewarded, onExit, level, deck, plays: [], acc: 0, last: performance.now(), count: pvp ? Math.max(0.05, (pvp.startIn || 0) / 1000) : 3.2, started: false, sel: -1, over: false, raf: 0, handSig: '', S, shown: [0, 0], dead: false, endAt: 0 };
   const resize = () => { G?.R?.resize(); };
   G.resize = resize; window.addEventListener('resize', resize);
   bindInput();
+  if (pvp?.resume) { pvpResume(pvp, true); G.count = 0; }
+  if (pvp) { const v = root.querySelector('.dl-hint'); if (v) v.textContent = `vs ${pvp.names[1 - pvp.me]}${pvp.ranked ? '' : ' · ' + L().friendly}`; }
   const g0 = G;
   import('./duelo-3d.js').then((m) => {
     if (G !== g0 || g0.dead) return;
-    try { const R3 = new m.Renderer(cv, root.querySelector('#dlO')); R3.sfx = sfx; g0.R = R3; R3.resize(); setTimeout(resize, 60); g0.last = performance.now(); }
+    try { m.setMe(g0.me); const R3 = new m.Renderer(cv, root.querySelector('#dlO')); R3.sfx = sfx; g0.R = R3; R3.resize(); setTimeout(resize, 60); g0.last = performance.now(); }
     catch (err) { console.error(err); g0.dead = true; alert(getLang() === 'en' ? 'Your device cannot show the 3D arena.' : getLang() === 'es' ? 'Tu dispositivo no puede mostrar la arena 3D.' : 'O teu dispositivo não consegue mostrar a arena 3D.'); endGame(true); }
   }).catch((err) => { console.error(err); endGame(true); });
   buildHand();
@@ -132,7 +137,7 @@ export function startDuel({ send, seed, rewarded, onExit, S }) {
 }
 
 function buildHand() {
-  const { game, root } = G, h = game.hand[0], box = root.querySelector('#dlHand');
+  const { game, root } = G, h = game.hand[G.me], box = root.querySelector('#dlHand');
   box.innerHTML = `<div class="dl-next"><small>${getLang() === 'en' ? 'NEXT' : getLang() === 'es' ? 'SIG.' : 'SEG.'}</small><div class="dc mini ${CARDS[h.queue[0]].rar}"><b class="dce">${CARDS[h.queue[0]].cost}</b><span class="dem">${icon(h.queue[0])}</span></div></div>` +
     h.hand.map((id, i) => `<div class="dc ${CARDS[id].rar}" data-slot="${i}" data-card="${id}"><b class="dce">${CARDS[id].cost}</b><span class="dem">${icon(id)}</span><small>${nm(id)}</small><i class="dcfill"></i></div>`).join('');
   G.handSig = h.hand.join() + h.queue[0];
@@ -142,11 +147,13 @@ function bindInput() {
   const { root } = G, arena = root.querySelector('#dlA');
   const world = (e) => { const r = arena.getBoundingClientRect(), p = G.R.toWorld(e.clientX - r.left, e.clientY - r.top); return p; };
   const place = (slot, x, y) => {
-    const game = G.game; if (game.over || G.count > 0 || slot < 0) return false;
-    const id = game.hand[0].hand[slot], c = CARDS[id];
-    if (c.k !== 'spell') { if (!game.canPlace(0, x, y, false)) { y = Math.max(y, RIVER_Y + 1.8); if (!game.canPlace(0, x, y, false)) return false; } }
+    const game = G.game; if (game.over || G.count > 0 || slot < 0 || (G.pvp && !G.allowed)) return false;
+    const id = game.hand[G.me].hand[slot], c = CARDS[id], me = G.me, own = (yy) => (me ? Math.min(yy, RIVER_Y - 1.8) : Math.max(yy, RIVER_Y + 1.8));
+    if (game.elixir[me] < c.cost) { shakeCard(slot); return false; }
+    if (c.k !== 'spell') { if (!game.canPlace(me, x, y, false)) { y = own(y); if (!game.canPlace(me, x, y, false)) return false; } }
     x = Math.max(0.8, Math.min(W - 0.8, x)); y = Math.max(0.8, Math.min(H - 0.8, y));
     const t = game.tick;
+    if (G.pvp) { G.sel = -1; G.send({ t: 'dplay', a: { s: slot, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 } }); sfx.tick(); refreshHand(); return true; }
     if (game.play(0, slot, x, y)) { G.plays.push({ t, s: slot, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 }); G.sel = -1; refreshHand(); return true; }
     shakeCard(slot); return false;
   };
@@ -159,7 +166,7 @@ function bindInput() {
       const slot = Number(card.dataset.slot); drag = { slot, id: card.dataset.card, sx: e.clientX, sy: e.clientY, moved: false, pid: e.pointerId, touch: e.pointerType !== 'mouse' };
       root.setPointerCapture?.(e.pointerId); G.sel = slot; refreshHand(); sfx.tick(); e.preventDefault(); return;
     }
-    const b = e.target.closest('[data-d]'); if (b?.dataset.d === 'quit') { if (G.game.over || confirm(L().quit)) endGame(true); return; }
+    const b = e.target.closest('[data-d]'); if (b?.dataset.d === 'quit') { if (G.game.over || confirm(L().quit)) { if (G.pvp && !G.game.over) G.send({ t: 'dleave' }); endGame(true); } return; }
     if (G.sel >= 0 && e.target.closest('#dlA')) { const w = world(e); place(G.sel, w.x, w.y); }
   });
   root.addEventListener('pointermove', (e) => {
@@ -167,8 +174,8 @@ function bindInput() {
     if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 8) drag.moved = true;
     if (!drag.moved) return;
     const w = world(e), off = drag.touch ? 2.2 : 0, y = w.y - off, c = CARDS[drag.id];
-    const here = c.k === 'spell' || G.game.canPlace(0, w.x, y, false);   // inclui a zona do inimigo quando a torre dessa faixa cai
-    G.R.drag = { card: drag.id, x: w.x, y: c.k === 'spell' || here ? y : Math.max(y, RIVER_Y + 1.8), ok: (c.k === 'spell' ? w.x > -1 && w.x < W + 1 : here) && G.game.elixir[0] >= c.cost };
+    const me = G.me, here = c.k === 'spell' || G.game.canPlace(me, w.x, y, false), own = (yy) => (me ? Math.min(yy, RIVER_Y - 1.8) : Math.max(yy, RIVER_Y + 1.8));   // inclui a zona do inimigo quando a torre dessa faixa cai
+    G.R.drag = { card: drag.id, x: w.x, y: c.k === 'spell' || here ? y : own(y), ok: (c.k === 'spell' ? w.x > -1 && w.x < W + 1 : here) && G.game.elixir[G.me] >= c.cost };
     G.dragHint = true;
   });
   const up = (e) => {
@@ -181,12 +188,12 @@ function bindInput() {
 
 function refreshHand() {
   const { root, game } = G; if (!root) return;
-  const h = game.hand[0], sig = h.hand.join() + h.queue[0];
+  const h = game.hand[G.me], sig = h.hand.join() + h.queue[0];
   if (sig !== G.handSig) { const old = G.handSig; buildHand(); root.querySelectorAll('[data-slot]').forEach((el) => { el.classList.add('deal'); setTimeout(() => el.classList.remove('deal'), 420); }); }
   root.querySelectorAll('[data-slot]').forEach((el) => {
-    const i = Number(el.dataset.slot), c = CARDS[h.hand[i]], ok = game.elixir[0] >= c.cost;
+    const i = Number(el.dataset.slot), c = CARDS[h.hand[i]], ok = game.elixir[G.me] >= c.cost;
     el.classList.toggle('ok', ok); el.classList.toggle('sel', G.sel === i);
-    el.querySelector('.dcfill').style.height = ok ? '0%' : `${Math.round((1 - game.elixir[0] / c.cost) * 100)}%`;
+    el.querySelector('.dcfill').style.height = ok ? '0%' : `${Math.round((1 - game.elixir[G.me] / c.cost) * 100)}%`;
   });
 }
 
@@ -213,8 +220,10 @@ function loop(now) {
   if (!game.over) {
     G.acc += dt;
     let steps = 0;
-    while (G.acc >= TICK && steps < 4) { game.step(); G.acc -= TICK; steps++; if (game.events.length) { for (const e of game.events) if (e.k === 'mult' || e.k === 'ot') banner(e.k === 'ot' ? L().ot : e.m === 3 ? L().m3 : L().m2, e.k === 'ot' || e.m === 3); R.onEvents(game.events, game); game.events.length = 0; } if (game.over) break; }
-    if (steps >= 4) G.acc = 0;
+    const pv = G.pvp, may = () => !pv || game.tick < G.allowed, behind = () => pv && G.allowed - game.tick > 5;
+    while ((G.acc >= TICK || behind()) && may() && steps < (pv ? 8 : 4)) { if (pv) { const ps = G.sched.get(game.tick); if (ps) { for (const p of ps) game.play(p.team, p.s, p.x, p.y); G.sched.delete(game.tick); } } game.step(); G.acc = Math.max(0, G.acc - TICK); steps++; if (game.events.length) { for (const e of game.events) if (e.k === 'mult' || e.k === 'ot') banner(e.k === 'ot' ? L().ot : e.m === 3 ? L().m3 : L().m2, e.k === 'ot' || e.m === 3); R.onEvents(game.events, game); game.events.length = 0; } if (game.over) break; }
+    if (steps >= (pv ? 8 : 4)) G.acc = 0;
+    if (pv && game.tick >= G.allowed) G.acc = Math.min(G.acc, TICK * 0.9);
   }
   if (game.over && !G.over) { G.over = true; G.endAt = performance.now(); R.onEvents(game.events, game); game.events.length = 0; setTimeout(showEnd, 1500); }
   R.frame(game, Math.max(dt, 0.001), game.over ? 1 : G.acc / TICK);
@@ -222,8 +231,8 @@ function loop(now) {
   const q = G.q ||= { T: root.querySelector('#dlT'), X: root.querySelector('#dlX'), Ef: root.querySelector('#dlEf'), En: root.querySelector('#dlEn'), sc: [root.querySelector('#dlE'), root.querySelector('#dlM')], H: root.querySelector('#dlH'), K: root.querySelector('#dlK'), bar: root.querySelector('.dl-el') };
   const ts = fmt(game.secsLeft); if (ts !== G.ts) { G.ts = ts; q.T.textContent = ts; q.T.classList.toggle('low', game.secsLeft <= 10); }
   const mu = game.over ? 1 : game.mult; if (mu !== G.mu) { G.mu = mu; q.X.hidden = mu < 2; q.X.textContent = game.ot ? L().ot : `x${mu}`; q.bar.classList.toggle('boost', mu === 2); q.bar.classList.toggle('boost3', mu === 3); }
-  const el = game.elixir[0], ew = `${Math.round((el / MAX_ELIXIR) * 100)}%`; if (ew !== G.ew) { G.ew = ew; q.Ef.style.width = ew; } const en = Math.floor(el); if (en !== G.en) { G.en = en; q.En.textContent = en; }
-  const sc = q.sc, cr = [game.crowns[1], game.crowns[0]];
+  const el = game.elixir[G.me], ew = `${Math.round((el / MAX_ELIXIR) * 100)}%`; if (ew !== G.ew) { G.ew = ew; q.Ef.style.width = ew; } const en = Math.floor(el); if (en !== G.en) { G.en = en; q.En.textContent = en; }
+  const sc = q.sc, cr = [game.crowns[1 - G.me], game.crowns[G.me]];
   sc.forEach((s, i) => { if (G.shown[i] !== cr[i]) { G.shown[i] = cr[i]; s.textContent = `👑 ${cr[i]}`; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); } });
   if (q.H && !G.hintOff && (game.tick > 140 || G.plays.length)) { G.hintOff = true; q.H.style.opacity = 0; }
   if (now - (G.hAt || 0) > 90) { G.hAt = now; refreshHand(); }
@@ -232,23 +241,25 @@ function loop(now) {
 
 function showEnd() {
   if (!G || G.dead) return;
-  const { game, root } = G, R = G.R, tx = L(), r = game.result, win = r === 0, draw = r === -1;
+  const { game, root } = G, R = G.R, tx = L(), r = G.forceRes ?? game.result, win = r === G.me, draw = r === -1;
   const end = root.querySelector('#dlEnd');
   end.hidden = false;
   end.innerHTML = `<div class="de-card ${win ? 'w' : draw ? 'd' : 'l'}"><div class="de-ico">${win ? '🏆' : draw ? '🤝' : '💀'}</div><h2>${win ? tx.win : draw ? tx.draw : tx.lose}</h2>
-    <div class="de-score">👑 ${game.crowns[0]} — ${game.crowns[1]} 👑</div><div class="de-rew" id="deRew"><span class="dim">…</span></div>
-    <div class="de-btns"><button class="dh-play" data-d="again">${tx.again}</button><button class="dh-ghost" data-d="leave">${tx.leave}</button></div></div>`;
+    <div class="de-score">👑 ${game.crowns[G.me]} — ${game.crowns[1 - G.me]} 👑</div><div class="de-rew" id="deRew"><span class="dim">…</span></div>
+    <div class="de-btns">${G.pvp ? `<button class="dh-play" data-d="leave">${tx.leave}</button>` : `<button class="dh-play" data-d="again">${tx.again}</button><button class="dh-ghost" data-d="leave">${tx.leave}</button>`}</div></div>`;
   if (win) { R.confettiBurst(160); sfx.win(); } else if (!draw) sfx.lose();
-  end.onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; if (b.dataset.d === 'leave') endGame(true); if (b.dataset.d === 'again') { const cb = G.onExit; const send = G.send, S = G.S; endGame(false); cb('again'); } };
+  end.onclick = (e) => { const b = e.target.closest('[data-d]'); if (!b) return; if (b.dataset.d === 'leave') endGame(true); if (b.dataset.d === 'again') { if (G.pvp) { endGame(true); return; } const cb = G.onExit; const send = G.send, S = G.S; endGame(false); cb('again'); } };
   // enviar para validacao (so contas com email e sessao ligada)
-  if (G.rewarded) G.send({ t: 'dresult', seed: G.seed, level: G.level, deck: G.deck, plays: G.plays });
+  if (G.pvp) { if (G.dend) duelResult(G.dend); else root.querySelector('#deRew').innerHTML = '<span class="dim">…</span>'; }
+  else if (G.rewarded) G.send({ t: 'dresult', seed: G.seed, level: G.level, deck: G.deck, plays: G.plays });
   else root.querySelector('#deRew').innerHTML = `<span class="dim">${G.S?.profile?.email ? tx.noserver : tx.guest}</span>`;
-  if (G.rewarded) setTimeout(() => { const el = G?.root?.querySelector('#deRew'); if (el && el.textContent.trim() === '…') el.innerHTML = ''; }, 6000);
+  if (G.rewarded || G.pvp) setTimeout(() => { const el = G?.root?.querySelector('#deRew'); if (el && el.textContent.trim() === '…') el.innerHTML = ''; }, 6000);
 }
 export function duelResult(m) {
   if (!G || !G.root) return;
   const tx = L(), el = G.root.querySelector('#deRew'); if (!el) return;
   if (m.capped) { el.innerHTML = `<span class="dim">${tx.cap}</span>`; return; }
+  if (m.ranked === false || (G.pvp && !G.pvp.ranked)) { el.innerHTML = `<span class="dim">${tx.friendlyNote}</span>`; return; }
   let h = `<div class="de-tr ${m.delta >= 0 ? 'up' : 'down'}">🏆 ${m.delta >= 0 ? '+' : ''}${m.delta} <small>${tx.trophies} · ${m.tr}</small></div>`;
   if (m.boxes?.length) h += `<div class="de-box">🎁 ${tx.box}</div>`;
   if (m.unl?.length) { BEST = Math.max(BEST, m.tr); h += `<div class="de-box">🆕 ${S_().newcard} ${m.unl.map(nm).join(', ')}</div>`; }
@@ -262,3 +273,24 @@ export function endGame(exit) {
 }
 export const inDuel = () => !!G;
 export const newSeed = () => (Math.random() * 4294967296) >>> 0;
+
+// ---------- duelo online ----------
+export function pvpTick(m) {
+  if (!G?.pvp || G.pvp.id !== m.id) return;
+  for (const p of m.plays || []) { (G.sched.get(p.t) || G.sched.set(p.t, []).get(p.t)).push(p); }
+  G.allowed = Math.max(G.allowed, m.n);
+}
+export function pvpEnd(m) {
+  if (!G?.pvp || G.pvp.id !== m.id) return;
+  G.dend = m; G.pvp.ranked = m.ranked ?? G.pvp.ranked;
+  if (!G.game.over) { G.forceRes = m.result; if (m.forfeit && !G.over) { G.over = true; setTimeout(showEnd, 600); } }
+  else if (G.root.querySelector('#deRew')) duelResult(m);
+}
+export function pvpResume(m, init) {
+  if (!G?.pvp || G.pvp.id !== m.id) return;
+  if (!init) { G.game = new Duel({ seed: m.seed, level: 'none', decks: m.decks }); G.sched = new Map(); G.acc = 0; }
+  for (const p of m.plays || []) (G.sched.get(p.t) || G.sched.set(p.t, []).get(p.t)).push(p);
+  G.allowed = m.n; G.count = 0;
+  const g = G.game; while (g.tick < G.allowed && !g.over) { const ps = G.sched.get(g.tick); if (ps) { for (const p of ps) g.play(p.team, p.s, p.x, p.y); G.sched.delete(g.tick); } g.step(); g.events.length = 0; }
+}
+export const pvpActive = () => !!G?.pvp;

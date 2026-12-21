@@ -3,10 +3,13 @@ import * as THREE from './vendor/three.module.min.js';
 import { dsfx } from './duelo-sfx.js';
 import { W, H, RIVER_Y, BRIDGES, CARDS, DEPLOY_SECS, rng } from './duelo-engine.js';
 
+let ME = 0;   // equipa do jogador deste ecra (0 = em baixo). A equipa do jogador aparece sempre a azul.
+export const setMe = (m) => { ME = m; };
 export const TEAMC = [
   { main: 0x3a6fe0, light: 0x8fb3ff, dark: 0x1d3f91, css: '#3a6fe0', cssL: '#8fb3ff' },
   { main: 0xd8344a, light: 0xff8f9d, dark: 0x8f1c2c, css: '#d8344a', cssL: '#ff8f9d' },
 ];
+const tc = (t) => TEAMC[t === ME ? 0 : 1];
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = (p) => p * p * (3 - 2 * p);
 const W2 = W / 2, H2 = H / 2;
@@ -39,7 +42,7 @@ function pivot(x, y, z, ...kids) { const g = new THREE.Group(); g.position.set(x
 // ---------- modelos ----------
 // forward do modelo = +z. 'ud' guarda partes para animar.
 function human(team, o) {
-  const T = TEAMC[team], S = o.scale || 1, root = new THREE.Group(), ud = { parts: {}, kind: 'human', opts: o };
+  const T = tc(team), S = o.scale || 1, root = new THREE.Group(), ud = { parts: {}, kind: 'human', opts: o };
   const armor = o.armor ?? STEEL, tunic = o.robe ? T.main : T.main;
   const body = new THREE.Group(); body.position.y = 0.58; root.add(body);
   // pernas
@@ -88,7 +91,7 @@ function human(team, o) {
 
 function wheel(r, w) { const g = new THREE.Group(); const t = cyl(r, r, w, 0x4a2f14, {}, 14); t.rotation.z = Math.PI / 2; g.add(t); for (let i = 0; i < 3; i++) { const s = box(w * 1.1, r * 1.9, 0.04, 0x8a5a2b); s.rotation.x = (i * Math.PI) / 3; g.add(s); } return g; }
 function ram(team) {
-  const T = TEAMC[team], root = new THREE.Group(), ud = { kind: 'ram', parts: {}, h: 1.9 };
+  const T = tc(team), root = new THREE.Group(), ud = { kind: 'ram', parts: {}, h: 1.9 };
   root.add(at(box(1.15, 0.18, 2.3, WOOD_D), 0, 0.42, 0));
   const wh = []; for (const [x, z] of [[-0.6, -0.8], [0.6, -0.8], [-0.6, 0.8], [0.6, 0.8]]) { const w = wheel(0.3, 0.14); w.position.set(x, 0.3, z); root.add(w); wh.push(w); } ud.parts.wheels = wh;
   const roofL = at(box(0.8, 0.08, 2.1, T.main), -0.4, 1.38, 0); roofL.rotation.z = 0.7; const roofR = at(box(0.8, 0.08, 2.1, T.light), 0.4, 1.38, 0); roofR.rotation.z = -0.7; root.add(roofL, roofR);
@@ -97,7 +100,7 @@ function ram(team) {
   root.add(log); ud.parts.log = log; root.userData = ud; return root;
 }
 function catapult(team) {
-  const T = TEAMC[team], root = new THREE.Group(), ud = { kind: 'catapult', parts: {}, h: 2.3 };
+  const T = tc(team), root = new THREE.Group(), ud = { kind: 'catapult', parts: {}, h: 2.3 };
   root.add(at(box(1.3, 0.16, 1.9, WOOD_D), 0, 0.5, 0)); root.add(at(box(0.9, 0.12, 1.5, WOOD), 0, 0.62, 0));
   const wh = []; for (const [x, z] of [[-0.75, -0.7], [0.75, -0.7], [-0.75, 0.7], [0.75, 0.7]]) { const w = wheel(0.34, 0.16); w.position.set(x, 0.34, z); root.add(w); wh.push(w); } ud.parts.wheels = wh;
   for (const x of [-0.35, 0.35]) { const p = at(box(0.1, 1.1, 0.12, WOOD_D), x, 1.1, 0.05); root.add(p); }
@@ -108,7 +111,7 @@ function catapult(team) {
   root.userData = ud; return root;
 }
 function balloon(team) {
-  const T = TEAMC[team], root = new THREE.Group(), ud = { kind: 'balloon', parts: {}, h: 4 };
+  const T = tc(team), root = new THREE.Group(), ud = { kind: 'balloon', parts: {}, h: 4 };
   const g = new THREE.SphereGeometry(0.9, 18, 14), col = new Float32Array(g.attributes.position.count * 3), pos = g.attributes.position, c1 = new THREE.Color(T.main), c2 = new THREE.Color(T.light);
   for (let i = 0; i < pos.count; i++) { const a = Math.atan2(pos.getX(i), pos.getZ(i)), c = Math.floor(((a + Math.PI) / TAU) * 10) % 2 ? c1 : c2; col.set([c.r, c.g, c.b], i * 3); }
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
@@ -119,7 +122,7 @@ function balloon(team) {
   root.add(at(sph(0.1, SKIN), 0, 1.25, 0)); root.userData = ud; return root;
 }
 function dragon(team) {
-  const T = TEAMC[team], root = new THREE.Group(), ud = { kind: 'dragon', parts: {}, h: 3 };
+  const T = tc(team), root = new THREE.Group(), ud = { kind: 'dragon', parts: {}, h: 3 };
   const g = new THREE.Group(); root.add(g); ud.parts.g = g;
   const bodyM = sph(0.5, T.main); bodyM.scale.set(0.85, 0.8, 1.5); g.add(bodyM); const belly = sph(0.4, 0xf3d8a4); belly.scale.set(0.8, 0.7, 1.4); belly.position.set(0, -0.1, 0.05); g.add(belly);
   const neck = at(cyl(0.16, 0.24, 0.7, T.main), 0, 0.28, 0.78); neck.rotation.x = 0.7; g.add(neck);
@@ -131,7 +134,7 @@ function dragon(team) {
   root.userData = ud; return root;
 }
 function golem(team) {
-  const T = TEAMC[team], root = new THREE.Group(), ud = { kind: 'golem', parts: {}, h: 3.4 }, st = 0x9a958a, st2 = 0xb3aea2;
+  const T = tc(team), root = new THREE.Group(), ud = { kind: 'golem', parts: {}, h: 3.4 }, st = 0x9a958a, st2 = 0xb3aea2;
   const body = new THREE.Group(); body.position.y = 1.0; root.add(body); ud.parts.body = body;
   const legL = pivot(-0.4, 1.0, 0, at(box(0.5, 1.0, 0.5, 0x7a766d), 0, -0.5, 0)), legR = pivot(0.4, 1.0, 0, at(box(0.5, 1.0, 0.5, 0x7a766d), 0, -0.5, 0)); root.add(legL, legR); ud.parts.legL = legL; ud.parts.legR = legR;
   body.add(at(box(1.5, 1.3, 1.0, st), 0, 0.65, 0)); body.add(at(box(1.1, 0.8, 0.1, st2), 0, 0.7, 0.52)); body.add(at(box(1.55, 0.2, 1.05, T.main), 0, 0.15, 0));
@@ -140,7 +143,7 @@ function golem(team) {
   ud.parts.armL = mkArm(-1); ud.parts.armR = mkArm(1); root.userData = ud; return root;
 }
 function cannon(team) {
-  const T = TEAMC[team], root = new THREE.Group(), ud = { kind: 'cannon', parts: {}, h: 1.6 };
+  const T = tc(team), root = new THREE.Group(), ud = { kind: 'cannon', parts: {}, h: 1.6 };
   root.add(at(cyl(1.0, 1.15, 0.3, 0x8d867a), 0, 0.15, 0)); root.add(at(box(1.3, 0.35, 1.5, WOOD_D), 0, 0.5, 0));
   for (const x of [-0.7, 0.7]) { const w = wheel(0.42, 0.18); w.position.set(x, 0.55, 0); root.add(w); }
   const barrel = new THREE.Group(); barrel.position.set(0, 0.95, -0.1);
@@ -150,7 +153,7 @@ function cannon(team) {
   root.userData = ud; return root;
 }
 function xbow(team) {
-  const T = TEAMC[team], root = new THREE.Group(), ud = { kind: 'xbow', parts: {}, h: 3.0 };
+  const T = tc(team), root = new THREE.Group(), ud = { kind: 'xbow', parts: {}, h: 3.0 };
   root.add(at(cyl(1.0, 1.2, 0.3, 0x8d867a), 0, 0.15, 0));
   root.add(at(cyl(0.7, 0.9, 1.7, STONE, {}, 14), 0, 1.15, 0)); root.add(at(cyl(0.95, 0.95, 0.18, T.main, {}, 14), 0, 2.05, 0));
   for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; const c = box(0.28, 0.3, 0.2, 0xcfc8b8); c.position.set(Math.cos(a) * 0.82, 2.3, Math.sin(a) * 0.82); c.rotation.y = -a; root.add(c); }
@@ -232,7 +235,7 @@ function makeTower(team, kind) {
   try { return makeTower_(team, kind); } finally { share = true; }
 }
 function makeTower_(team, kind) {
-  const T = TEAMC[team], K = kind === 'king', root = new THREE.Group(), ud = { mats: [], K }, R = K ? 1.45 : 1.15, bodyH = K ? 3.2 : 2.6;
+  const T = tc(team), K = kind === 'king', root = new THREE.Group(), ud = { mats: [], K }, R = K ? 1.45 : 1.15, bodyH = K ? 3.2 : 2.6;
   const st = (c, o) => { const m = mesh(...[]); return m; };
   const base = cyl(R + 0.25, R + 0.35, 0.35, 0x9d968a); base.position.y = 0.17; base.receiveShadow = true; root.add(base);
   const body = cyl(R * 0.85, R, bodyH, STONE, {}, 16); body.position.y = 0.35 + bodyH / 2; body.receiveShadow = true; root.add(body); ud.body = body;
@@ -374,10 +377,10 @@ export class Renderer {
     this.cw = cw; this.ch = ch; this.r.setPixelRatio(this.dprCur || dpr); this.r.setSize(cw, ch, false); this.cam.aspect = cw / ch;
     this.pu.scale.value = ch * (this.dprCur || dpr) * 0.9;
     // afasta a camara ate caber toda a arena (incl. as torres de cima e a margem de baixo)
-    const pitch = 0.98, tgt = new THREE.Vector3(0, 0, 0.6), pts = [[-W2 + 0.1, 0, H2 + 0.4], [W2 - 0.1, 0, H2 + 0.4], [-W2 + 0.1, 0, -H2 - 0.2], [W2 - 0.1, 0, -H2 - 0.2], [0, 7.2, -H2 + 3.2], [-W2 + 3.6, 4.0, -H2 + 6.8]];
+    const sg = ME ? -1 : 1, pitch = 0.98, tgt = new THREE.Vector3(0, 0, 0.6 * sg), pts = [[-W2 + 0.1, 0, H2 + 0.4], [W2 - 0.1, 0, H2 + 0.4], [-W2 + 0.1, 0, -H2 - 0.2], [W2 - 0.1, 0, -H2 - 0.2], [0, 7.2, -H2 + 3.2], [-W2 + 3.6, 4.0, -H2 + 6.8]];
     let D = 18;
-    for (; D < 120; D += 0.5) { this.cam.position.set(0, tgt.y + Math.sin(pitch) * D, tgt.z + Math.cos(pitch) * D); this.cam.lookAt(tgt); this.cam.updateMatrixWorld(); this.cam.updateProjectionMatrix();
-      let ok = true; for (const p of pts) { const v = new THREE.Vector3(...p).project(this.cam); if (Math.abs(v.x) > 0.97 || v.y > 0.92 || v.y < -0.97) { ok = false; break; } } if (ok) break; }
+    for (; D < 120; D += 0.5) { this.cam.position.set(0, tgt.y + Math.sin(pitch) * D, tgt.z + sg * Math.cos(pitch) * D); this.cam.lookAt(tgt); this.cam.updateMatrixWorld(); this.cam.updateProjectionMatrix();
+      let ok = true; for (const p of pts) { const v = new THREE.Vector3(p[0], p[1], p[2] * sg).project(this.cam); if (Math.abs(v.x) > 0.97 || v.y > 0.92 || v.y < -0.97) { ok = false; break; } } if (ok) break; }
     this.camBase.copy(this.cam.position); this.tgt = tgt;
   }
   toWorld(px, py) {
@@ -389,7 +392,7 @@ export class Renderer {
 
   build(game) {
     this.towerObj = game.towers.map((t) => { const o = makeTower(t.team, t.kind); o.position.set(wx(t.x), 0, wz(t.y)); this.scene.add(o); return o; });
-    this.labels = game.towers.map((t) => { const d = document.createElement('div'); d.className = `tl t${t.team}${t.kind === 'king' ? ' k' : ''}`; d.innerHTML = '<b></b><i><s></s><u></u></i>'; this.ov.appendChild(d); return { d, b: d.firstChild, u: d.querySelector('u'), s: d.querySelector('s'), v: -1 }; });
+    this.labels = game.towers.map((t) => { const d = document.createElement('div'); d.className = `tl t${t.team === ME ? 0 : 1}${t.kind === 'king' ? ' k' : ''}`; d.innerHTML = '<b></b><i><s></s><u></u></i>'; this.ov.appendChild(d); return { d, b: d.firstChild, u: d.querySelector('u'), s: d.querySelector('s'), v: -1 }; });
     this.built = true; this.sun.shadow.needsUpdate = true;
   }
 
@@ -399,11 +402,11 @@ export class Renderer {
     for (const e of evs) {
       const X = wx(e.x ?? 0), Z = wz(e.y ?? 0);
       switch (e.k) {
-        case 'deploy': this.ring(X, Z, 1.5, TEAMC[e.team].light, 0.55); this.puff(X, 0.2, Z, 14, 0xe9d9b0, 2.6, 0.55, 0.45, 2, 0.4); dsfx.deploy(); break;
+        case 'deploy': this.ring(X, Z, 1.5, tc(e.team).light, 0.55); this.puff(X, 0.2, Z, 14, 0xe9d9b0, 2.6, 0.55, 0.45, 2, 0.4); dsfx.deploy(); break;
         case 'swing': dsfx.swing(e.card); this.puff(wx(e.tx), 0.8, wz(e.ty), 5, 0xffffff, 3, 0.25, 0.25); if (e.card === 'balao') { this.ring(wx(e.tx), wz(e.ty), 1.3, 0xffb347, 0.4); this.puff(wx(e.tx), 0.5, wz(e.ty), 16, 0xff9a3a, 5, 0.5, 0.5); this.shake = Math.max(this.shake, 3); } if (e.card === 'ariete' || e.card === 'golem') this.shake = Math.max(this.shake, 3); break;
-        case 'shoot': dsfx.shoot(e.shot); if (e.shot === 'bolt') this.puff(X, 2.4, Z, 3, TEAMC[e.team].light, 2, 0.2, 0.25); else if (e.shot === 'rock') { this.puff(X, 1.2, Z, 8, 0xd9c7a0, 2, 0.4, 0.4, 1, 0.3); } break;
+        case 'shoot': dsfx.shoot(e.shot); if (e.shot === 'bolt') this.puff(X, 2.4, Z, 3, tc(e.team).light, 2, 0.2, 0.25); else if (e.shot === 'rock') { this.puff(X, 1.2, Z, 8, 0xd9c7a0, 2, 0.4, 0.4, 1, 0.3); } break;
         case 'hit': this.hitFx(e); break;
-        case 'death': { this.puff(X, 0.8, Z, 18, e.team === 0 ? 0x7aa8ff : 0xff8d8d, 4, 0.7, 0.4); this.puff(X, 0.5, Z, 10, 0xdddddd, 2, 0.8, 0.6, 0, 0.3); break; }
+        case 'death': { this.puff(X, 0.8, Z, 18, e.team === ME ? 0x7aa8ff : 0xff8d8d, 4, 0.7, 0.4); this.puff(X, 0.5, Z, 10, 0xdddddd, 2, 0.8, 0.6, 0, 0.3); break; }
         case 'tower': this.towerBlast(e); break;
         case 'spell': this.spellFx(e); break;
         case 'boom': this.boom(e); break;
@@ -414,10 +417,10 @@ export class Renderer {
   }
   hitFx(e) {
     const big = e.dmg >= 300; const now = performance.now();
-    const d = document.createElement('span'); d.className = `dn k-${e.dk || 'phys'}${e.tower ? ' tw' : ''}${big ? ' big' : ''}${e.team === 0 ? ' me' : ''}`; d.textContent = e.dmg;
+    const d = document.createElement('span'); d.className = `dn k-${e.dk || 'phys'}${e.tower ? ' tw' : ''}${big ? ' big' : ''}${e.team === ME ? ' me' : ''}`; d.textContent = e.dmg;
     const p = this.project(e.x + (Math.random() - 0.5) * 0.8, e.y, e.tower ? 3 : 1.7); d.style.left = `${p.x}px`; d.style.top = `${p.y}px`;
     if (this.floats.length < 16) { this.ov.appendChild(d); this.floats.push(d); setTimeout(() => { d.remove(); this.floats = this.floats.filter((x) => x !== d); }, 850); }
-    this.puff(wx(e.x), e.tower ? 1.5 : 0.9, wz(e.y), big ? 14 : 4, ({ fire: 0xff9a3a, magic: 0xd9a8ff, bolt: 0x9fd4ff, blunt: 0xd9c7a0 })[e.dk] ?? (e.team === 0 ? 0xff9a9a : 0xffffff), big ? 5 : 2.6, 0.35, 0.28);
+    this.puff(wx(e.x), e.tower ? 1.5 : 0.9, wz(e.y), big ? 14 : 4, ({ fire: 0xff9a3a, magic: 0xd9a8ff, bolt: 0x9fd4ff, blunt: 0xd9c7a0 })[e.dk] ?? (e.team === ME ? 0xff9a9a : 0xffffff), big ? 5 : 2.6, 0.35, 0.28);
     const ent = this.ents.get(e.id); if (ent) ent.flash = 0.14; const ti = this.towerIdx?.get(e.id); if (ti != null) this.tflash[ti] = 0.14;
     if (e.dmg >= 400) this.shake = Math.max(this.shake, 0.35);
     dsfx.hit(e.dk, e.tower);
@@ -474,8 +477,8 @@ export class Renderer {
     const seen = new Set();
     for (const u of game.units) {
       seen.add(u.id); let e = this.ents.get(u.id);
-      if (!e) { const m = FACT[u.card](u.team); const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.64, 24), new THREE.MeshBasicMaterial({ color: TEAMC[u.team].main, transparent: true, opacity: 0.95, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07;
-        const disc = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: TEAMC[u.team].main, transparent: true, opacity: 0.25, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.065;
+      if (!e) { const m = FACT[u.card](u.team); const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.64, 24), new THREE.MeshBasicMaterial({ color: tc(u.team).main, transparent: true, opacity: 0.95, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07;
+        const disc = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: tc(u.team).main, transparent: true, opacity: 0.25, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.065;
         const rs = (CARDS[u.card].r * 2.2 + 0.3) * 1.3; ring.scale.setScalar(rs); disc.scale.setScalar(rs);
         m.traverse((o) => { if (o.isMesh) o.castShadow = false; });
         const blob = new THREE.Mesh(geo('sph', 0.5, 12, 8), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false })); blob.scale.set(rs * 0.8, 0.02, rs * 0.8); blob.position.y = 0.06;
@@ -513,7 +516,7 @@ export class Renderer {
   unitBar(e, u, x, y, h) {
     if (!e.bar) {
       const g = new THREE.Group(), mk = (w, hh, c, z) => { const m = new THREE.Mesh(geo('plane', w, hh), new THREE.MeshBasicMaterial({ color: c, depthTest: false, transparent: true })); m.renderOrder = 10 + z; m.position.z = z * 0.001; return m; };
-      const frame = mk(1.06, 0.26, 0xffffff, 0), bg = mk(1.0, 0.2, 0x10131f, 1), trail = mk(1, 0.2, 0xffffff, 2), fl = mk(1, 0.2, u.team === 0 ? 0x3d9bff : 0xff4a5c, 3);
+      const frame = mk(1.06, 0.26, 0xffffff, 0), bg = mk(1.0, 0.2, 0x10131f, 1), trail = mk(1, 0.2, 0xffffff, 2), fl = mk(1, 0.2, u.team === ME ? 0x3d9bff : 0xff4a5c, 3);
       g.add(frame, bg, trail, fl); this.scene.add(g); e.bar = g; e.barFill = fl; e.barTrail = trail; e.tr = u.hp / u.maxhp;
     }
     const b = e.bar, p = clamp(u.hp / u.maxhp, 0, 1), w = 1.5 + CARDS[u.card].r * 1.6;
@@ -521,7 +524,7 @@ export class Renderer {
     b.visible = true; b.position.set(wx(x), h + e.h * VS * 1.02 + 0.35, wz(y)); b.quaternion.copy(this.cam.quaternion); b.scale.set(w, 1.15, 1);
     e.barFill.scale.x = Math.max(0.01, p); e.barFill.position.x = -(1 - p) * 0.5;
     e.barTrail.scale.x = Math.max(0.01, e.tr); e.barTrail.position.x = -(1 - e.tr) * 0.5;
-    e.barFill.material.color.setHex(p < 0.3 ? 0xffd23a : u.team === 0 ? 0x3d9bff : 0xff4a5c);
+    e.barFill.material.color.setHex(p < 0.3 ? 0xffd23a : u.team === ME ? 0x3d9bff : 0xff4a5c);
   }
   syncTowers(game, dt, now) {
     game.towers.forEach((t, i) => {
@@ -546,7 +549,7 @@ export class Renderer {
       if (p.spell) continue; seen.add(p.id); let m = this.projs.get(p.id);
       const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha;
       if (!m) {
-        m = p.shot === 'arrow' ? new THREE.Group() : p.shot === 'ball' ? sph(0.26, 0x23262e) : p.shot === 'orb' ? sph(0.24, 0xd9a8ff, { emissive: 0xa05bff, cast: false }) : p.shot === 'fire' ? sph(0.34, 0xffb347, { emissive: 0xff6a00, cast: false }) : p.shot === 'rock' ? sph(0.3, 0x8d867a) : sph(0.14, TEAMC[p.team].light, { emissive: TEAMC[p.team].main, cast: false });
+        m = p.shot === 'arrow' ? new THREE.Group() : p.shot === 'ball' ? sph(0.26, 0x23262e) : p.shot === 'orb' ? sph(0.24, 0xd9a8ff, { emissive: 0xa05bff, cast: false }) : p.shot === 'fire' ? sph(0.34, 0xffb347, { emissive: 0xff6a00, cast: false }) : p.shot === 'rock' ? sph(0.3, 0x8d867a) : sph(0.14, tc(p.team).light, { emissive: tc(p.team).main, cast: false });
         if (p.shot === 'arrow') { const sh = cyl(0.015, 0.015, 0.7, 0xf1e2b8, { cast: false }, 4); sh.rotation.x = Math.PI / 2; const hd = cone(0.04, 0.12, 0xd0d0d0, { cast: false }, 5); hd.rotation.x = Math.PI / 2; hd.position.z = 0.4; m.add(sh, hd); }
         this.scene.add(m); this.projs.set(p.id, m); m.userData.x0 = p.x; m.userData.y0 = p.y;
       }
@@ -590,10 +593,10 @@ export class Renderer {
       if (this.ghostId !== d.card) { if (this.ghost) this.scene.remove(this.ghost); const gg = new THREE.Group(); const s = sph(0.55, d.card === 'raio' ? 0x9fd4ff : 0xff8a2a, { emissive: d.card === 'raio' ? 0x4488ff : 0xff5a00, cast: false, alpha: 0.85 }); s.position.y = 1.4; gg.add(s); this.scene.add(gg); this.ghost = gg; this.ghostId = d.card; }
       this.ghost.position.set(wx(d.x), 0, wz(d.y)); this.ghost.children[0].position.y = 1.4 + Math.sin(now * 6) * 0.12;
     } else {
-      z.visible = true; z.scale.set(W, (H - RIVER_Y - 1.6), 1); z.position.set(0, 0.06, wz(RIVER_Y + 1.6 + (H - RIVER_Y - 1.6) / 2)); z.material.opacity = pulse;
-      this.zone2.forEach((m, l) => { const dead = game.towers[3 + l].dead; m.visible = dead; if (dead) { m.scale.set(W / 2, RIVER_Y - 1 - 11, 1); m.position.set(wx(l * W / 2 + W / 4), 0.06, wz(11 + (RIVER_Y - 1 - 11) / 2)); m.material.opacity = pulse; } });
+      z.visible = true; if (ME) { z.scale.set(W, RIVER_Y - 1.6, 1); z.position.set(0, 0.06, wz((RIVER_Y - 1.6) / 2)); } else { z.scale.set(W, (H - RIVER_Y - 1.6), 1); z.position.set(0, 0.06, wz(RIVER_Y + 1.6 + (H - RIVER_Y - 1.6) / 2)); } z.material.opacity = pulse;
+      this.zone2.forEach((m, l) => { const dead = game.towers[(ME ? 0 : 3) + l].dead; m.visible = dead; if (dead) { const y0 = ME ? RIVER_Y + 1 : 11, y1 = ME ? 21 : RIVER_Y - 1; m.scale.set(W / 2, y1 - y0, 1); m.position.set(wx(l * W / 2 + W / 4), 0.06, wz((y0 + y1) / 2)); m.material.opacity = pulse; } });
       this.mark.scale.setScalar(0.85); this.mark.material.color.set(d.ok ? 0x8fe0ff : 0xff6b6b); this.mark.position.set(wx(d.x), 0.08, wz(d.y));
-      if (this.ghostId !== d.card) { if (this.ghost) this.scene.remove(this.ghost); const gm = FACT[d.card](0); gm.traverse((o) => { if (o.isMesh) { o.material.transparent = true; o.material.opacity = 0.7; o.castShadow = false; } }); const gg = new THREE.Group(); gg.add(gm); gg.rotation.y = Math.PI; this.scene.add(gg); this.ghost = gg; this.ghostId = d.card; }
+      if (this.ghostId !== d.card) { if (this.ghost) this.scene.remove(this.ghost); const gm = FACT[d.card](0); gm.traverse((o) => { if (o.isMesh) { o.material.transparent = true; o.material.opacity = 0.7; o.castShadow = false; } }); const gg = new THREE.Group(); gg.add(gm); gg.rotation.y = Math.PI; this.scene.add(gg); gg.rotation.y = ME ? 0 : Math.PI; this.ghost = gg; this.ghostId = d.card; }
       this.ghost.position.set(wx(d.x), 0.05 + Math.abs(Math.sin(now * 5)) * 0.08, wz(d.y)); this.ghost.children[0].userData.phase = 0;
     }
   }

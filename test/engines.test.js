@@ -616,3 +616,44 @@ test('duelo: cartas desbloqueiam por troféus e o servidor recusa baralhos com c
   const s3 = D.start(v, t0), r = D.submit(v, { seed: s3, level: 'easy', deck: E.DEFAULT_DECK, plays: [] }, t0 + 4e5);
   assert.ok(Array.isArray(r.unl));
 });
+
+test('duelo online: o servidor emparelha, corre a partida e os clientes chegam ao mesmo resultado', async () => {
+  const { Pvp } = await import('../src/dpvp.js'), E = await import('../public/duelo-engine.js');
+  const msgs = new Map(); const sendUser = (id, o) => { (msgs.get(id) ?? msgs.set(id, []).get(id)).push(o); };
+  const pvp = new Pvp({ save() {} }, { sendUser, isOnline: () => true });
+  const A = { id: 'pa', name: 'A', duelo: { tr: 0, w: 0, l: 0, d: 0, best: 0 } }, B = { id: 'pb', name: 'B', duelo: { tr: 10, w: 0, l: 0, d: 0, best: 10 } };
+  assert.equal(pvp.enqueue(A, E.DEFAULT_DECK).ok, true); assert.equal(pvp.enqueue(A, E.DEFAULT_DECK).ok, false);   // ja na fila
+  assert.equal(pvp.enqueue(B, ['golem', ...E.DEFAULT_DECK.slice(1)]).ok, false);                                // carta bloqueada
+  assert.equal(pvp.enqueue(B, E.DEFAULT_DECK).ok, true);
+  const ma = msgs.get('pa').find((m) => m.t === 'dmatch'), mb = msgs.get('pb').find((m) => m.t === 'dmatch');
+  assert.ok(ma && mb); assert.equal(ma.seed, mb.seed); assert.notEqual(ma.me, mb.me);
+  const m = [...pvp.matches.values()][0]; m.startAt = Date.now() - 1000;
+  const us = { pa: A, pb: B };
+  // cada jogador joga a 1a carta a meio do tempo
+  for (let i = 0; i < 6000 && !m.over; i++) {
+    m.startAt -= 50;                                           // acelera o relogio da partida
+    if (i % 40 === 5) for (const u of [A, B]) { const me = ma.me === 0 ? (u === A ? 0 : 1) : (u === A ? 1 : 0); pvp.play(u, { s: i % 4, x: 9, y: me === 0 ? 22 : 10 }); m.lastPlay = [0, 0]; }
+    pvp.loop();
+  }
+  assert.equal(m.over, true);
+  const end = msgs.get('pa').find((x) => x.t === 'dend'); assert.ok(end);
+  // cliente: repete a partida com as jogadas recebidas
+  const g = new E.Duel({ seed: ma.seed, level: 'none', decks: ma.decks }), plays = msgs.get('pa').filter((x) => x.t === 'dtick').flatMap((x) => x.plays);
+  let i = 0; while (!g.over && g.tick < 5000) { while (i < plays.length && plays[i].t <= g.tick) { const p = plays[i++]; g.play(p.team, p.s, p.x, p.y); } g.step(); g.events.length = 0; }
+  assert.equal(g.result, end.result); assert.deepEqual(g.crowns, end.crowns);
+  pvp.timer && clearInterval(pvp.timer);
+});
+
+test('duelo online: sala com codigo, codigo invalido e abandono', async () => {
+  const { Pvp } = await import('../src/dpvp.js'), E = await import('../public/duelo-engine.js');
+  const msgs = new Map(); const pvp = new Pvp({ save() {} }, { sendUser: (id, o) => { (msgs.get(id) ?? msgs.set(id, []).get(id)).push(o); }, isOnline: () => true });
+  const A = { id: 'ca', name: 'A' }, B = { id: 'cb', name: 'B' };
+  assert.equal(pvp.makeRoom(A, E.DEFAULT_DECK).ok, true);
+  const code = msgs.get('ca').find((x) => x.t === 'dwait').code; assert.match(code, /^[A-Z2-9]{5}$/);
+  assert.equal(pvp.joinRoom(B, 'XXXXX', E.DEFAULT_DECK).ok, false);
+  assert.equal(pvp.joinRoom(A, code, E.DEFAULT_DECK).ok, false);          // nao entra na propria sala
+  assert.equal(pvp.joinRoom(B, code.toLowerCase(), E.DEFAULT_DECK).ok, true);
+  const m = [...pvp.matches.values()][0]; assert.equal(m.ranked, false);
+  pvp.leave(B); const end = msgs.get('ca').find((x) => x.t === 'dend'); assert.ok(end); assert.equal(end.delta, 0);   // sala de amigos: sem troféus
+  clearInterval(pvp.timer);
+});
