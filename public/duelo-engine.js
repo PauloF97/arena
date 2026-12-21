@@ -14,21 +14,21 @@ export const DEPLOY_SECS = 0.9;           // tempo que uma tropa demora a "aterr
 // raridades como nas caixas: com / rar / epi / len / myt
 // k: troop | spell. n: quantas unidades. hp, dmg, hit (s), spd (tiles/s), rng (tiles), r (raio fisico)
 export const CARDS = {
-  cardume:   { cost: 2, k: 'troop', n: 3, hp: 110, dmg: 48, hit: 0.9, spd: 2.5, rng: 0.6, r: 0.38, em: '🐟', rar: 'com', ground: true },
-  cao:       { cost: 2, k: 'troop', n: 1, hp: 260, dmg: 70, hit: 0.8, spd: 2.9, rng: 0.7, r: 0.5, em: '🐕', rar: 'com', ground: true },
-  galo:      { cost: 3, k: 'troop', n: 1, hp: 420, dmg: 105, hit: 1.0, spd: 2.2, rng: 0.8, r: 0.55, em: '🐓', rar: 'rar', ground: true },
-  arqueiros: { cost: 3, k: 'troop', n: 2, hp: 160, dmg: 52, hit: 1.0, spd: 1.6, rng: 5.0, r: 0.42, em: '🏹', rar: 'com', ground: true, shot: 'arrow' },
-  cavaleiro: { cost: 4, k: 'troop', n: 1, hp: 1050, dmg: 120, hit: 1.1, spd: 1.5, rng: 0.9, r: 0.7, em: '🛡️', rar: 'rar', ground: true },
-  pastor:    { cost: 4, k: 'troop', n: 1, hp: 300, dmg: 95, hit: 1.4, spd: 1.5, rng: 5.5, r: 0.55, em: '🧑‍🌾', rar: 'epi', ground: true, shot: 'orb', splash: 1.1 },
-  aguia:     { cost: 4, k: 'troop', n: 1, hp: 480, dmg: 125, hit: 1.2, spd: 2.4, rng: 0.9, r: 0.6, em: '🦅', rar: 'epi', fly: true },
-  touro:     { cost: 5, k: 'troop', n: 1, hp: 1500, dmg: 190, hit: 1.5, spd: 1.2, rng: 1.0, r: 0.8, em: '🐂', rar: 'epi', ground: true, towers: true },
-  dragao:    { cost: 5, k: 'troop', n: 1, hp: 820, dmg: 110, hit: 1.3, spd: 1.9, rng: 3.6, r: 0.75, em: '🐉', rar: 'len', fly: true, shot: 'fire', splash: 1.0 },
-  gigante:   { cost: 6, k: 'troop', n: 1, hp: 2800, dmg: 170, hit: 1.6, spd: 0.95, rng: 1.1, r: 0.95, em: '🗿', rar: 'len', ground: true, towers: true },
-  foguete:   { cost: 4, k: 'spell', rad: 2.2, dmg: 640, tower: 0.3, em: '🚀', rar: 'epi' },
-  raio:      { cost: 3, k: 'spell', rad: 2.6, dmg: 330, tower: 0.4, em: '⚡', rar: 'rar' },
+  lanceiros:  { cost: 2, k: 'troop', n: 3, hp: 125, dmg: 48, hit: 0.9, spd: 2.3, rng: 0.8, r: 0.38, rar: 'com', ground: true },
+  espadachim: { cost: 3, k: 'troop', n: 1, hp: 430, dmg: 100, hit: 0.95, spd: 2.1, rng: 0.9, r: 0.5, rar: 'rar', ground: true },
+  arqueiros:  { cost: 3, k: 'troop', n: 2, hp: 160, dmg: 52, hit: 1.0, spd: 1.6, rng: 5.0, r: 0.42, rar: 'com', ground: true, shot: 'arrow' },
+  cavaleiro:  { cost: 4, k: 'troop', n: 1, hp: 1050, dmg: 125, hit: 1.1, spd: 1.5, rng: 1.0, r: 0.65, rar: 'rar', ground: true },
+  mago:       { cost: 4, k: 'troop', n: 1, hp: 300, dmg: 95, hit: 1.4, spd: 1.5, rng: 5.5, r: 0.5, rar: 'epi', ground: true, shot: 'orb', splash: 1.1 },
+  ariete:     { cost: 5, k: 'troop', n: 1, hp: 1400, dmg: 210, hit: 1.4, spd: 1.35, rng: 1.0, r: 0.75, rar: 'epi', ground: true, towers: true },
+  balao:      { cost: 5, k: 'troop', n: 1, hp: 1100, dmg: 240, hit: 2.0, spd: 1.0, rng: 0.6, r: 0.7, rar: 'epi', fly: true, towers: true },
+  catapulta:  { cost: 5, k: 'troop', n: 1, hp: 650, dmg: 240, hit: 2.8, spd: 0.8, rng: 8.5, r: 0.75, rar: 'rar', ground: true, shot: 'rock', splash: 1.3 },
+  dragao:     { cost: 5, k: 'troop', n: 1, hp: 820, dmg: 110, hit: 1.3, spd: 1.9, rng: 3.6, r: 0.75, rar: 'len', fly: true, shot: 'fire', splash: 1.0 },
+  golem:      { cost: 6, k: 'troop', n: 1, hp: 2800, dmg: 170, hit: 1.6, spd: 0.95, rng: 1.1, r: 0.95, rar: 'len', ground: true, towers: true },
+  bolafogo:   { cost: 4, k: 'spell', rad: 2.2, dmg: 640, tower: 0.3, rar: 'epi' },
+  raio:       { cost: 3, k: 'spell', rad: 2.6, dmg: 330, tower: 0.4, rar: 'rar' },
 };
 export const CARD_IDS = Object.keys(CARDS);
-export const DEFAULT_DECK = ['cardume', 'galo', 'arqueiros', 'cavaleiro', 'aguia', 'touro', 'foguete', 'raio'];
+export const DEFAULT_DECK = ['lanceiros', 'espadachim', 'arqueiros', 'cavaleiro', 'mago', 'ariete', 'bolafogo', 'raio'];
 export const validDeck = (d) => Array.isArray(d) && d.length === 8 && new Set(d).size === 8 && d.every((c) => CARDS[c]);
 
 const TOWER = {
@@ -181,12 +181,14 @@ export class Duel {
       if (u.dead) continue;
       if (u.dep > 0) { u.dep -= dt; continue; }
       if (u.cd > 0) u.cd -= dt;
+      if (u.pend) { u.pend.left -= dt; if (u.pend.left <= 0) this.strike(u); if (u.dead) continue; }
       let t = u.tgt ? this.byId(u.tgt) : null;
       if (!t || t.dead || (!t.tower && dist(u, t) > (u.rng > 2 ? u.rng + 3 : 9))) t = null;
       if (!t || ((this.tick + u.id) % 8 === 0)) t = this.pickTarget(u) || t;
       u.tgt = t ? t.id : 0;
       if (!t) continue;
-      const d = dist(u, t), reach = u.rng + u.r + (t.r || 0.4);
+      const d = dist(u, t), reach = u.rng + u.r * 0.5 + (t.r || 0.4) * 0.85;
+      if (u.atk > 0) continue;                                // a meio de um golpe: fica parado
       if (d <= reach) {
         if (u.cd <= 0) { u.cd = u.hit; this.attack(u, t); }
         continue;
@@ -237,13 +239,17 @@ export class Duel {
     }
   }
 
-  attack(u, t) {
-    u.atk = 0.22;
+  // o golpe demora: levanta o braco (0,22 s) e so depois acerta ou larga o projetil
+  attack(u, t) { u.atk = 0.5; u.pend = { tgt: t.id, left: 0.22 }; this.ev({ k: 'windup', id: u.id, card: u.card, team: u.team }); }
+  strike(u) {
+    const t = this.byId(u.pend.tgt); u.pend = null;
+    if (!t || t.dead) return;
     if (u.shot) {
-      this.projs.push({ id: this.nid++, from: u.id, team: u.team, x: u.x, y: u.y, px: u.x, py: u.y, tgt: t.id, dmg: u.dmg, spd: u.shot === 'fire' ? 9 : 14, shot: u.shot, splash: u.splash, done: false });
-      this.ev({ k: 'shoot', x: u.x, y: u.y, shot: u.shot, team: u.team });
+      const d0 = dist(u, t);
+      this.projs.push({ id: this.nid++, from: u.id, team: u.team, x: u.x, y: u.y, px: u.x, py: u.y, tgt: t.id, dmg: u.dmg, spd: u.shot === 'rock' ? 8 : u.shot === 'fire' ? 9 : 14, shot: u.shot, splash: u.splash, d0, done: false });
+      this.ev({ k: 'shoot', x: u.x, y: u.y, shot: u.shot, team: u.team, card: u.card });
     } else {
-      this.ev({ k: 'swing', x: u.x, y: u.y, tx: t.x, ty: t.y, id: u.id });
+      this.ev({ k: 'swing', x: u.x, y: u.y, tx: t.x, ty: t.y, id: u.id, card: u.card, team: u.team });
       this.hurt(t, u.dmg, u.team);
       if (u.splash) this.splashAt(t.x, t.y, u.splash, u.dmg * 0.6, u.team, t);
     }

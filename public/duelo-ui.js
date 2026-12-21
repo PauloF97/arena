@@ -1,6 +1,6 @@
 // Duelo: ecras (inicio, baralho), jogo em ecra cheio, cartas arrastaveis e ligacao ao servidor.
 import { Duel, makeDuel, CARDS, CARD_IDS, DEFAULT_DECK, validDeck, TICK, MAX_ELIXIR, W, H, RIVER_Y, MATCH_SECS } from './duelo-engine.js';
-import { Renderer, RC } from './duelo-render.js';
+import { thumb, SPELL_ART } from './duelo-art.js';
 import { sfx } from './sfx.js';
 import { storage, getLang } from './i18n.js';
 
@@ -19,11 +19,12 @@ const TX = {
     box: '¡Caja ganada!', noserver: 'Sin conexión: este duelo no cuenta para los trofeos.', bot: 'Rival 🤖', yourTurn: 'Arrastra una carta a la arena', stats: 'Victorias', cap: 'Límite diario de duelos con premio alcanzado.', saved: 'Trofeos', sudden: 'x2 ENERGÍA' },
 };
 const NAMES = {
-  pt: { cardume: 'Cardume', cao: 'Cão', galo: 'Galo', arqueiros: 'Arqueiros', cavaleiro: 'Cavaleiro', pastor: 'Pastor', aguia: 'Águia', touro: 'Touro', dragao: 'Dragão', gigante: 'Gigante', foguete: 'Foguete', raio: 'Raio' },
-  en: { cardume: 'Shoal', cao: 'Hound', galo: 'Rooster', arqueiros: 'Archers', cavaleiro: 'Knight', pastor: 'Shepherd', aguia: 'Eagle', touro: 'Bull', dragao: 'Dragon', gigante: 'Giant', foguete: 'Rocket', raio: 'Lightning' },
-  es: { cardume: 'Cardumen', cao: 'Perro', galo: 'Gallo', arqueiros: 'Arqueros', cavaleiro: 'Caballero', pastor: 'Pastor', aguia: 'Águila', touro: 'Toro', dragao: 'Dragón', gigante: 'Gigante', foguete: 'Cohete', raio: 'Rayo' },
+  pt: { lanceiros: 'Lanceiros', espadachim: 'Espadachim', arqueiros: 'Arqueiros', cavaleiro: 'Cavaleiro', mago: 'Mago', ariete: 'Aríete', balao: 'Balão', catapulta: 'Catapulta', dragao: 'Dragão', golem: 'Golem', bolafogo: 'Bola de Fogo', raio: 'Raio' },
+  en: { lanceiros: 'Spearmen', espadachim: 'Swordsman', arqueiros: 'Archers', cavaleiro: 'Knight', mago: 'Wizard', ariete: 'Battering Ram', balao: 'Balloon', catapulta: 'Catapult', dragao: 'Dragon', golem: 'Golem', bolafogo: 'Fireball', raio: 'Lightning' },
+  es: { lanceiros: 'Lanceros', espadachim: 'Espadachín', arqueiros: 'Arqueros', cavaleiro: 'Caballero', mago: 'Mago', ariete: 'Ariete', balao: 'Globo', catapulta: 'Catapulta', dragao: 'Dragón', golem: 'Gólem', bolafogo: 'Bola de fuego', raio: 'Rayo' },
 };
 const L = () => TX[getLang()] || TX.pt;
+const icon = (id) => { const t = thumb(id); return t ? `<img class="dim3" src="${t}" alt="" draggable="false">` : SPELL_ART[id]; };
 const nm = (id) => (NAMES[getLang()] || NAMES.pt)[id];
 export const LEAGUES = [[0, 'Bronze', '🥉'], [400, 'Prata', '🥈'], [1000, 'Ouro', '🥇'], [2000, 'Platina', '💠'], [3500, 'Diamante', '💎']];
 const leagueOf = (tr) => { let i = 0; LEAGUES.forEach((l, k) => { if (tr >= l[0]) i = k; }); return i; };
@@ -32,7 +33,7 @@ export const getDeck = () => { try { const d = JSON.parse(storage.get('arena_due
 const setDeck = (d) => storage.set('arena_duel_deck', JSON.stringify(d));
 const getLevel = () => ['easy', 'normal', 'hard'].includes(storage.get('arena_duel_level')) ? storage.get('arena_duel_level') : 'normal';
 
-const cardHtml = (id, extra = '') => { const c = CARDS[id]; return `<div class="dc ${c.rar} ${extra}" data-card="${id}"><b class="dce">${c.cost}</b><span class="dem">${c.em}</span><small>${nm(id)}</small></div>`; };
+const cardHtml = (id, extra = '') => { const c = CARDS[id]; return `<div class="dc ${c.rar} ${extra}" data-card="${id}"><b class="dce">${c.cost}</b><span class="dem">${icon(id)}</span><small>${nm(id)}</small></div>`; };
 
 // ---------- ecra inicial (dentro da loja de ecras da app) ----------
 export function dueloView(S) {
@@ -75,17 +76,22 @@ export function startDuel({ send, seed, rewarded, onExit, S }) {
   const tx = L(), deck = getDeck(), level = getLevel();
   const root = document.createElement('div'); root.id = 'dl'; root.className = 'dl';
   root.innerHTML = `<div class="dl-top"><button class="dl-x" data-d="quit" aria-label="x">✕</button><div class="dl-time"><b id="dlT">3:00</b><em id="dlX" hidden>${tx.sudden}</em></div><div class="dl-score"><span class="sc e" id="dlE">👑 0</span><span class="sc m" id="dlM">👑 0</span></div></div>
-    <div class="dl-arena" id="dlA"><canvas id="dlC"></canvas><div class="dl-count" id="dlK"></div><div class="dl-hint" id="dlH">${tx.yourTurn}</div></div>
+    <div class="dl-arena" id="dlA"><canvas id="dlC"></canvas><div class="dl-ov" id="dlO"></div><div class="dl-flash"></div><div class="dl-count" id="dlK"></div><div class="dl-hint" id="dlH">${tx.yourTurn}</div></div>
     <div class="dl-bot"><div class="dl-el"><div class="dl-elf"><i id="dlEf"></i></div><div class="dl-ten">${'<s></s>'.repeat(10)}</div><b id="dlEn">5</b></div>
       <div class="dl-hand" id="dlHand"></div></div><div class="dl-end" id="dlEnd" hidden></div>`;
   document.body.appendChild(root);
-  const cv = root.querySelector('#dlC'), R = new Renderer(cv); R.sfx = sfx;
+  const cv = root.querySelector('#dlC'), R = null;
   const game = makeDuel(seed, level, deck);
   G = { root, R, game, send, seed, rewarded, onExit, level, deck, plays: [], acc: 0, last: performance.now(), count: 3.2, started: false, sel: -1, over: false, raf: 0, handSig: '', S, shown: [0, 0], dead: false, endAt: 0 };
-  const resize = () => { R.resize(); };
-  G.resize = resize; window.addEventListener('resize', resize); resize();
-  setTimeout(resize, 60);
+  const resize = () => { G?.R?.resize(); };
+  G.resize = resize; window.addEventListener('resize', resize);
   bindInput();
+  const g0 = G;
+  import('./duelo-3d.js').then((m) => {
+    if (G !== g0 || g0.dead) return;
+    try { const R3 = new m.Renderer(cv, root.querySelector('#dlO')); R3.sfx = sfx; g0.R = R3; R3.resize(); setTimeout(resize, 60); g0.last = performance.now(); }
+    catch (err) { console.error(err); g0.dead = true; alert(getLang() === 'en' ? 'Your device cannot show the 3D arena.' : getLang() === 'es' ? 'Tu dispositivo no puede mostrar la arena 3D.' : 'O teu dispositivo não consegue mostrar a arena 3D.'); endGame(true); }
+  }).catch((err) => { console.error(err); endGame(true); });
   buildHand();
   G.vis = () => { G.last = performance.now(); }; document.addEventListener('visibilitychange', G.vis);
   G.raf = requestAnimationFrame(loop);
@@ -94,14 +100,14 @@ export function startDuel({ send, seed, rewarded, onExit, S }) {
 
 function buildHand() {
   const { game, root } = G, h = game.hand[0], box = root.querySelector('#dlHand');
-  box.innerHTML = `<div class="dl-next"><small>${getLang() === 'en' ? 'NEXT' : getLang() === 'es' ? 'SIG.' : 'SEG.'}</small><div class="dc mini ${CARDS[h.queue[0]].rar}"><b class="dce">${CARDS[h.queue[0]].cost}</b><span class="dem">${CARDS[h.queue[0]].em}</span></div></div>` +
-    h.hand.map((id, i) => `<div class="dc ${CARDS[id].rar}" data-slot="${i}" data-card="${id}"><b class="dce">${CARDS[id].cost}</b><span class="dem">${CARDS[id].em}</span><small>${nm(id)}</small><i class="dcfill"></i></div>`).join('');
+  box.innerHTML = `<div class="dl-next"><small>${getLang() === 'en' ? 'NEXT' : getLang() === 'es' ? 'SIG.' : 'SEG.'}</small><div class="dc mini ${CARDS[h.queue[0]].rar}"><b class="dce">${CARDS[h.queue[0]].cost}</b><span class="dem">${icon(h.queue[0])}</span></div></div>` +
+    h.hand.map((id, i) => `<div class="dc ${CARDS[id].rar}" data-slot="${i}" data-card="${id}"><b class="dce">${CARDS[id].cost}</b><span class="dem">${icon(id)}</span><small>${nm(id)}</small><i class="dcfill"></i></div>`).join('');
   G.handSig = h.hand.join() + h.queue[0];
 }
 
 function bindInput() {
-  const { root, R } = G, arena = root.querySelector('#dlA');
-  const world = (e) => { const r = arena.getBoundingClientRect(), p = R.toWorld(e.clientX - r.left, e.clientY - r.top); return p; };
+  const { root } = G, arena = root.querySelector('#dlA');
+  const world = (e) => { const r = arena.getBoundingClientRect(), p = G.R.toWorld(e.clientX - r.left, e.clientY - r.top); return p; };
   const place = (slot, x, y) => {
     const game = G.game; if (game.over || G.count > 0 || slot < 0) return false;
     const id = game.hand[0].hand[slot], c = CARDS[id];
@@ -155,7 +161,8 @@ function fmt(secs) { const s = Math.ceil(secs); return `${Math.floor(s / 60)}:${
 
 function loop(now) {
   if (!G) return;
-  const { game, R, root } = G;
+  const { game, root } = G, R = G.R;
+  if (!R) { G.last = now; G.raf = requestAnimationFrame(loop); return; }
   let dt = Math.min(0.1, (now - G.last) / 1000); G.last = now;
   // contagem decrescente
   if (G.count > 0) {
@@ -186,7 +193,7 @@ function loop(now) {
 
 function showEnd() {
   if (!G || G.dead) return;
-  const { game, root, R } = G, tx = L(), r = game.result, win = r === 0, draw = r === -1;
+  const { game, root } = G, R = G.R, tx = L(), r = game.result, win = r === 0, draw = r === -1;
   const end = root.querySelector('#dlEnd');
   end.hidden = false;
   end.innerHTML = `<div class="de-card ${win ? 'w' : draw ? 'd' : 'l'}"><div class="de-ico">${win ? '🏆' : draw ? '🤝' : '💀'}</div><h2>${win ? tx.win : draw ? tx.draw : tx.lose}</h2>

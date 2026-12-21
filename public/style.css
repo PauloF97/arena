@@ -1435,3 +1435,16 @@ body.in-duel{overflow:hidden;overscroll-behavior:none}
 .de-card h2{margin:4px 0 6px;font:900 40px var(--display);letter-spacing:.06em}.de-card.w h2{color:#ffd35a}.de-score{font:800 20px var(--display);color:#cfdcf5}
 .de-rew{min-height:70px;margin:14px 0;display:flex;flex-direction:column;gap:8px;align-items:center;justify-content:center}.de-tr{font:800 28px var(--display);animation:dlbump .7s}.de-tr.up{color:#7dff9a}.de-tr.down{color:#ff8d8d}.de-tr small{font-size:13px;color:#8aa0c4}.de-box{padding:6px 14px;border-radius:14px;background:#2b1f08;border:1px solid #b9722f;color:#ffd35a;font-weight:800}
 .de-btns{display:flex;flex-direction:column;gap:10px}
+/* DUELO 3D */
+.dl-ov{position:absolute;inset:0;pointer-events:none;overflow:hidden}.dl-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.dim3{width:100%;height:auto;max-height:62px;object-fit:contain;margin-top:8px;filter:drop-shadow(0 3px 3px #0009);pointer-events:none}.dl-next .dim3{max-height:34px;margin-top:6px}
+.dc .dem{display:block;font-size:34px;text-align:center}.dc .dem .dim3{max-height:64px}
+.tl{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:1px;will-change:transform;font:800 11px var(--display);text-shadow:0 1px 2px #000}.tl b{padding:0 6px;border-radius:8px;background:#000a;border:1px solid #fff4}.tl.t0 b{color:#bcd0ff}.tl.t1 b{color:#ffb0ba}
+.tl i{display:block;width:42px;height:5px;border-radius:3px;background:#000a;overflow:hidden}.tl.k i{width:54px}.tl u{display:block;height:100%;background:#7dff9a}.tl.t1 u{background:#ff6b7a}.tl.t0 u{background:#6aa8ff}
+.dn{position:absolute;transform:translate(-50%,-50%);font:900 15px var(--display);color:#fff;text-shadow:0 2px 0 #000,0 0 6px #000;animation:dnup .85s ease-out forwards;white-space:nowrap}.dn.me{color:#ffd0d0}.dn.big{font-size:22px;color:#ffd35a}.dn.tw{color:#ffe9a8}
+@keyframes dnup{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}15%{opacity:1;transform:translate(-50%,-70%) scale(1.2)}100%{opacity:0;transform:translate(-50%,-190%) scale(1)}}
+.crownpop{position:absolute;font-size:34px;transform:translate(-50%,-50%);animation:cpop 1.8s ease-out forwards}@keyframes cpop{0%{transform:translate(-50%,-30%) scale(.2);opacity:0}20%{transform:translate(-50%,-80%) scale(1.5);opacity:1}100%{transform:translate(-50%,-260%) scale(1);opacity:0}}
+.cf{position:absolute;top:-12px;width:9px;height:14px;border-radius:2px;animation:cfall linear forwards}@keyframes cfall{to{transform:translate(var(--dx),110vh) rotate(720deg)}}
+.dc .dem{position:absolute;left:4%;right:4%;top:14%;bottom:24%;display:grid;place-items:center;margin:0}.dc .dem .dim3,.dim3{width:100%;height:100%;max-height:none;margin:0;object-fit:contain}
+.dc small{position:absolute;left:0;right:0;bottom:4px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:10.5px}.dl-next .dc.mini .dem{top:16%;bottom:6%}
+.dh-deck .dc .dem{font-size:36px}
