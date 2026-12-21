@@ -1,8 +1,10 @@
 // Textos legais (PT). Rascunho generico: so contem o que o servico faz de facto.
-// Nao inclui dados que nao temos (empresa, NIF, morada, contacto, licencas) — a preencher pelo operador antes de qualquer lancamento comercial.
+// Identifica o prestador (nome, NIF, localidade e telefone, por indicacao do proprietario). Faltam licencas, se vierem a ser necessarias.
 export const LEGAL = {
   termos: { title: 'Termos e Condições', html: `
 <p class="dim">Última atualização: dezembro de 2026</p>
+<h3>Quem presta o serviço</h3>
+<p>Paulo Ferreira · NIF 253538165 · Braga, Portugal · Telefone <a href="tel:+351911567979">+351 911 567 979</a>.</p>
 <h3>1. O que é a Arena</h3>
 <p>A Arena é um serviço online de torneios de Sueca, Sobe e Desce e Bingo. Neste momento funciona em <b>modo de demonstração</b>: todos os valores em euros são um <b>saldo virtual</b>, sem valor monetário real.</p>
 <h3>2. Saldo de demonstração</h3>
@@ -40,6 +42,8 @@ export const LEGAL = {
   privacidade: { title: 'Política de Privacidade', html: `
 <p class="dim">Última atualização: dezembro de 2026</p>
 <p>Esta política explica que dados pessoais tratamos, porquê e que direitos tens, ao abrigo do Regulamento Geral sobre a Proteção de Dados (RGPD).</p>
+<h3>Responsável pelo tratamento</h3>
+<p>Paulo Ferreira · NIF 253538165 · Braga, Portugal · Telefone <a href="tel:+351911567979">+351 911 567 979</a>.</p>
 <h3>1. Dados que tratamos</h3>
 <ul>
 <li><b>Conta:</b> email, palavra-passe (guardada apenas sob a forma de «hash» com scrypt; nunca em texto simples) e nome de jogador.</li>
