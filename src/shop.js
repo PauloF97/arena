@@ -81,6 +81,17 @@ export const CATALOG = [
   { id: 'em-cards', type: 'emote', r: 'rar', price: 199, emojis: ['🃏', '♠️', '♥️', '👑', '🍀', '🎯'], n: L('Pack de cartas', 'Cards pack', 'Pack de cartas'), d: L('6 emotes para o chat', '6 chat emotes', '6 emotes para el chat') },
   { id: 'em-mood', type: 'emote', r: 'rar', price: 199, emojis: ['😈', '💪', '🤝', '😤', '🙄', '😴'], n: L('Pack de atitude', 'Attitude pack', 'Pack de actitud'), d: L('6 emotes para o chat', '6 chat emotes', '6 emotes para el chat') },
   { id: 'em-party', type: 'emote', r: 'epi', price: 349, emojis: ['🎉', '🍾', '🏆', '💎', '🚀', '🌟'], n: L('Pack de festa', 'Party pack', 'Pack de fiesta'), d: L('6 emotes para o chat', '6 chat emotes', '6 emotes para el chat') },
+  // exclusivos (so se ganham no Passe de Epoca ou a completar colecoes: nao se compram)
+  { id: 'fr-season', type: 'frame', r: 'epi', pass: true, n: L('Época', 'Season', 'Temporada'), d: L('Exclusivo do Passe', 'Pass exclusive', 'Exclusivo del Pase') },
+  { id: 'ti-veteran', type: 'title', r: 'rar', pass: true, n: L('Veterano', 'Veteran', 'Veterano'), d: L('Exclusivo do Passe', 'Pass exclusive', 'Exclusivo del Pase') },
+  { id: 'ti-champ', type: 'title', r: 'len', pass: true, n: L('Campeão da Época', 'Season champion', 'Campeón de la temporada'), d: L('Nível 30 do Passe', 'Pass level 30', 'Nivel 30 del Pase') },
+  { id: 'wn-season', type: 'win', r: 'epi', pass: true, n: L('Troféus', 'Trophies', 'Trofeos'), d: L('Exclusivo do Passe', 'Pass exclusive', 'Exclusivo del Pase') },
+  { id: 'fx-season', type: 'fx', r: 'epi', pass: true, n: L('Troféu', 'Trophy', 'Trofeo'), d: L('Exclusivo do Passe', 'Pass exclusive', 'Exclusivo del Pase') },
+  { id: 'em-season', type: 'emote', r: 'epi', pass: true, emojis: ['🏆', '🥇', '🎖️', '💪', '😎', '🙌'], n: L('Emotes da Época', 'Season emotes', 'Emotes de temporada'), d: L('Exclusivo do Passe', 'Pass exclusive', 'Exclusivo del Pase') },
+  { id: 'ti-col-neon', type: 'title', r: 'epi', pass: true, n: L('Rei do Néon', 'Neon king', 'Rey del neón'), d: L('Coleção Néon completa', 'Neon collection complete', 'Colección Neón completa') },
+  { id: 'ti-col-royal', type: 'title', r: 'epi', pass: true, n: L('Realeza', 'Royalty', 'Realeza'), d: L('Coleção Real completa', 'Royal collection complete', 'Colección Real completa') },
+  { id: 'ti-col-gold', type: 'title', r: 'epi', pass: true, n: L('Mão de Ouro', 'Golden hand', 'Mano de oro'), d: L('Coleção Ouro completa', 'Gold collection complete', 'Colección Oro completa') },
+  { id: 'ti-col-fire', type: 'title', r: 'epi', pass: true, n: L('Incendiário', 'Firestarter', 'Incendiario'), d: L('Coleção Fogo completa', 'Fire collection complete', 'Colección Fuego completa') },
 ];
 // raridade dos itens que ja existiam
 const RAR0 = { 'fr-gold': 'epi', 'fr-flame': 'rar', 'fr-emerald': 'com', 'fr-ice': 'com', 'fr-royal': 'epi', 'av-dragon': 'epi', 'av-ninja': 'com', 'av-wizard': 'rar', 'av-robot': 'com', 'dk-blue': 'com',
@@ -105,7 +116,7 @@ const own = (u, id) => { const it = BY_ID[id]; return !!it && (it.def || (u.inv 
 export const ownedEmotes = (u, now = Date.now()) => CATALOG.filter((i) => i.type === 'emote' && usable(u, i.id, now)).map((i) => ({ id: i.id, emojis: i.emojis }));
 
 // loja rotativa: todos os dias 6 itens + 1 destaque lendario (determinista, igual para todos). UTC.
-const buyable = (i) => i.price && !i.club && !i.def && !i.ach;
+const buyable = (i) => i.price && !i.club && !i.def && !i.ach && !i.pass;
 const rngOf = (seed) => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 export function todaySet(now = Date.now()) {
   const d = Math.floor(now / 86400000), pool = CATALOG.filter(buyable), len = pool.filter((i) => i.r === 'len'), rest = pool.filter((i) => i.r !== 'len');
@@ -128,8 +139,8 @@ export const fxOf = (u, now = Date.now()) => { const q = equipped(u, now); retur
 
 export function shopView(u, S, now = Date.now(), C = null) {
   const club = isClub(u, now);
-  return { on: S.on, preview: S.preview, balance: !!S.balance, items: CATALOG.filter((i) => !i.month || i.month <= new Date(now).toISOString().slice(0, 7)).map(({ id, type, price, club: c, isNew, def, emoji, emojis, n, d, month, r, ach }) => ({ id, type, r, month: month ?? null, price: price ?? 0, club: !!c, isNew: !!isNew, def: !!def, emoji: emoji ?? null, emojis: emojis ?? null, n, d, owned: own(u, id), usable: usable(u, id, now),
-      ach: ach ? { ...ach, ...progress(u, ach) } : null, sale: !ach && !c && !def && !!price && onSale(S, id, now) })),
+  return { on: S.on, preview: S.preview, balance: !!S.balance, items: CATALOG.filter((i) => !i.month || i.month <= new Date(now).toISOString().slice(0, 7)).map(({ id, type, price, club: c, isNew, def, emoji, emojis, n, d, month, r, ach, pass }) => ({ pass: !!pass, id, type, r, month: month ?? null, price: price ?? 0, club: !!c, isNew: !!isNew, def: !!def, emoji: emoji ?? null, emojis: emojis ?? null, n, d, owned: own(u, id), usable: usable(u, id, now),
+      ach: ach ? { ...ach, ...progress(u, ach) } : null, sale: !ach && !pass && !c && !def && !!price && onSale(S, id, now) })),
     today: { ...todaySet(now), on: S.rotate !== false },
     eq: equipped(u, now), club: { active: club, managed: !!u.club?.stripe?.customer, until: u.club?.until ?? 0, on: C ? C.on : true, plans: { month: { days: 30, price: C?.priceMonth ?? PLANS.month.price }, year: { days: 365, price: C?.priceYear ?? PLANS.year.price } } } };
 }
@@ -140,7 +151,7 @@ export function buy(u, id, S, now = Date.now(), store = null) {
   if (!it || it.def) return { ok: false, error: 'E_BAD_CONFIG' };
   if (it.club) return { ok: false, error: 'E_CLUB_ONLY' };
   if (own(u, id)) return { ok: false, error: 'E_OWNED' };
-  if (it.ach) return { ok: false, error: 'E_LOCKED' };
+  if (it.ach || it.pass) return { ok: false, error: 'E_LOCKED' };
   if (!onSale(S, id, now)) return { ok: false, error: 'E_NOT_TODAY' };
   if (S.balance && store) {                       // compra com o saldo de demonstração (€ virtual, sem valor real)
     if (u.balance < it.price) return { ok: false, error: 'E_INSUFFICIENT' };

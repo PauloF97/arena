@@ -2,15 +2,15 @@ import { missionsView, merchView, benefits, statsPanel, supportBox } from './clu
 // Loja, Clube e Ligas (ecras). So aparencia: nada aqui da saldo, premios ou vantagem nos jogos.
 const SLOTS = ['frame', 'avatar', 'deck', 'table', 'pieces', 'title', 'win', 'fx', 'emote'];
 const SLOT_ICON = { frame: '🖼', avatar: '🙂', deck: '🂠', table: '🟩', pieces: '⛀', title: '🏷', win: '🎆', fx: '✨', emote: '💬' };
-const WIN_E = { 'wn-hearts': '💖', 'wn-stars': '⭐', 'wn-snow': '❄️', 'wn-gold': '🪙', 'wn-fire': '🔥', 'wn-neon': '🌈', 'wn-royal': '👑' };
-const FX_E = { 'fx-smoke': '💨', 'fx-hearts': '💖', 'fx-spark': '✨', 'fx-gold': '🪙', 'fx-neon': '⚡', 'fx-flame': '🔥' };
+const WIN_E = { 'wn-season': '🏆', 'wn-hearts': '💖', 'wn-stars': '⭐', 'wn-snow': '❄️', 'wn-gold': '🪙', 'wn-fire': '🔥', 'wn-neon': '🌈', 'wn-royal': '👑' };
+const FX_E = { 'fx-season': '🏆', 'fx-smoke': '💨', 'fx-hearts': '💖', 'fx-spark': '✨', 'fx-gold': '🪙', 'fx-neon': '⚡', 'fx-flame': '🔥' };
 const RAR = ['com', 'rar', 'epi', 'len'];
 
 const name = (it, lang) => it.n[lang] ?? it.n.pt;
 const dsc = (it, lang) => it.d[lang] ?? it.d.pt;
 const price = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
 
-function preview(it, lang = 'pt') {
+export function preview(it, lang = 'pt') {
   if (it.type === 'frame') return `<span class="av lg fr-${it.id.slice(3)}" style="--h:210">🙂</span>`;
   if (it.type === 'avatar') return `<span class="av lg" style="--h:210">${it.emoji}</span>`;
   if (it.type === 'deck') return `<span class="pv-deck" data-d="${it.id}"></span>`;
@@ -30,6 +30,7 @@ function action(S, it, { t }) {
     if (using) return `<div class="sp-btn own">✓ ${t('shop.using')}</div>`;
     return `<button class="sp-btn use" data-act="shopuse" data-slot="${slot}" data-id="${it.id}">${t('shop.use')}</button>`;
   }
+  if (it.pass) return `<div class="sp-btn soon">🎖 ${t('shop.passonly')}</div>`;
   if (it.club) return `<button class="sp-btn clubb" data-act="nav" data-v="club">${t('shop.club.incl')}</button>`;
   if (it.ach) return `<div class="sp-btn soon">🔒 ${t('shop.locked')}</div>`;
   if (!it.sale) return `<div class="sp-btn soon">${t('shop.nottoday')}</div>`;
@@ -64,12 +65,14 @@ export function shopView(S, ctx) {
   const { t, esc, getLang } = ctx, lang = getLang(), sh = S.shop;
   if (!sh) return `<div class="panel">${t('connecting')}</div>`;
   if (!sh.on) return `<div class="panel"><h2>${t('shop.title')}</h2><p class="tag">${t('shop.off')}</p></div>`;
-  const modes = [['today', '🔥'], ['ach', '🏆'], ['mine', '🎒'], ['merch', '🛍'], ['mis', '🪙']];
+  const modes = [['today', '🔥'], ['pass', '🎖'], ['col', '📚'], ['ach', '🏆'], ['mine', '🎒'], ['merch', '🛍'], ['mis', '🪙']];
   const mode = modes.some(([k]) => k === S.shopMode) ? S.shopMode : 'today';
   const seg = `<div class="seg sub-tabs">${modes.map(([k, ic]) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ic} ${t('shop.mode.' + k)}</button>`).join('')}</div>`;
   const head = `<h1>${t('shop.title')}</h1>${seg}`;
   if (mode === 'merch') return `<section class="shop">${head}${merchView(S, ctx)}</section>`;
   if (mode === 'mis') return `<section class="shop">${head}${missionsView(S, ctx)}</section>`;
+  if (mode === 'pass') return `<section class="shop">${head}${passTab(S, ctx)}</section>`;
+  if (mode === 'col') return `<section class="shop">${head}${colTab(S, ctx)}</section>`;
   const note = sh.balance ? `<p class="pvnote">💶 ${t('shop.balnote')}</p>` : sh.preview ? `<p class="pvnote">🧪 ${t('shop.preview')}</p>` : `<p class="pvnote">${t('shop.nopay')}</p>`;
   const byId = (id) => sh.items.find((i) => i.id === id);
   let body = '';
@@ -130,4 +133,49 @@ export function leaguesView(S, ctx) {
       <div class="lgbox"><b>${t('lg.board')}</b>${rows || `<p class="tag">${t('lg.empty')}</p>`}${me}</div>${act}</article>`;
   }).join('');
   return `<section class="leagues"><h1>${t('lg.title')}</h1><p class="tag">${t('lg.sub')}</p>${cards || `<div class="panel"><p>${t('lg.none')}</p></div>`}<p class="tag center">${t('lg.rules')}</p></section>`;
+}
+
+const itemOf = (S, id) => S.shop?.items.find((i) => i.id === id);
+const rewardCell = (S, ctx, r, lane) => {
+  const { t, esc, getLang } = ctx, lang = getLang(), x = r[lane], P = S.pass, done = lane === 'free' ? r.freeDone : r.clubDone, ok = P.lvl >= r.lv && (lane === 'free' || P.club);
+  let body;
+  if (x.k === 'item') { const it = itemOf(S, x.id); body = it ? `${it.type === 'title' ? '<span class="rbig">🏷</span>' : `<span class="rpv">${preview(it, lang)}</span>`}<small>${esc(name(it, lang))}</small>` : `<small>${esc(x.id)}</small>`; }
+  else if (x.k === 'bal') body = `<span class="rbig">💶</span><small>+${price(x.n)}</small>`;
+  else body = `<span class="rbig">🪙</span><small>+${x.n}</small>`;
+  const st = done ? `<i class="rst ok">✓</i>` : ok ? `<button class="rst go" data-act="passclaim" data-lane="${lane}" data-lv="${r.lv}">${t('pass.claim')}</button>` : lane === 'club' && !P.club ? `<i class="rst">🔒</i>` : `<i class="rst"></i>`;
+  return `<div class="rcell ${lane} ${done ? 'done' : ok ? 'ready' : ''}">${body}${st}</div>`;
+};
+function passTab(S, ctx) {
+  const { t } = ctx, P = S.pass;
+  if (!P) return `<div class="panel">${t('connecting')}</div>`;
+  const days = Math.max(1, Math.ceil((P.endsAt - Date.now()) / 86400000));
+  const rows = P.rewards.map((r) => `<div class="prow ${P.lvl >= r.lv ? 'reach' : ''}"><b class="plv">${r.lv}</b>${rewardCell(S, ctx, r, 'free')}${rewardCell(S, ctx, r, 'club')}</div>`).join('');
+  return `<div class="passhead"><div><small>${t('pass.season')} ${P.season}</small><h2>🎖 ${t('pass.title')}</h2></div><div class="plvbig"><b>${P.lvl}</b><small>/ ${P.max}</small></div></div>
+    <i class="xp big"><u style="width:${P.lvl >= P.max ? 100 : Math.round(P.into / P.per * 100)}%"></u></i>
+    <p class="tag">${t('pass.sub', { n: P.per, d: days })}</p>
+    ${P.club ? '' : `<button class="clubban" data-act="nav" data-v="club"><span>👑</span><div><b>${t('pass.clublane')}</b><small>${t('pass.clublane.d')}</small></div><i>›</i></button>`}
+    <div class="pheads"><span></span><b>${t('pass.free')}</b><b class="gold">👑 ${t('pass.club')}</b></div><div class="plist">${rows}</div>`;
+}
+const colName = (t, id) => t('col.' + id);
+function colTab(S, ctx) {
+  const { t, esc, getLang } = ctx, lang = getLang(), P = S.pass;
+  if (!P) return `<div class="panel">${t('connecting')}</div>`;
+  const cards = P.cols.map((c) => {
+    const n = c.items.filter((i) => i.own).length, full = n === c.items.length, rw = itemOf(S, c.reward);
+    const thumbs = c.items.map((x) => { const it = itemOf(S, x.id); return it ? `<div class="cthumb ${x.own ? 'own' : ''}"><span>${preview(it, lang)}</span><small>${esc(name(it, lang))}</small></div>` : ''; }).join('');
+    const act = c.done ? `<div class="sp-btn own">✓ ${t('col.done')}</div>` : full ? `<button class="sp-btn buy" data-act="colclaim" data-id="${c.id}">🎁 ${t('col.claim')}</button>` : `<div class="sp-btn soon">${n}/${c.items.length}</div>`;
+    return `<article class="colcard ${full ? 'full' : ''}"><h3>${colName(t, c.id)} <small>${n}/${c.items.length}</small></h3><div class="cthumbs">${thumbs}</div>
+      <div class="crew"><span>${t('col.reward')}:</span>${rw ? `<span class="ttl">${esc(name(rw, lang))}</span>` : ''}</div>${act}</article>`;
+  }).join('');
+  return `<p class="tag">${t('col.sub')}</p><div class="cols">${cards}</div>`;
+}
+
+export function showcasePanel(S, ctx) {
+  const { t, esc, getLang } = ctx, lang = getLang(), sh = S.shop;
+  if (!sh) return '';
+  const sc = (S.profile?.showcase ?? []).map((id) => itemOf(S, id)).filter(Boolean);
+  const slots = [0, 1, 2].map((i) => sc[i] ? `<button class="scslot on" data-act="scopen"><span>${preview(sc[i], lang)}</span><small>${esc(name(sc[i], lang))}</small></button>` : `<button class="scslot" data-act="scopen"><span>＋</span></button>`).join('');
+  const owned = S.scpick ? sh.items.filter((i) => i.usable && i.type !== 'emote' && !i.def && i.type !== 'avatar' || (i.usable && i.type === 'avatar' && !i.def)) : [];
+  const pick = S.scpick ? `<div class="scpick">${owned.map((i) => `<button class="scit ${sc.some((x) => x.id === i.id) ? 'on' : ''}" data-act="scset" data-id="${i.id}"><span>${preview(i, lang)}</span><small>${esc(name(i, lang))}</small></button>`).join('') || `<p class="tag">${t('shop.mine.empty')}</p>`}</div>` : '';
+  return `<div class="panel"><h3>🏅 ${t('show.title')}</h3><p class="tag">${t('show.sub')}</p><div class="scslots">${slots}</div>${pick}</div>`;
 }

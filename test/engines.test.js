@@ -321,3 +321,27 @@ test('loja rotativa: determinista, 6 + destaque; conquistas e bloqueios', () => 
   assert.deepEqual(shop.ownedEmotes(mkU(), t0), []);
   const v = mkU({ inv: ['em-fun'] }); assert.equal(shop.ownedEmotes(v, t0)[0].emojis.length, 6);
 });
+
+import * as pass from '../src/pass.js';
+test('passe de epoca: xp, niveis, faixa gratis/clube, colecoes e montra', () => {
+  const t0 = Date.UTC(2026, 5, 10), u = mkU({ balance: 0, coins: 0 });
+  for (const r of pass.REWARDS) for (const l of ['free', 'club']) if (r[l].k === 'item') { assert.ok(shop.BY_ID[r[l].id], r[l].id); assert.ok(!shop.BY_ID[r[l].id].club, 'item de clube no passe'); }
+  assert.equal(pass.claimPass(u, 'free', 1, t0).error, 'E_PASS_LEVEL');
+  pass.passXp(u, 80, t0);
+  const r = pass.claimPass(u, 'free', 1, t0); assert.ok(r.ok); assert.equal(u.balance, 100);
+  assert.equal(pass.claimPass(u, 'free', 1, t0).error, 'E_PASS_DONE');
+  assert.equal(pass.claimPass(u, 'club', 1, t0).error, 'E_CLUB_ONLY');
+  u.club = { until: t0 + 1e9 }; assert.ok(pass.claimPass(u, 'club', 1, t0).ok); assert.equal(u.coins, 20);
+  pass.passXp(u, 80, t0); assert.ok(pass.claimPass(u, 'free', 2, t0).ok); assert.ok(shop.usable(u, 'ti-night', t0));
+  assert.equal(pass.passView(u, t0).lvl, 2);
+  assert.equal(pass.passView(u, Date.UTC(2026, 6, 1)).lvl, 0);              // nova epoca: xp volta a 0, itens ficam
+  assert.ok(shop.usable(u, 'ti-night', Date.UTC(2026, 6, 1)));
+  const v = mkU({ inv: ['fr-neon', 'pc-neon', 'wn-neon'] });
+  assert.equal(pass.claimCollection(v, 'neon', t0).error, 'E_COL_INCOMPLETE');
+  v.inv.push('fx-neon'); assert.ok(pass.claimCollection(v, 'neon', t0).ok); assert.ok(shop.usable(v, 'ti-col-neon', t0));
+  assert.equal(pass.claimCollection(v, 'neon', t0).error, 'E_PASS_DONE');
+  assert.ok(pass.setShowcase(v, ['fr-neon', 'pc-neon'], t0).ok); assert.deepEqual(pass.showcaseOf(v, t0), ['fr-neon', 'pc-neon']);
+  assert.equal(pass.setShowcase(v, ['fr-gold'], t0).error, 'E_NOT_OWNED');
+  assert.equal(pass.setShowcase(v, ['a', 'b', 'c', 'd'], t0).error, 'E_BAD_CONFIG');
+  assert.equal(shop.buy(v, 'fr-season', { on: true, preview: true, rotate: false }, t0).error, 'E_LOCKED');
+});

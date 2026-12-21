@@ -3,6 +3,7 @@ import { adInfo, adStart, adClaim } from './ads.js';
 import { publicProfile, setLimit, setPause, claimBonus, claimRefill, ensure, setAvatar } from './profile.js';
 import { clubCfg } from './clubcfg.js';
 import { walletView, claimDaily, claimMonthly, claimMission, statsView, addReport, addTicket, tickLeagues } from './club.js';
+import { passView, claimPass, claimCollection, setShowcase } from './pass.js';
 import { merchView, placeOrder } from './merch.js';
 import { effShop, shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin } from './shop.js';
 
@@ -45,6 +46,12 @@ export function handle(env, u, m, reply) {
       const r = m.t === 'daily' ? claimDaily(u, store) : m.t === 'monthly' ? claimMonthly(u, clubCfg(store.house)) : claimMission(u, String(m.id), clubCfg(store.house));
       if (!r.ok) return r;
       store.save(); env.lobbyChanged(); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u), got: { coins: r.coins, balance: r.balance ?? 0 } }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
+    }
+    case 'pass': reply({ t: 'pass', pass: passView(u) }); return null;
+    case 'passclaim': case 'colclaim': case 'showcase': {
+      const r = m.t === 'passclaim' ? claimPass(u, String(m.lane), Number(m.lv)) : m.t === 'colclaim' ? claimCollection(u, String(m.id)) : setShowcase(u, m.ids);
+      if (!r.ok) return r;
+      store.save(); env.lobbyChanged(); reply({ t: 'pass', pass: passView(u), got: r.got ?? null }); reply({ t: 'shop', shop: shopView(u, effShop(store.house.settings.shop), Date.now(), clubCfg(store.house)) }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
     }
     case 'merch': reply({ t: 'merch', m: merchView(store.house, u) }); return null;
     case 'order': { const r = placeOrder(store.house, u, m); if (!r.ok) return r; store.save(); reply({ t: 'merch', m: merchView(store.house, u), ordered: true }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true }; }

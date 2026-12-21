@@ -1052,3 +1052,32 @@ html[data-pieces=pc-wood] .dboard .pc.r,.pv-pcs[data-p=pc-wood] .pr{--edge:#2a12
 .trybox{width:min(92vw,360px);background:#10131f;border:1px solid #f4c04a88;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;text-align:center;align-items:center}
 .trystage{min-height:150px;width:100%;display:grid;place-items:center;border-radius:16px;background:radial-gradient(circle at 50% 40%,#1f8060,#0e4b37);position:relative;overflow:hidden}
 .trystage .demo-card{width:64px;height:90px;border-radius:8px;background:#fff;color:#c4262e;font:700 22px sans-serif;display:grid;place-items:center;position:relative}
+
+/* passe, colecoes, montra */
+.av.fr-season{box-shadow:0 0 0 2px #f4c04a,0 0 0 4px #7a3df0,0 0 16px #b57bffcc}
+.tc.fly.fx-season::after{position:absolute;left:50%;top:50%;font-size:30px;pointer-events:none;animation:fxpop 1s ease-out .35s both;z-index:5;content:'🏆'}
+.passhead{display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px}.passhead h2{margin:0;font-size:20px}.passhead small{color:#9aa3b5}
+.plvbig{display:flex;align-items:baseline;gap:4px}.plvbig b{font-size:34px;color:#f4d98a}.plvbig small{font-size:14px}
+.pheads{display:grid;grid-template-columns:34px 1fr 1fr;gap:8px;margin:12px 0 4px;font-size:12px;text-align:center;color:#9aa3b5}.pheads .gold{color:#f4d98a}
+.plist{display:flex;flex-direction:column;gap:6px}
+.prow{display:grid;grid-template-columns:34px 1fr 1fr;gap:8px;align-items:stretch}
+.plv{display:grid;place-items:center;border-radius:10px;background:#ffffff10;font-size:14px}.prow.reach .plv{background:#f4c04a33;color:#f4d98a}
+.rcell{position:relative;display:flex;align-items:center;gap:8px;min-height:56px;padding:6px 8px;border-radius:12px;border:1px solid #ffffff1f;background:#ffffff08}
+.rcell.club{border-color:#f4c04a44;background:#f4c04a0d}.rcell.ready{border-color:#3ecf8e;box-shadow:0 0 12px #3ecf8e44}.rcell.done{opacity:.55}
+.rcell small{font-size:11.5px;line-height:1.2;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.rpv{display:grid;place-items:center;width:44px;height:44px;flex:none;pointer-events:none;overflow:visible}.rpv>*{transform:scale(.55)}.rcell .rtl{font-weight:700}.rbig{font-size:24px}
+.rst{font-style:normal;font-size:12px;min-width:20px;text-align:center}.rst.ok{color:#3ecf8e;font-weight:700}
+.rst.go{background:#3ecf8e;color:#06241a;border:0;border-radius:8px;padding:5px 8px;font-weight:700;cursor:pointer}
+.cols{display:flex;flex-direction:column;gap:12px}
+.colcard{padding:14px;border-radius:16px;border:1px solid #ffffff22;background:#ffffff08}.colcard.full{border-color:#f4c04a;box-shadow:0 0 16px #f4c04a33}
+.colcard h3{margin:0 0 8px;display:flex;justify-content:space-between}.colcard h3 small{color:#9aa3b5}
+.cthumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px}
+.cthumb{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px;border-radius:10px;background:#00000033;filter:grayscale(1) brightness(.6)}
+.cthumb.own{filter:none;background:#3ecf8e14;box-shadow:inset 0 0 0 1px #3ecf8e66}.cthumb small{font-size:10.5px;text-align:center}
+.cthumb>span{transform:scale(.7);height:54px;display:grid;place-items:center}
+.crew{display:flex;align-items:center;gap:6px;margin:10px 0 6px;font-size:12.5px;color:#9aa3b5}
+.scslots{display:flex;gap:10px}.scslot{flex:1;min-height:92px;border-radius:14px;border:1px dashed #ffffff33;background:#ffffff08;color:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:22px;cursor:pointer}
+.scslot.on{border:1px solid #f4c04a88;background:#f4c04a10}.scslot small{font-size:11px}.scslot>span{transform:scale(.7)}
+.scpick{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px;max-height:260px;overflow:auto}
+.scit{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;border-radius:10px;border:1px solid #ffffff22;background:#ffffff08;color:inherit;cursor:pointer}.scit.on{border-color:#f4c04a;background:#f4c04a1a}
+.scit>span{transform:scale(.6);height:46px;display:grid;place-items:center}.scit small{font-size:10.5px}

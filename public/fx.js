@@ -10,7 +10,7 @@ export function countUp(el, from, to, fmt, ms = 700) {
   requestAnimationFrame(step);
 }
 let running = false;
-const VAR = { 'wn-hearts': { e: ['💖', '💗', '💕'] }, 'wn-stars': { e: ['⭐', '✨', '🌟'] }, 'wn-snow': { e: ['❄️', '❅', '❆'] }, 'wn-gold': { e: ['🪙', '💰'], cols: ['#f4c04a', '#ffe08a', '#c98a1b'] }, 'wn-fire': { e: ['🔥', '🧨'] }, 'wn-neon': { cols: ['#ff2bd6', '#2bf0ff', '#a6ff2b', '#fff'] }, 'wn-royal': { e: ['👑', '💎'], cols: ['#b57bff', '#f4c04a', '#fff'] } };
+const VAR = { 'wn-season': { e: ['🏆', '🥇', '🎖️'], cols: ['#f4c04a', '#fff'] }, 'wn-hearts': { e: ['💖', '💗', '💕'] }, 'wn-stars': { e: ['⭐', '✨', '🌟'] }, 'wn-snow': { e: ['❄️', '❅', '❆'] }, 'wn-gold': { e: ['🪙', '💰'], cols: ['#f4c04a', '#ffe08a', '#c98a1b'] }, 'wn-fire': { e: ['🔥', '🧨'] }, 'wn-neon': { cols: ['#ff2bd6', '#2bf0ff', '#a6ff2b', '#fff'] }, 'wn-royal': { e: ['👑', '💎'], cols: ['#b57bff', '#f4c04a', '#fff'] } };
 export function confetti(ms = 2800, variant = null) {
   const V = VAR[variant] ?? {};
   if (running) return; running = true;
