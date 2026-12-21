@@ -11,7 +11,7 @@ export function footerHtml() {
 }
 
 const langSel = () => `<select class="lang" data-lang aria-label="Language">${Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${k.toUpperCase()}</option>`).join('')}</select>`;
-const logo = `<a class="logo" href="#/"><span class="gem"></span><span class="wm">ARENA</span></a>`;
+const logo = `<a class="logo" href="#/"><svg class="chiplogo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset="1" stop-color="#d9951a"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="#c8102e"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="7.5" stroke-dasharray="14 14.05"/><circle cx="50" cy="50" r="33" fill="#0b1020" stroke="url(#lg2)" stroke-width="4"/><path d="M50 30 66 68H56.5L53.6 60.5H46.4L43.5 68H34Z" fill="url(#lg2)"/></svg><span class="wm">ARENA<small>PLAY</small></span></a>`;
 
 export function legalView() {
   const p = LEGAL[legalPage()];

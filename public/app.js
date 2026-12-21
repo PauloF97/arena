@@ -153,7 +153,7 @@ function header() {
   const items = [['lobby', 'nav.rooms', IC.lobby], ['leagues', 'nav.leagues', IC.leagues], ['shop', 'nav.shop', IC.shop], ['profile', 'nav.profile', IC.profile], ['help', 'nav.help', IC.help], ...(S.profile?.admin ? [['admin', 'nav.admin', IC.admin]] : [])];
   const name = S.user?.name ?? '…';
   const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${l}</option>`).join('');
-  const logo = `<a class="logo" href="#/" data-act="nav" data-v="lobby"><span class="gem"></span><span class="wm">ARENA</span></a>`;
+  const logo = `<a class="logo" href="#/" data-act="nav" data-v="lobby"><svg class="chiplogo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset="1" stop-color="#d9951a"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="#c8102e"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="7.5" stroke-dasharray="14 14.05"/><circle cx="50" cy="50" r="33" fill="#0b1020" stroke="url(#lg)" stroke-width="4"/><path d="M50 30 66 68H56.5L53.6 60.5H46.4L43.5 68H34Z" fill="url(#lg)"/></svg><span class="wm">ARENA<small>PLAY</small></span></a>`;
   const offline = S.connected ? '' : `<div class="offline">${t('reconnecting')}</div>`;
   if (inRoom) return `<header class="topbar"><div class="tb-in">${logo}<div class="sp"></div><div class="balpill static"><span class="coin">F</span>${bal}<small class="dim"> fichas</small></div>
     <button class="icon" data-act="sound" aria-label="sound">${isMuted() ? '🔇' : '🔊'}</button></div>${offline}</header>`;
