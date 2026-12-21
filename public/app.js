@@ -883,11 +883,11 @@ function stopPatch() {
   document.querySelectorAll('[data-fill]').forEach((el) => { const v = g.filled?.[Number(el.dataset.fill)]; if (v != null) el.textContent = `${v}/${g.cats.length}`; });
 }
 let stopTimer = null;
-const stopBtn = () => { const g = S.room?.game, b = document.querySelector('.stopbtn'); if (!g || !b || !S.stopDraft) return; b.disabled = !(S.stopDraft.vals.every((v) => okWord(v, g.letter)) && g.stopper == null); };
+const stopBtn = () => { const g = S.room?.game, b = document.querySelector('.st-go'); if (!g || !b || !S.stopDraft) return; const on = S.stopDraft.vals.every((v) => okWord(v, g.letter)) && g.stopper == null; b.disabled = !on; b.textContent = on ? '✋ ' + b.dataset.stop : b.dataset.fill; };
 const stopSend = () => { clearTimeout(stopTimer); const g = S.room?.game; if (g?.game === 'stop' && g.phase === 'write' && S.stopDraft) send({ t: 'act', a: { t: 'fillall', a: S.stopDraft.vals } }); };
 document.addEventListener('input', (e) => {
   const el = e.target; if (!el.classList?.contains('stin') || !S.stopDraft) return;
-  S.stopDraft.vals[Number(el.dataset.i)] = el.value; el.closest('.strow')?.classList.toggle('ok', okWord(el.value, S.room?.game?.letter ?? ''));
+  S.stopDraft.vals[Number(el.dataset.i)] = el.value; el.closest('.st-row')?.classList.toggle('ok', okWord(el.value, S.room?.game?.letter ?? ''));
   stopBtn(); clearTimeout(stopTimer); stopTimer = setTimeout(stopSend, 250);
 });
 document.addEventListener('focusout', (e) => { if (e.target.classList?.contains('stin')) stopSend(); });

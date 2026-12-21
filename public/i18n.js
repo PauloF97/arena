@@ -192,6 +192,8 @@ pt: {
   'sum.dominodraw': 'Jogo fechado e empatado. Entradas devolvidas.',
   'help.domino.t': 'Dominó duplo-6 com 28 peças, 4 jogadores em duplas opostas, 7 peças cada. Abre quem tiver a maior dobra. Joga-se uma peça numa das pontas com o mesmo número; se não puderes, passas. Ganha a dupla de quem ficar sem peças; se o jogo fechar, ganha a dupla com menos pontos nas peças que sobram (igual = empate e as entradas voltam).',
   'game.damas': 'Damas',
+  'stop.fill': 'Preenche tudo com {l}',
+
   'gt.p': '{n} jogadores',
   'gt.from': 'desde {p}',
   'gt.free': 'Grátis',
@@ -855,6 +857,8 @@ en: {
   'sum.dominodraw': 'Blocked game, tied. Entries refunded.',
   'help.domino.t': 'Double-six dominoes, 28 tiles, 4 players in opposite teams, 7 tiles each. The holder of the highest double opens. Play a tile on an end with a matching number; if you cannot, you pass. The team of whoever goes out first wins; if the game is blocked, the team with fewer pips left wins (tie = draw, entries refunded).',
   'game.damas': 'Checkers',
+  'stop.fill': 'Fill everything with {l}',
+
   'gt.p': '{n} players',
   'gt.from': 'from {p}',
   'gt.free': 'Free',
@@ -1518,6 +1522,8 @@ es: {
   'sum.dominodraw': 'Juego cerrado y empatado. Entradas devueltas.',
   'help.domino.t': 'Dominó doble seis, 28 fichas, 4 jugadores en parejas enfrentadas, 7 fichas cada uno. Abre quien tenga la doble más alta. Se juega una ficha en un extremo con el mismo número; si no puedes, pasas. Gana la pareja de quien se quede sin fichas; si el juego se cierra, gana la pareja con menos puntos restantes (igual = empate y se devuelven las entradas).',
   'game.damas': 'Damas',
+  'stop.fill': 'Rellena todo con {l}',
+
   'gt.p': '{n} jugadores',
   'gt.from': 'desde {p}',
   'gt.free': 'Gratis',
