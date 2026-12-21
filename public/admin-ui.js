@@ -36,6 +36,32 @@ export function adminOnMsg(S, m) {
   if (m.k === 'overview') a.data.settings = m.d.settings;
 }
 
+
+const TIERN = [['bronze', '🥉 Bronze'], ['silver', '🥈 Prata'], ['gold', '🥇 Ouro']];
+const itemOpts = (S, esc) => `<option value="">— nenhum —</option>` + (S.shop?.items ?? []).filter((i) => !i.def && !i.club && i.type !== 'emote' && i.type !== 'pass').map((i) => `<option value="${i.id}">${esc(i.n?.pt ?? i.id)} (${i.id})</option>`).join('');
+const boxFields = (S, esc, k) => `<div class="agrid">${TIERN.map(([t, l]) => `<label class="fld">${l}<input type="number" name="${k}${t}" min="0" max="50" value="0" inputmode="numeric"></label>`).join('')}</div><label class="fld">Skin / item<select name="${k}item">${itemOpts(S, esc)}</select></label>`;
+function giftModal(S, esc) {
+  const g = S.adm.gift; if (!g) return '';
+  if (g.tour) {
+    return `<div class="overlay"><form class="crbox" data-form="adm-tour" data-stop="1"><h3>🏆 Novo torneio oficial</h3>
+      <label class="fld">Nome<input name="name" value="Taça Arena" maxlength="28" required></label>
+      <div class="fld"><span>Jogos (por ordem)</span><div class="agrid">${Object.keys(GNAME).filter((x) => x !== 'stop').map((x) => `<label class="chk"><input type="checkbox" name="g_${x}" ${x === 'sueca' ? 'checked' : ''}><span>${GNAME[x]}</span></label>`).join('')}</div></div>
+      <label class="fld">Entrada (fichas, 0 = grátis)<input type="number" name="fee" min="0" value="0"></label>
+      ${[1, 2, 3].map((n) => `<details ${n === 1 ? 'open' : ''}><summary>Prémio do ${n}º lugar</summary>${boxFields(S, esc, 'p' + n)}</details>`).join('')}
+      <label class="chk"><input type="checkbox" name="repeat" checked><span>Abrir outro igual quando este começar</span></label>
+      <p class="tag">Só caixas e skins. Nunca fichas nem dinheiro.</p>
+      <div class="row center"><button class="btn">Criar torneio</button><button type="button" class="btn ghost" data-act="adm-gclose">Cancelar</button></div></form></div>`;
+  }
+  const who = g.to ? ({ online: 'quem está online', club: 'todo o Clube', all: 'TODOS os membros' })[g.to] : esc(g.name || '');
+  return `<div class="overlay"><form class="crbox" data-form="adm-gift" data-stop="1"><h3>📦 Prémio para ${who}</h3>
+    ${boxFields(S, esc, 'g')}
+    <label class="fld">Dias de Clube (0 = nenhum)<input type="number" name="club" min="0" max="3650" value="0" inputmode="numeric"></label>
+    <label class="fld">Mensagem (opcional)<input name="note" maxlength="80" placeholder="Ex.: Obrigado por jogares!"></label>
+    ${g.to ? `<p class="pvnote neg">Isto vai para ${who}. Não dá para desfazer.</p>` : ''}
+    <div class="row center"><button class="btn">Dar prémio</button><button type="button" class="btn ghost" data-act="adm-gclose">Cancelar</button></div></form></div>`;
+}
+const readBox = (fd, k) => ({ boxes: TIERN.map(([t]) => ({ tier: t, n: Number(fd.get(k + t) || 0) })).filter((b) => b.n > 0), item: fd.get(k + 'item') || undefined });
+
 export function adminView(S, { eur, esc, t }) {
   const real = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
   const a = S.adm, d = a.data;
@@ -154,7 +180,7 @@ export function adminView(S, { eur, esc, t }) {
   } else if (a.tab === 'audit') {
     body = `<div class="panel">${(d.audit || []).map((x) => `<div class="adrow"><div class="adn"><b>${esc(x.what)}</b><small>${dt(x.at)} · ${esc(x.who || '')}</small></div></div>`).join('') || '<p class="tag">Sem registos.</p>'}</div>`;
   }
-  return `<div class="admin"><h2>⚙️ Administração</h2>${nav}${body}</div>`;
+  return `<div class="admin"><h2>⚙️ Administração</h2>${nav}${body}${giftModal(S, esc)}</div>`;
 }
 
 export function adminClick(S, el, send, render, confirmFn) {
@@ -173,34 +199,9 @@ export function adminClick(S, el, send, render, confirmFn) {
     return true;
   }
 
-  if (a === 'adm-gift') {
-    const to = el.dataset.to, who = to ? ({ online: 'quem está online', club: 'todo o Clube', all: 'TODOS os membros' })[to] : el.dataset.name;
-    const bx = prompt(`Prémio para ${who}.\nCaixas (formato tipo:quantidade, ex.: gold:2,bronze:3; tipos: bronze, silver, gold). Vazio = nenhuma:`, '');
-    if (bx == null) return true;
-    const boxes = bx.split(',').map((x) => x.trim().split(':')).filter((x) => x[0]).map((x) => ({ tier: x[0], n: Number(x[1] || 1) }));
-    const item = (prompt(`Item (id de skin/caixa, ex.: fr-plasma). Vazio = nenhum:`, '') || '').trim();
-    const club = Number(prompt('Dias de Clube (0 = nenhum):', '0') || 0);
-    const note = (prompt('Mensagem para o jogador (opcional):', '') || '').trim();
-    if (!boxes.length && !item && !club) return true;
-    if (to && !confirmFn(`Confirmas dar este prémio a ${who}? Não dá para desfazer.`)) return true;
-    send({ t: 'admin:gift', ...(to ? { to } : { id: el.dataset.id }), boxes, item: item || undefined, club: club || undefined, note });
-    return true;
-  }
-  if (a === 'adm-tour') {
-    const name = prompt('Nome do torneio:', 'Taça Arena'); if (!name) return true;
-    const games = (prompt('Jogos (separados por vírgula): sueca, bisca, copas, domino, damas, bingo…', 'sueca') || '').split(',').map((x) => x.trim()).filter(Boolean);
-    const fee = Number(prompt('Entrada em fichas (0 = grátis):', '0') || 0);
-    const pr = [];
-    for (const lbl of ['1º', '2º', '3º']) {
-      const v = prompt(`Prémio do ${lbl} lugar (vazio = nenhum).\nFormato: tipo:qtd para caixas (ex.: gold:1) e/ou id de item (ex.: fr-plasma), separados por vírgula:`, pr.length ? '' : 'gold:1');
-      if (!v || !v.trim()) { pr.push(null); continue; }
-      const p = { boxes: [] }; for (const part of v.split(',').map((x) => x.trim()).filter(Boolean)) { if (part.includes(':')) { const [tier, n] = part.split(':'); p.boxes.push({ tier, n: Number(n || 1) }); } else p.item = part; }
-      pr.push(p);
-    }
-    const repeat = confirmFn('Repetir automaticamente (abrir nova sala quando esta começar)?');
-    send({ t: 'admin:tour', name, games, fee, prizes: pr, repeat, payout: pr.filter(Boolean).length > 1 ? (pr.filter(Boolean).length > 2 ? 'podium' : 'top2') : 'winner' });
-    return true;
-  }
+  if (a === 'adm-gift') { S.adm.gift = { id: el.dataset.id, to: el.dataset.to, name: el.dataset.name }; if (!S.shop) send({ t: 'shop' }); render(); return true; }
+  if (a === 'adm-tour') { S.adm.gift = { tour: true }; if (!S.shop) send({ t: 'shop' }); render(); return true; }
+  if (a === 'adm-gclose') { S.adm.gift = null; render(); return true; }
   if (a === 'adm-ban') { if (confirmFn(`${el.dataset.on === '1' ? 'Suspender' : 'Reativar'} ${el.dataset.name}?`)) send({ t: 'admin:ban', id: el.dataset.id, on: el.dataset.on === '1' }); return true; }
   if (a === 'adm-close') { if (confirmFn('Fechar a sala e devolver as entradas a todos?')) send({ t: 'admin:closeroom', id: el.dataset.id }); return true; }
   if (a === 'adm-reset') { if (confirm(`Repor a conta de ${el.dataset.name} ao estado inicial?\nApaga itens, caixas, saldo, moedas, Clube, estatísticas e histórico. Mantém login e nome.`)) { send({ t: 'admin:reset', id: el.dataset.id }); if (el.dataset.id === S.user?.id) setTimeout(() => location.reload(), 900); setTimeout(() => send({ t: 'admin:users', q: S.adm.q || '' }), 600); } return true; }
@@ -233,6 +234,19 @@ export function adminClick(S, el, send, render, confirmFn) {
 
 export function adminSubmit(S, e, send) {
   const f = e.target.dataset?.form;
+  if (f === 'adm-gift') {
+    e.preventDefault(); const fd = new FormData(e.target), g = S.adm.gift, b = readBox(fd, 'g'), club = Number(fd.get('club') || 0);
+    if (!b.boxes.length && !b.item && !club) return true;
+    send({ t: 'admin:gift', ...(g.to ? { to: g.to } : { id: g.id }), boxes: b.boxes, item: b.item, club: club || undefined, note: String(fd.get('note') || '').trim() });
+    S.adm.gift = null; return true;
+  }
+  if (f === 'adm-tour') {
+    e.preventDefault(); const fd = new FormData(e.target), games = Object.keys(GNAME).filter((x) => fd.get('g_' + x));
+    const pr = [1, 2, 3].map((n) => { const b = readBox(fd, 'p' + n); return b.boxes.length || b.item ? { boxes: b.boxes, item: b.item } : null; });
+    const k = pr.filter(Boolean).length; if (!games.length || !k) return true;
+    send({ t: 'admin:tour', name: fd.get('name'), games, fee: Number(fd.get('fee') || 0), prizes: pr, repeat: fd.get('repeat') === 'on', payout: k > 2 ? 'podium' : k > 1 ? 'top2' : 'winner' });
+    S.adm.gift = null; return true;
+  }
   if (f === 'adm-search') { e.preventDefault(); S.adm.q = new FormData(e.target).get('q'); send({ t: 'admin:users', q: S.adm.q }); return true; }
   if (f === 'adm-ad') { e.preventDefault(); const fd = new FormData(e.target); send({ t: 'admin:ad', on: fd.get('on') === 'on', reward: fd.get('reward'), seconds: fd.get('seconds'), perDay: fd.get('perDay'), cooldown: fd.get('cooldown'), title: fd.get('title'), text: fd.get('text'), url: fd.get('url'), cta: fd.get('cta') }); return true; }
   if (f === 'adm-league') {
