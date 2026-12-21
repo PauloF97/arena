@@ -10,6 +10,8 @@ import { fxOf, leagueRecord, isClub, BY_ID, usable } from './shop.js';
 import { roomPerks, noteGame, cleanChat, isMuted } from './club.js';
 import { suecaBot, sdBid, sdPlay, biscaBot, copasBot, dominoBot } from './bots.js';
 import { damasBot } from './damas.js';
+import * as Galo from './galo.js';
+import * as Moinho from './moinho.js';
 import { note } from './ops.js';
 import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
 import { ensure, canSpend, noteSpend, recordGame, publicProfile } from './profile.js';
@@ -24,7 +26,8 @@ export const T = {
   TRICK: t(1900), ROUND: t(3200), BINGO: t(2200), CLEANUP: t(180000),
 };
 
-export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, damas: {}, subedesce: {}, bingo: {} };
+export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, damas: {}, galo: {}, moinho: {}, subedesce: {}, bingo: {} };
+const TWO = ['damas', 'galo', 'moinho'];   // jogos de 2 jogadores, so em salas fixas e treino
 
 // Torneios criados por jogadores
 export const FEES = [50, 100, 200, 500, 1000, 2000];          // cêntimos
@@ -60,6 +63,10 @@ export const PRESETS = [
   { key: 'domino-200', game: 'domino', fee: 200, seats: 4 },
   { key: 'damas-100', game: 'damas', fee: 100, seats: 2 },
   { key: 'damas-200', game: 'damas', fee: 200, seats: 2 },
+  { key: 'galo-50', game: 'galo', fee: 50, seats: 2 },
+  { key: 'galo-100', game: 'galo', fee: 100, seats: 2 },
+  { key: 'moinho-100', game: 'moinho', fee: 100, seats: 2 },
+  { key: 'moinho-200', game: 'moinho', fee: 200, seats: 2 },
   { key: 'subedesce-100', game: 'subedesce', fee: 100, seats: 4 },
   { key: 'subedesce-500', game: 'subedesce', fee: 500, seats: 4 },
   { key: 'bingo-50', game: 'bingo', fee: 50, seats: 10 },
@@ -67,7 +74,7 @@ export const PRESETS = [
 ];
 
 const BOT_NAMES = ['Rui', 'Inês', 'Tiago', 'Marta', 'Duarte', 'Sofia', 'Gonçalo', 'Beatriz', 'Miguel', 'Carla', 'Hugo', 'Rita'];
-const noShuffle = (games) => games.every((g) => g === 'damas');   // sem baralhagem nao ha prova a mostrar
+const noShuffle = (games) => games.every((g) => TWO.includes(g));   // sem baralhagem nao ha prova a mostrar
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const LEVELS = ['easy', 'normal', 'hard'];
 const split = (total, ids) => (ids.length ? Math.floor(total / ids.length) : 0);
@@ -199,6 +206,44 @@ function makeAdapter(game, n, rng, opts = {}) {
         if (r.draw) { payouts.fill(fee); return { payouts, winners: [], summary: { k: 'sum.damasdraw' } }; }
         payouts[r.winnerSeat] = net;
         return { payouts, winners: [r.winnerSeat], summary: { k: 'sum.damas', a: Damas.count(st.board, r.winnerSeat), b: Damas.count(st.board, 1 - r.winnerSeat) } };
+      },
+    };
+  }
+  if (game === 'galo') {
+    const st = Galo.newGalo();
+    return {
+      game, tick: false, st,
+      actor: () => (st.done ? null : st.turn),
+      bot: (seat, lv) => Galo.galoBot(st, seat, lv === 'easy' ? 1 : lv === 'hard' ? 3 : 2),
+      act: (seat, a) => Galo.play(st, seat, a || {}),
+      resolveDelay: () => null,
+      done: () => st.done,
+      log: () => ({}),
+      view: (seat) => ({ game, you: seat, board: st.board, turn: st.done ? null : st.turn, moves: Galo.moves(st, seat), last: st.last, prev: st.prev, wins: st.wins, round: st.round, starter: st.starter, done: st.done }),
+      settle(pool, net, fee) {
+        const r = Galo.result(st), payouts = Array(n).fill(0);
+        if (r.draw) { payouts.fill(fee); return { payouts, winners: [], summary: { k: 'sum.galodraw' } }; }
+        payouts[r.winnerSeat] = net;
+        return { payouts, winners: [r.winnerSeat], summary: { k: 'sum.galo', a: st.wins[r.winnerSeat], b: st.wins[1 - r.winnerSeat] } };
+      },
+    };
+  }
+  if (game === 'moinho') {
+    const st = Moinho.newMoinho();
+    return {
+      game, tick: false, st,
+      actor: () => (st.done ? null : st.turn),
+      bot: (seat, lv) => Moinho.moinhoBot(st, seat, lv === 'easy' ? 1 : lv === 'hard' ? 3 : 2),
+      act: (seat, a) => Moinho.play(st, seat, a || {}),
+      resolveDelay: () => null,
+      done: () => st.done,
+      log: () => ({}),
+      view: (seat) => ({ game, you: seat, board: st.board, hand: st.hand, turn: st.done ? null : st.turn, rem: st.rem, moves: Moinho.moves(st, seat), last: st.last, counts: [Moinho.count(st, 0), Moinho.count(st, 1)], quiet: st.quiet, done: st.done }),
+      settle(pool, net, fee) {
+        const r = Moinho.result(st), payouts = Array(n).fill(0);
+        if (r.draw) { payouts.fill(fee); return { payouts, winners: [], summary: { k: 'sum.moinhodraw' } }; }
+        payouts[r.winnerSeat] = net;
+        return { payouts, winners: [r.winnerSeat], summary: { k: 'sum.moinho', a: Moinho.count(st, r.winnerSeat), b: Moinho.count(st, 1 - r.winnerSeat) } };
       },
     };
   }
@@ -408,7 +453,7 @@ export class Room {
     const res = this.ad.act(seat, a);
     if (res.ok && a && this.moves.length < 320) {
       const m = { s: seat, g: this.curGame };
-      for (const k of ['t', 'card', 'tile', 'end', 'from', 'to', 'bid', 'n']) if (a[k] !== undefined && a[k] !== null) m[k] = typeof a[k] === 'string' ? a[k].slice(0, 12) : a[k];
+      for (const k of ['t', 'card', 'tile', 'end', 'from', 'to', 'bid', 'n', 'i', 'at']) if (a[k] !== undefined && a[k] !== null) m[k] = typeof a[k] === 'string' ? a[k].slice(0, 12) : a[k];
       if (a.t === 'accuse') m.target = a.seat;
       this.moves.push(m);
     }
@@ -580,7 +625,7 @@ export class Manager {
     cfg = cfg || {};
     const games = Array.isArray(cfg.games) ? cfg.games.filter((g) => this.gameOn(g)).slice(0, MAX_GAMES) : [];
     if (!games.length) return { ok: false, error: 'E_BAD_CONFIG' };
-    if (games.includes('damas')) return { ok: false, error: 'E_BAD_CONFIG' };   // Damas: 2 jogadores, so em salas fixas
+    if (games.some((g) => TWO.includes(g))) return { ok: false, error: 'E_BAD_CONFIG' };   // Damas: 2 jogadores, so em salas fixas
     const cards = games.some((g) => g !== 'bingo');
     const seats = cards ? 4 : Math.min(10, Math.max(2, Math.floor(Number(cfg.seats) || 4)));
     const fee = Number(cfg.fee), rakePct = this.rakePct();
@@ -668,7 +713,7 @@ export class Manager {
     if (!this.gameOn(game)) return { ok: false, error: 'E_GAME_OFF' };
     const early = this.earlyBlock(user, [game]); if (early) return early;
     const id = `r${++this.seq}`;
-    const seats = game === 'bingo' ? 5 : game === 'damas' ? 2 : 4;
+    const seats = game === 'bingo' ? 5 : TWO.includes(game) ? 2 : 4;
     const preset = { key: `practice:${id}`, practice: true, game, games: [game], fee: 0, seats, rake: 0, payout: 'winner', private: true, name: null, level: LEVELS.includes(level) ? level : 'normal' };
     const r = new Room(id, preset, this);
     this.rooms.set(id, r);

@@ -395,3 +395,50 @@ test('pacotes, presentes e pedidos de empresas', () => {
   assert.ok(packs.addLead(store, { id: 'bot' }, { ...base, website: 'x' }, now).ok); assert.equal(store.house.leads.length, 1, 'isco de robots nao guarda');
   packs.addLead(store, u, base, now); packs.addLead(store, u, base, now); assert.equal(packs.addLead(store, u, base, now).error, 'E_TRY_LATER');
 });
+
+import * as galo from '../src/galo.js';
+import * as moinho from '../src/moinho.js';
+test('galo: regras, rondas ao melhor de 3 e bot nunca perde no nivel dificil', () => {
+  const st = galo.newGalo();
+  assert.equal(galo.play(st, 1, { t: 'place', i: 0 }).ok, false, 'fora de vez');
+  assert.ok(galo.play(st, 0, { t: 'place', i: 0 }).ok);
+  assert.equal(galo.play(st, 1, { t: 'place', i: 0 }).ok, false, 'casa ocupada');
+  assert.equal(galo.play(st, 1, { t: 'place', i: 9 }).ok, false);
+  const s2 = galo.newGalo();
+  const seq = [[0, 0], [1, 3], [0, 1], [1, 4], [0, 2]];            // X ganha a 1.ª ronda
+  for (const [seat, i] of seq) assert.ok(galo.play(s2, seat, { t: 'place', i }).ok);
+  assert.equal(s2.wins[0], 1); assert.equal(s2.round, 2); assert.equal(s2.turn, 1, 'comeca quem nao comecou');
+  for (let g = 0; g < 100; g++) {
+    const s = galo.newGalo(); let k = 0;
+    while (!s.done && k++ < 100) { const seat = s.turn; assert.ok(galo.play(s, seat, seat === 0 ? galo.galoBot(s, 0, 3) : galo.galoBot(s, 1, 1)).ok); }
+    assert.ok(s.done); if (s.winner === 1) assert.fail('o bot dificil (X) nao devia perder contra o facil');
+  }
+});
+test('moinho: moinhos, remocao, voo e 100 jogos bot contra bot validos', () => {
+  assert.equal(moinho.MILLS.length, 16);
+  assert.ok(moinho.ADJ.every((a, p) => a.length >= 2 && a.every((q) => moinho.ADJ[q].includes(p))), 'adjacencias simetricas');
+  const st = moinho.newMoinho();
+  assert.equal(moinho.actions(st).length, 24);
+  // brancas fazem moinho em cima (0,1,2); pretas jogam longe
+  for (const [seat, to] of [[0, 0], [1, 8], [0, 1], [1, 10], [0, 2]]) assert.ok(moinho.play(st, seat, { t: 'place', to }).ok);
+  assert.equal(st.rem, true); assert.equal(st.turn, 0);
+  assert.equal(moinho.play(st, 0, { t: 'place', to: 5 }).ok, false, 'tem de remover primeiro');
+  assert.equal(moinho.play(st, 0, { t: 'remove', at: 0 }).ok, false, 'nao pode remover peca propria');
+  assert.ok(moinho.play(st, 0, { t: 'remove', at: 8 }).ok);
+  assert.equal(st.board[8], null); assert.equal(st.turn, 1);
+  assert.equal(moinho.count(st, 1), 8);
+  // peca num moinho so se retira se todas estiverem em moinho
+  const t = moinho.newMoinho(); t.hand = [0, 0]; t.board[0] = t.board[1] = t.board[2] = 1; t.board[5] = 0; t.board[13] = 0; t.board[21] = 0; t.board[16] = 1;
+  t.turn = 0; t.rem = true;
+  assert.deepEqual(moinho.actions(t).map((a) => a.at), [16], 'protege pecas em moinho');
+  // voo com 3 pecas
+  const f = moinho.newMoinho(); f.hand = [0, 0]; f.board[0] = f.board[10] = f.board[20] = 0; f.board[4] = f.board[6] = f.board[12] = f.board[14] = 1; f.turn = 0;
+  assert.ok(moinho.actions(f).some((a) => a.from === 0 && a.to === 23), 'com 3 pecas voa');
+  assert.equal(moinho.play(f, 0, { t: 'move', from: 0, to: 99 }).ok, false);
+  for (let g = 0; g < 100; g++) {
+    const s = moinho.newMoinho(); let k = 0;
+    while (!s.done && k++ < 800) assert.ok(moinho.play(s, s.turn, moinho.moinhoBot(s, s.turn, 1)).ok);
+    assert.ok(s.done);
+    const r = moinho.result(s); assert.ok(r.draw || r.winnerSeat === 0 || r.winnerSeat === 1);
+  }
+});
