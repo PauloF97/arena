@@ -74,7 +74,7 @@ export function shopView(S, ctx) {
   if (mode === 'packs') return `<section class="shop">${head}${packsTab(S, ctx)}</section>`;
   if (mode === 'pass') return `<section class="shop">${head}${passTab(S, ctx)}</section>`;
   if (mode === 'col') return `<section class="shop">${head}${colTab(S, ctx)}</section>`;
-  const note = sh.balance ? `<p class="pvnote">💶 ${t('shop.balnote')}</p>` : sh.preview ? `<p class="pvnote">🧪 ${t('shop.preview')}</p>` : `<p class="pvnote">${t('shop.nopay')}</p>`;
+  const note = sh.balance ? '' : sh.preview ? `<p class="pvnote">🧪 ${t('shop.preview')}</p>` : `<p class="pvnote">${t('shop.nopay')}</p>`;
   const byId = (id) => sh.items.find((i) => i.id === id);
   let body = '';
   if (mode === 'today') {
@@ -120,17 +120,17 @@ export function leaguesView(S, ctx) {
   const { t, esc, getLang } = ctx, lang = getLang(), list = S.leagues;
   if (!list) return `<div class="panel">${t('connecting')}</div>`;
   const dstr = (ts) => new Date(ts).toLocaleDateString(lang === 'pt' ? 'pt-PT' : lang === 'es' ? 'es-ES' : 'en-IE');
-  const cards = list.map((l) => {
+  const cards = list.filter((l) => !l.ended || l.joined).map((l) => {
     const days = Math.max(0, Math.ceil((l.end - Date.now()) / 86400000));
     const status = l.ended ? t('lg.ended') : l.open ? t('lg.days', { n: days }) : t('lg.soon', { d: dstr(l.start) });
     const spons = l.sponsor?.name ? `<div class="lgsp"><span>${t('lg.by')}</span>${l.sponsor.url ? `<a class="lgs" href="${esc(l.sponsor.url)}" target="_blank" rel="noopener noreferrer sponsored">${esc(l.sponsor.name)}</a>` : `<b class="lgs">${esc(l.sponsor.name)}</b>`}</div>` : '';
     const medals = ['🥇', '🥈', '🥉', '4.º', '5.º'];
     const prizes = l.prizes.length ? `<div class="lgprz">${l.prizes.map((p, i) => `<div><span>${medals[i]}</span><b>${esc(p.label)}</b><small>${t('lg.place', { n: p.place })}</small></div>`).join('')}</div>` : '';
-    const rows = l.top.map((r) => `<div class="lgrow ${r.me ? 'me' : ''}"><span class="p">${r.pos}</span><span class="n">${esc(r.name)}</span><span class="s">${r.p} ${t('lg.pts')}</span></div>`).join('');
-    const me = l.me && !l.top.some((r) => r.me) ? `<div class="lgrow me"><span class="p">${l.me.pos}</span><span class="n">${t('lg.you')}</span><span class="s">${l.me.p} ${t('lg.pts')}</span></div>` : '';
-    const act = l.ended ? '' : l.joined ? `<p class="pvnote ok">✓ ${t('lg.joined')}</p>` : l.open ? `<button class="btn big" data-act="ljoin" data-id="${l.id}">${t('lg.join')}</button>` : '';
+    const rows = l.top.map((r) => `<div class="lgrow ${r.me ? 'mine' : ''}"><span class="p">${r.pos}</span><span class="n">${esc(r.name)}</span><span class="s">${r.p} ${t('lg.pts')}</span></div>`).join('');
+    const me = l.me && !l.top.some((r) => r.me) ? `<div class="lgrow mine"><span class="p">${l.me.pos}</span><span class="n">${t('lg.you')}</span><span class="s">${l.me.p} ${t('lg.pts')}</span></div>` : '';
+    const act = l.ended ? '' : l.locked ? `<button class="btn big ghost" data-act="nav" data-v="club">👑 ${t('lg.clubonly')}</button>` : l.joined ? `<p class="pvnote ok">✓ ${t('lg.joined')}</p>` : l.open ? `<button class="btn big" data-act="ljoin" data-id="${l.id}">${t('lg.join')}</button>` : '';
     return `<article class="league ${l.open ? '' : 'idle'}">${spons}<h2>${esc(l.name)}</h2>${l.desc ? `<p class="dim">${esc(l.desc)}</p>` : ''}
-      <div class="lgmeta"><span>⏱ ${status}</span><span>👥 ${t('lg.players', { n: l.players })}</span><span>${l.game === 'any' ? t('lg.any') : esc(ctx.gameLabel(l.game))}</span><span>${t('lg.free')}</span></div>${prizes}
+      <div class="lgmeta"><span>⏱ ${status}</span><span>👥 ${t(l.players === 1 ? 'lg.player1' : 'lg.players', { n: l.players })}</span><span>${l.game === 'any' ? t('lg.any') : esc(ctx.gameLabel(l.game))}</span><span>${t('lg.free')}</span></div>${prizes}
       <div class="lgbox"><b>${t('lg.board')}</b>${rows || `<p class="tag">${t('lg.empty')}</p>`}${me}</div>${act}</article>`;
   }).join('');
   return `<section class="leagues"><h1>${t('lg.title')}</h1><p class="tag">${t('lg.sub')}</p>${cards || `<div class="panel"><p>${t('lg.none')}</p></div>`}<p class="tag center">${t('lg.rules')}</p></section>`;

@@ -822,7 +822,7 @@ html[data-pieces=pc-blue] .dboard .pc.r,.pv-pcs[data-p=pc-blue] .pr{--edge:#8a3a
 .lgmeta{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}.lgmeta span{padding:6px 10px;border-radius:8px;background:#0e1320;border:1px solid #1f2535;font-size:12px}
 .lgprz{display:flex;gap:8px;margin:10px 0}.lgprz div{flex:1;text-align:center;padding:10px 4px;border-radius:12px;background:#0e1320;border:1px solid #1f2535;font-size:12px;min-width:0}.lgprz b{display:block;font-size:15px;overflow-wrap:anywhere}.lgprz span{font-size:18px}
 .lgbox{margin-top:8px}.lgrow{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;margin-top:6px;background:#0e1320;border:1px solid #1f2535;font-size:14px}
-.lgrow .p{width:26px;text-align:center;font-weight:800;color:#e9c46a}.lgrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lgrow .s{color:#f0d98a;font-weight:700}.lgrow.me{border-color:#e9c46a;background:#16130a}
+.lgrow .p{width:26px;text-align:center;font-weight:800;color:#e9c46a}.lgrow .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.lgrow .s{color:#f0d98a;font-weight:700}.lgrow.mine{border-color:#e9c46a;background:#16130a}
 .league .btn.big,.league .pvnote{margin-top:12px}
 .tabbar button{padding-left:2px;padding-right:2px;font-size:10.5px}
 
@@ -1137,3 +1137,8 @@ html[data-pieces=pc-wood] .dboard .pc.r,.pv-pcs[data-p=pc-wood] .pr{--edge:#2a12
 .rt td:only-child{text-align:left;font-weight:600}
 .meinfo{flex-wrap:wrap;justify-content:center;max-width:100%}.badge.need{white-space:normal;text-align:center}
 @media(max-width:620px){main.inroom .stage.dom{height:clamp(330px,calc(100dvh - 405px),430px)}}
+/* separadores da loja: uma linha, sem quebrar */
+.sub-tabs{scrollbar-width:none;-ms-overflow-style:none;padding:4px;gap:6px;display:flex;grid-template-columns:none}
+.sub-tabs::-webkit-scrollbar{display:none}
+.sub-tabs button{flex:none;white-space:nowrap;display:inline-flex;align-items:center;gap:6px;padding:10px 14px;font-size:14px;border-radius:999px;border:1px solid #ffffff14;background:#10131f}
+.sub-tabs button.on{border-color:transparent}
