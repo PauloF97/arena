@@ -1,4 +1,5 @@
 // Painel de administracao: so contas cujo email esta em ADMIN_EMAILS (variavel de ambiente).
+import { series, dayKey, exportData, daily } from './ops.js';
 import { GAMES } from './rooms.js';
 import { publicProfile, ensure } from './profile.js';
 import { cleanAd } from './ads.js';
@@ -25,6 +26,23 @@ export function adminHandle(env, u, m, reply, ctx) {
       } });
       return null;
     }
+    case 'admin:stats': {
+      const now = Date.now(), reg = [...store.users.values()].filter((x) => x.email), k30 = dayKey(now - 29 * 86400000), k7 = dayKey(now - 6 * 86400000);
+      const old = reg.filter((x) => x.created && now - x.created > 7 * 86400000);
+      const sr = series(store, 30, now), sum = (f) => sr.reduce((a, x) => a + x[f], 0);
+      reply({ t: 'admin', k: 'stats', d: { series: sr, kpi: { users: reg.length, mau: reg.filter((x) => (x.seenDay ?? '') >= k30).length, wau: reg.filter((x) => (x.seenDay ?? '') >= k7).length, clubActive: reg.filter((x) => (x.club?.until ?? 0) > now).length, retained: old.length ? Math.round(100 * old.filter((x) => (x.seenDay ?? '') >= k7).length / old.length) : null, club30: sum('club'), rake30: sum('rake'), games30: sum('games'), signups30: sum('signups') } } });
+      return null;
+    }
+    case 'admin:system': {
+      reply({ t: 'admin', k: 'system', d: { errors: h.errors ?? [], lastBackup: h.lastBackup ?? null, remote: !!store.remote, users: store.users.size, errs24: daily(h).errs ?? 0 } });
+      return null;
+    }
+    case 'admin:backup': {
+      const data = exportData(store); h.lastBackup = { at: data.at, by: u.email, users: data.users.length };
+      store.audit(u.email, `copia de seguranca descarregada (${data.users.length} contas)`);
+      reply({ t: 'admin', k: 'backup', d: { name: `arena-copia-${dayKey()}.json`, json: JSON.stringify(data) } }); return null;
+    }
+    case 'admin:errclear': { h.errors = []; store.audit(u.email, 'registo de erros limpo'); store.save(); reply({ t: 'admin', k: 'system', d: { errors: [], lastBackup: h.lastBackup ?? null, remote: !!store.remote, users: store.users.size, errs24: daily(h).errs ?? 0 } }); return null; }
     case 'admin:users': {
       const q = String(m.q || '').toLowerCase().trim();
       const rows = [...store.users.values()].filter((x) => x.email && (!q || x.email.includes(q) || x.name.toLowerCase().includes(q) || x.id.includes(q)))

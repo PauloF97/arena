@@ -10,6 +10,7 @@ import { fxOf, leagueRecord, isClub, BY_ID, usable } from './shop.js';
 import { roomPerks, noteGame, cleanChat, isMuted } from './club.js';
 import { suecaBot, sdBid, sdPlay, biscaBot, copasBot, dominoBot } from './bots.js';
 import { damasBot } from './damas.js';
+import { note } from './ops.js';
 import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
 import { ensure, canSpend, noteSpend, recordGame, publicProfile } from './profile.js';
 
@@ -67,6 +68,8 @@ export const PRESETS = [
 
 const BOT_NAMES = ['Rui', 'Inês', 'Tiago', 'Marta', 'Duarte', 'Sofia', 'Gonçalo', 'Beatriz', 'Miguel', 'Carla', 'Hugo', 'Rita'];
 const noShuffle = (games) => games.every((g) => g === 'damas');   // sem baralhagem nao ha prova a mostrar
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+export const LEVELS = ['easy', 'normal', 'hard'];
 const split = (total, ids) => (ids.length ? Math.floor(total / ids.length) : 0);
 
 /* ---------- adaptadores: ligam cada motor ao ciclo da sala ---------- */
@@ -77,6 +80,7 @@ function makeAdapter(game, n, rng, opts = {}) {
       game, tick: false, st,
       actor: () => (st.done || st.pending ? null : st.turn),
       bot: (seat) => ({ t: 'play', card: suecaBot(st, seat) }),
+      weak: (seat) => ({ t: 'play', card: pick(Sueca.legal(st, seat)) }),
       act: (seat, a) => (a?.t === 'play' ? Sueca.play(st, seat, a.card) : a?.t === 'accuse' ? Sueca.accuse(st, seat, a.seat) : { ok: false, error: 'E_BAD_ACTION' }),
       resolveDelay: () => (st.pending ? { ms: T.TRICK, fn: () => Sueca.finishTrick(st) } : null),
       done: () => st.done,
@@ -103,6 +107,7 @@ function makeAdapter(game, n, rng, opts = {}) {
       game, tick: false, st,
       actor: () => (st.done || st.pending ? null : st.turn),
       bot: (seat) => ({ t: 'play', card: biscaBot(st, seat) }),
+      weak: (seat) => ({ t: 'play', card: pick(Bisca.legal(st, seat)) }),
       act: (seat, a) => (a?.t === 'play' ? Bisca.play(st, seat, a.card) : a?.t === 'accuse' ? Bisca.accuse(st, seat, a.seat) : { ok: false, error: 'E_BAD_ACTION' }),
       resolveDelay: () => (st.pending ? { ms: T.TRICK, fn: () => Bisca.finishTrick(st) } : null),
       done: () => st.done,
@@ -129,6 +134,7 @@ function makeAdapter(game, n, rng, opts = {}) {
       game, tick: false, st,
       actor: () => (st.done || st.pending ? null : st.turn),
       bot: (seat) => ({ t: 'play', card: copasBot(st, seat) }),
+      weak: (seat) => ({ t: 'play', card: pick(Copas.legal(st, seat)) }),
       act: (seat, a) => (a?.t === 'play' ? Copas.play(st, seat, a.card) : { ok: false, error: 'E_BAD_ACTION' }),
       resolveDelay: () => (st.pending ? { ms: T.TRICK, fn: () => Copas.finishTrick(st) } : null),
       done: () => st.done,
@@ -153,6 +159,7 @@ function makeAdapter(game, n, rng, opts = {}) {
       game, tick: false, st,
       actor: () => (st.done ? null : st.turn),
       bot: (seat) => dominoBot(st, seat),
+      weak: (seat) => { const mv = Domino.moves(st, seat); return mv.length ? { t: 'play', ...pick(mv) } : { t: 'pass' }; },
       act: (seat, a) => Domino.play(st, seat, a || {}),
       resolveDelay: () => null,
       done: () => st.done,
@@ -178,7 +185,7 @@ function makeAdapter(game, n, rng, opts = {}) {
     return {
       game, tick: false, st,
       actor: () => (st.done ? null : st.turn),
-      bot: (seat) => damasBot(st, seat),
+      bot: (seat, lv) => damasBot(st, seat, lv === 'easy' ? 1 : lv === 'hard' ? 3 : 2),
       act: (seat, a) => Damas.play(st, seat, a || {}),
       resolveDelay: () => null,
       done: () => st.done,
@@ -259,7 +266,7 @@ export class Room {
     this.rake = preset.rake ?? mgr.rakePct() / 100;
     this.series = preset.series ?? null; this.score = this.series ? Array(preset.seats).fill(0) : null;
     this.stage = 0; this.totals = Array(preset.seats).fill(0); this.inter = null;
-    this.seed = null; this.commit = null; this.stageLogs = [];
+    this.seed = null; this.commit = null; this.stageLogs = []; this.moves = [];
     this.pool = preset.fee * preset.seats;
     this.net = this.pool - Math.floor(this.pool * this.rake);
   }
@@ -274,13 +281,13 @@ export class Room {
     const mine = this.seatOf(forUserId) >= 0;
     return {
       id: this.id, game: this.curGame, fee, seats,
-      practice: !!this.preset.practice, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
+      practice: !!this.preset.practice, level: this.preset.practice ? (this.preset.level ?? 'normal') : null, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
       theme: this.preset.theme ?? null, chat: this.preset.chat ?? 'on',
       friends: !!this.preset.friends, renounce: !!this.preset.renounce, mode: this.preset.mode ?? null, hostMine: this.preset.hostId === forUserId,
       commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
       series: this.series ? { target: this.series.target, games: this.series.games, round: this.stage, score: this.score, teams: this.preset.game !== 'copas', inter: this.inter } : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
-      players: this.seats.map((s) => (s ? { name: s.name, bot: !!s.bot, av: s.av ?? null, fx: s.fx ?? null } : null)),
+      players: this.seats.map((s) => (s ? { uid: s.bot ? null : s.userId, name: s.name, bot: !!s.bot, av: s.av ?? null, fx: s.fx ?? null } : null)),
       mine, countdownEnd: this.countdownEnd, deadline: this.deadline,
     };
   }
@@ -376,7 +383,10 @@ export class Room {
     const ms = present ? T.TURN : s.bot ? T.BOT : T.ABSENT;
     if (present) this.deadline = Date.now() + ms;
     this.timer = setTimeout(() => {
-      const res = this.ad.act(seat, this.ad.bot(seat));
+      const lv = this.preset.level ?? 'normal';
+      let a = null;
+      if (s.bot && this.ad.weak && lv !== 'hard' && Math.random() < (lv === 'easy' ? 0.5 : 0.15)) a = this.ad.weak(seat);
+      const res = this.doAct(seat, a ?? this.ad.bot(seat, lv));
       if (!res.ok) console.error('bot move rejected', this.id, seat, res.error);
       this.afterChange();
     }, ms);
@@ -387,10 +397,21 @@ export class Room {
   action(user, a) {
     if (this.status !== 'playing' || this.ad.tick) return { ok: false, error: 'E_NO_GAME' };
     const seat = this.seatOf(user.id);
-    if (seat >= 0 && a?.t === 'accuse' && this.ad.st?.renounce) { const r0 = this.ad.act(seat, a); if (r0.ok) this.afterChange(); return r0; }
+    if (seat >= 0 && a?.t === 'accuse' && this.ad.st?.renounce) { const r0 = this.doAct(seat, a); if (r0.ok) this.afterChange(); return r0; }
     if (seat < 0 || this.ad.actor() !== seat) return { ok: false, error: 'E_NOT_TURN' };
-    const res = this.ad.act(seat, a);
+    const res = this.doAct(seat, a);
     if (res.ok) this.afterChange();
+    return res;
+  }
+  // regista cada jogada aceite (para a repeticao no historico)
+  doAct(seat, a) {
+    const res = this.ad.act(seat, a);
+    if (res.ok && a && this.moves.length < 320) {
+      const m = { s: seat, g: this.curGame };
+      for (const k of ['t', 'card', 'tile', 'end', 'from', 'to', 'bid', 'n']) if (a[k] !== undefined && a[k] !== null) m[k] = typeof a[k] === 'string' ? a[k].slice(0, 12) : a[k];
+      if (a.t === 'accuse') m.target = a.seat;
+      this.moves.push(m);
+    }
     return res;
   }
 
@@ -450,7 +471,7 @@ export class Room {
         humans.push([u, i, amount]);
       }
     });
-    house.rake += houseTake; house.roomsPlayed++;
+    house.rake += houseTake; house.roomsPlayed++; note(house, 'games'); note(house, 'rake', houseTake);
     const gk = this.multi ? 'tour' : this.preset.game;
     house.byGame[gk] = (house.byGame[gk] || 0) + houseTake;
     this.status = 'finished'; this.deadline = null;
@@ -461,7 +482,7 @@ export class Room {
     };
     for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
     for (const [u, , amount] of humans) {
-      const ids = recordGame(u, { game: this.preset.game, name: this.preset.name, fee, payout: amount, players: this.preset.seats, proof: this.result.proof, multi: this.multi });
+      const ids = recordGame(u, { game: this.preset.game, name: this.preset.name, fee, payout: amount, players: this.preset.seats, proof: this.result.proof, multi: this.multi, log: this.moves, names: this.seats.map((x) => x?.name ?? ''), seat: this.seats.findIndex((x) => x && x.userId === u.id) });
       leagueRecord(store.house, u, this.games, amount > fee); noteGame(u, fee > 0);
       if (ids.length) this.mgr.ctx.sendUser(u.id, { t: 'ach', ids });
       this.mgr.ctx.sendUser(u.id, { t: 'profile', profile: publicProfile(u) });
@@ -481,8 +502,12 @@ Room.prototype.finalizePractice = function (out) {
     houseTake: 0, names: this.seats.map((s) => s.name), totals: null, practice: true,
     proof: this.series || noShuffle(this.games) ? null : { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
   };
-  for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
-  this.pushAll();
+  for (const s of this.seats) if (s && !s.bot) {
+    this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset);
+    const u = this.mgr.store.users.get(s.userId);
+    if (u && this.moves.length) { (u.replays ??= []).unshift({ at: Date.now(), game: this.preset.game, names: this.seats.map((x) => x?.name ?? ''), seat: this.seats.indexOf(s), log: this.moves }); u.replays.length = Math.min(u.replays.length, 5); }
+  }
+  this.pushAll(); this.mgr.store.save();
   setTimeout(() => this.mgr.rooms.delete(this.id), T.CLEANUP).unref?.();
 };
 Room.prototype.destroy = function () {
@@ -586,14 +611,14 @@ export class Manager {
     const p = this.lastRoom.get(user.id);
     if (!p) return { ok: false, error: 'E_NO_GAME' };
     if (p.friends) return this.friends(user, { games: p.series?.games ?? [p.game], target: p.series?.target ?? 1, mode: p.mode });
-    if (p.practice) return this.practice(user, p.game);
+    if (p.practice) return this.practice(user, p.game, p.level);
     if (p.custom) return this.create(user, { name: p.name, games: p.games, seats: p.seats, fee: p.fee, rake: Math.round(p.rake * 100), payout: p.payout, private: p.private, theme: p.theme, chat: p.chat });
     const r = [...this.rooms.values()].find((x) => x.preset.key === p.key && x.status === 'open');
     return r ? this.join(user, r.id) : { ok: false, error: 'E_ROOM_UNAVAILABLE' };
   }
   board() {
     return [...this.store.users.values()].filter((u) => (u.xp ?? 0) > 0).sort((a, b) => b.xp - a.xp).slice(0, 10)
-      .map((u) => ({ name: u.name, xp: u.xp, won: u.won, played: u.played }));
+      .map((u) => ({ uid: u.id, name: u.name, xp: u.xp, won: u.won, played: u.played }));
   }
   joinCode(user, code) {
     const c = String(code || '').trim().toUpperCase();
@@ -638,13 +663,13 @@ export class Manager {
     this.ensureOpen();
     return { ok: true };
   }
-  practice(user, game) {
+  practice(user, game, level) {
     if (this.userRoom.has(user.id)) return { ok: false, error: 'E_ALREADY_IN_ROOM' };
     if (!this.gameOn(game)) return { ok: false, error: 'E_GAME_OFF' };
     const early = this.earlyBlock(user, [game]); if (early) return early;
     const id = `r${++this.seq}`;
     const seats = game === 'bingo' ? 5 : game === 'damas' ? 2 : 4;
-    const preset = { key: `practice:${id}`, practice: true, game, games: [game], fee: 0, seats, rake: 0, payout: 'winner', private: true, name: null };
+    const preset = { key: `practice:${id}`, practice: true, game, games: [game], fee: 0, seats, rake: 0, payout: 'winner', private: true, name: null, level: LEVELS.includes(level) ? level : 'normal' };
     const r = new Room(id, preset, this);
     this.rooms.set(id, r);
     r.addHuman(user);
@@ -669,7 +694,7 @@ export class Manager {
     let code;
     do { code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); }
     while ([...this.rooms.values()].some((x) => x.preset.code === code));
-    const preset = { key: `friends:${id}`, practice: true, friends: true, game, games: series ? list : [game], series, fee: 0, seats: 4, rake: 0, payout: 'winner', private: true, name: null, code, host: user.name, hostId: user.id, mode, chat: 'on', renounce: !!cfg?.renounce && list.some((g) => g === 'sueca' || g === 'bisca') };
+    const preset = { key: `friends:${id}`, practice: true, friends: true, game, games: series ? list : [game], series, fee: 0, seats: 4, rake: 0, payout: 'winner', private: true, name: null, code, host: user.name, hostId: user.id, mode, level: LEVELS.includes(cfg?.level) ? cfg.level : 'normal', chat: 'on', renounce: !!cfg?.renounce && list.some((g) => g === 'sueca' || g === 'bisca') };
     const r = new Room(id, preset, this);
     this.rooms.set(id, r);
     r.addHuman(user, 0);

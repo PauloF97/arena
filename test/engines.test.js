@@ -345,3 +345,18 @@ test('passe de epoca: xp, niveis, faixa gratis/clube, colecoes e montra', () => 
   assert.equal(pass.setShowcase(v, ['a', 'b', 'c', 'd'], t0).error, 'E_BAD_CONFIG');
   assert.equal(shop.buy(v, 'fr-season', { on: true, preview: true, rotate: false }, t0).error, 'E_LOCKED');
 });
+
+import * as ops from '../src/ops.js';
+import { pubProfile } from '../src/profile.js';
+test('operacao: estatisticas diarias, erros agrupados e copia sem segredos; perfil publico sem dados privados', () => {
+  const now = Date.UTC(2026, 5, 10, 12), store = { house: {}, users: new Map(), save() {} };
+  const u = { id: 'u1', name: 'Ana', email: 'a@b.pt', token: 'SEGREDO', pw: 's1$x$y', balance: 123, created: now - 86400000, xp: 0, played: 3, won: 1 };
+  store.users.set(u.id, u);
+  ops.touch(store, u, now); ops.touch(store, u, now + 1000); assert.equal(store.house.daily['2026-06-10'].dau, 1);
+  ops.note(store.house, 'games', 2, now); ops.note(store.house, 'club', 299, now);
+  const s = ops.series(store, 3, now); assert.equal(s.length, 3); assert.equal(s[2].games, 2); assert.equal(s[2].club, 299); assert.equal(s[1].signups, 1);
+  ops.logError(store, 'client', 'boom', 'a\nb\nc\nd\ne'); ops.logError(store, 'client', 'boom'); assert.equal(store.house.errors.length, 1); assert.equal(store.house.errors[0].n, 2);
+  const ex = JSON.stringify(ops.exportData(store, now)); assert.ok(!ex.includes('SEGREDO') && !ex.includes('s1$x$y')); assert.ok(ex.includes('Ana'));
+  const pp = JSON.stringify(pubProfile(u, now)); assert.ok(!pp.includes('a@b.pt') && !pp.includes('123') && !pp.includes('SEGREDO'));
+  for (let i = 0; i < 100; i++) ops.logError(store, 'server', 'e' + i); assert.equal(store.house.errors.length, 100);
+});

@@ -601,3 +601,22 @@ test('mesa de amigos em serie: varios jogos, riscos por equipa, primeiro a 2 vit
   assert.ok(Math.max(...r.series.score) >= 2); assert.ok(r.series.round >= 1);
   c.ws.close();
 });
+
+test('nivel dos bots e repeticao: treino guarda as jogadas e o perfil publico nao mostra dados privados', async () => {
+  const p = await player('Repete');
+  p.send({ t: 'practice', game: 'sueca', level: 'easy' });
+  await p.until(() => p.room?.room.practice);
+  assert.equal(p.room.room.level, 'easy');
+  const uid = p.room.room.players[p.room.room.mine ?? 0]?.uid ?? p.room.room.players.find((x) => x && !x.bot)?.uid;
+  assert.ok(uid, 'jogador humano tem uid');
+  const token = p.token; p.ws.close();
+  const c = await client(undefined, token);
+  await c.until(() => c.room?.room.status === 'finished', 60000);
+  c.send({ t: 'profile' }); await c.until(() => c.last.profile?.profile.replays?.length);
+  c.send({ t: 'replay', i: 0, p: 1 }); await c.until(() => c.last.replay);
+  const r = c.last.replay.r; assert.equal(r.game, 'sueca'); assert.ok(r.moves.length >= 40 && r.moves[0].card);
+  c.send({ t: 'pubprofile', uid }); await c.until(() => c.last.pubprofile);
+  const pp = JSON.stringify(c.last.pubprofile.p); assert.ok(!/balance|email|token|pw/.test(pp));
+  c.send({ t: 'clienterr', msg: 'teste', src: 'x.js:1' }); c.send({ t: 'pubprofile', uid: 'nao-existe' }); await c.until(() => c.errors.includes('E_NO_USER'));
+  c.ws.close();
+});

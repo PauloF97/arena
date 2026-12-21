@@ -2,13 +2,15 @@
 export const AVATARS = ['🦊','🐯','🦁','🐼','🐸','🦉','🐙','🦄','🐲','🦅','🐺','🐻','🎩','👑','🃏','⭐','🔥','🌙','🍀','🎯','🚀','💎','🧿','🎲'];
 export const AV_COLORS = 12;
 
-const TABS = [['overview', 'Resumo'], ['users', 'Utilizadores'], ['rooms', 'Salas e torneios'], ['ads', 'Anúncios'], ['shop', 'Loja e Clube'], ['leagues', 'Ligas'], ['merch', 'Merchandising'], ['support', 'Suporte'], ['settings', 'Definições'], ['audit', 'Registo']];
+const TABS = [['overview', 'Resumo'], ['stats', 'Gráficos'], ['system', 'Sistema'], ['users', 'Utilizadores'], ['rooms', 'Salas e torneios'], ['ads', 'Anúncios'], ['shop', 'Loja e Clube'], ['leagues', 'Ligas'], ['merch', 'Merchandising'], ['support', 'Suporte'], ['settings', 'Definições'], ['audit', 'Registo']];
 const ITEMS = 'fr-gold fr-flame fr-emerald fr-ice av-ninja av-wizard av-robot dk-gold dk-red tb-blue tb-red pc-gold pc-blue';
 const ymd = (ts) => new Date(ts).toISOString().slice(0, 10);
 const GNAME = { sueca: 'Sueca', bisca: 'Bisca', copas: 'Copas', domino: 'Dominó', damas: 'Damas', subedesce: 'Sobe e Desce', bingo: 'Bingo' };
 
 const load = (tab, send, S) => {
   if (tab === 'overview' || tab === 'settings' || tab === 'ads' || tab === 'shop') send({ t: 'admin:overview' });
+  else if (tab === 'stats') send({ t: 'admin:stats' });
+  else if (tab === 'system') send({ t: 'admin:system' });
   else if (tab === 'users') send({ t: 'admin:users', q: S.adm.q || '' });
   else if (tab === 'rooms') send({ t: 'admin:rooms' });
   else if (tab === 'leagues') send({ t: 'admin:leagues' });
@@ -17,10 +19,18 @@ const load = (tab, send, S) => {
   else if (tab === 'audit') send({ t: 'admin:audit' });
 };
 
+
+const bars = (rows, f, { color = '#3ecf8e', fmt = (v) => v } = {}) => {
+  const vals = rows.map((r) => r[f]), max = Math.max(1, ...vals), W = 300, H = 70, bw = W / rows.length;
+  return `<svg viewBox="0 0 ${W} ${H + 16}" class="chart" role="img" aria-label="${f}">${rows.map((r, i) => { const h = Math.round((r[f] / max) * H); return `<rect x="${(i * bw + 1).toFixed(1)}" y="${H - h}" width="${(bw - 2).toFixed(1)}" height="${Math.max(h, r[f] ? 1 : 0)}" rx="1.5" fill="${color}"><title>${r.d}: ${fmt(r[f])}</title></rect>`; }).join('')}
+    <text x="0" y="${H + 12}" font-size="8" fill="#9aa3b5">${rows[0].d.slice(5)}</text><text x="${W}" y="${H + 12}" font-size="8" fill="#9aa3b5" text-anchor="end">${rows[rows.length - 1].d.slice(5)}</text><text x="0" y="8" font-size="8" fill="#9aa3b5">máx ${fmt(max)}</text></svg>`;
+};
+
 export function adminOnMsg(S, m) {
   const a = S.adm;
   if (m.k === 'done') { a.refresh = true; return; }
   if (m.k === 'settings') { a.data.settings = m.d; a.refresh = true; return; }
+  if (m.k === 'backup') { const url = URL.createObjectURL(new Blob([m.d.json], { type: 'application/json' })), el = document.createElement('a'); el.href = url; el.download = m.d.name; document.body.appendChild(el); el.click(); el.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); a.refresh = true; return; }
   a.data[m.k] = m.d;
   if (m.k === 'overview') a.data.settings = m.d.settings;
 }
@@ -35,6 +45,26 @@ export function adminView(S, { eur, esc, t }) {
     const o = d.overview, by = Object.entries(o.house.byGame || {}).map(([g, v]) => `<div>${GNAME[g] || 'Torneios'}</div><div>${eur(v)}</div>`).join('');
     body = `<div class="stats"><div class="st"><b>${o.users}</b><small>Contas</small></div><div class="st"><b>${o.online}</b><small>Ligados agora</small></div><div class="st"><b>${o.rooms.open}</b><small>Salas abertas</small></div><div class="st"><b>${o.rooms.live}</b><small>Jogos em curso</small></div></div>
       <div class="panel"><h3>💰 Comissão acumulada (saldo demo)</h3><p class="adbig">${eur(o.house.rake)}</p><div class="kv"><div>Jogos concluídos</div><div>${o.house.roomsPlayed}</div>${by}<div>Saldo total dos jogadores</div><div>${eur(o.balances)}</div><div>Contas anónimas</div><div>${o.anon}</div><div>Anúncios vistos</div><div>${o.house.adViews}</div><div>Saldo dado por anúncios</div><div>${eur(o.house.adPaid)}</div></div></div>`;
+  } else if (a.tab === 'stats' && d.stats) {
+    const { series, kpi } = d.stats, pct = (n, m) => (m ? Math.round((100 * n) / m) + '%' : '—');
+    const card = (title, f, o) => `<div class="panel chartbox"><h3>${title}</h3>${bars(series, f, o)}</div>`;
+    body = `<div class="stats"><div class="st"><b>${kpi.users}</b><small>Contas</small></div><div class="st"><b>${kpi.wau}</b><small>Ativos 7 dias</small></div><div class="st"><b>${kpi.mau}</b><small>Ativos 30 dias</small></div><div class="st"><b>${kpi.retained == null ? '—' : kpi.retained + '%'}</b><small>Voltaram (contas com +7 dias)</small></div></div>
+      <div class="stats"><div class="st"><b>${kpi.clubActive}</b><small>Membros do Clube</small></div><div class="st"><b>${pct(kpi.clubActive, kpi.users)}</b><small>Conversão em Clube</small></div><div class="st"><b>${eur(kpi.club30)}</b><small>Receita Clube (30 d)</small></div><div class="st"><b>${eur(kpi.rake30)}</b><small>Comissão demo (30 d)</small></div></div>
+      ${card('👥 Jogadores ativos por dia', 'dau', { color: '#5aa9ff' })}${card('🆕 Novas contas por dia', 'signups', { color: '#b57bff' })}${card('🎲 Jogos concluídos por dia', 'games')}
+      ${card('👑 Receita do Clube por dia (Stripe)', 'club', { color: '#f4c04a', fmt: (v) => eur(v) })}${card('💶 Comissão demo por dia', 'rake', { color: '#f4c04a', fmt: (v) => eur(v) })}
+      <p class="tag">A receita do Clube é a recebida pela Stripe (já com IVA incluído). A comissão é saldo de demonstração, sem valor real. Os dias anteriores a esta versão não têm dados.</p>
+      <button class="btn sm ghost" data-act="adm-tab" data-tab="stats">Atualizar</button>`;
+  } else if (a.tab === 'system' && d.system) {
+    const y = d.system, old = y.lastBackup ? Math.floor((Date.now() - y.lastBackup.at) / 86400000) : null;
+    const errs = y.errors.map((e) => `<div class="hrow"><span class="hg">${e.src === 'client' ? '📱' : '🖥'}</span><span class="hn"><b>${esc(e.msg)}${e.n > 1 ? ` ×${e.n}` : ''}</b><small>${dt(e.at)}${e.extra ? ' · ' + esc(e.extra) : ''}</small>${e.stack ? `<pre class="errst">${esc(e.stack)}</pre>` : ''}</span></div>`).join('');
+    body = `<div class="panel"><h3>💾 Cópia de segurança</h3>
+      <p class="tag">${y.lastBackup ? `Última cópia descarregada: ${dt(y.lastBackup.at)} (${y.lastBackup.users} contas) por ${esc(y.lastBackup.by)}.` : 'Ainda nunca descarregaste uma cópia.'}</p>
+      ${old == null || old > 7 ? `<p class="pvnote neg">⚠ Convém descarregar uma cópia pelo menos uma vez por semana.</p>` : ''}
+      <button class="btn" data-act="adm-backup">⬇ Descarregar cópia (JSON)</button>
+      <p class="tag">${y.remote ? 'Os dados estão guardados na base de dados (Supabase).' : 'Os dados estão num ficheiro do servidor, com uma cópia diária local (7 dias).'} A cópia descarregada não inclui palavras-passe nem sessões. ${y.users} contas.</p></div>
+    <div class="panel"><h3>🛠 Erros (${y.errs24} nas últimas 24 h hoje)</h3>${errs || '<p class="tag">Sem erros registados. 🎉</p>'}
+      ${y.errors.length ? '<button class="btn sm ghost" data-act="adm-errclear">Limpar registo</button>' : ''}</div>
+    <button class="btn sm ghost" data-act="adm-tab" data-tab="system">Atualizar</button>`;
   } else if (a.tab === 'users') {
     const rows = (d.users || []).map((u) => `<div class="adrow"><div class="adn"><b>${esc(u.name)}</b>${u.admin ? ' <em>admin</em>' : ''}${u.banned ? ' <em class="bad">suspensa</em>' : ''}${u.online ? ' <i class="on"></i>' : ''}<small>${esc(u.email)} · ${u.played} jogos · criada ${dt(u.created)}</small></div><b class="gold">${eur(u.balance)}</b>
       <div class="adact"><button class="btn sm ghost" data-act="adm-add" data-id="${u.id}" data-name="${esc(u.name)}">± Saldo</button><button class="btn sm ghost" data-act="adm-set" data-id="${u.id}" data-name="${esc(u.name)}">= Saldo</button><button class="btn sm ghost" data-act="adm-item" data-id="${u.id}" data-name="${esc(u.name)}">🎁 Item</button><button class="btn sm ghost" data-act="adm-club" data-id="${u.id}" data-name="${esc(u.name)}">👑 Clube</button><button class="btn sm ghost" data-act="adm-coins" data-id="${u.id}" data-name="${esc(u.name)}">🪙 Moedas (${u.coins ?? 0})</button><button class="btn sm ghost" data-act="adm-mute" data-id="${u.id}" data-name="${esc(u.name)}">🔇 Chat</button>${u.admin ? '' : `<button class="btn sm ghost" data-act="adm-ban" data-id="${u.id}" data-on="${u.banned ? 0 : 1}" data-name="${esc(u.name)}">${u.banned ? 'Reativar' : 'Suspender'}</button>`}</div></div>`).join('') || '<p class="tag">Sem resultados.</p>';

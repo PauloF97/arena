@@ -64,14 +64,15 @@ export function claimBonus(u, now = Date.now()) {
 }
 
 // regista um jogo terminado; devolve as conquistas novas
-export function recordGame(u, { game, name, fee, payout, players, proof, multi, now = Date.now() }) {
+export function recordGame(u, { game, name, fee, payout, players, proof, multi, log, names, seat, now = Date.now() }) {
   ensure(u);
   const win = payout > fee, net = payout - fee;
   u.xp += 10 + (win ? 20 : 0) + Math.floor(fee / 10);
   passXp(u, XPPLAY + (win ? XPWIN : 0), now);
   u.net += net; u.streak = win ? u.streak + 1 : 0; u.bestStreak = Math.max(u.bestStreak ?? 0, u.streak);
   const gk = multi ? 'tour' : game; u.games[gk] = (u.games[gk] || 0) + 1;
-  u.history.unshift({ at: now, game: gk, name: name || null, fee, payout, net, players, proof });
+  u.history.unshift({ at: now, game: gk, name: name || null, fee, payout, net, players, proof, log: log?.length ? log : undefined, names, seat });
+  u.history.forEach((h, i) => { if (i >= 8 && h.log) delete h.log; });
   u.history.length = Math.min(u.history.length, isClub(u, now) ? HIST_CLUB : HIST_MAX);
   const has = new Set(u.ach), got = [];
   const give = (id) => { if (!has.has(id)) { has.add(id); got.push(id); } };
@@ -90,12 +91,12 @@ export function recordGame(u, { game, name, fee, payout, players, proof, multi, 
 export function publicProfile(u, now = Date.now()) {
   tick(u, now);
   return {
-    name: u.name, email: u.email ?? null, av: u.av ?? null, eq: equipped(u, now), emotes: ownedEmotes(u, now), showcase: showcaseOf(u, now), club: { active: isClub(u, now), until: u.club?.until ?? 0 }, admin: !!u.admin, banned: !!u.banned, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
+    name: u.name, email: u.email ?? null, av: u.av ?? null, eq: equipped(u, now), replays: (u.replays ?? []).map((r, i) => ({ i, at: r.at, game: r.game })), emotes: ownedEmotes(u, now), showcase: showcaseOf(u, now), club: { active: isClub(u, now), until: u.club?.until ?? 0 }, admin: !!u.admin, banned: !!u.banned, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
     bonusIn: Math.max(0, BONUS_EVERY - (now - u.bonusAt)), bonus: BONUS,
     refill: { low: u.balance < REFILL_MIN, ready: u.balance < REFILL_MIN && u.refillDay !== dayKey(now), amount: REFILL_AMOUNT, min: REFILL_MIN },
     limit: u.limit, limitNext: u.limitNext, spent: u.day.spent, pauseUntil: u.pauseUntil, limits: LIMITS, pauses: PAUSES,
     coins: u.coins ?? 0, histMax: isClub(u, now) ? HIST_CLUB : HIST_FREE,
-    history: u.history.slice(0, isClub(u, now) ? HIST_CLUB : HIST_FREE).map(({ proof, ...h }, i) => ({ ...h, i, hasProof: !!proof })),
+    history: u.history.slice(0, isClub(u, now) ? HIST_CLUB : HIST_FREE).map(({ proof, log, names, seat, ...h }, i) => ({ ...h, i, hasProof: !!proof, hasLog: !!log })),
   };
 }
 
@@ -108,4 +109,11 @@ export function setAvatar(u, e, c, extraOk = false) {
   if (!(c >= 0 && c < AV_COLORS)) return { ok: false, error: 'E_BAD_CONFIG' };
   u.av = { e: e ?? null, c };
   return { ok: true };
+}
+
+// perfil visivel aos outros jogadores: so aparencia e estatisticas, nunca saldo, email ou historico
+export function pubProfile(u, now = Date.now()) {
+  ensure(u);
+  const q = equipped(u, now), li = levelInfo(u.xp);
+  return { uid: u.id, name: u.name, av: u.av ?? null, fx: { f: q.frame ?? null, c: isClub(u, now) ? 1 : 0, t: q.title ?? null, p: q.fx ?? null }, level: li.level, played: u.played ?? 0, won: u.won ?? 0, best: Math.max(u.bestStreak ?? 0, u.streak ?? 0), ach: u.ach ?? [], showcase: showcaseOf(u, now), since: u.created ?? null, games: u.games ?? {} };
 }

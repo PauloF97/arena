@@ -1,5 +1,6 @@
 // Pagamentos do Clube com Stripe Checkout (subscricao). Sem SDK: so fetch + HMAC.
 // Variaveis de ambiente: STRIPE_SECRET_KEY (sk_...), STRIPE_WEBHOOK_SECRET (whsec_...), PUBLIC_URL (opcional).
+import { note } from './ops.js';
 import crypto from 'node:crypto';
 
 const API = 'https://api.stripe.com/v1';
@@ -71,7 +72,7 @@ export function applyEvent(ev, store) {
     const end = (o.lines?.data?.[0]?.period?.end ?? 0) * 1000; if (!end) return false;
     const key = 'in:' + o.id; (u.club ??= {}); if (u.club.seen?.includes(key)) return false;
     u.club.seen = [...(u.club.seen ?? []).slice(-9), key];
-    u.club.until = Math.max(u.club.until ?? 0, end + dayMs); return true;
+    u.club.until = Math.max(u.club.until ?? 0, end + dayMs); note(store.house, 'club', Number(o.amount_paid) || 0); return true;
   }
   if (ev.type === 'customer.subscription.deleted') {   // o Clube mantem-se ate ao fim do periodo ja pago
     const u = find(o.metadata?.userId); if (!u?.club) return false; u.club.cancelled = true; return true;

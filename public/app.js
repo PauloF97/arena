@@ -1,6 +1,6 @@
 import { t, eur, num, setLang, getLang, LANGS, storage } from './i18n.js';
 import { esc, hash, cardFace, cardBack, avatar, chipHtml, ballHtml } from './cards-ui.js';
-import { shopView, clubView, leaguesView, showcasePanel } from './shop-ui.js';
+import { shopView, clubView, leaguesView, showcasePanel, preview as shopPreview } from './shop-ui.js';
 import { orderModal, initChat, syncChat, chatIn } from './club-ui.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 import { confetti, countUp } from './fx.js';
@@ -62,6 +62,8 @@ function onMsg(m) {
     case 'config': S.config = m.config; break;
     case 'ad': S.ads = m.ads; S.pAt = Date.now(); S.adCur = { ...m.ad, end: Date.now() + m.ad.seconds * 1000 }; S.earn = true; break;
     case 'shop': S.shop = m.shop; break;
+    case 'pubprofile': S.pub = m.p; if (m.p.showcase?.length && !S.shop) send({ t: 'shop' }); break;
+    case 'replay': S.replay = { ...m.r, i: m.i, step: 0, auto: false }; break;
     case 'pass': S.pass = m.pass; if (m.got) { const g = m.got, it = S.shop?.items.find((x) => x.id === g.id); toast(g.k === 'item' ? t('pass.got', { n: it ? (it.n[getLang()] ?? it.n.pt) : g.id }) : g.k === 'bal' ? `+${eur(g.n)}` : `+${g.n} 🪙`, true); sfx.win(); } break;
     case 'leagues': S.leagues = m.list; break;
     case 'wallet': S.wallet = m.w; S.stats = m.stats; if (m.got) { toast(`+${m.got.coins} 🪙${m.got.balance ? ' · +' + eur(m.got.balance) : ''}`, true); sfx.win(); } break;
@@ -127,6 +129,7 @@ function header() {
   const menu = S.menu ? `<div class="usermenu" role="menu"><div class="um-head">${avatar(name, { size: 'md', av: p?.av, fx: fxMe() })}<div><b>${esc(name)}</b><small>${p ? t('lvl', { n: p.level }) : ''} · ${esc(p?.email ?? '')}</small></div></div>
       ${p ? `<i class="xp"><u style="width:${Math.round(p.into / p.need * 100)}%"></u></i>` : ''}
       ${items.map(([k, l]) => `<button class="um-i ${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}">${t(l)}</button>`).join('')}
+      ${S.installEv ? `<button class="um-i" data-act="install">📲 ${t('install.btn')}</button>` : isIos() && !isStandalone() ? `<button class="um-i" data-act="iosinst">📲 ${t('install.btn')}</button>` : ''}
       <button class="um-i" data-act="sound">${isMuted() ? '🔇 ' + t('sound.off') : '🔊 ' + t('sound.on')}</button>
       <label class="um-i lg">🌐 <select class="lang" data-lang aria-label="Language">${langs}</select></label>
       <button class="um-i out" data-act="logout">${t('acct.logout')}</button></div>` : '';
@@ -268,7 +271,7 @@ function lobbyView() {
     const open = S.rooms.filter((r) => !r.custom && !r.practice && r.game === g && r.status !== 'playing').sort((a, b) => a.fee - b.fee);
     const live = playing.filter((r) => r.game === g).length;
     return `<section class="gsec"><div class="gh">${gameArt(g)}<div><h2>${esc(gameLabel(g))}</h2><p class="blurb">${t('blurb.' + g)}${live ? ` <span class="livepill"><i></i>${t('live', { n: live })}</span>` : ''}</p></div></div>
-      <div class="trainrow"><button class="btn sm ghost" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>${t('practice.btn')}</button><small class="dim">${t('practice.hint')}</small></div>
+      <div class="trainrow"><button class="btn sm ghost" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>${t('practice.btn')}</button>${levelPick('lvl')}<small class="dim">${t('practice.hint')}</small></div>
       <div class="grid">${open.map(roomCard).join('')}</div></section>`;
   }).join('');
   return hero + refillBanner() + bonusBanner() + communitySection() + sections;
@@ -357,6 +360,7 @@ function friendsModal() {
     <div class="fld"><span>${t('fr.game')}</span><div class="picker">${pick}</div><div class="gchips seq">${seq}</div>${f.games.length > 1 ? `<p class="tag">${t('fr.rot')}</p>` : ''}</div>
     <div class="fld"><span>${t('fr.target')}</span><div class="picker">${targets}</div>${multi ? `<p class="tag">${t('fr.target.d', { n: f.target })}</p>` : ''}</div>
     ${teams ? `<div class="fld"><span>${t('fr.how')}</span><div class="fmodes">${modes}</div></div>` : `<p class="tag">${t('fr.copas')}</p>`}
+    <div class="fld"><span>${t('bot.level')}</span>${levelPick('lvl')}</div>
     ${ren ? `<div class="fld"><button type="button" class="opt ${f.renounce ? 'on' : ''}" data-act="fr-ren"><i>🚩</i><span><b>${t('fr.ren')}</b><small>${t('fr.ren.d')}</small></span></button></div>` : ''}
     <p class="tag">🔒 ${t('fr.note')}</p>
     <div class="row center"><button class="btn" data-act="fr-go" ${f.games.length ? '' : 'disabled'}>${t('fr.create')}</button><button class="btn ghost" data-act="fr-close">${t('cr.cancel')}</button></div></div></div>`;
@@ -379,13 +383,15 @@ function seriesInter(room) {
   return `<div class="overlay"><div class="result"><div class="trophy">${!i.gain?.length ? '🤝' : won ? '🏆' : '🎴'}</div><h3>${t(!i.gain?.length ? 'fr.inter.draw' : won ? 'fr.inter.win' : 'fr.inter.lose')}</h3>
     ${seriesBar(room, true)}<p class="tag center">${t('fr.inter.next', { game: esc(gameLabel(nxt)) })}</p></div></div>`;
 }
+const botLevel = () => (['easy', 'normal', 'hard'].includes(S.botLevel) ? S.botLevel : (S.botLevel = storage.get('arena_level') || 'normal'));
+const levelPick = () => `<span class="lvlpick" role="group" aria-label="${t('bot.level')}">${['easy', 'normal', 'hard'].map((k) => `<button type="button" class="${botLevel() === k ? 'on' : ''}" data-act="botlevel" data-l="${k}">${t('bot.' + k)}</button>`).join('')}</span>`;
 function friendsWait(room) {
   const me = S.room.seat, cd = room.status === 'countdown', teams = room.game !== 'copas';
   const humans = room.players.filter((p) => p && !p.bot).length;
   const spot = (cls, s) => {
     const p = room.players[s], tm = !teams ? '' : (s % 2 === me % 2 ? 'us' : 'them');
     const tag = !teams ? '' : `<small class="${tm}">${t(tm === 'us' ? 'fr.team.us' : 'fr.team.them')}${s === (me + 2) % 4 ? ' · ' + t('fr.partner') : ''}</small>`;
-    if (p) return `<div class="fseat ${cls} ${s === me ? 'me' : ''}">${avatar(p.name, { bot: p.bot, size: 'lg', av: p.av, fx: p.fx })}<b>${esc(p.name)}${s === me ? ` (${t('you')})` : ''}</b>${tag}</div>`;
+    if (p) return `<div class="fseat ${cls} ${s === me ? 'me' : ''}">${avatar(p.name, { bot: p.bot, size: 'lg', av: p.av, fx: p.fx })}<b ${pubAttr(p)}>${esc(p.name)}${s === me ? ` (${t('you')})` : ''}</b>${tag}</div>`;
     return `<button class="fseat ${cls} empty" data-act="sit" data-seat="${s}" ${cd ? 'disabled' : ''}><span class="av lg empty">＋</span><b>${t('fr.free')}</b>${tag}</button>`;
   };
   const share = navigator.share ? `<button class="btn sm ghost" data-act="fr-share" data-code="${esc(room.code)}">💬 ${t('fr.share')}</button>` : '';
@@ -430,7 +436,7 @@ function seatBox(room, g, seat, pos, badge, dk) {
   const backs = Array.from({ length: g.counts[seat] }, (_, i) => `<div class="card3d mini ${dealt ? 'deal' : ''}" style="--k:${i}">${cardBack()}</div>`).join('');
   return `<div class="seat ${pos} ${turn ? 'turn' : ''}">
     <div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av, fx: p.fx })}${g.dealer === seat ? '<i class="dealer">D</i>' : ''}</div>
-    <div class="nm">${esc(p.name)}${ttl(p.fx?.t)}</div><div class="backs">${backs}</div>${badge}</div>`;
+    <div class="nm" ${pubAttr(p)}>${esc(p.name)}${ttl(p.fx?.t)}</div><div class="backs">${backs}</div>${badge}</div>`;
 }
 
 function handHtml(g, canPlay, dk) {
@@ -505,7 +511,7 @@ function domSeat(room, g, seat, pos) {
   const ring = turn && room.deadline ? `data-ring="${room.deadline}" data-total="${Math.max(500, room.deadline - Date.now())}"` : '';
   const backs = Array.from({ length: g.counts[seat] }, () => '<i class="dback"></i>').join('');
   return `<div class="seat ${pos} ${turn ? 'turn' : ''}"><div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av, fx: p.fx })}</div>
-    <div class="nm">${esc(p.name)}${ttl(p.fx?.t)}</div><div class="backs dbacks">${backs}</div></div>`;
+    <div class="nm" ${pubAttr(p)}>${esc(p.name)}${ttl(p.fx?.t)}</div><div class="backs dbacks">${backs}</div></div>`;
 }
 function dominoView(room, g) {
   const dk = room.id, mine = g.turn === g.you, partner = (g.you + 2) % 4;
@@ -728,11 +734,11 @@ function profileView() {
   const hist = p.history.length ? p.history.map((h) => `<div class="hrow"><span class="hg">${h.game === 'tour' ? '🏆' : gIcon[h.game] ?? ''}</span>
       <span class="hn"><b>${esc(h.name || (h.game === 'tour' ? t('tour.name') : gameLabel(h.game)))}</b><small>${new Date(h.at).toLocaleDateString(getLang(), { day: '2-digit', month: 'short' })} · ${t('entry')} ${eur(h.fee)}</small></span>
       <b class="${h.net >= 0 ? 'pos' : 'neg'}">${signed(h.net)}</b>
-      ${h.hasProof ? (S.vr['h' + h.i] ? verifyBox('h' + h.i, '') : `<button class="btn sm ghost" data-act="hverify" data-i="${h.i}">🔍</button>`) : ''}</div>`).join('') : `<p class="tag">${t('hist.empty')}</p>`;
+      ${h.hasLog ? `<button class="btn sm ghost" data-act="replay" data-i="${h.i}" title="${t('replay.title')}">▶</button>` : ''}${h.hasProof ? (S.vr['h' + h.i] ? verifyBox('h' + h.i, '') : `<button class="btn sm ghost" data-act="hverify" data-i="${h.i}">🔍</button>`) : ''}</div>`).join('') : `<p class="tag">${t('hist.empty')}</p>`;
   const lim = (v) => `<option value="${v ?? ''}" ${p.limit === v ? 'selected' : ''}>${v == null ? t('lim.none') : eur(v)}</option>`;
   const pend = p.limitNext ? `<p class="tag">${t('lim.pending', { v: p.limitNext.v == null ? t('lim.none') : eur(p.limitNext.v), h: Math.max(1, Math.ceil((p.limitNext.at - now) / 3600000)) })}</p>` : '';
   const paused = p.pauseUntil > now ? `<p class="tag neg">${t('pause.active', { h: Math.ceil((p.pauseUntil - now) / 3600000) })}</p>` : '';
-  const board = S.board.length ? S.board.map((b, i) => `<div class="hrow"><span class="hg">${i + 1}.</span><span class="hn"><b>${esc(b.name)}</b><small>${t('lvl', { n: Math.floor(Math.sqrt(b.xp / 60)) + 1 })} · ${b.won}/${b.played}</small></span><b class="gold">${b.xp} XP</b></div>`).join('') : '';
+  const board = S.board.length ? S.board.map((b, i) => `<div class="hrow"><span class="hg">${i + 1}.</span><span class="hn"><b ${pubAttr(b)}>${esc(b.name)}</b><small>${t('lvl', { n: Math.floor(Math.sqrt(b.xp / 60)) + 1 })} · ${b.won}/${b.played}</small></span><b class="gold">${b.xp} XP</b></div>`).join('') : '';
   return `<div class="profile">
     <div class="panel pf-head">${avatar(p.name, { size: 'lg', av: p.av, fx: fxMe() })}<div class="pf-n"><h2>${esc(p.name)}</h2><span class="lvl">${t('lvl', { n: p.level })}</span>
       <i class="xp big"><u style="width:${Math.round(p.into / p.need * 100)}%"></u></i><small>${t('xp.to', { a: p.into, b: p.need })}</small></div></div>
@@ -740,6 +746,7 @@ function profileView() {
     ${profileEdit(p)}
     ${acctPanel(p)}
     ${showcasePanel(S, { t, esc, getLang })}
+    ${p.replays?.length ? `<div class="panel"><h3>▶ ${t('replay.recent')}</h3>${p.replays.map((r) => `<div class="hrow"><span class="hg">${gIcon[r.game] ?? ''}</span><span class="hn"><b>${esc(gameLabel(r.game))}</b><small>${new Date(r.at).toLocaleString(getLang(), { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></span><button class="btn sm ghost" data-act="replay" data-p="1" data-i="${r.i}">▶ ${t('replay.title')}</button></div>`).join('')}</div>` : ''}
     <div class="panel"><h3>${t('bonus.title')}</h3>${left > 0 ? `<p class="tag">${t('bonus.wait', { h: hrs })}</p>` : `<button class="btn sm" data-act="bonus">🎁 ${t('bonus.claim', { v: eur(p.bonus) })}</button>`}</div>
     <div class="panel"><h3>${t('ach.title')}</h3><div class="achs">${ach}</div></div>
     <div class="panel"><h3>${t('hist.title')}</h3>${hist}</div>
@@ -798,6 +805,45 @@ function animateDamas() {
     gh.animate([{ opacity: 1, transform: 'translateY(-2px) scale(1)' }, { opacity: 0, transform: 'translateY(-14px) scale(.5)' }], { duration: 420, delay: 180 + k * 150, easing: 'ease-in', fill: 'both' }).onfinish = () => gh.remove();
   });
 }
+/* ---------- perfil publico e repeticao de jogos ---------- */
+const pubAttr = (p) => (p?.uid && p.uid !== S.user?.id ? `data-act="pubp" data-u="${esc(p.uid)}"` : '');
+function pubView() {
+  const p = S.pub; if (!p) return '';
+  const rate = p.played ? Math.round((p.won / p.played) * 100) : 0, lang = getLang();
+  const items = (p.showcase ?? []).map((id) => S.shop?.items.find((x) => x.id === id)).filter(Boolean);
+  const stat = (k, v) => `<div class="st"><b>${v}</b><small>${t(k)}</small></div>`;
+  const ach = ACH.filter((id) => p.ach.includes(id)).map((id) => `<span class="pbadge" title="${esc(t('ach.' + id))}">${ACH_ICON[id]}</span>`).join('');
+  return `<div class="overlay" data-act="pubclose"><div class="crbox pubbox" role="dialog" data-stop="1">
+    <div class="pf-head">${avatar(p.name, { size: 'lg', av: p.av, fx: p.fx })}<div class="pf-n"><h2>${esc(p.name)}${ttl(p.fx?.t)}</h2><span class="lvl">${t('lvl', { n: p.level })}</span>${p.fx?.c ? ' <span class="lvl">👑</span>' : ''}</div></div>
+    <div class="stats">${stat('st.played', p.played)}${stat('st.won', p.won)}${stat('st.rate', rate + '%')}${stat('pub.best', p.best)}</div>
+    ${ach ? `<div class="pbadges">${ach}</div>` : ''}
+    ${items.length ? `<h4>🏅 ${t('show.title')}</h4><div class="scslots">${items.map((it) => `<div class="scslot on"><span>${shopPreview(it, lang)}</span><small>${esc(it.n[lang] ?? it.n.pt)}</small></div>`).join('')}</div>` : ''}
+    ${p.since ? `<p class="tag center">${t('pub.since', { d: new Date(p.since).toLocaleDateString(lang === 'pt' ? 'pt-PT' : lang === 'es' ? 'es-ES' : 'en-IE', { month: 'long', year: 'numeric' }) })}</p>` : ''}
+    <div class="row center"><button class="btn ghost" data-act="pubclose" data-btn="1">${t('shop.close')}</button></div></div></div>`;
+}
+let rpTimer = null;
+const rpStop = () => { clearInterval(rpTimer); rpTimer = null; if (S.replay) S.replay.auto = false; };
+const rpCard = (c) => { const r = String(c).slice(0, -1), su = String(c).slice(-1); const sym = { S: '♠', H: '♥', D: '♦', C: '♣' }[su] ?? su; return `<b class="${su === 'H' || su === 'D' ? 'red' : ''}">${r === 'T' ? '10' : esc(r)}${sym}</b>`; };
+function mvText(m, names) {
+  const who = esc(names[m.s] || `#${m.s + 1}`);
+  if (m.card) return `${who} ${rpCard(m.card)}`;
+  if (m.t === 'accuse') return `${who} 🚩 → ${esc(names[m.target] || '')}`;
+  if (m.tile) return `${who} 🁣 [${m.tile.replace('-', '|')}]${m.end ? ' ' + (m.end === 'L' ? '◀' : '▶') : ''}`;
+  if (m.t === 'pass') return `${who} ⏭ ${t('replay.pass')}`;
+  if (m.from !== undefined && m.to !== undefined) { const sq = (i) => String.fromCharCode(97 + (i % 8)) + (8 - Math.floor(i / 8)); return `${who} ⛀ ${sq(m.from)} → ${sq(m.to)}`; }
+  if (m.t === 'bid') return `${who} 🎯 ${t('replay.bid')} ${m.n}`;
+  return who;
+}
+function replayView() {
+  const r = S.replay; if (!r) return '';
+  const total = r.moves.length, cur = r.moves[Math.min(r.step, total - 1)];
+  const lines = r.moves.map((m, i) => `<div class="rpl ${i === r.step ? 'cur' : i < r.step ? 'past' : ''}" data-act="rp-go" data-n="${i}"><i>${i + 1}</i><span>${mvText(m, r.names)}</span></div>`).join('');
+  const big = cur?.card ? `<div class="rpbig"><div class="card3d">${cardFace(cur.card)}</div><b>${mvText(cur, r.names)}</b></div>` : `<div class="rpbig"><b>${cur ? mvText(cur, r.names) : ''}</b></div>`;
+  return `<div class="overlay"><div class="crbox rpbox" role="dialog"><h3>▶ ${t('replay.title')} · ${esc(gameLabel(r.game))}</h3>
+    <p class="tag">${new Date(r.at).toLocaleDateString(getLang())} · ${r.names.map((n, i) => `${i === r.seat ? '⭐ ' : ''}${esc(n)}`).join(' · ')}</p>${big}
+    <div class="rpctl"><button class="btn sm ghost" data-act="rp-first">⏮</button><button class="btn sm ghost" data-act="rp-prev">◀</button><span>${Math.min(r.step + 1, total)} / ${total}</span><button class="btn sm ghost" data-act="rp-next">▶</button><button class="btn sm ghost" data-act="rp-last">⏭</button><button class="btn sm ${r.auto ? '' : 'ghost'}" data-act="rp-auto">${r.auto ? '⏸' : '⏵'} ${t('replay.auto')}</button></div>
+    <div class="rplist">${lines}</div><div class="row center"><button class="btn ghost" data-act="rp-close">${t('shop.close')}</button></div></div></div>`;
+}
 function render() {
   let body;
   const pub = legalPage();
@@ -818,11 +864,11 @@ function render() {
   else body = lobbyView();
   { const q = S.profile?.eq ?? {}, d = document.documentElement.dataset; d.deck = q.deck ?? 'dk-blue'; d.table = q.table ?? 'tb-green'; d.pieces = q.pieces ?? 'pc-classic'; if (S.room?.room.theme) d.table = S.room.room.theme; }
   $app.classList.toggle('in-room', !!S.room);
-  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '') + (S.order && !S.room ? orderModal(S, { t, esc }) : '') + (S.friends && !S.room ? friendsModal() : '');
+  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '') + (S.order && !S.room ? orderModal(S, { t, esc }) : '') + (S.friends && !S.room ? friendsModal() : '') + pubView() + replayView();
   const w = $app.querySelector('[data-wallet]');
   if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, eur, 800); if (S.balance < S.shown) sfx.chip(); }
   S.shown = S.balance;
-  syncChat(); animateDamas();
+  syncChat(); animateDamas(); { const c = $app.querySelector('.rpl.cur'); if (c) { const L = c.parentElement; L.scrollTop = c.offsetTop - L.clientHeight / 2; } }
   $app.querySelectorAll('[data-anim]').forEach((el) => {
     const to = Number(el.dataset.anim);
     countUp(el, 0, to, (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c)), 1100);
@@ -856,7 +902,22 @@ $app.addEventListener('click', (e) => {
   else if (a === 'fs') setImmersive(!S.immersive);
   else if (a === 'clubpay') { el.disabled = true; send({ t: 'clubpay', plan: S.clubPlan === 'month' ? 'month' : 'year' }); }
   else if (a === 'clubportal') send({ t: 'clubportal' });
-  else if (a === 'practice') { sfx.chip(); send({ t: 'practice', game: el.dataset.g }); }
+  else if (a === 'adm-backup') send({ t: 'admin:backup' });
+  else if (a === 'adm-errclear') send({ t: 'admin:errclear' });
+  else if (a === 'pubp') { send({ t: 'pubprofile', uid: el.dataset.u }); }
+  else if (a === 'pubclose') { if (e.target.closest('[data-stop]') && !el.dataset.btn) return; S.pub = null; render(); }
+  else if (a === 'replay') send({ t: 'replay', i: Number(el.dataset.i), p: el.dataset.p ? 1 : 0 });
+  else if (a === 'rp-close') { rpStop(); S.replay = null; render(); }
+  else if (a === 'rp-go') { rpStop(); S.replay.step = Number(el.dataset.n); render(); }
+  else if (a === 'rp-first') { rpStop(); S.replay.step = 0; render(); }
+  else if (a === 'rp-last') { rpStop(); S.replay.step = S.replay.moves.length - 1; render(); }
+  else if (a === 'rp-prev') { rpStop(); S.replay.step = Math.max(0, S.replay.step - 1); render(); }
+  else if (a === 'rp-next') { rpStop(); S.replay.step = Math.min(S.replay.moves.length - 1, S.replay.step + 1); render(); }
+  else if (a === 'rp-auto') { const r = S.replay; if (r.auto) { rpStop(); } else { r.auto = true; if (r.step >= r.moves.length - 1) r.step = 0; rpTimer = setInterval(() => { if (!S.replay || S.replay.step >= S.replay.moves.length - 1) { rpStop(); } else { S.replay.step++; sfx.card(); } render(); }, 900); } render(); }
+  else if (a === 'install') { const ev = S.installEv; S.installEv = null; ev?.prompt(); render(); }
+  else if (a === 'iosinst') { toast(t('install.ios'), true); }
+  else if (a === 'botlevel') { S.botLevel = el.dataset.l; storage.set('arena_level', S.botLevel); render(); }
+  else if (a === 'practice') { sfx.chip(); send({ t: 'practice', game: el.dataset.g, level: botLevel() }); }
   else if (a === 'authmode') { e.preventDefault(); S.acctMode = el.dataset.m; if (el.dataset.go) S.scrollAuth = true; render(); }
   else if (a === 'avemoji') { S.avDraft = { ...(S.avDraft || S.profile.av || { c: 0 }), e: el.dataset.e || null }; render(); }
   else if (a === 'avcolor') { S.avDraft = { ...(S.avDraft || S.profile.av || { e: null }), c: Number(el.dataset.c) }; render(); }
@@ -908,7 +969,7 @@ $app.addEventListener('click', (e) => {
   else if (a === 'fr-target') { S.friends.target = Number(el.dataset.n); sfx.chip(); render(); }
   else if (a === 'fr-target-x') { const n = Math.floor(Number(prompt(t('fr.target.ask'), String(S.friends.target)))); if (n >= 1 && n <= 20) { S.friends.target = n; render(); } }
   else if (a === 'fr-mode') { S.friends.mode = el.dataset.m; sfx.chip(); render(); }
-  else if (a === 'fr-go') { if (!S.friends.games.length) return; send({ t: 'friends', games: S.friends.games, target: S.friends.target, mode: S.friends.mode, renounce: !!S.friends.renounce }); S.friends = null; sfx.chip(); }
+  else if (a === 'fr-go') { if (!S.friends.games.length) return; send({ t: 'friends', games: S.friends.games, target: S.friends.target, mode: S.friends.mode, renounce: !!S.friends.renounce, level: botLevel() }); S.friends = null; sfx.chip(); }
   else if (a === 'sit') { sfx.card(); send({ t: 'sit', seat: Number(el.dataset.seat) }); }
   else if (a === 'fstart') send({ t: 'fstart' });
   else if (a === 'fr-share') { navigator.share({ title: 'Arena', text: t('fr.share.txt', { c: el.dataset.code }), url: location.origin }).catch(() => {}); }
@@ -992,6 +1053,15 @@ $app.addEventListener('change', (e) => {
 });
 
 initChat({ S, send, t, esc, toast });
+/* PWA: instalar como app + service worker; erros do browser vao para o registo do admin */
+function isIos() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone; }
+window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); S.installEv = e; render(); });
+window.addEventListener('appinstalled', () => { S.installEv = null; render(); });
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('/sw.js').catch(() => {});
+const reportErr = (msg, stack, src) => { try { send({ t: 'clienterr', msg: String(msg ?? '').slice(0, 300), stack: String(stack ?? '').slice(0, 500), src: String(src ?? '').slice(0, 120) }); } catch { /* sem ligacao */ } };
+window.addEventListener('error', (e) => reportErr(e.message, e.error?.stack, `${(e.filename || '').split('/').pop()}:${e.lineno}`));
+window.addEventListener('unhandledrejection', (e) => reportErr(e.reason?.message ?? e.reason, e.reason?.stack, 'promise'));
 document.title = 'Arena · ' + t('lp.eyebrow');
 window.addEventListener('hashchange', () => { render(); window.scrollTo(0, 0); });
 connect();

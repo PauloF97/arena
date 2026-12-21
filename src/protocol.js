@@ -1,15 +1,20 @@
 // Mensagens do cliente (iguais no servidor Node e na versao que corre no browser).
 import { adInfo, adStart, adClaim } from './ads.js';
-import { publicProfile, setLimit, setPause, claimBonus, claimRefill, ensure, setAvatar } from './profile.js';
+import { pubProfile, publicProfile, setLimit, setPause, claimBonus, claimRefill, ensure, setAvatar } from './profile.js';
 import { clubCfg } from './clubcfg.js';
 import { walletView, claimDaily, claimMonthly, claimMission, statsView, addReport, addTicket, tickLeagues } from './club.js';
+import { logError, touch } from './ops.js';
 import { passView, claimPass, claimCollection, setShowcase } from './pass.js';
 import { merchView, placeOrder } from './merch.js';
 import { effShop, shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin } from './shop.js';
 
 export function handle(env, u, m, reply) {
   const { mgr, store } = env;
+  touch(store, u);
   switch (m.t) {
+    case 'pubprofile': { const x = store.users.get(String(m.uid)); if (!x || x.banned) return { ok: false, error: 'E_NO_USER' }; reply({ t: 'pubprofile', p: pubProfile(x) }); return null; }
+    case 'replay': { const h = m.p ? (u.replays ?? [])[Number(m.i)] : ensure(u).history[Number(m.i)]; if (h?.log) reply({ t: 'replay', i: Number(m.i), r: { game: h.game, names: h.names ?? [], seat: h.seat ?? 0, moves: h.log, at: h.at, net: h.net } }); return null; }
+    case 'clienterr': { const b = (env.errBucket ??= new Map()), k = u.id, now = Date.now(), e = b.get(k) ?? { n: 0, at: now }; if (now - e.at > 60000) { e.n = 0; e.at = now; } if (++e.n <= 5) logError(store, 'client', m.msg, m.stack, String(m.src ?? '')); b.set(k, e); return null; }
     case 'join': return mgr.join(u, String(m.roomId));
     case 'create': return mgr.create(u, m.cfg);
     case 'code': return mgr.joinCode(u, m.code);
@@ -18,7 +23,7 @@ export function handle(env, u, m, reply) {
     case 'fstart': return mgr.fstart(u);
     case 'again': return mgr.again(u);
     case 'leave': return mgr.leave(u);
-    case 'practice': return mgr.practice(u, String(m.game));
+    case 'practice': return mgr.practice(u, String(m.game), m.level);
     case 'act': return mgr.action(u, m.a);
     case 'name': u.name = store.cleanName(m.name); store.save(); reply({ t: 'name', name: u.name }); return { ok: true };
     case 'avatar': { const r = setAvatar(u, m.e ?? null, m.c, m.e != null && avatarAllowed(u, m.e)); if (r.ok) { store.save(); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); } return r; }

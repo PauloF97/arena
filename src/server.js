@@ -10,6 +10,7 @@ import { handle } from './protocol.js';
 import * as acc from './accounts.js';
 import { publicProfile } from './profile.js';
 import { adminHandle, isAdminEmail } from './admin.js';
+import { logError, localSnapshot } from './ops.js';
 import { Manager, GAMES, PRESETS, RAKE, LINE_SHARE, FEES, RAKE_OPTIONS, PAYOUTS } from './rooms.js';
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -190,4 +191,7 @@ async function shutdown() {
   try { mgr.refundAll(); await store.flush(); } catch (e) { console.error(e.message); }
   process.exit(0);
 }
+process.on('uncaughtException', (e) => { console.error('uncaught', e); try { logError(store, 'server', e?.message ?? e, e?.stack); } catch {} });
+process.on('unhandledRejection', (e) => { console.error('unhandled', e); try { logError(store, 'server', e?.message ?? e, e?.stack); } catch {} });
+if (!store.remote) { const snap = () => localSnapshot(store, path.join(path.dirname(store.file), 'backups')); setTimeout(snap, 5000).unref?.(); setInterval(snap, 6 * 3600000).unref?.(); }
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
