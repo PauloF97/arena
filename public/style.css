@@ -1134,3 +1134,6 @@ html[data-pieces=pc-wood] .dboard .pc.r,.pv-pcs[data-p=pc-wood] .pr{--edge:#2a12
 .gchips button{flex:none;padding:8px 14px;border-radius:999px;border:1px solid #ffffff1f;background:#10131f;color:#c9cfdd;font-weight:700;font-size:13px}
 .gchips button.on{background:linear-gradient(#f7d27a,#e5ad40);color:#1a1405;border-color:transparent}
 .gchips{position:static!important;flex-wrap:nowrap!important;background:none!important;margin:10px 0 4px}
+.rt td:only-child{text-align:left;font-weight:600}
+.meinfo{flex-wrap:wrap;justify-content:center;max-width:100%}.badge.need{white-space:normal;text-align:center}
+@media(max-width:620px){main.inroom .stage.dom{height:clamp(330px,calc(100dvh - 405px),430px)}}
