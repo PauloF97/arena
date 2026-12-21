@@ -976,3 +976,7 @@ html.immersive body{position:fixed;inset:0;width:100%}
 .pc.ghost{position:absolute;left:11%;top:11%;pointer-events:none;z-index:40}
 .dc.pop{animation:dpop .45s cubic-bezier(.2,.9,.25,1.2)}
 @keyframes dpop{from{opacity:0;transform:translateY(90px) scale(1.5) rotate(-12deg)}60%{opacity:1}to{opacity:1;transform:none}}
+/* banner de vez com altura fixa: a barra do tempo nao empurra o tabuleiro/mesa */
+.banner{position:relative;min-height:44px;display:flex;align-items:center;justify-content:center;padding-bottom:14px!important}
+.banner .timer{position:absolute;left:14px;right:14px;bottom:6px;margin:0}
+.dtable,.dframe{contain:layout}
