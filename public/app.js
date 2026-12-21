@@ -220,21 +220,23 @@ function customCard(r) {
 function communitySection() {
   const rooms = S.rooms.filter((r) => r.custom && r.status !== 'playing' && !r.isPrivate);
   return `<section class="gsec cm"><div class="gh"><div class="cm-ico">🏆</div><div><h2>${t('sec.custom')}</h2><p class="blurb">${t('sec.custom.sub')}</p></div></div>
-    <div class="cm-actions"><button class="btn" data-act="fr-open" ${S.inRoom ? 'disabled' : ''}>🤝 ${t('fr.btn')}</button><button class="btn ghost" data-act="cr-open" ${S.inRoom ? 'disabled' : ''}>➕ ${t('create.btn')}</button>
+    <div class="cm-actions"><button class="btn" data-act="fr-open" ${S.inRoom ? 'disabled' : ''}>🤝 ${t('fr.btn')}</button><button class="btn" data-act="cr-open" ${S.inRoom ? 'disabled' : ''}>➕ ${t('create.btn')}</button>
       <form class="cm-code" data-form="code"><input name="code" maxlength="5" placeholder="${t('code.ph')}" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('code.ph')}"><button class="btn ghost" type="submit" ${S.inRoom ? 'disabled' : ''}>🔑 ${t('code.go')}</button></form></div>
     ${rooms.length ? `<div class="grid">${rooms.map(customCard).join('')}</div>` : `<p class="dim cm-empty">${t('cm.empty')}</p>`}</section>`;
 }
 
 /* ---------- criar torneio ---------- */
+const DUEL2 = ['damas', 'galo', 'moinho'];
 const newCreate = () => ({ name: '', games: [], fee: 100, seats: 4, payout: 'podium', rake: 10, private: false, theme: '', chat: 'on' });
 function createView() {
   const c = S.create, cfg = S.config, cards = c.games.some((g) => g !== 'bingo'), multi = c.games.length > 1;
-  const seats = cards ? 4 : c.seats;
+  const seats = c.games.some((g) => DUEL2.includes(g)) ? 2 : cards ? 4 : c.seats;
   const rakePct = Math.round(cfg.rake * 100), pool = c.fee * seats, rake = Math.floor(pool * rakePct / 100);
   const payouts = Object.entries(cfg.payouts).filter(([, sh]) => sh.length <= seats).map(([k]) => k);
   if (!payouts.includes(c.payout)) c.payout = 'winner';
   const sel = (name, opts, cur) => `<select data-cr="${name}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  const picker = Object.keys(cfg.games).filter((g) => !['damas', 'galo', 'moinho', 'stop'].includes(g)).map((g) => `<button type="button" class="gpick ${g}" data-act="cr-add" data-g="${g}" ${c.games.length >= 4 ? 'disabled' : ''}>${gIcon[g]} ${esc(gameLabel(g))}</button>`).join('');
+  const duel = c.games.some((g) => DUEL2.includes(g));
+  const picker = Object.keys(cfg.games).filter((g) => g !== 'stop').map((g) => `<button type="button" class="gpick ${g}" data-act="cr-add" data-g="${g}" ${c.games.length >= 4 || (duel && true) || (c.games.length && DUEL2.includes(g)) ? 'disabled' : ''}>${gIcon[g]} ${esc(gameLabel(g))}</button>`).join('');
   const seq = c.games.length ? c.games.map((g, i) => `<span class="gchip ${g}">${i + 1}. ${gIcon[g]} ${esc(gameLabel(g))} <button type="button" data-act="cr-rm" data-i="${i}" aria-label="remove">✕</button></span>`).join('') : `<span class="dim">${t('cr.empty')}</span>`;
   const ok = c.games.length > 0 && S.balance >= c.fee;
   const clubOn = !!S.profile?.club?.active;
@@ -244,7 +246,7 @@ function createView() {
     <div class="fld"><span>${t('cr.games')}</span><div class="picker">${picker}</div><div class="gchips seq">${seq}</div><small class="dim">${t('cr.games.hint')}</small></div>
     <div class="two">
       <label>${t('cr.fee')}${sel('fee', cfg.fees.map((f) => [f, eur(f)]), c.fee)}</label>
-      <label>${t('cr.seats')}${cards ? `<select disabled><option>${t('cr.seats.cards')}</option></select>` : sel('seats', Array.from({ length: 9 }, (_, i) => [i + 2, i + 2]), c.seats)}</label>
+      <label>${t('cr.seats')}${cards ? `<select disabled><option>${duel ? '2' : t('cr.seats.cards')}</option></select>` : sel('seats', Array.from({ length: 9 }, (_, i) => [i + 2, i + 2]), c.seats)}</label>
     </div>
     <div class="two">
       <label>${t('cr.payout')}${multi ? sel('payout', payouts.map((k) => [k, t('payout.' + k)]), c.payout) : `<select disabled><option>${t('payout.winner')}</option></select>`}</label>
@@ -312,8 +314,8 @@ function lobbyView() {
       <div class="glevel">${levelPick('lvl')}</div>
       ${open.length ? `<h3 class="gsub">${t('gt.rooms')}</h3><div class="grid">${open.map(roomCard).join('')}</div>` : `<p class="dim gnone">${t('gt.noroom')}</p>`}</section>`;
   }
-  const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p></div></section>`;
-  return hero + refillBanner() + bonusBanner() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}</div>` + communitySection();
+  const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p><button class="btn herocr" data-act="cr-open" ${S.inRoom ? 'disabled' : ''}>➕ ${t('create.btn')}</button></div></section>`;
+  return hero + refillBanner() + bonusBanner() + communitySection() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}</div>`;
 }
 
 /* ---------- sala de espera ---------- */
@@ -1058,7 +1060,7 @@ $app.addEventListener('click', (e) => {
   else if (a === 'mksort') { S.mkSort = el.dataset.k; render(); }
   else if (a === 'sellopen') { S.sell = el.dataset.id; if (!S.market) send({ t: 'market' }); sfx.chip(); render(); }
   else if (a === 'sellclose') { S.sell = null; render(); }
-  else if (a === 'sellgo') { const v = parseFloat(String(document.getElementById('sellp')?.value ?? '').replace(',', '.')); send({ t: 'mlist', item: el.dataset.id, price: Math.round(v * 100) }); }
+  else if (a === 'sellgo') { const v = parseFloat(String(document.getElementById('sellp')?.value ?? '').replace(',', '.')); send({ t: 'mlist', item: el.dataset.id, price: Math.round(v * 100), boost: !!document.getElementById('sellboost')?.checked }); }
   else if (a === 'mbuyopen') { S.mbuy = el.dataset.id; sfx.chip(); render(); }
   else if (a === 'mbuyclose') { S.mbuy = null; render(); }
   else if (a === 'mbuy') send({ t: 'mbuy', id: el.dataset.id });

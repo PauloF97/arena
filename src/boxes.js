@@ -12,7 +12,8 @@ export const ODDS = {
 };
 export const PTS_FOR_BOX = 6;           // jogo = 1 ponto, vitoria = 2 pontos -> caixa de bronze
 export const STREAK_GOLD = 5;           // cada 5 vitorias seguidas -> caixa de ouro
-export const DAILY_CAP = 8;             // limite de caixas ganhas a jogar por dia (UTC)
+export const DAILY_CAP = 8, DAILY_CAP_CLUB = 12;   // limite de caixas ganhas a jogar por dia (UTC); membros do Clube ganham mais caixas, nunca melhores probabilidades
+import { isClub } from './shop.js';
 const dayK = (now) => new Date(now).toISOString().slice(0, 10);
 
 export function state(u, now = Date.now()) {
@@ -22,13 +23,14 @@ export function state(u, now = Date.now()) {
   if (b.day?.k !== dayK(now)) b.day = { k: dayK(now), n: 0 };
   return b;
 }
+export const capOf = (u, now = Date.now()) => (isClub(u, now) ? DAILY_CAP_CLUB : DAILY_CAP);
 const lvl = (xp = 0) => Math.floor(Math.sqrt(xp / 60)) + 1;
 
 // chamado quando acaba um jogo com entrada (nao no treino). Devolve os tipos de caixa ganhos.
 export function earn(u, { win, fee, xpBefore, xpAfter, streak }, now = Date.now()) {
   const got = [];
   if (!(fee > 0)) return got;
-  const b = state(u, now), room = () => b.day.n < DAILY_CAP;
+  const b = state(u, now), room = () => b.day.n < capOf(u, now);
   const add = (k) => { if (!room()) return; b.n[k]++; b.day.n++; got.push(k); };
   b.pts += win ? 2 : 1;
   while (b.pts >= PTS_FOR_BOX && room()) { b.pts -= PTS_FOR_BOX; add('bronze'); }
@@ -58,7 +60,7 @@ export function open(u, tier, now = Date.now(), rng = secureRng) {
 export function view(u, now = Date.now()) {
   const b = state(u, now), inv = u.inv ?? [];
   return {
-    n: { ...b.n }, pts: b.pts, need: PTS_FOR_BOX, left: Math.max(0, DAILY_CAP - b.day.n), cap: DAILY_CAP, streakGold: STREAK_GOLD,
+    n: { ...b.n }, pts: b.pts, need: PTS_FOR_BOX, left: Math.max(0, capOf(u, now) - b.day.n), cap: capOf(u, now), club: isClub(u, now), streakGold: STREAK_GOLD,
     odds: ODDS, opened: b.opened,
     items: BOX_ITEMS.map((i) => ({ id: i.id, type: i.type, r: i.r, own: inv.includes(i.id), spare: u.stash?.[i.id] ?? 0 })),
     hist: b.hist.slice(0, 12),

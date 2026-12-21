@@ -33,7 +33,7 @@ const SOLO = ['stop'];                     // so treino e mesa de amigos (gratis
 const isSolo = (g) => g === 'copas' || g === 'stop';   // jogos em que cada um joga por si (sem duplas)   // jogos de 2 jogadores, so em salas fixas e treino
 
 // Torneios criados por jogadores
-export const FEES = [50, 100, 200, 500, 1000, 2000];          // cêntimos
+export const FEES = [50, 100, 200, 300, 500, 1000, 1500, 2000, 5000];          // cêntimos
 export const RAKE_OPTIONS = [0, 5, 10, 15];                  // % da comissão
 export const PAYOUTS = { winner: [1], top2: [0.7, 0.3], podium: [0.6, 0.3, 0.1] };
 export const MAX_GAMES = 4;
@@ -647,9 +647,11 @@ export class Manager {
     cfg = cfg || {};
     const games = Array.isArray(cfg.games) ? cfg.games.filter((g) => this.gameOn(g)).slice(0, MAX_GAMES) : [];
     if (!games.length) return { ok: false, error: 'E_BAD_CONFIG' };
-    if (games.some((g) => TWO.includes(g) || SOLO.includes(g))) return { ok: false, error: 'E_BAD_CONFIG' };   // Damas: 2 jogadores, so em salas fixas
+    if (games.some((g) => SOLO.includes(g))) return { ok: false, error: 'E_BAD_CONFIG' };
+    const duel = games.some((g) => TWO.includes(g));
+    if (duel && (games.length !== 1 || !TWO.includes(games[0]))) return { ok: false, error: 'E_BAD_CONFIG' };   // jogos de 2: uma sala = um jogo
     const cards = games.some((g) => g !== 'bingo');
-    const seats = cards ? 4 : Math.min(10, Math.max(2, Math.floor(Number(cfg.seats) || 4)));
+    const seats = duel ? 2 : cards ? 4 : Math.min(10, Math.max(2, Math.floor(Number(cfg.seats) || 4)));
     const fee = Number(cfg.fee), rakePct = this.rakePct();
     if (!FEES.includes(fee)) return { ok: false, error: 'E_BAD_CONFIG' };
     const payout = games.length > 1 ? (cfg.payout in PAYOUTS ? cfg.payout : 'winner') : 'winner';
@@ -657,7 +659,7 @@ export class Manager {
     if (user.balance < fee) return { ok: false, error: 'E_INSUFFICIENT' };
     const lim = canSpend(user, fee); if (!lim.ok) return lim;
     const early = this.earlyBlock(user, games); if (early) return early;
-    const perks = roomPerks(user, cfg, this.store.house.settings.club?.freeRooms ?? 2); if (!perks.ok) return perks;
+    const perks = roomPerks(user, cfg, this.store.house.settings.club?.freeRooms ?? 10); if (!perks.ok) return perks;
     const id = `r${++this.seq}`;
     let code = null;
     if (cfg.private) {

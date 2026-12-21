@@ -69,9 +69,13 @@ export function shopView(S, ctx) {
   const { t, esc, getLang } = ctx, lang = getLang(), sh = S.shop;
   if (!sh) return `<div class="panel">${t('connecting')}</div>`;
   if (!sh.on) return `<div class="panel"><h2>${t('shop.title')}</h2><p class="tag">${t('shop.off')}</p></div>`;
-  const modes = [['today', '🔥'], ['box', '📦'], ['inv', '🎒'], ['mkt', '🏪'], ['pass', '🎖'], ['col', '📚'], ['ach', '🏆'], ['packs', '💎'], ['merch', '🛍'], ['mis', '🪙']];
-  const mode = modes.some(([k]) => k === S.shopMode) ? S.shopMode : 'today';
-  const seg = `<div class="seg sub-tabs">${modes.map(([k, ic]) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ic} ${t('shop.mode.' + k)}${k === 'box' && S.profile?.boxes ? `<em class="bxbadge">${S.profile.boxes}</em>` : ''}</button>`).join('')}</div>`;
+  const ICON = { today: '🔥', box: '📦', inv: '🎒', mkt: '🏪', pass: '🎖', col: '📚', ach: '🏆', packs: '💎', merch: '🛍', mis: '🪙' };
+  const SECS = [['items', '🎁', ['box', 'inv', 'today', 'packs', 'col', 'ach']], ['mkt', '🏪', ['mkt']], ['club', '👑', ['pass', 'mis', 'merch']]];
+  const all = SECS.flatMap(([, , l]) => l), mode = all.includes(S.shopMode) ? S.shopMode : 'box';
+  const sec = SECS.find(([, , l]) => l.includes(mode));
+  const secBar = `<div class="shopsecs">${SECS.map(([k, ic, l]) => `<button class="${sec[0] === k ? 'on' : ''}" data-act="shopmode" data-m="${l[0]}">${ic} ${t('shop.sec.' + k)}${k === 'items' && S.profile?.boxes ? `<em class="bxbadge">${S.profile.boxes}</em>` : ''}</button>`).join('')}</div>`;
+  const sub = sec[2].length > 1 ? `<div class="seg sub-tabs">${sec[2].map((k) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ICON[k]} ${t('shop.mode.' + k)}</button>`).join('')}</div>` : '';
+  const seg = secBar + sub;
   const head = `<h1>${t('shop.title')}</h1>${seg}`;
   if (mode === 'inv') return `<section class="shop"><h1>${t('shop.mode.inv')}</h1>${seg}${invTab(S, ctx)}</section>`;
   if (mode === 'mkt') return `<section class="shop"><h1>${t('mk.title')}</h1>${seg}${marketTab(S, ctx)}</section>`;

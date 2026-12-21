@@ -6,7 +6,7 @@ export const CLUB_DEFAULT = {
   mPlay: 15, mPaid: 10, mAds: 10,                           // recompensas das missões
   balanceDaily: 200,        // saldo de demonstração diário (cêntimos)
   discount: 10,             // % de desconto em merchandising
-  freeRooms: 2,             // salas personalizadas por dia sem Clube
+  freeRooms: 10,             // salas personalizadas por dia sem Clube
   weekly: [300, 150, 75],   // moedas do torneio semanal do Clube
 };
 export const clubCfg = (house) => ({ ...CLUB_DEFAULT, ...(house?.settings?.club || {}) });

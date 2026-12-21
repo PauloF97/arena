@@ -651,12 +651,12 @@ test('caixas: sem caixas nao abre; itens exclusivos nao se compram nem se equipa
   p.send({ t: 'equip', slot: 'frame', id: 'fr-galaxy' }); await p.until(() => p.errors.includes('E_NOT_OWNED'));
 });
 
-test('mercado: conta nova nao negoceia, vista do mercado e contrato sem repetidos', async () => {
+test('mercado: so membros do Clube negoceiam, vista do mercado e contrato sem repetidos', async () => {
   const p = await player('Mercador');
   p.send({ t: 'market' }); await p.until(() => p.last.market);
   assert.equal(p.last.market.m.ready, false); assert.equal(p.last.market.m.fee, 5);
-  p.send({ t: 'mlist', item: 'fr-pulse', price: 100 }); await p.until(() => p.errors.includes('E_MKT_NEW'));
-  p.send({ t: 'mbuy', id: 'm1' }); await p.until(() => p.errors.includes('E_MKT_GONE') || p.errors.includes('E_MKT_NEW'));
+  p.send({ t: 'mlist', item: 'fr-pulse', price: 100 }); await p.until(() => p.errors.includes('E_CLUB_ONLY'));
+  p.send({ t: 'mbuy', id: 'm1' }); await p.until(() => p.errors.filter((e) => e === 'E_CLUB_ONLY').length >= 2);
   p.send({ t: 'contract', r: 'com' }); await p.until(() => p.errors.includes('E_CONTRACT'));
   p.send({ t: 'contract', r: 'myt' }); await p.until(() => p.errors.includes('E_BAD_CONFIG'));
 });

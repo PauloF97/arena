@@ -3,6 +3,7 @@ import { series, dayKey, exportData, daily } from './ops.js';
 import { GAMES } from './rooms.js';
 import { publicProfile, ensure } from './profile.js';
 import { cleanAd } from './ads.js';
+import { START_BALANCE } from './store.js';
 import { grant, cleanLeague, BY_ID, LEAGUE_MAX } from './shop.js';
 import { addCoins, ticketsSorted } from './club.js';
 import { clubCfg, cleanClubCfg } from './clubcfg.js';
@@ -57,6 +58,16 @@ export function adminHandle(env, u, m, reply, ctx) {
         .map((x) => ({ id: x.id, name: x.name, email: x.email, balance: x.balance, coins: x.coins ?? 0, club: (x.club?.until ?? 0) > Date.now(), played: x.played, won: x.won, created: x.created ?? null, banned: !!x.banned, admin: !!x.admin, online: ctx.isOnline(x.id) }));
       reply({ t: 'admin', k: 'users', d: rows });
       return null;
+    }
+    case 'admin:reset': {   // volta a conta ao estado de recem-criada (mantem login, nome, email, admin)
+      const x = find(); if (!x) return { ok: false, error: 'E_NO_USER' };
+      if (mgr.userRoom.has(x.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
+      const KEEP = /^(id|token|name|email|pw|created|admin|banned|tos\w*|terms\w*|consent\w*|cus\w*|stripe\w*)$/;
+      for (const k of Object.keys(x)) if (!KEEP.test(k)) delete x[k];
+      x.balance = START_BALANCE; x.played = 0; x.won = 0;
+      store.audit(u.email, `conta de ${x.name} reposta ao estado inicial`); store.save();
+      ctx.sendUser(x.id, { t: 'profile', profile: publicProfile(ensure(x)) }); env.lobbyChanged();
+      reply({ t: 'admin', k: 'done', d: { id: x.id, balance: x.balance } }); return null;
     }
     case 'admin:balance': {
       const x = find(); if (!x) return { ok: false, error: 'E_NO_USER' };

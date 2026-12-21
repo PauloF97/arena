@@ -72,7 +72,7 @@ export function handle(env, u, m, reply) {
     case 'market': reply({ t: 'market', m: mkt.view(u, store) }); return null;
     case 'mlist': case 'mbuy': case 'mcancel': case 'contract': {
       if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
-      const r = m.t === 'mlist' ? mkt.list(u, store, String(m.item), m.price) : m.t === 'mbuy' ? mkt.buy(u, store, String(m.id)) : m.t === 'mcancel' ? mkt.cancel(u, store, String(m.id)) : mkt.contract(u, String(m.r));
+      const r = m.t === 'mlist' ? mkt.list(u, store, String(m.item), m.price, Date.now(), !!m.boost) : m.t === 'mbuy' ? mkt.buy(u, store, String(m.id)) : m.t === 'mcancel' ? mkt.cancel(u, store, String(m.id)) : mkt.contract(u, String(m.r));
       if (!r.ok) return r;
       store.save(); env.lobbyChanged();
       reply({ t: 'market', m: mkt.view(u, store), did: m.t, got: m.t === 'contract' ? { id: r.id, r: r.r, dup: r.dup } : m.t === 'mbuy' ? { id: r.item, price: r.price } : null });

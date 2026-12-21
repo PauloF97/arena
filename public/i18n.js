@@ -43,7 +43,7 @@ pt: {
   'err.E_NO_GAME': 'Sem jogo ativo.', 'err.E_ALREADY_IN_ROOM': 'Já estás numa sala. Sai primeiro.', 'err.E_ROOM_UNAVAILABLE': 'Sala indisponível.',
   'err.E_INSUFFICIENT': 'Saldo insuficiente.', 'err.E_NOT_IN_ROOM': 'Não estás em nenhuma sala.', 'err.E_ALREADY_STARTED': 'O jogo já começou.',
   'err.E_JOIN_FIRST': 'Entra primeiro numa sala aberta.', 'err.E_LEAVE_FIRST': 'Sai da sala primeiro.',
-  'sec.custom': 'Torneios e salas de amigos', 'sec.custom.sub': 'Cria o teu torneio com vários jogos, define a entrada e os prémios, ou entra numa sala privada com código.', 'create.btn': 'Criar torneio', 'code.ph': 'CÓDIGO', 'code.go': 'Entrar', 'cm.empty': 'Ainda não há torneios abertos. Cria o primeiro!', 'cr.title': 'Criar torneio', 'cr.name': 'Nome (opcional)', 'cr.name.ph': 'Noite de amigos', 'cr.games': 'Jogos, por ordem', 'cr.games.hint': 'Toca para adicionar (máx. 4, podes repetir).', 'cr.empty': 'Escolhe pelo menos um jogo.', 'cr.fee': 'Entrada por jogador', 'cr.seats': 'Jogadores', 'cr.seats.cards': '4 jogadores (jogos de cartas)', 'cr.payout': 'Prémios (pela classificação final)', 'cr.rake': 'Comissão da casa', 'cr.private': 'Sala privada: só entra quem tiver o código', 'cr.summary': 'Bolo {pool} · prémios {prize}', 'cr.create': 'Criar e entrar', 'cr.cancel': 'Cancelar', 'cr.single': 'Com 1 jogo vale a regra desse jogo. Com 2 ou mais, somam-se pontos de torneio (100 por jogo) e o prémio reparte-se pela classificação.', 'payout.winner': 'Só o 1.º lugar', 'payout.top2': '1.º 70% · 2.º 30%', 'payout.podium': '1.º 60% · 2.º 30% · 3.º 10%', 'tour.name': 'Torneio', 'tour.stage': 'Jogo {n}/{m}', 'tour.inter': 'Fim do jogo {n}: {game}', 'tour.standings': 'Classificação', 'tour.next': 'A seguir: {game}…', 'tour.final': 'A calcular prémios…', 'pts': '{n} pts', 'by': 'por {name}', 'private': 'Privada', 'code.share': 'Código da sala', 'code.copy': 'Copiar', 'code.copied': 'Código copiado!', 'sum.tour': 'Pontos de torneio: {scores}.', 'err.E_BAD_CODE': 'Código inválido ou a sala já começou.', 'err.E_BAD_CONFIG': 'Configuração inválida.', 'bid.hint': 'Vaza = cada jogada em que todos põem uma carta; a mais forte ganha a vaza.', 'help.tour': 'Torneios e salas de amigos', 'help.tour.t': 'Quem cria o torneio escolhe os jogos (por ordem), a entrada, a comissão e como se reparte o prémio. Em cada jogo ganham-se pontos de torneio e no fim o prémio vai pela classificação. Salas privadas têm um código de 5 letras: só entra quem o tiver.',
+  'sec.custom': 'Torneios e salas de amigos', 'sec.custom.sub': 'Cria o teu torneio com vários jogos, define a entrada e os prémios, ou entra numa sala privada com código.', 'create.btn': 'Criar sala', 'code.ph': 'CÓDIGO', 'code.go': 'Entrar', 'cm.empty': 'Ainda não há torneios abertos. Cria o primeiro!', 'cr.title': 'Criar torneio', 'cr.name': 'Nome (opcional)', 'cr.name.ph': 'Noite de amigos', 'cr.games': 'Jogos, por ordem', 'cr.games.hint': 'Toca para adicionar (máx. 4, podes repetir).', 'cr.empty': 'Escolhe pelo menos um jogo.', 'cr.fee': 'Entrada por jogador', 'cr.seats': 'Jogadores', 'cr.seats.cards': '4 jogadores (jogos de cartas)', 'cr.payout': 'Prémios (pela classificação final)', 'cr.rake': 'Comissão da casa', 'cr.private': 'Sala privada: só entra quem tiver o código', 'cr.summary': 'Bolo {pool} · prémios {prize}', 'cr.create': 'Criar e entrar', 'cr.cancel': 'Cancelar', 'cr.single': 'Com 1 jogo vale a regra desse jogo. Com 2 ou mais, somam-se pontos de torneio (100 por jogo) e o prémio reparte-se pela classificação.', 'payout.winner': 'Só o 1.º lugar', 'payout.top2': '1.º 70% · 2.º 30%', 'payout.podium': '1.º 60% · 2.º 30% · 3.º 10%', 'tour.name': 'Torneio', 'tour.stage': 'Jogo {n}/{m}', 'tour.inter': 'Fim do jogo {n}: {game}', 'tour.standings': 'Classificação', 'tour.next': 'A seguir: {game}…', 'tour.final': 'A calcular prémios…', 'pts': '{n} pts', 'by': 'por {name}', 'private': 'Privada', 'code.share': 'Código da sala', 'code.copy': 'Copiar', 'code.copied': 'Código copiado!', 'sum.tour': 'Pontos de torneio: {scores}.', 'err.E_BAD_CODE': 'Código inválido ou a sala já começou.', 'err.E_BAD_CONFIG': 'Configuração inválida.', 'bid.hint': 'Vaza = cada jogada em que todos põem uma carta; a mais forte ganha a vaza.', 'help.tour': 'Torneios e salas de amigos', 'help.tour.t': 'Quem cria o torneio escolhe os jogos (por ordem), a entrada, a comissão e como se reparte o prémio. Em cada jogo ganham-se pontos de torneio e no fim o prémio vai pela classificação. Salas privadas têm um código de 5 letras: só entra quem o tiver.',
   'help.money': 'Como funciona o dinheiro',
   'help.money.html': `<div class="kv"><div>Entrada</div><div>Cada jogador paga a entrada ao entrar. O valor fica retido até o jogo acabar.</div>
     <div>Bolo</div><div>Entrada × número de jogadores.</div>
@@ -275,6 +275,13 @@ pt: {
   'ttl.ti-box3': 'Mão de sorte',
   'ttl.ti-box4': 'Lenda das caixas',
   'ttl.ti-immortal': 'Imortal',
+  'mk.club': 'O mercado é exclusivo para membros do Clube',
+  'mk.clubBtn': 'Podes ver os anúncios. Para comprar e vender, junta-te ao Clube.',
+  'mk.boost': 'Destacar 24 h por {n} 🪙 (tens {c})',
+  'err.E_NO_COINS': 'Não tens moedas suficientes.',
+  'shop.sec.items': 'Itens',
+  'shop.sec.mkt': 'Mercado',
+  'shop.sec.club': 'Clube',
   'game.damas': 'Damas',
   'stop.fill': 'Preenche tudo com {l}',
 
@@ -579,7 +586,7 @@ pt: {
   'earn.club.claim': 'Receber {v}',
   'err.E_NOT_OWNED': 'Ainda não tens este item.',
   'err.E_OWNED': 'Já tens este item.',
-  'err.E_CLUB_ONLY': 'Este item é exclusivo do Clube.',
+  'err.E_CLUB_ONLY': 'Exclusivo para membros do Clube.',
   'err.E_PAY_OFF': 'Os pagamentos ainda não estão ligados.',
   'err.E_SHOP_OFF': 'A loja está desligada.',
   'err.E_LEAGUE_ENDED': 'Esta liga já terminou.',
@@ -792,7 +799,7 @@ en: {
   'err.E_NO_GAME': 'No active game.', 'err.E_ALREADY_IN_ROOM': 'You are already in a room. Leave first.', 'err.E_ROOM_UNAVAILABLE': 'Room unavailable.',
   'err.E_INSUFFICIENT': 'Insufficient balance.', 'err.E_NOT_IN_ROOM': 'You are not in any room.', 'err.E_ALREADY_STARTED': 'The game has already started.',
   'err.E_JOIN_FIRST': 'Join an open room first.', 'err.E_LEAVE_FIRST': 'Leave the room first.',
-  'sec.custom': 'Tournaments and friends rooms', 'sec.custom.sub': 'Build your own multi-game tournament, set the entry fee and prizes, or open a private room with an access code.', 'create.btn': 'Create tournament', 'code.ph': 'CODE', 'code.go': 'Join', 'cm.empty': 'No open tournaments yet. Create the first one!', 'cr.title': 'Create tournament', 'cr.name': 'Name (optional)', 'cr.name.ph': 'Friends night', 'cr.games': 'Games, in order', 'cr.games.hint': 'Tap to add (max 4, repeats allowed).', 'cr.empty': 'Pick at least one game.', 'cr.fee': 'Entry per player', 'cr.seats': 'Players', 'cr.seats.cards': '4 players (card games)', 'cr.payout': 'Prizes (by final ranking)', 'cr.rake': 'House fee', 'cr.private': 'Private room: only people with the code can join', 'cr.summary': 'Pot {pool} · prizes {prize}', 'cr.create': 'Create and join', 'cr.cancel': 'Cancel', 'cr.single': 'With 1 game that game\'s own rule applies. With 2 or more, tournament points are added up (100 per game) and the prize is split by ranking.', 'payout.winner': '1st place only', 'payout.top2': '1st 70% · 2nd 30%', 'payout.podium': '1st 60% · 2nd 30% · 3rd 10%', 'tour.name': 'Tournament', 'tour.stage': 'Game {n}/{m}', 'tour.inter': 'End of game {n}: {game}', 'tour.standings': 'Standings', 'tour.next': 'Next: {game}…', 'tour.final': 'Working out prizes…', 'pts': '{n} pts', 'by': 'by {name}', 'private': 'Private', 'code.share': 'Room code', 'code.copy': 'Copy', 'code.copied': 'Code copied!', 'sum.tour': 'Tournament points: {scores}.', 'err.E_BAD_CODE': 'Invalid code, or the room has already started.', 'err.E_BAD_CONFIG': 'Invalid setup.', 'bid.hint': 'Trick = each round of play where everyone puts down one card; the strongest card wins the trick.', 'help.tour': 'Tournaments and friends rooms', 'help.tour.t': 'Whoever creates a tournament picks the games (in order), the entry fee, the house fee and how the prize is split. Each game earns tournament points and the prize is paid by final ranking. Private rooms have a 5-letter code: only people who have it can join.',
+  'sec.custom': 'Tournaments and friends rooms', 'sec.custom.sub': 'Build your own multi-game tournament, set the entry fee and prizes, or open a private room with an access code.', 'create.btn': 'Create room', 'code.ph': 'CODE', 'code.go': 'Join', 'cm.empty': 'No open tournaments yet. Create the first one!', 'cr.title': 'Create tournament', 'cr.name': 'Name (optional)', 'cr.name.ph': 'Friends night', 'cr.games': 'Games, in order', 'cr.games.hint': 'Tap to add (max 4, repeats allowed).', 'cr.empty': 'Pick at least one game.', 'cr.fee': 'Entry per player', 'cr.seats': 'Players', 'cr.seats.cards': '4 players (card games)', 'cr.payout': 'Prizes (by final ranking)', 'cr.rake': 'House fee', 'cr.private': 'Private room: only people with the code can join', 'cr.summary': 'Pot {pool} · prizes {prize}', 'cr.create': 'Create and join', 'cr.cancel': 'Cancel', 'cr.single': 'With 1 game that game\'s own rule applies. With 2 or more, tournament points are added up (100 per game) and the prize is split by ranking.', 'payout.winner': '1st place only', 'payout.top2': '1st 70% · 2nd 30%', 'payout.podium': '1st 60% · 2nd 30% · 3rd 10%', 'tour.name': 'Tournament', 'tour.stage': 'Game {n}/{m}', 'tour.inter': 'End of game {n}: {game}', 'tour.standings': 'Standings', 'tour.next': 'Next: {game}…', 'tour.final': 'Working out prizes…', 'pts': '{n} pts', 'by': 'by {name}', 'private': 'Private', 'code.share': 'Room code', 'code.copy': 'Copy', 'code.copied': 'Code copied!', 'sum.tour': 'Tournament points: {scores}.', 'err.E_BAD_CODE': 'Invalid code, or the room has already started.', 'err.E_BAD_CONFIG': 'Invalid setup.', 'bid.hint': 'Trick = each round of play where everyone puts down one card; the strongest card wins the trick.', 'help.tour': 'Tournaments and friends rooms', 'help.tour.t': 'Whoever creates a tournament picks the games (in order), the entry fee, the house fee and how the prize is split. Each game earns tournament points and the prize is paid by final ranking. Private rooms have a 5-letter code: only people who have it can join.',
   'help.money': 'How the money works',
   'help.money.html': `<div class="kv"><div>Entry</div><div>Each player pays the entry fee when joining. It is held until the game ends.</div>
     <div>Pot</div><div>Entry × number of players.</div>
@@ -1024,6 +1031,13 @@ en: {
   'ttl.ti-box3': 'Lucky hand',
   'ttl.ti-box4': 'Box legend',
   'ttl.ti-immortal': 'Immortal',
+  'mk.club': 'The market is for Club members only',
+  'mk.clubBtn': 'You can browse listings. Join the Club to buy and sell.',
+  'mk.boost': 'Feature for 24 h for {n} 🪙 (you have {c})',
+  'err.E_NO_COINS': 'Not enough coins.',
+  'shop.sec.items': 'Items',
+  'shop.sec.mkt': 'Market',
+  'shop.sec.club': 'Club',
   'game.damas': 'Checkers',
   'stop.fill': 'Fill everything with {l}',
 
@@ -1328,7 +1342,7 @@ en: {
   'earn.club.claim': 'Claim {v}',
   'err.E_NOT_OWNED': 'You do not have this item yet.',
   'err.E_OWNED': 'You already have this item.',
-  'err.E_CLUB_ONLY': 'This item is Club-only.',
+  'err.E_CLUB_ONLY': 'Club members only.',
   'err.E_PAY_OFF': 'Payments are not connected yet.',
   'err.E_SHOP_OFF': 'The shop is off.',
   'err.E_LEAGUE_ENDED': 'This league has ended.',
@@ -1541,7 +1555,7 @@ es: {
   'err.E_NO_GAME': 'No hay partida activa.', 'err.E_ALREADY_IN_ROOM': 'Ya estás en una sala. Sal primero.', 'err.E_ROOM_UNAVAILABLE': 'Sala no disponible.',
   'err.E_INSUFFICIENT': 'Saldo insuficiente.', 'err.E_NOT_IN_ROOM': 'No estás en ninguna sala.', 'err.E_ALREADY_STARTED': 'La partida ya ha empezado.',
   'err.E_JOIN_FIRST': 'Entra primero en una sala abierta.', 'err.E_LEAVE_FIRST': 'Sal primero de la sala.',
-  'sec.custom': 'Torneos y salas de amigos', 'sec.custom.sub': 'Crea tu torneo con varios juegos, fija la entrada y los premios, o abre una sala privada con código.', 'create.btn': 'Crear torneo', 'code.ph': 'CÓDIGO', 'code.go': 'Entrar', 'cm.empty': 'Aún no hay torneos abiertos. ¡Crea el primero!', 'cr.title': 'Crear torneo', 'cr.name': 'Nombre (opcional)', 'cr.name.ph': 'Noche de amigos', 'cr.games': 'Juegos, en orden', 'cr.games.hint': 'Toca para añadir (máx. 4, se pueden repetir).', 'cr.empty': 'Elige al menos un juego.', 'cr.fee': 'Entrada por jugador', 'cr.seats': 'Jugadores', 'cr.seats.cards': '4 jugadores (juegos de cartas)', 'cr.payout': 'Premios (según la clasificación final)', 'cr.rake': 'Comisión de la casa', 'cr.private': 'Sala privada: solo entra quien tenga el código', 'cr.summary': 'Bote {pool} · premios {prize}', 'cr.create': 'Crear y entrar', 'cr.cancel': 'Cancelar', 'cr.single': 'Con 1 juego vale la regla de ese juego. Con 2 o más se suman puntos de torneo (100 por juego) y el premio se reparte por clasificación.', 'payout.winner': 'Solo el 1.º puesto', 'payout.top2': '1.º 70% · 2.º 30%', 'payout.podium': '1.º 60% · 2.º 30% · 3.º 10%', 'tour.name': 'Torneo', 'tour.stage': 'Juego {n}/{m}', 'tour.inter': 'Fin del juego {n}: {game}', 'tour.standings': 'Clasificación', 'tour.next': 'Siguiente: {game}…', 'tour.final': 'Calculando premios…', 'pts': '{n} pts', 'by': 'por {name}', 'private': 'Privada', 'code.share': 'Código de la sala', 'code.copy': 'Copiar', 'code.copied': '¡Código copiado!', 'sum.tour': 'Puntos de torneo: {scores}.', 'err.E_BAD_CODE': 'Código no válido o la sala ya empezó.', 'err.E_BAD_CONFIG': 'Configuración no válida.', 'bid.hint': 'Baza = cada jugada en la que todos ponen una carta; la más fuerte gana la baza.', 'help.tour': 'Torneos y salas de amigos', 'help.tour.t': 'Quien crea el torneo elige los juegos (en orden), la entrada, la comisión y cómo se reparte el premio. Cada juego da puntos de torneo y al final el premio se paga por clasificación. Las salas privadas tienen un código de 5 letras: solo entra quien lo tenga.',
+  'sec.custom': 'Torneos y salas de amigos', 'sec.custom.sub': 'Crea tu torneo con varios juegos, fija la entrada y los premios, o abre una sala privada con código.', 'create.btn': 'Crear sala', 'code.ph': 'CÓDIGO', 'code.go': 'Entrar', 'cm.empty': 'Aún no hay torneos abiertos. ¡Crea el primero!', 'cr.title': 'Crear torneo', 'cr.name': 'Nombre (opcional)', 'cr.name.ph': 'Noche de amigos', 'cr.games': 'Juegos, en orden', 'cr.games.hint': 'Toca para añadir (máx. 4, se pueden repetir).', 'cr.empty': 'Elige al menos un juego.', 'cr.fee': 'Entrada por jugador', 'cr.seats': 'Jugadores', 'cr.seats.cards': '4 jugadores (juegos de cartas)', 'cr.payout': 'Premios (según la clasificación final)', 'cr.rake': 'Comisión de la casa', 'cr.private': 'Sala privada: solo entra quien tenga el código', 'cr.summary': 'Bote {pool} · premios {prize}', 'cr.create': 'Crear y entrar', 'cr.cancel': 'Cancelar', 'cr.single': 'Con 1 juego vale la regla de ese juego. Con 2 o más se suman puntos de torneo (100 por juego) y el premio se reparte por clasificación.', 'payout.winner': 'Solo el 1.º puesto', 'payout.top2': '1.º 70% · 2.º 30%', 'payout.podium': '1.º 60% · 2.º 30% · 3.º 10%', 'tour.name': 'Torneo', 'tour.stage': 'Juego {n}/{m}', 'tour.inter': 'Fin del juego {n}: {game}', 'tour.standings': 'Clasificación', 'tour.next': 'Siguiente: {game}…', 'tour.final': 'Calculando premios…', 'pts': '{n} pts', 'by': 'por {name}', 'private': 'Privada', 'code.share': 'Código de la sala', 'code.copy': 'Copiar', 'code.copied': '¡Código copiado!', 'sum.tour': 'Puntos de torneo: {scores}.', 'err.E_BAD_CODE': 'Código no válido o la sala ya empezó.', 'err.E_BAD_CONFIG': 'Configuración no válida.', 'bid.hint': 'Baza = cada jugada en la que todos ponen una carta; la más fuerte gana la baza.', 'help.tour': 'Torneos y salas de amigos', 'help.tour.t': 'Quien crea el torneo elige los juegos (en orden), la entrada, la comisión y cómo se reparte el premio. Cada juego da puntos de torneo y al final el premio se paga por clasificación. Las salas privadas tienen un código de 5 letras: solo entra quien lo tenga.',
   'help.money': 'Cómo funciona el dinero',
   'help.money.html': `<div class="kv"><div>Entrada</div><div>Cada jugador paga la entrada al entrar. Queda retenida hasta que acabe la partida.</div>
     <div>Bote</div><div>Entrada × número de jugadores.</div>
@@ -1773,6 +1787,13 @@ es: {
   'ttl.ti-box3': 'Mano afortunada',
   'ttl.ti-box4': 'Leyenda de las cajas',
   'ttl.ti-immortal': 'Inmortal',
+  'mk.club': 'El mercado es exclusivo para miembros del Club',
+  'mk.clubBtn': 'Puedes ver los anuncios. Únete al Club para comprar y vender.',
+  'mk.boost': 'Destacar 24 h por {n} 🪙 (tienes {c})',
+  'err.E_NO_COINS': 'No tienes suficientes monedas.',
+  'shop.sec.items': 'Objetos',
+  'shop.sec.mkt': 'Mercado',
+  'shop.sec.club': 'Club',
   'game.damas': 'Damas',
   'stop.fill': 'Rellena todo con {l}',
 

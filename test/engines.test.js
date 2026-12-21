@@ -511,11 +511,12 @@ test('caixas: distribuicao de raridades segue as probabilidades publicadas', () 
 
 import * as mk from '../src/market.js';
 const fakeStore = () => { const users = new Map(); return { users, house: {}, adjust(u, d) { u.balance += d; }, save() {} }; };
-const mkP = (id, o = {}) => ({ id, name: id, balance: 5000, created: 0, inv: [], ...o });
+const mkP = (id, o = {}) => ({ id, name: id, balance: 5000, created: 0, inv: [], club: { until: 9e15 }, ...o });
 test('mercado: vender, comprar, comissao, limites e anti-abuso', () => {
   const st = fakeStore(), now = 10 * 86400000, a = mkP('a', { inv: ['fr-plasma', 'dk-holo'], stash: { 'fr-plasma': 1 }, eq: { frame: 'fr-plasma', deck: 'dk-holo' } }), b = mkP('b');
   st.users.set('a', a); st.users.set('b', b);
   assert.equal(mk.list(a, st, 'fr-gold', 500, now).error, 'E_BAD_CONFIG', 'so itens das caixas');
+  assert.equal(mk.list(mkP('nc', { club: null, inv: ['fr-plasma'] }), st, 'fr-plasma', 500, now).error, 'E_CLUB_ONLY', 'so membros vendem');
   assert.equal(mk.list(a, st, 'fr-plasma', 5, now).error, 'E_MKT_PRICE'); assert.equal(mk.list(a, st, 'fr-plasma', 999999, now).error, 'E_MKT_PRICE');
   assert.equal(mk.list(mkP('n', { created: now - 1000, inv: ['fr-plasma'] }), st, 'fr-plasma', 500, now).error, 'E_MKT_NEW', 'conta nova espera');
   assert.equal(mk.list(a, st, 'fr-galaxy', 5000, now).error, 'E_NOT_OWNED');
@@ -523,7 +524,7 @@ test('mercado: vender, comprar, comissao, limites e anti-abuso', () => {
   assert.equal(a.stash?.['fr-plasma'] ?? 0, 0, 'saiu a copia repetida'); assert.ok(a.inv.includes('fr-plasma') && a.eq.frame === 'fr-plasma', 'ainda tem uma copia equipada');
   assert.equal(mk.list(a, st, 'dk-holo', 600, now).ok, true); assert.ok(!a.inv.includes('dk-holo') && !a.eq.deck, 'ultima copia sai e desequipa');
   const lid = st.house.market.listings[0].id;
-  assert.equal(mk.buy(a, st, lid, now).error, 'E_MKT_OWN');
+  assert.equal(mk.buy(a, st, lid, now).error, 'E_MKT_OWN'); assert.equal(mk.buy(mkP('nc2', { club: null }), st, lid, now).error, 'E_CLUB_ONLY', 'so membros compram');
   b.balance = 100; assert.equal(mk.buy(b, st, lid, now).error, 'E_INSUFFICIENT'); b.balance = 5000;
   assert.equal(mk.buy(b, st, 'zzz', now).error, 'E_MKT_GONE');
   const r = mk.buy(b, st, lid, now); assert.equal(r.ok, true);
@@ -534,6 +535,14 @@ test('mercado: vender, comprar, comissao, limites e anti-abuso', () => {
   for (let i = 0; i < 12; i++) { b.stash = { 'fr-pulse': 1 }; b.inv.push('fr-pulse'); const x = mk.list(b, st, 'fr-pulse', 50, now); if (i >= mk.MAX_LISTINGS) assert.equal(x.error, 'E_MKT_FULL'); }
   const v = mk.view(b, st, now); assert.equal(v.mine.length, mk.MAX_LISTINGS); assert.equal(v.ref['fr-plasma'], 500);
 });
+test('mercado: destacar anuncio gasta moedas e passa para o topo; nao converte em euros', () => {
+  const st = fakeStore(), now = 10 * 86400000, a = mkP('a', { inv: ['fr-pulse'], stash: { 'fr-pulse': 2 }, coins: 30 }); st.users.set('a', a);
+  assert.equal(mk.list(a, st, 'fr-pulse', 100, now, true).ok, true); assert.equal(a.coins, 5, 'gastou 25 moedas');
+  assert.equal(mk.list(a, st, 'fr-pulse', 50, now, true).error, 'E_NO_COINS'); assert.equal(a.balance, 5000, 'saldo intacto');
+  assert.equal(mk.list(a, st, 'fr-pulse', 50, now).ok, true);
+  const v = mk.view(a, st, now); assert.equal(v.listings[0].price, 100, 'destacado primeiro, mesmo mais caro'); assert.equal(v.listings[0].boost, true);
+  assert.equal(mk.view(a, st, now + 25 * 3600000).listings[0].price, 50, 'destaque expira em 24 h');
+});
 test('mercado: contrato de 5 repetidos sobe uma raridade, nunca da mitico', () => {
   const u = mkP('c', { inv: ['fr-pulse', 'dk-carbon'], stash: { 'fr-pulse': 3, 'dk-carbon': 2 } });
   assert.equal(mk.contract(mkP('d', { stash: { 'fr-pulse': 4 } }), 'com').error, 'E_CONTRACT', 'faltam repetidos');
@@ -541,4 +550,14 @@ test('mercado: contrato de 5 repetidos sobe uma raridade, nunca da mitico', () =
   assert.equal(Object.values(u.stash).reduce((a, b) => a + b, 0), 0, 'gastou 5 repetidos');
   assert.equal(mk.contract(mkP('e', { stash: { 'fr-galaxy': 9 } }), 'len').ok, false, 'lendario nao sobe para mitico');
   for (let i = 0; i < 200; i++) { const x = mkP('f', { stash: { 'fr-plasma': 5 } }); assert.notEqual(mk.contract(x, 'epi', Date.now(), mulberry32(i)).r, 'myt'); }
+});
+
+test('admin:reset repoe a conta ao estado inicial mantendo login', async () => {
+  const { adminHandle } = await import('../src/admin.js');
+  const u = { id: 'u_x', name: 'A', email: 'a@x.pt', pw: 'h', admin: true, created: 1, balance: 99999, inv: ['a'], stash: { a: 2 }, coins: 50, club: { until: 9e15 }, played: 9, won: 4 };
+  const store = { users: new Map([['u_x', u]]), house: { settings: {}, audit: [] }, audit() {}, save() {} };
+  const env = { mgr: { userRoom: new Map() }, store, lobbyChanged() {} };
+  adminHandle(env, u, { t: 'admin:reset', id: 'u_x' }, () => {}, { sendUser() {} });
+  assert.equal(u.email, 'a@x.pt'); assert.equal(u.pw, 'h'); assert.equal(u.admin, true);
+  assert.equal(u.balance, 1000); assert.equal(u.inv, undefined); assert.equal(u.coins, undefined); assert.equal(u.club, undefined); assert.equal(u.played, 0);
 });

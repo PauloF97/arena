@@ -1368,3 +1368,6 @@ html[data-table=tb-nebula] .dtable{background:radial-gradient(circle at 50% 40%,
 .sellb{margin-top:4px;color:#7be0a5}.mkc .sp-btn{margin-top:2px}.bxpv.sm{min-height:70px;transform:none;margin:6px 0}
 .sellbox{gap:8px}.sellf{display:flex;flex-direction:column;gap:4px;width:100%;font-size:12px;color:#9aa3b5;text-align:left}.sellf input{width:100%;font-size:22px;font-weight:800;text-align:center;padding:10px;border-radius:12px;background:#0a0f1a;border:1.5px solid #2f3a52;color:#fff}.sellf input:focus{border-color:#e9c46a;outline:0}
 .trybox .bxbtns{animation:none;opacity:1}
+.sellboost{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#cdd3e2;text-align:left}.sellboost input{width:auto}.mkc .stag{position:absolute;top:8px;right:8px}
+.shopsecs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}.shopsecs button{border:1px solid #2a3140;background:#0e1320;color:#cdd3e2;border-radius:14px;padding:12px 6px;font:700 15px var(--display,inherit);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px}.shopsecs button.on{background:linear-gradient(180deg,#f8d583,#e6ac45);color:#1a1200;border-color:#e6ac45}
+.herocr{margin-top:12px}
