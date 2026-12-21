@@ -49,7 +49,7 @@ export function marketModals(S, ctx) {
     const it = by(S.sell), [lo, hi] = M.range[it?.r ?? 'com'] ?? [10, 300]; if (!it) return '';
     const ref = M.ref[it.id], def = ref ?? lo;
     return `<div class="overlay"><div class="trybox sellbox"><h3>${t('mk.sellTitle', { n: esc(nm(it, lang)) })}</h3><div class="bxpv sm">${preview(it, lang)}</div><span class="rtag" style="--rc:var(--rc-${it.r})">${t('rar.' + it.r)}</span>
-      <label class="sellf">${t('mk.sellPrice')}<input id="sellp" inputmode="decimal" value="${(def / 100).toFixed(2).replace('.', ',')}" data-lo="${lo}" data-hi="${hi}" data-fee="${M.fee}"></label>
+      <label class="sellf">${t('mk.sellPrice')}<input id="sellp" inputmode="numeric" value="${def}" data-lo="${lo}" data-hi="${hi}" data-fee="${M.fee}"></label>
       <small>${t('mk.sellRange', { a: eur(lo), b: eur(hi) })}${ref ? ' · ' + t('mk.ref', { p: eur(ref) }) : ''}</small>
       <small id="sellnet" class="lockn">${t('mk.sellFee', { v: eur(Math.round(def * (100 - M.fee) / 100)), f: M.fee })}</small>
       <label class="sellboost"><input type="checkbox" id="sellboost" ${M.coins >= M.boostCost ? '' : 'disabled'}> ⭐ ${t('mk.boost', { n: M.boostCost, c: M.coins })}</label>

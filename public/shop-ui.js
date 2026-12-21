@@ -11,7 +11,9 @@ const RAR = ['com', 'rar', 'epi', 'len', 'myt'];
 const frEx = (id) => (id === 'fr-sovereign' ? '<i class="mr r1"></i><i class="mr r2"></i>' : '');
 const name = (it, lang) => it.n[lang] ?? it.n.pt;
 const dsc = (it, lang) => it.d[lang] ?? it.d.pt;
-const price = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
+import { fichas } from './i18n.js';
+const price = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';       // dinheiro real
+const fp = (c) => fichas(c);                                                  // fichas (saldo de jogo)
 
 export function preview(it, lang = 'pt') {
   if (it.type === 'frame') return `<span class="av lg fr-${it.id.slice(3)}" style="--h:210">🙂${frEx(it.id)}</span>`;
@@ -38,9 +40,9 @@ export function action(S, it, { t }) {
   if (it.club) return `<button class="sp-btn clubb" data-act="nav" data-v="club">${t('shop.club.incl')}</button>`;
   if (it.ach) return `<div class="sp-btn soon">🔒 ${t('shop.locked')}</div>`;
   if (!it.sale) return `<div class="sp-btn soon">${t('shop.nottoday')}</div>`;
-  if (sh.balance) return S.balance >= it.price ? `<button class="sp-btn buy" data-act="shopbuy" data-id="${it.id}">${price(it.price)}</button>` : `<div class="sp-btn soon">${price(it.price)} · ${t('shop.nofunds')}</div>`;
-  if (sh.preview) return `<button class="sp-btn buy" data-act="shopbuy" data-id="${it.id}"><s>${price(it.price)}</s> ${t('shop.free')}</button>`;
-  return `<div class="sp-btn soon">${price(it.price)} · ${t('shop.soon')}</div>`;
+  if (sh.balance) return S.balance >= it.price ? `<button class="sp-btn buy" data-act="shopbuy" data-id="${it.id}">${fp(it.price)}</button>` : `<div class="sp-btn soon">${fp(it.price)} · ${t('shop.nofunds')}</div>`;
+  if (sh.preview) return `<button class="sp-btn buy" data-act="shopbuy" data-id="${it.id}"><s>${fp(it.price)}</s> ${t('shop.free')}</button>`;
+  return `<div class="sp-btn soon">${fp(it.price)} · ${t('shop.soon')}</div>`;
 }
 
 const card = (S, it, ctx, extra = '') => {
@@ -152,7 +154,7 @@ const rewardCell = (S, ctx, r, lane) => {
   const { t, esc, getLang } = ctx, lang = getLang(), x = r[lane], P = S.pass, done = lane === 'free' ? r.freeDone : r.clubDone, ok = P.lvl >= r.lv && (lane === 'free' || P.club);
   let body;
   if (x.k === 'item') { const it = itemOf(S, x.id); body = it ? `${it.type === 'title' ? '<span class="rbig">🏅</span>' : `<span class="rpv">${preview(it, lang)}</span>`}<small>${esc(name(it, lang))}</small>` : `<small>${esc(x.id)}</small>`; }
-  else if (x.k === 'bal') body = `<span class="rbig">💶</span><small>+${price(x.n)}</small>`;
+  else if (x.k === 'bal') body = `<span class="rbig">🔷</span><small>+${fp(x.n)}</small>`;
   else body = `<span class="rbig">🪙</span><small>+${x.n}</small>`;
   const st = done ? `<i class="rst ok">✓</i>` : ok ? `<button class="rst go" data-act="passclaim" data-lane="${lane}" data-lv="${r.lv}">${t('pass.claim')}</button>` : lane === 'club' && !P.club ? `<i class="rst">🔒</i>` : `<i class="rst"></i>`;
   return `<div class="rcell ${lane} ${done ? 'done' : ok ? 'ready' : ''}">${body}${st}</div>`;

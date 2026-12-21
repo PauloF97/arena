@@ -45,7 +45,7 @@ export function landingView(S, ctx) {
       ${authCard(S)}</section>
     <section class="lp-sec"><h2>${t('lp.how')}</h2><ol class="lp-steps">${steps}</ol></section>
     <section class="lp-sec"><h2>${t('lp.games')}</h2><div class="lp-games">${games}</div></section>
-    <section class="lp-sec lp-two"><div class="panel"><h2>💶 ${t('lp.money')}</h2><p>${t('lp.money.t')}</p><p class="lp-ex">${t('lp.money.ex', { fee: eur(fee), pool: eur(pool), pct, rake: eur(rake), prize: eur(pool - rake) })}</p></div>
+    <section class="lp-sec lp-two"><div class="panel"><h2>🔷 ${t('lp.money')}</h2><p>${t('lp.money.t')}</p><p class="lp-ex">${t('lp.money.ex', { fee: eur(fee), pool: eur(pool), pct, rake: eur(rake), prize: eur(pool - rake) })}</p></div>
       <div class="panel"><h2>🔒 ${t('lp.fair')}</h2><p>${t('lp.fair.t')}</p></div>
       <div class="panel"><h2>🤖 ${t('lp.train')}</h2><p>${t('lp.train.t')}</p></div>
       <div class="panel"><h2>🛡️ ${t('lp.resp')}</h2><p>${t('lp.resp.t')} <a href="#/jogo-responsavel">${t('lg.resp')}</a></p></div></section>

@@ -37,6 +37,7 @@ export function adminOnMsg(S, m) {
 }
 
 export function adminView(S, { eur, esc, t }) {
+  const real = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
   const a = S.adm, d = a.data;
   if (a.refresh) { a.refresh = false; setTimeout(() => S.__load?.(), 0); }
   const nav = `<div class="adtabs">${TABS.map(([k, l]) => `<button class="${a.tab === k ? 'on' : ''}" data-act="adm-tab" data-tab="${k}">${l}</button>`).join('')}</div>`;
@@ -50,9 +51,9 @@ export function adminView(S, { eur, esc, t }) {
     const { series, kpi } = d.stats, pct = (n, m) => (m ? Math.round((100 * n) / m) + '%' : '—');
     const card = (title, f, o) => `<div class="panel chartbox"><h3>${title}</h3>${bars(series, f, o)}</div>`;
     body = `<div class="stats"><div class="st"><b>${kpi.users}</b><small>Contas</small></div><div class="st"><b>${kpi.wau}</b><small>Ativos 7 dias</small></div><div class="st"><b>${kpi.mau}</b><small>Ativos 30 dias</small></div><div class="st"><b>${kpi.retained == null ? '—' : kpi.retained + '%'}</b><small>Voltaram (contas com +7 dias)</small></div></div>
-      <div class="stats"><div class="st"><b>${kpi.clubActive}</b><small>Membros do Clube</small></div><div class="st"><b>${pct(kpi.clubActive, kpi.users)}</b><small>Conversão em Clube</small></div><div class="st"><b>${eur(kpi.club30)}</b><small>Receita Clube (30 d)</small></div><div class="st"><b>${eur(kpi.shop30 || 0)}</b><small>Cosméticos e presentes 30 dias</small></div><div class="st"><b>${eur(kpi.rake30)}</b><small>Comissão demo (30 d)</small></div></div>
+      <div class="stats"><div class="st"><b>${kpi.clubActive}</b><small>Membros do Clube</small></div><div class="st"><b>${pct(kpi.clubActive, kpi.users)}</b><small>Conversão em Clube</small></div><div class="st"><b>${real(kpi.club30)}</b><small>Receita Clube (30 d)</small></div><div class="st"><b>${eur(kpi.shop30 || 0)}</b><small>Cosméticos e presentes 30 dias</small></div><div class="st"><b>${eur(kpi.rake30)}</b><small>Comissão demo (30 d)</small></div></div>
       ${card('👥 Jogadores ativos por dia', 'dau', { color: '#5aa9ff' })}${card('🆕 Novas contas por dia', 'signups', { color: '#b57bff' })}${card('🎲 Jogos concluídos por dia', 'games')}
-      ${card('👑 Receita do Clube por dia (Stripe)', 'club', { color: '#f4c04a', fmt: (v) => eur(v) })}${card('💶 Comissão demo por dia', 'rake', { color: '#f4c04a', fmt: (v) => eur(v) })}
+      ${card('👑 Receita do Clube por dia (Stripe)', 'club', { color: '#f4c04a', fmt: (v) => real(v) })}${card('💶 Comissão demo por dia', 'rake', { color: '#f4c04a', fmt: (v) => eur(v) })}
       <p class="tag">A receita do Clube é a recebida pela Stripe (já com IVA incluído). A comissão é saldo de demonstração, sem valor real. Os dias anteriores a esta versão não têm dados.</p>
       <button class="btn sm ghost" data-act="adm-tab" data-tab="stats">Atualizar</button>`;
   } else if (a.tab === 'system' && d.system) {

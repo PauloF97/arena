@@ -1,4 +1,4 @@
-import { t, eur, num, setLang, getLang, LANGS, storage } from './i18n.js';
+import { t, eur, fnum, num, setLang, getLang, LANGS, storage } from './i18n.js';
 import { esc, hash, cardFace, cardBack, avatar, chipHtml, ballHtml } from './cards-ui.js';
 import { shopView, clubView, leaguesView, showcasePanel, preview as shopPreview } from './shop-ui.js';
 import { boxModal, makeReel, reelLoop, DUR as BOX_DUR } from './box-ui.js';
@@ -116,7 +116,7 @@ function toast(msg, ok) {
 function updateWallet() {
   const w = $app.querySelector('[data-wallet]');
   if (!w || S.shown === S.balance) return;
-  countUp(w, S.shown ?? S.balance, S.balance, eur, 800);
+  countUp(w, S.shown ?? S.balance, S.balance, fnum, 800);
   if (S.shown != null && S.balance < S.shown) sfx.chip();
   S.shown = S.balance;
 }
@@ -140,7 +140,7 @@ function verifyBox(key, btnAttrs) {
 /* ---------- cabecalho ---------- */
 function header() {
   const inRoom = !!S.room;
-  const bal = `<b data-wallet>${eur(S.shown ?? S.balance)}</b>`;
+  const bal = `<b data-wallet>${fnum(S.shown ?? S.balance)}</b>`;
   const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
   const IC = {
     lobby: svg('<path d="M12 3c2.6 3.2 6.5 5.6 6.5 9a3.5 3.5 0 0 1-6.5 1.8A3.5 3.5 0 0 1 5.5 12C5.5 8.6 9.4 6.2 12 3z"/><path d="M12 14.5l-1.6 4.5h3.2z"/>'),
@@ -155,7 +155,7 @@ function header() {
   const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${l}</option>`).join('');
   const logo = `<a class="logo" href="#/" data-act="nav" data-v="lobby"><span class="gem"></span><span class="wm">ARENA</span></a>`;
   const offline = S.connected ? '' : `<div class="offline">${t('reconnecting')}</div>`;
-  if (inRoom) return `<header class="topbar"><div class="tb-in">${logo}<div class="sp"></div><div class="balpill static"><span class="coin">€</span>${bal}</div>
+  if (inRoom) return `<header class="topbar"><div class="tb-in">${logo}<div class="sp"></div><div class="balpill static"><span class="coin">F</span>${bal}<small class="dim"> fichas</small></div>
     <button class="icon" data-act="sound" aria-label="sound">${isMuted() ? '🔇' : '🔊'}</button></div>${offline}</header>`;
   const p = S.profile;
   const menu = S.menu ? `<div class="usermenu" role="menu"><div class="um-head">${avatar(name, { size: 'md', av: p?.av, fx: fxMe() })}<div><b>${esc(name)}</b><small>${p ? t('lvl', { n: p.level }) : ''} · ${esc(p?.email ?? '')}</small></div></div>
@@ -168,7 +168,7 @@ function header() {
   const nav = `<nav class="tb-nav">${items.map(([k, l]) => `<button class="${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}">${t(l)}</button>`).join('')}</nav>`;
   const tabs = `<nav class="tabbar">${items.map(([k, l, ic]) => `<button class="${S.view === k ? 'on' : ''}" data-act="nav" data-v="${k}"><i>${ic}</i><span>${t(l)}</span></button>`).join('')}</nav>`;
   return `<header class="topbar"><div class="tb-in">${logo}${nav}<div class="sp"></div>
-    <button class="balpill" data-act="earn" aria-label="${t('earn.title')}"><span class="coin">€</span><span class="bt">${bal}<small>${t('bal.label')}</small></span><i>+</i></button>
+    <button class="balpill" data-act="earn" aria-label="${t('earn.title')}"><span class="coin">F</span><span class="bt">${bal}<small>${t('bal.label')}</small></span><i>+</i></button>
     <button class="userbtn" data-act="usermenu" aria-label="${t('menu.account')}" aria-expanded="${!!S.menu}">${avatar(name, { size: 'sm', av: p?.av, fx: fxMe() })}<em>▾</em></button></div>${menu}${offline}</header>${tabs}`;
 }
 
@@ -267,7 +267,7 @@ function bonusBanner() {
 }
 function refillBanner() {
   const r = S.profile?.refill; if (!r?.low || S.inRoom) return '';
-  return `<div class="refillbar"><span class="ei">💶</span><span class="et"><b>${t('refill.t')}</b><small>${r.ready ? t('refill.s', { m: eur(r.min) }) : t('refill.wait')}</small></span>${r.ready ? `<button class="btn sm" data-act="refill">${t('refill.btn', { v: eur(r.amount) })}</button>` : ''}</div>`;
+  return `<div class="refillbar"><span class="ei">🔷</span><span class="et"><b>${t('refill.t')}</b><small>${r.ready ? t('refill.s', { m: eur(r.min) }) : t('refill.wait')}</small></span>${r.ready ? `<button class="btn sm" data-act="refill">${t('refill.btn', { v: eur(r.amount) })}</button>` : ''}</div>`;
 }
 /* ---------- ganhar saldo ---------- */
 function earnView() {
@@ -901,7 +901,7 @@ const stopBtn = () => { const g = S.room?.game, b = document.querySelector('.st-
 const stopSend = () => { clearTimeout(stopTimer); const g = S.room?.game; if (g?.game === 'stop' && g.phase === 'write' && S.stopDraft) send({ t: 'act', a: { t: 'fillall', a: S.stopDraft.vals } }); };
 document.addEventListener('input', (e) => {
   const el = e.target;
-  if (el.id === 'sellp') { const v = Math.round(parseFloat(String(el.value).replace(',', '.')) * 100) || 0, n = document.getElementById('sellnet'); if (n) n.textContent = t('mk.sellFee', { v: eur(Math.round(v * (100 - Number(el.dataset.fee)) / 100)), f: el.dataset.fee }); return; } if (!el.classList?.contains('stin') || !S.stopDraft) return;
+  if (el.id === 'sellp') { const v = Math.round(parseFloat(String(el.value).replace(',', '.'))) || 0, n = document.getElementById('sellnet'); if (n) n.textContent = t('mk.sellFee', { v: eur(Math.round(v * (100 - Number(el.dataset.fee)) / 100)), f: el.dataset.fee }); return; } if (!el.classList?.contains('stin') || !S.stopDraft) return;
   S.stopDraft.vals[Number(el.dataset.i)] = el.value; el.closest('.st-row')?.classList.toggle('ok', okWord(el.value, S.room?.game?.letter ?? ''));
   stopBtn(); clearTimeout(stopTimer); stopTimer = setTimeout(stopSend, 250);
 });
@@ -940,7 +940,7 @@ function renderInner() {
   if (S.boxOpen && !S.room) $app.insertAdjacentHTML('beforeend', boxModal(S, ctxUI()));
   if ((S.sell || S.mbuy || S.resModal) && !S.room) $app.insertAdjacentHTML('beforeend', marketModals(S, ctxUI()));
   const w = $app.querySelector('[data-wallet]');
-  if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, eur, 800); if (S.balance < S.shown) sfx.chip(); }
+  if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, fnum, 800); if (S.balance < S.shown) sfx.chip(); }
   S.shown = S.balance;
   syncChat(); animateDamas(); { const c = $app.querySelector('.rpl.cur'); if (c) { const L = c.parentElement; L.scrollTop = c.offsetTop - L.clientHeight / 2; } }
   $app.querySelectorAll('[data-anim]').forEach((el) => {
@@ -1060,7 +1060,7 @@ $app.addEventListener('click', (e) => {
   else if (a === 'mksort') { S.mkSort = el.dataset.k; render(); }
   else if (a === 'sellopen') { S.sell = el.dataset.id; if (!S.market) send({ t: 'market' }); sfx.chip(); render(); }
   else if (a === 'sellclose') { S.sell = null; render(); }
-  else if (a === 'sellgo') { const v = parseFloat(String(document.getElementById('sellp')?.value ?? '').replace(',', '.')); send({ t: 'mlist', item: el.dataset.id, price: Math.round(v * 100), boost: !!document.getElementById('sellboost')?.checked }); }
+  else if (a === 'sellgo') { const v = parseFloat(String(document.getElementById('sellp')?.value ?? '').replace(',', '.')); send({ t: 'mlist', item: el.dataset.id, price: Math.round(v), boost: !!document.getElementById('sellboost')?.checked }); }
   else if (a === 'mbuyopen') { S.mbuy = el.dataset.id; sfx.chip(); render(); }
   else if (a === 'mbuyclose') { S.mbuy = null; render(); }
   else if (a === 'mbuy') send({ t: 'mbuy', id: el.dataset.id });

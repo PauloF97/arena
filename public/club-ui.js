@@ -17,7 +17,7 @@ export function missionsView(S, { t }) {
   if (!w) return `<div class="panel">${t('connecting')}</div>`;
   if (w.locked) return lockedView(S, { t }, 'wal');
   const dBtn = w.daily.ready
-    ? `<button class="btn big" data-act="daily">${t('wal.daily.claim', { c: w.daily.coins })}${w.daily.balance ? ` · +${(w.daily.balance / 100).toFixed(0)} €` : ''}</button>`
+    ? `<button class="btn big" data-act="daily">${t('wal.daily.claim', { c: w.daily.coins })}${w.daily.balance ? ` · +${w.daily.balance} fichas` : ''}</button>`
     : `<p class="pvnote ok">✓ ${t('wal.daily.done', { c: w.daily.coins })}</p>`;
   const ms = w.mis.map((m) => `<div class="mis ${m.n >= m.goal ? 'ok' : ''}"><div><b>${t('wal.m.' + m.id)}</b><div class="bar"><i style="width:${Math.round(100 * m.n / m.goal)}%"></i></div><small>${m.n}/${m.goal}</small></div>
     ${m.claimed ? `<span class="got">✓</span>` : m.n >= m.goal ? `<button class="btn sm" data-act="mission" data-id="${m.id}">+${m.reward} 🪙</button>` : `<span class="rw">+${m.reward} 🪙</span>`}</div>`).join('');

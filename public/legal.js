@@ -6,9 +6,9 @@ export const LEGAL = {
 <h3>Quem presta o serviço</h3>
 <p>Paulo Ferreira · NIF 253538165 · Braga, Portugal · Telefone <a href="tel:+351911567979">+351 911 567 979</a>.</p>
 <h3>1. O que é a Arena</h3>
-<p>A Arena é um serviço online de torneios de Sueca, Sobe e Desce e Bingo. Neste momento funciona em <b>modo de demonstração</b>: todos os valores em euros são um <b>saldo virtual</b>, sem valor monetário real.</p>
+<p>A Arena é um serviço online de torneios de Sueca, Sobe e Desce e Bingo. Neste momento funciona em <b>modo de demonstração</b>: todos os valores de jogo são <b>fichas virtuais</b>, sem valor monetário real.</p>
 <h3>2. Saldo de demonstração</h3>
-<p>O saldo de demonstração é atribuído gratuitamente (saldo inicial, reposições e bónus diário). Não pode ser comprado, vendido, transferido, trocado por dinheiro, produtos ou serviços, nem levantado. Pode ser reposto, alterado ou apagado a qualquer momento.</p>
+<p>As fichas (saldo de demonstração) são atribuídas gratuitamente (saldo inicial, reposições e bónus diário). Não pode ser comprado, vendido, transferido, trocado por dinheiro, produtos ou serviços, nem levantado. Pode ser reposto, alterado ou apagado a qualquer momento.</p>
 <p>A utilização de dinheiro real só será possível depois de cumpridos todos os requisitos legais aplicáveis em Portugal, incluindo a licença da entidade reguladora (SRIJ). Até lá, nada neste serviço implica pagamentos reais.</p>
 <h3>3. Quem pode usar</h3>
 <p>Só podem criar conta e jogar pessoas com <b>18 anos ou mais</b>. Ao criar a conta declaras que tens essa idade.</p>
