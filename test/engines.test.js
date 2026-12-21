@@ -213,17 +213,22 @@ import * as damas from '../src/damas.js';
 const sq = (r, c) => r * 8 + c;
 const boardOf = (pcs) => { const b = Array(64).fill(null); for (const [r, c, p] of pcs) b[sq(r, c)] = p; return b; };
 
-test('damas: posicao inicial, captura obrigatoria, para tras e lei da maioria', () => {
+test('damas: posicao inicial, captura obrigatoria, so para a frente e lei da maioria', () => {
   const st = damas.newDamas();
   assert.equal(damas.legalMoves(st.board, 0).length, 7);
   // captura obrigatoria: so existe a captura, mesmo havendo outras jogadas
   let b = boardOf([[5, 2, 'w'], [4, 3, 'r'], [7, 0, 'w'], [0, 1, 'r']]);
   let ms = damas.legalMoves(b, 0);
   assert.ok(ms.length && ms.every((m) => m.caps.length === 1));
-  // peca comum captura para tras
+  // peca comum NAO captura para tras (so a dama)
   b = boardOf([[4, 3, 'w'], [5, 4, 'r'], [0, 1, 'r']]);
   ms = damas.legalMoves(b, 0);
-  assert.deepEqual(ms.map((m) => [m.from, m.path[0], m.caps[0]]), [[sq(4, 3), sq(6, 5), sq(5, 4)]]);
+  assert.ok(ms.every((m) => m.caps.length === 0));
+  b = boardOf([[4, 3, 'W'], [5, 4, 'r'], [0, 1, 'r']]);
+  assert.ok(damas.legalMoves(b, 0).some((m) => m.caps[0] === sq(5, 4)));
+  // peca comum captura para a frente
+  b = boardOf([[4, 3, 'w'], [3, 4, 'r'], [0, 1, 'r']]);
+  assert.deepEqual(damas.legalMoves(b, 0).map((m) => [m.from, m.path[0], m.caps[0]]), [[sq(4, 3), sq(2, 5), sq(3, 4)]]);
   // maioria: sequencia de 2 capturas prevalece sobre captura simples
   b = boardOf([[7, 0, 'w'], [6, 1, 'r'], [4, 3, 'r'], [7, 6, 'w'], [6, 5, 'r']]);
   ms = damas.legalMoves(b, 0);

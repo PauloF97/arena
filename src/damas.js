@@ -1,5 +1,5 @@
 // Damas portuguesas: 8x8, casas escuras, 12 pecas cada.
-// Captura obrigatoria (lei da maioria: tem de se tirar o maior numero de pecas), pecas comuns capturam para tras,
+// Captura obrigatoria (lei da maioria: tem de se tirar o maior numero de pecas), pecas comuns so capturam para a frente (so a dama captura para tras),
 // a dama anda e captura a qualquer distancia. Uma peca so vira dama se a jogada terminar na ultima linha.
 // seat 0 = brancas (em baixo, jogam primeiro, sobem); seat 1 = vermelhas.
 export const NOCAP_DRAW = 40;     // 20 jogadas de cada lado so com damas e sem capturas -> empate
@@ -25,6 +25,7 @@ function captures(board, from, side) {
     let any = false;
     const r0 = sq >> 3, c0 = sq & 7;
     for (const [dr, dc] of DIRS) {
+      if (!king(p) && dr !== (side === 0 ? -1 : 1)) continue;   // peca comum nao captura para tras
       let r = r0 + dr, c = c0 + dc;
       if (king(p)) { while (inb(r, c) && !b[r * 8 + c]) { r += dr; c += dc; } }
       if (!inb(r, c)) continue;
