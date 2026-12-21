@@ -329,7 +329,7 @@ const endDrag = (e, cancel) => {
   window.__noClick = Date.now();
   if (d.kind === 'pc') {
     document.querySelectorAll('.dboard .hint').forEach((x) => x.classList.remove('hint'));
-    if (!cancel && d.over) { S.dsel = null; sfx.card(); send({ t: 'act', a: { t: 'move', from: d.from, to: d.to } }); } else render();
+    if (!cancel && d.over) { S.dsel = null; sfx.card(); window.__dropMove = Date.now(); send({ t: 'act', a: { t: 'move', from: d.from, to: d.to } }); } else render();
     return;
   }
   if (d.kind === 'dom') {
@@ -507,7 +507,7 @@ function dominoView(room, g) {
   const myMoves = g.moves || [];
   const playable = new Set(myMoves.map((m) => m.tile));
   const sel = S.dsel && playable.has(S.dsel) ? S.dsel : null;
-  const chain = g.board.map((b, i) => `<span class="dc ${b.l === b.r ? 'dbl' : ''}">${domTile(b.l, b.r, b.l === b.r ? 'v' : 'h', 'on')}</span>`).join('') || `<span class="dempty">${t('dom.first', { tile: g.start.replace('-', ' | ') })}</span>`;
+  const chain = g.board.map((b, i) => { const nw = fresh(`dt:${dk}:${b.l}-${b.r}`); if (nw && g.board.length > 1) sfx.card(); return `<span class="dc ${b.l === b.r ? 'dbl' : ''} ${nw && g.board.length > 1 ? 'pop' : ''}">${domTile(b.l, b.r, b.l === b.r ? 'v' : 'h', 'on')}</span>`; }).join('') || `<span class="dempty">${t('dom.first', { tile: g.start.replace('-', ' | ') })}</span>`;
   const [l, r] = g.ends ?? [];
   const hand = g.hand.map((id) => { const [a, b] = id.split('-').map(Number); const ok = mine && playable.has(id);
     return `<button class="dhand ${ok ? 'ok' : 'no'} ${sel === id ? 'sel' : ''}" data-act="dplay" data-tile="${id}" ${ok ? '' : 'disabled'}>${domTile(a, b, 'v')}</button>`; }).join('');
@@ -767,6 +767,27 @@ function houseView() {
 }
 
 /* ---------- render ---------- */
+function animateDamas() {
+  const g = S.room?.game; if (!g || g.game !== 'damas' || !g.last) return;
+  const L = g.last, key = `dm:${S.room.room.id}:${L.from}:${L.to}:${g.board.join('')}`;
+  if (!fresh(key)) return;
+  const mover = g.board[L.to]; if (!mover) return;
+  const mineMove = (mover === 'w' || mover === 'W') === (g.you === 0);
+  if (mineMove && Date.now() - (window.__dropMove || 0) < 2500) return;          // jogada arrastada: a peca ja esta onde a largaste
+  const q = (i) => document.querySelector(`.dboard .c[data-i="${i}"]`), el = q(L.to)?.querySelector('.pc'), a = q(L.from);
+  if (!el || !a) return;
+  const ra = a.getBoundingClientRect(), rb = q(L.to).getBoundingClientRect();
+  const dx = ra.left - rb.left, dy = ra.top - rb.top, far = Math.hypot(dx, dy) > rb.width * 1.6;
+  el.style.zIndex = 60;
+  el.animate([{ transform: `translate(${dx}px,${dy - 2}px) scale(1)` }, { transform: `translate(${dx / 2}px,${dy / 2 - 10}px) scale(1.16)`, offset: .5 }, { transform: 'translateY(-2px) scale(1)' }],
+    { duration: far ? 520 : 380, easing: 'cubic-bezier(.3,.7,.3,1)' }).onfinish = () => { el.style.zIndex = ''; sfx.card(); };
+  const ghostSide = (mover === 'w' || mover === 'W') ? 'r' : 'w';
+  (L.caps ?? []).forEach((ci, k) => {
+    const cell = q(ci); if (!cell) return;
+    const gh = document.createElement('span'); gh.className = `pc ${ghostSide} ghost`; cell.appendChild(gh);
+    gh.animate([{ opacity: 1, transform: 'translateY(-2px) scale(1)' }, { opacity: 0, transform: 'translateY(-14px) scale(.5)' }], { duration: 420, delay: 180 + k * 150, easing: 'ease-in', fill: 'both' }).onfinish = () => gh.remove();
+  });
+}
 function render() {
   let body;
   const pub = legalPage();
@@ -791,7 +812,7 @@ function render() {
   const w = $app.querySelector('[data-wallet]');
   if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, eur, 800); if (S.balance < S.shown) sfx.chip(); }
   S.shown = S.balance;
-  syncChat();
+  syncChat(); animateDamas();
   $app.querySelectorAll('[data-anim]').forEach((el) => {
     const to = Number(el.dataset.anim);
     countUp(el, 0, to, (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c)), 1100);
