@@ -1121,3 +1121,16 @@ html[data-pieces=pc-wood] .dboard .pc.r,.pv-pcs[data-p=pc-wood] .pr{--edge:#2a12
 @media(min-width:1000px){#app{max-width:1120px}.tb-in{max-width:1120px}}
 .tabbar i{display:grid;place-items:center;height:22px}.tabbar svg{display:block}.tabbar button.on svg{filter:drop-shadow(0 0 6px #f4c04a66)}
 @media(min-width:621px) and (max-width:1000px){.seat.left{left:4.5%!important}.seat.right{right:4.5%!important}}
+/* comparacao Gratis vs Clube */
+.cmp{margin:14px 0;padding:14px;border-radius:18px;background:#10131f;border:1px solid #f4c04a33}
+.cmp h2{margin:0 0 10px;font-size:18px}
+.cmp-h,.cmp-r{display:grid;grid-template-columns:1.1fr 1fr 1.2fr;gap:8px;align-items:center;padding:8px 0;border-top:1px solid #ffffff12}
+.cmp-h{border-top:0;font-size:13px;text-align:center}.cmp-h .gold{color:#f4c04a}
+.cmp-l{font-weight:700;font-size:13px}.cmp-r span:not(.cmp-l){font-size:12.5px;text-align:center;line-height:1.25}
+.cm-n{color:#7d869b}.cm-y{color:#ffe8a8;background:#f4c04a14;border-radius:8px;padding:5px 6px}
+.cmp-r .cm-y::before{content:"✓ ";color:#3ecf8e}
+.gchips{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 10px;margin:6px 0 2px;scrollbar-width:none;position:sticky;top:62px;z-index:20;background:linear-gradient(#05070d 70%,transparent)}
+.gchips::-webkit-scrollbar{display:none}
+.gchips button{flex:none;padding:8px 14px;border-radius:999px;border:1px solid #ffffff1f;background:#10131f;color:#c9cfdd;font-weight:700;font-size:13px}
+.gchips button.on{background:linear-gradient(#f7d27a,#e5ad40);color:#1a1405;border-color:transparent}
+.gchips{position:static!important;flex-wrap:nowrap!important;background:none!important;margin:10px 0 4px}

@@ -173,7 +173,7 @@ function roomCard(r) {
     <div class="rtop">${chipHtml(eur(r.fee), tierOf(r.fee))}
       <div class="rprize"><small>${t('prize')}</small><b>${eur(r.prize)}</b></div></div>
     <div class="seats">${seats}</div>
-    <div class="rmeta"><span class="fill">${r.filled}/${r.seats}</span><span class="dim">${t('pot', { pot: eur(r.pool), rake })}</span></div>
+    <div class="rmeta"><span class="fill">${r.filled}/${r.seats}</span></div>
     ${open ? `<button class="btn" data-act="join" data-id="${r.id}" ${can ? '' : 'disabled'}>${S.balance < r.fee ? t('noFunds') : t('join')}</button>` : `<button class="btn" disabled>${t('starting')}</button>`}
   </div>`;
 }
@@ -190,7 +190,7 @@ function customCard(r) {
     <div class="gchips">${gChips(r.games)}</div>
     <div class="rtop">${chipHtml(eur(r.fee), tierOf(r.fee))}<div class="rprize"><small>${t('prize')}</small><b>${eur(r.prize)}</b></div></div>
     <div class="seats">${seats}</div>
-    <div class="rmeta"><span class="fill">${r.filled}/${r.seats}</span><span class="dim">${t('pot', { pot: eur(r.pool), rake: r.rakePct })}</span></div>
+    <div class="rmeta"><span class="fill">${r.filled}/${r.seats}</span></div>
     ${open ? `<button class="btn" data-act="join" data-id="${r.id}" ${can ? '' : 'disabled'}>${S.balance < r.fee ? t('noFunds') : t('join')}</button>` : `<button class="btn" disabled>${t('starting')}</button>`}
   </div>`;
 }
@@ -230,7 +230,6 @@ function createView() {
     ${clubOn ? `<div class="two"><label>🎨 ${t('cr.theme')}${sel('theme', [['', t('cr.theme.mine')], ...(S.shop?.items ?? []).filter((i) => i.type === 'table' && (i.usable || i.club)).map((i) => [i.id, i.n[getLang()] ?? i.n.pt])], c.theme)}</label>
       <label>💬 ${t('cr.chat')}${sel('chat', [['on', t('cr.chat.on')], ['emoji', t('cr.chat.emoji')], ['off', t('cr.chat.off')]], c.chat)}</label></div>` : `<p class="tag">👑 ${t('cr.club.perks')}</p>`}
     <label class="chk"><input type="checkbox" data-cr="private" ${c.private ? 'checked' : ''}> 🔒 ${t('cr.private')}</label>
-    <p class="tag">🔒 ${t('cr.rakefixed', { r: rakePct })}</p>
     <p class="tag">${t('cr.summary', { pool: eur(pool), rake: eur(rake), prize: eur(pool - rake) })}</p>
     <p class="tag">${t('cr.single')}</p>
     <div class="row center"><button class="btn" data-act="cr-go" ${ok ? '' : 'disabled'}>${t('cr.create')}</button><button class="btn ghost" data-act="cr-close">${t('cr.cancel')}</button></div></div></div>`;
@@ -275,19 +274,21 @@ function saveBanner() {
 }
 function lobbyView() {
   const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p>
-    <div class="trust">${['rng', 'fees', 'exit', 'demo'].map((k) => `<span><i>✓</i>${t('trust.' + k)}</span>`).join('')}</div></div>
+    <div class="trust">${['rng', 'exit', 'demo'].map((k) => `<span><i>✓</i>${t('trust.' + k)}</span>`).join('')}</div></div>
     <div class="hero-cards" aria-hidden="true">
       <div class="fc c1 card3d">${cardFace('AS')}</div><div class="fc c2 card3d">${cardFace('KH')}</div><div class="fc c3 card3d">${cardFace('7D')}</div>
       <div class="fc b1">${ballHtml(7, 'lg')}</div><div class="fc b2">${ballHtml(64, 'md')}</div></div></section>`;
   const playing = S.rooms.filter((r) => r.status === 'playing' && !r.custom && !r.practice);
-  const sections = Object.keys(S.config?.games ?? {}).map((g) => {
+  const gkeys = Object.keys(S.config?.games ?? {}), gf = gkeys.includes(S.gfilter) ? S.gfilter : 'all';
+  const chips = `<div class="gchips" role="tablist"><button class="${gf === 'all' ? 'on' : ''}" data-act="gfilter" data-g="all">${t('gf.all')}</button>${gkeys.map((g) => `<button class="${gf === g ? 'on' : ''}" data-act="gfilter" data-g="${g}">${esc(gameLabel(g))}</button>`).join('')}</div>`;
+  const sections = gkeys.filter((g) => gf === 'all' || g === gf).map((g) => {
     const open = S.rooms.filter((r) => !r.custom && !r.practice && r.game === g && r.status !== 'playing').sort((a, b) => a.fee - b.fee);
     const live = playing.filter((r) => r.game === g).length;
     return `<section class="gsec"><div class="gh">${gameArt(g)}<div><h2>${esc(gameLabel(g))}</h2><p class="blurb">${t('blurb.' + g)}${live ? ` <span class="livepill"><i></i>${t('live', { n: live })}</span>` : ''}</p></div></div>
-      <div class="trainrow"><button class="btn sm ghost" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>${t('practice.btn')}</button>${levelPick('lvl')}<small class="dim">${t('practice.hint')}</small></div>
+      <div class="trainrow"><button class="btn sm ghost" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>${t('practice.btn')}</button>${levelPick('lvl')}</div>
       <div class="grid">${open.map(roomCard).join('')}</div></section>`;
   }).join('');
-  return hero + refillBanner() + bonusBanner() + communitySection() + sections;
+  return hero + refillBanner() + bonusBanner() + communitySection() + chips + sections;
 }
 
 /* ---------- sala de espera ---------- */
@@ -669,7 +670,6 @@ function resultView(room) {
     <p class="dim">${esc(t(r.summary.k, r.summary))}</p>
     <div class="amt ${net >= 0 ? 'pos' : 'neg'}" ${isFresh ? `data-anim="${net}"` : ''}>${signed(net)}</div><p class="tag center">${t('res.detail', { p: eur(me), e: eur(room.fee) })}</p>
     <table class="rt">${rows}</table>
-    <p class="tag center">${t('res.house', { h: eur(r.houseTake) })}</p>
     ${r.proof ? `<div class="fairbox"><small>🔒 ${t('fair.title')}</small>${verifyBox('res', '')}</div>` : ''}
     <div class="row center"><button class="btn" data-act="again">${t('res.again')}</button><button class="btn ghost" data-act="back">${t('res.back')}</button></div></div></div>`;
 }
@@ -677,7 +677,7 @@ function resultView(room) {
 function roomView() {
   const { room, game } = S.room;
   const title = room.custom ? esc(room.name || t('tour.name')) : esc(gameLabel(room.game));
-  const head = `<div class="rhead"><h1>${title}</h1><button class="pill fspill" data-act="fs">⛶ ${t('fs.title')}</button>${room.friends ? `<span class="pill">🤝 ${t('fr.pill')}</span>` : room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span><span class="pill">${t('rake.pill', { r: room.rakePct })}</span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">${t('demo.short')}</span></div>`;
+  const head = `<div class="rhead"><h1>${title}</h1><button class="pill fspill" data-act="fs">⛶ ${t('fs.title')}</button>${room.friends ? `<span class="pill">🤝 ${t('fr.pill')}</span>` : room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">${t('demo.short')}</span></div>`;
   if (room.status === 'open' || room.status === 'countdown') return head + waitView(room);
   let body = '';
   if (game) body = game.game === 'sueca' || game.game === 'bisca' ? suecaView(room, game) : game.game === 'copas' ? copasView(room, game) : game.game === 'domino' ? dominoView(room, game) : game.game === 'damas' ? damasView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
@@ -918,6 +918,7 @@ $app.addEventListener('click', (e) => {
   else if (a === 'clubportal') send({ t: 'clubportal' });
   else if (a === 'adm-backup') send({ t: 'admin:backup' });
   else if (a === 'adm-errclear') send({ t: 'admin:errclear' });
+  else if (a === 'gfilter') { S.gfilter = el.dataset.g; render(); }
   else if (a === 'packbuy') { el.disabled = true; send({ t: 'packbuy', id: el.dataset.id }); }
   else if (a === 'giftbuy') { el.disabled = true; send({ t: 'giftbuy', g: el.dataset.g }); }
   else if (a === 'giftcopy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('gift.copied'), true)).catch(() => {}); }

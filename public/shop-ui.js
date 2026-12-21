@@ -105,7 +105,7 @@ export function clubView(S, ctx) {
   const perMonth = price(Math.round(plans.year.price / 12));
   const date = (ts) => new Date(ts).toLocaleDateString(lang === 'pt' ? 'pt-PT' : lang === 'es' ? 'es-ES' : 'en-IE');
   const plan = (k, label, sub, best) => `<button class="cplan ${cur === k ? 'on' : ''} ${best ? 'best' : ''}" data-act="clubplan" data-plan="${k}">${best ? `<em class="stag">${t('club.best')}</em>` : ''}<small>${label}</small><b>${price(plans[k].price)}</b><small>${sub}</small></button>`;
-  return `<section class="club"><div class="clubhero"><span class="cbadge">${t('shop.club')}</span><div class="crown">👑</div><h1>${t('club.title')}</h1><p>${t('club.tag')}</p></div>${benefits(ctx)}
+  return `<section class="club"><div class="clubhero"><span class="cbadge">${t('shop.club')}</span><div class="crown">👑</div><h1>${t('club.title')}</h1><p>${t('club.tag')}</p></div>${compare(ctx)}
     ${sh.club.active ? `<p class="pvnote ok">👑 ${t('club.active', { d: date(sh.club.until) })}</p>` : ''}
     ${sh.club.on === false ? `<p class="pvnote">${t('club.closed')}</p>` : `<div class="cplans">${plan('month', t('club.month'), t('club.per.m'), false)}${plan('year', t('club.year'), t('club.permonth', { v: perMonth }), true)}</div>
     ${sh.preview ? `<button class="btn big" data-act="clubjoin">${sh.club.active ? t('club.extend') : t('club.join')} · ${t('shop.free')}</button><p class="pvnote">🧪 ${t('club.pv')}</p>` : (S.config?.pay ? `<button class="btn big" data-act="clubpay">${sh.club.active ? t('club.extend') : t('club.join')} · ${price(plans[cur].price)}</button><p class="pvnote">🔒 ${t('club.pay.note')}</p>` : `<button class="btn big" disabled>${t('shop.soon')}</button><p class="pvnote">${t('shop.nopay')}</p>`)}`}
@@ -202,4 +202,12 @@ export function giftsPanel(S, ctx) {
   const mine = P.mine.length ? `<h4>${t('gift.mine')}</h4>${P.mine.map((g) => `<div class="hrow"><span class="hn"><b class="mono">${esc(g.code)}</b><small>${t('gift.days', { n: g.days })} · ${g.used ? t('gift.used') : t('gift.free')}</small></span>${g.used ? '' : `<button class="btn sm ghost" data-act="giftcopy" data-code="${esc(g.code)}">📋</button>`}</div>`).join('')}` : '';
   return `<div class="panel"><h3>🎁 ${t('gift.title')}</h3><p class="tag">${t('gift.sub')}</p><div class="cplans">${opts}</div><p class="pvnote">${t('packs.legal')}</p>${mine}
     <h4>${t('gift.redeem')}</h4><form class="cm-code" data-form="redeem"><input name="code" maxlength="20" placeholder="ARENA-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('gift.redeem')}"><button class="btn sm" type="submit">${t('gift.go')}</button></form></div>`;
+}
+
+const CMP = [['ads', 1, 1], ['daily', 1, 1], ['stats', 1, 1], ['rooms', 1, 1], ['pass', 1, 1], ['weekly', 0, 1], ['early', 0, 1], ['month', 0, 1], ['merch', 0, 1], ['gold', 0, 1], ['support', 0, 1]];
+function compare({ t }) {
+  const cell = (k, c) => `<span class="${c ? 'cm-y' : 'cm-n'}">${t('cmp.' + k + (c ? '.c' : '.f'))}</span>`;
+  return `<section class="cmp" aria-label="${t('cmp.title')}"><h2>${t('cmp.title')}</h2>
+    <div class="cmp-h"><span></span><b>${t('cmp.free')}</b><b class="gold">👑 ${t('shop.club')}</b></div>
+    ${CMP.map(([k]) => `<div class="cmp-r"><span class="cmp-l">${t('cmp.' + k)}</span>${cell(k, 0)}${cell(k, 1)}</div>`).join('')}</section>`;
 }
