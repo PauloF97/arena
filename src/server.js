@@ -1,6 +1,6 @@
 import http from 'node:http';
 import { tickLeagues } from './club.js';
-import { stripeEnabled, createCheckout, createPortal, verifyWebhook, applyEvent } from './stripe.js';
+import { stripeEnabled, createCheckout, createPayment, createPortal, verifyWebhook, applyEvent } from './stripe.js';
 import { clubCfg } from './clubcfg.js';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -10,6 +10,7 @@ import { handle } from './protocol.js';
 import * as acc from './accounts.js';
 import { publicProfile } from './profile.js';
 import { adminHandle, isAdminEmail } from './admin.js';
+import { PACKS, GIFTS, canBuyPack } from './packs.js';
 import { logError, localSnapshot } from './ops.js';
 import { Manager, GAMES, PRESETS, RAKE, LINE_SHARE, FEES, RAKE_OPTIONS, PAYOUTS } from './rooms.js';
 
@@ -82,7 +83,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
 const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const perIp = new Map();
-const GATED = new Set(['refill', 'join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'clubpay', 'clubportal', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
+const GATED = new Set(['packbuy', 'giftbuy', 'redeem', 'packs', 'refill', 'join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'clubpay', 'clubportal', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
 const MAX_PER_IP = Number(process.env.MAX_PER_IP) || 60; // muitos telemoveis partilham o mesmo IP (rede movel, wifi de grupo)
 
 wss.on('connection', (ws, req) => {
@@ -132,6 +133,13 @@ wss.on('connection', (ws, req) => {
       let r; try { r = adminHandle(env, u, m, (o) => send(ws, o), actx); } catch (e) { console.error('admin', m.t, e.message); r = { ok: false, error: 'E_SERVER' }; }
       if (r && !r.ok) send(ws, { t: 'error', code: r.error });
       return;
+    }
+    if (m.t === 'packbuy' || m.t === 'giftbuy') {
+      if (!stripeEnabled()) return send(ws, { t: 'error', code: 'E_PAY_OFF' });
+      let job;
+      if (m.t === 'packbuy') { const c = canBuyPack(u, String(m.id), store.house); if (!c.ok) return send(ws, { t: 'error', code: c.error }); job = { name: `Pacote Arena · ${c.pack.id}`, amount: c.pack.price, metadata: { kind: 'pack', pack: c.pack.id }, ok: 'pack' }; }
+      else { const g = GIFTS[String(m.g)]; if (!g) return send(ws, { t: 'error', code: 'E_BAD_CONFIG' }); job = { name: `Oferta Clube Arena · ${g.days} dias`, amount: g.price, metadata: { kind: 'gift', gift: String(m.g) }, ok: 'gift' }; }
+      return void createPayment(u, job, req.headers.origin || '').then((url) => send(ws, { t: 'redirect', url })).catch((e) => { console.error('stripe', m.t, e.message); send(ws, { t: 'error', code: 'E_PAY_FAIL' }); });
     }
     if (m.t === 'clubpay' || m.t === 'clubportal') {
       if (!stripeEnabled()) return send(ws, { t: 'error', code: 'E_PAY_OFF' });

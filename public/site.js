@@ -7,7 +7,7 @@ export const legalPage = () => { const m = /^#\/([a-z-]+)/.exec(location.hash); 
 
 export function footerHtml() {
   const l = (h, k) => `<a href="#/${h}">${t(k)}</a>`;
-  return `<footer class="foot"><nav>${l('termos', 'lg.terms')}${l('privacidade', 'lg.privacy')}${l('cookies', 'lg.cookies')}${l('jogo-responsavel', 'lg.resp')}<a href="https://www.livroreclamacoes.pt" target="_blank" rel="noopener noreferrer">${t('lg.complaints')}</a></nav><p>${t('lp.foot')}</p></footer>`;
+  return `<footer class="foot"><nav>${l('termos', 'lg.terms')}${l('privacidade', 'lg.privacy')}${l('cookies', 'lg.cookies')}${l('jogo-responsavel', 'lg.resp')}<a href="#/empresas">${t('lg.biz')}</a><a href="https://www.livroreclamacoes.pt" target="_blank" rel="noopener noreferrer">${t('lg.complaints')}</a></nav><p>${t('lp.foot')}</p></footer>`;
 }
 
 const langSel = () => `<select class="lang" data-lang aria-label="Language">${Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${k.toUpperCase()}</option>`).join('')}</select>`;
@@ -50,4 +50,24 @@ export function landingView(S, ctx) {
       <div class="panel"><h2>🤖 ${t('lp.train')}</h2><p>${t('lp.train.t')}</p></div>
       <div class="panel"><h2>🛡️ ${t('lp.resp')}</h2><p>${t('lp.resp.t')} <a href="#/jogo-responsavel">${t('lg.resp')}</a></p></div></section>
     <section class="lp-sec"><h2>${t('lp.faq')}</h2><div class="lp-faq">${faq}</div></section>${footerHtml()}`;
+}
+
+export function bizView(S) {
+  const sent = S.leadSent;
+  const kinds = ['company', 'school', 'event', 'other'].map((k) => `<option value="${k}">${t('biz.k.' + k)}</option>`).join('');
+  return `<div class="pubtop"><div class="bar">${logo}<div class="sp"></div>${langSel()}</div></div>
+    <article class="legal panel biz"><a class="back" href="#/">${t('lg.back')}</a><h1>${t('biz.title')}</h1><p>${t('biz.lead')}</p>
+      <ul class="biz-list">${[1, 2, 3, 4].map((n) => `<li><b>${t('biz.f' + n)}</b><span>${t('biz.f' + n + 'd')}</span></li>`).join('')}</ul>
+      <p class="tag">${t('biz.note')}</p>
+      ${sent ? `<p class="pvnote ok">✓ ${t('biz.sent')}</p>` : `<form data-form="lead" class="acctform biz-form" autocomplete="on">
+        <input name="name" required minlength="2" maxlength="80" autocomplete="name" placeholder="${t('biz.name')}">
+        <input name="company" maxlength="80" autocomplete="organization" placeholder="${t('biz.company')}">
+        <input type="email" name="email" required maxlength="120" autocomplete="email" inputmode="email" placeholder="${t('acct.email')}">
+        <input name="phone" maxlength="30" autocomplete="tel" inputmode="tel" placeholder="${t('biz.phone')}">
+        <select name="kind">${kinds}</select>
+        <input type="number" name="people" min="0" max="100000" inputmode="numeric" placeholder="${t('biz.people')}">
+        <textarea name="msg" required minlength="10" maxlength="1200" rows="4" placeholder="${t('biz.msg')}"></textarea>
+        <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0">
+        <p class="tag">${t('biz.priv')}</p><button class="btn" type="submit">${t('biz.send')}</button></form>`}
+    </article>${footerHtml()}`;
 }

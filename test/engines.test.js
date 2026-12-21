@@ -360,3 +360,33 @@ test('operacao: estatisticas diarias, erros agrupados e copia sem segredos; perf
   const pp = JSON.stringify(pubProfile(u, now)); assert.ok(!pp.includes('a@b.pt') && !pp.includes('123') && !pp.includes('SEGREDO'));
   for (let i = 0; i < 100; i++) ops.logError(store, 'server', 'e' + i); assert.equal(store.house.errors.length, 100);
 });
+
+import * as packs from '../src/packs.js';
+import { applyEvent } from '../src/stripe.js';
+test('pacotes, presentes e pedidos de empresas', () => {
+  const now = Date.UTC(2026, 5, 10), u = { id: 'u1', name: 'Ana', email: 'a@b.pt' }, store = { house: { settings: {} }, users: new Map([['u1', u]]), save() {} };
+  assert.equal(packs.canBuyPack(u, 'nao-existe', store.house).error, 'E_BAD_CONFIG');
+  assert.ok(packs.canBuyPack(u, 'neon', store.house).ok);
+  const ev = (id, meta, amt = 199, st = 'paid') => ({ type: 'checkout.session.completed', data: { object: { id, mode: 'payment', payment_status: st, client_reference_id: 'u1', amount_total: amt, metadata: { userId: 'u1', ...meta } } } });
+  assert.equal(applyEvent(ev('cs_1', { kind: 'pack', pack: 'neon' }, 199, 'unpaid'), store), false);   // nao pago: nada
+  assert.ok(!shop.usable(u, 'fr-neon'));
+  assert.ok(applyEvent(ev('cs_2', { kind: 'pack', pack: 'neon' }), store));
+  for (const i of ['fr-neon', 'pc-neon', 'wn-neon', 'fx-neon']) assert.ok(shop.usable(u, i), i);
+  assert.equal(applyEvent(ev('cs_2', { kind: 'pack', pack: 'neon' }), store), false, 'webhook repetido nao duplica');
+  assert.equal(u.inv.length, 4); assert.equal(packs.canBuyPack(u, 'neon', store.house).error, 'E_OWNED');
+  assert.equal(store.house.daily[new Date().toISOString().slice(0, 10)].shop, 199);
+  packs.PACKS.forEach((p) => assert.ok(p.price >= 50));
+  store.house.settings.packs = { on: false }; assert.equal(packs.canBuyPack(u, 'gold', store.house).error, 'E_PACKS_OFF'); store.house.settings.packs = { on: true };
+  assert.ok(applyEvent(ev('cs_3', { kind: 'gift', gift: 'm3' }, 799), store));
+  const g = store.house.gifts[0]; assert.match(g.code, /^ARENA-[A-Z2-9]{4}-[A-Z2-9]{4}$/); assert.equal(g.days, 90);
+  const v = { id: 'u2', club: { until: now + 86400000 } };
+  assert.equal(packs.redeemGift(v, store, 'ARENA-XXXX-XXXX', now).error, 'E_BAD_CODE');
+  const r = packs.redeemGift(v, store, g.code.toLowerCase(), now); assert.ok(r.ok); assert.equal(v.club.until, now + 86400000 + 90 * 86400000);
+  assert.equal(packs.redeemGift({ id: 'u3' }, store, g.code, now).error, 'E_CODE_USED');
+  const w = { id: 'u4' }; for (let i = 0; i < 5; i++) packs.redeemGift(w, store, 'AAAAAAAA', now); assert.equal(packs.redeemGift(w, store, g.code, now).error, 'E_TRY_LATER');
+  const base = { name: 'Rui', email: 'rui@empresa.pt', msg: 'Queremos um torneio para 40 pessoas', kind: 'company', people: 40 };
+  assert.ok(packs.addLead(store, u, base, now).ok); assert.equal(store.house.leads.length, 1);
+  assert.equal(packs.addLead(store, u, { ...base, email: 'invalido' }, now).error, 'E_BAD_CONFIG');
+  assert.ok(packs.addLead(store, { id: 'bot' }, { ...base, website: 'x' }, now).ok); assert.equal(store.house.leads.length, 1, 'isco de robots nao guarda');
+  packs.addLead(store, u, base, now); packs.addLead(store, u, base, now); assert.equal(packs.addLead(store, u, base, now).error, 'E_TRY_LATER');
+});

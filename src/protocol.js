@@ -3,6 +3,7 @@ import { adInfo, adStart, adClaim } from './ads.js';
 import { pubProfile, publicProfile, setLimit, setPause, claimBonus, claimRefill, ensure, setAvatar } from './profile.js';
 import { clubCfg } from './clubcfg.js';
 import { walletView, claimDaily, claimMonthly, claimMission, statsView, addReport, addTicket, tickLeagues } from './club.js';
+import { packsView, redeemGift, addLead } from './packs.js';
 import { logError, touch } from './ops.js';
 import { passView, claimPass, claimCollection, setShowcase } from './pass.js';
 import { merchView, placeOrder } from './merch.js';
@@ -12,6 +13,12 @@ export function handle(env, u, m, reply) {
   const { mgr, store } = env;
   touch(store, u);
   switch (m.t) {
+    case 'packs': reply({ t: 'packs', p: packsView(u, store.house) }); return null;
+    case 'redeem': {
+      const r = redeemGift(u, store, m.code); if (!r.ok) { store.save(); return r; }
+      store.save(); env.lobbyChanged(); reply({ t: 'redeemed', days: r.days }); reply({ t: 'shop', shop: shopView(u, effShop(store.house.settings.shop), Date.now(), clubCfg(store.house)) }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
+    }
+    case 'lead': { const r = addLead(store, u, m); if (!r.ok) return r; store.save(); reply({ t: 'leadok' }); return { ok: true }; }
     case 'pubprofile': { const x = store.users.get(String(m.uid)); if (!x || x.banned) return { ok: false, error: 'E_NO_USER' }; reply({ t: 'pubprofile', p: pubProfile(x) }); return null; }
     case 'replay': { const h = m.p ? (u.replays ?? [])[Number(m.i)] : ensure(u).history[Number(m.i)]; if (h?.log) reply({ t: 'replay', i: Number(m.i), r: { game: h.game, names: h.names ?? [], seat: h.seat ?? 0, moves: h.log, at: h.at, net: h.net } }); return null; }
     case 'clienterr': { const b = (env.errBucket ??= new Map()), k = u.id, now = Date.now(), e = b.get(k) ?? { n: 0, at: now }; if (now - e.at > 60000) { e.n = 0; e.at = now; } if (++e.n <= 5) logError(store, 'client', m.msg, m.stack, String(m.src ?? '')); b.set(k, e); return null; }

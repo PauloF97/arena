@@ -65,12 +65,13 @@ export function shopView(S, ctx) {
   const { t, esc, getLang } = ctx, lang = getLang(), sh = S.shop;
   if (!sh) return `<div class="panel">${t('connecting')}</div>`;
   if (!sh.on) return `<div class="panel"><h2>${t('shop.title')}</h2><p class="tag">${t('shop.off')}</p></div>`;
-  const modes = [['today', '🔥'], ['pass', '🎖'], ['col', '📚'], ['ach', '🏆'], ['mine', '🎒'], ['merch', '🛍'], ['mis', '🪙']];
+  const modes = [['today', '🔥'], ['pass', '🎖'], ['col', '📚'], ['ach', '🏆'], ['mine', '🎒'], ['packs', '💎'], ['merch', '🛍'], ['mis', '🪙']];
   const mode = modes.some(([k]) => k === S.shopMode) ? S.shopMode : 'today';
   const seg = `<div class="seg sub-tabs">${modes.map(([k, ic]) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ic} ${t('shop.mode.' + k)}</button>`).join('')}</div>`;
   const head = `<h1>${t('shop.title')}</h1>${seg}`;
   if (mode === 'merch') return `<section class="shop">${head}${merchView(S, ctx)}</section>`;
   if (mode === 'mis') return `<section class="shop">${head}${missionsView(S, ctx)}</section>`;
+  if (mode === 'packs') return `<section class="shop">${head}${packsTab(S, ctx)}</section>`;
   if (mode === 'pass') return `<section class="shop">${head}${passTab(S, ctx)}</section>`;
   if (mode === 'col') return `<section class="shop">${head}${colTab(S, ctx)}</section>`;
   const note = sh.balance ? `<p class="pvnote">💶 ${t('shop.balnote')}</p>` : sh.preview ? `<p class="pvnote">🧪 ${t('shop.preview')}</p>` : `<p class="pvnote">${t('shop.nopay')}</p>`;
@@ -111,7 +112,7 @@ export function clubView(S, ctx) {
     ${S.config?.pay && sh.club.managed ? `<p class="center"><button class="btn ghost" data-act="clubportal">${t('club.manage')}</button></p>` : ''}
     ${sh.club.active ? `<div class="panel"><h3>🎁 ${t('club.claims')}</h3>${S.wallet && !S.wallet.locked ? `${S.wallet.daily.ready ? `<button class="btn big" data-act="daily">${t('wal.daily.claim', { c: S.wallet.daily.coins })} ${S.wallet.daily.balance ? ' · +' + (S.wallet.daily.balance / 100).toFixed(2).replace('.', ',') + ' €' : ''}</button>` : `<p class="pvnote ok">✓ ${t('wal.daily.done', { c: S.wallet.daily.coins })}</p>`}
       ${S.wallet.monthly.ready ? `<button class="btn big ghost" data-act="monthly">${t('wal.monthly', { c: S.wallet.monthly.coins })}</button>` : `<p class="pvnote ok">✓ ${t('wal.monthly.done')}</p>`}` : ''}</div>` : ''}
-    ${statsPanel(S, ctx)}${supportBox(S, ctx)}
+    ${giftsPanel(S, ctx)}${statsPanel(S, ctx)}${supportBox(S, ctx)}
     <p class="tag center">${t('club.note')}</p><p class="center"><button class="btn ghost" data-act="nav" data-v="shop">${t('club.tostore')}</button></p></section>`;
 }
 
@@ -178,4 +179,27 @@ export function showcasePanel(S, ctx) {
   const owned = S.scpick ? sh.items.filter((i) => i.usable && i.type !== 'emote' && !i.def && i.type !== 'avatar' || (i.usable && i.type === 'avatar' && !i.def)) : [];
   const pick = S.scpick ? `<div class="scpick">${owned.map((i) => `<button class="scit ${sc.some((x) => x.id === i.id) ? 'on' : ''}" data-act="scset" data-id="${i.id}"><span>${preview(i, lang)}</span><small>${esc(name(i, lang))}</small></button>`).join('') || `<p class="tag">${t('shop.mine.empty')}</p>`}</div>` : '';
   return `<div class="panel"><h3>🏅 ${t('show.title')}</h3><p class="tag">${t('show.sub')}</p><div class="scslots">${slots}</div>${pick}</div>`;
+}
+
+const payOn = (S) => !!S.config?.pay;
+function packsTab(S, ctx) {
+  const { t, esc, getLang } = ctx, lang = getLang(), P = S.packs;
+  if (!P) return `<div class="panel">${t('connecting')}</div>`;
+  if (!P.on) return `<div class="panel"><p class="tag">${t('packs.off')}</p></div>`;
+  const cards = P.packs.map((k) => {
+    const own = k.items.filter((i) => i.own).length, full = own === k.items.length;
+    const thumbs = k.items.map((x) => { const it = itemOf(S, x.id); return it ? `<div class="cthumb ${x.own ? 'own' : ''}" style="filter:none;${x.own ? '' : 'opacity:1'}"><span>${preview(it, lang)}</span><small>${esc(name(it, lang))}</small></div>` : ''; }).join('');
+    const act = full ? `<div class="sp-btn own">✓ ${t('packs.owned')}</div>` : payOn(S) ? `<button class="sp-btn buy" data-act="packbuy" data-id="${k.id}">${price(k.price)}</button>` : `<div class="sp-btn soon">${price(k.price)} · ${t('shop.soon')}</div>`;
+    return `<article class="colcard pack"><h3>${t('pack.' + k.id)} <small>${price(k.price)}</small></h3><p class="tag">${t('pack.' + k.id + '.d')}</p><div class="cthumbs">${thumbs}</div>${own && !full ? `<p class="tag">${t('packs.have', { a: own, b: k.items.length })}</p>` : ''}${act}</article>`;
+  }).join('');
+  return `<p class="tag">${t('packs.sub')}</p><p class="pvnote">🔒 ${t('packs.note')}</p><div class="cols">${cards}</div><p class="tag">${t('packs.legal')}</p>`;
+}
+
+export function giftsPanel(S, ctx) {
+  const { t, esc } = ctx, P = S.packs;
+  if (!P) return '';
+  const opts = P.gifts.map((g) => `<button class="cplan" data-act="giftbuy" data-g="${g.id}" ${payOn(S) ? '' : 'disabled'}><small>${t('gift.' + g.id)}</small><b>${price(g.price)}</b></button>`).join('');
+  const mine = P.mine.length ? `<h4>${t('gift.mine')}</h4>${P.mine.map((g) => `<div class="hrow"><span class="hn"><b class="mono">${esc(g.code)}</b><small>${t('gift.days', { n: g.days })} · ${g.used ? t('gift.used') : t('gift.free')}</small></span>${g.used ? '' : `<button class="btn sm ghost" data-act="giftcopy" data-code="${esc(g.code)}">📋</button>`}</div>`).join('')}` : '';
+  return `<div class="panel"><h3>🎁 ${t('gift.title')}</h3><p class="tag">${t('gift.sub')}</p><div class="cplans">${opts}</div><p class="pvnote">${t('packs.legal')}</p>${mine}
+    <h4>${t('gift.redeem')}</h4><form class="cm-code" data-form="redeem"><input name="code" maxlength="20" placeholder="ARENA-XXXX-XXXX" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="${t('gift.redeem')}"><button class="btn sm" type="submit">${t('gift.go')}</button></form></div>`;
 }

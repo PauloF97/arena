@@ -22,7 +22,7 @@ export function adminHandle(env, u, m, reply, ctx) {
       reply({ t: 'admin', k: 'overview', d: {
         users: reg.length, anon: all.length - reg.length, online: ctx.onlineCount(), balances: reg.reduce((a, x) => a + x.balance, 0),
         rooms: { open: rooms.filter((r) => r.status === 'open').length, live: rooms.filter((r) => ['playing', 'countdown'].includes(r.status)).length },
-        house: { rake: h.rake, roomsPlayed: h.roomsPlayed, byGame: h.byGame, adViews: h.adViews ?? 0, adPaid: h.adPaid ?? 0 }, shopActs: h.shopPreviewActs ?? 0, coins: all.reduce((a, x) => a + (x.coins ?? 0), 0), openOrders: (h.orders ?? []).filter((o) => ['new', 'sent'].includes(o.status)).length, openTickets: (h.tickets ?? []).filter((x) => x.open).length + (h.reports ?? []).filter((x) => x.open).length, settings: S, games: Object.keys(GAMES),
+        house: { rake: h.rake, roomsPlayed: h.roomsPlayed, byGame: h.byGame, adViews: h.adViews ?? 0, adPaid: h.adPaid ?? 0 }, shopActs: h.shopPreviewActs ?? 0, coins: all.reduce((a, x) => a + (x.coins ?? 0), 0), openLeads: (h.leads ?? []).filter((x) => x.status === 'new').length, openOrders: (h.orders ?? []).filter((o) => ['new', 'sent'].includes(o.status)).length, openTickets: (h.tickets ?? []).filter((x) => x.open).length + (h.reports ?? []).filter((x) => x.open).length, settings: S, games: Object.keys(GAMES),
       } });
       return null;
     }
@@ -30,7 +30,7 @@ export function adminHandle(env, u, m, reply, ctx) {
       const now = Date.now(), reg = [...store.users.values()].filter((x) => x.email), k30 = dayKey(now - 29 * 86400000), k7 = dayKey(now - 6 * 86400000);
       const old = reg.filter((x) => x.created && now - x.created > 7 * 86400000);
       const sr = series(store, 30, now), sum = (f) => sr.reduce((a, x) => a + x[f], 0);
-      reply({ t: 'admin', k: 'stats', d: { series: sr, kpi: { users: reg.length, mau: reg.filter((x) => (x.seenDay ?? '') >= k30).length, wau: reg.filter((x) => (x.seenDay ?? '') >= k7).length, clubActive: reg.filter((x) => (x.club?.until ?? 0) > now).length, retained: old.length ? Math.round(100 * old.filter((x) => (x.seenDay ?? '') >= k7).length / old.length) : null, club30: sum('club'), rake30: sum('rake'), games30: sum('games'), signups30: sum('signups') } } });
+      reply({ t: 'admin', k: 'stats', d: { series: sr, kpi: { users: reg.length, mau: reg.filter((x) => (x.seenDay ?? '') >= k30).length, wau: reg.filter((x) => (x.seenDay ?? '') >= k7).length, clubActive: reg.filter((x) => (x.club?.until ?? 0) > now).length, retained: old.length ? Math.round(100 * old.filter((x) => (x.seenDay ?? '') >= k7).length / old.length) : null, club30: sum('club'), shop30: sum('shop'), rake30: sum('rake'), games30: sum('games'), signups30: sum('signups') } } });
       return null;
     }
     case 'admin:system': {
@@ -43,6 +43,13 @@ export function adminHandle(env, u, m, reply, ctx) {
       reply({ t: 'admin', k: 'backup', d: { name: `arena-copia-${dayKey()}.json`, json: JSON.stringify(data) } }); return null;
     }
     case 'admin:errclear': { h.errors = []; store.audit(u.email, 'registo de erros limpo'); store.save(); reply({ t: 'admin', k: 'system', d: { errors: [], lastBackup: h.lastBackup ?? null, remote: !!store.remote, users: store.users.size, errs24: daily(h).errs ?? 0 } }); return null; }
+    case 'admin:packs': { S.packs = { ...(S.packs ?? {}), on: !!m.on }; store.audit(u.email, `pacotes com dinheiro real ${S.packs.on ? 'ligados' : 'desligados'}`); store.save(); reply({ t: 'admin', k: 'settings', d: S }); return null; }
+    case 'admin:leads': { reply({ t: 'admin', k: 'leads', d: h.leads ?? [] }); return null; }
+    case 'admin:leadset': {
+      const L = h.leads ?? [], i = L.findIndex((x) => x.id === String(m.id)); if (i < 0) return { ok: false, error: 'E_BAD_CONFIG' };
+      if (m.del) L.splice(i, 1); else L[i].status = ['new', 'contacted', 'done'].includes(m.status) ? m.status : L[i].status;
+      store.save(); reply({ t: 'admin', k: 'leads', d: L }); return null;
+    }
     case 'admin:users': {
       const q = String(m.q || '').toLowerCase().trim();
       const rows = [...store.users.values()].filter((x) => x.email && (!q || x.email.includes(q) || x.name.toLowerCase().includes(q) || x.id.includes(q)))

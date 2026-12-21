@@ -1096,3 +1096,19 @@ html[data-pieces=pc-wood] .dboard .pc.r,.pv-pcs[data-p=pc-wood] .pr{--edge:#2a12
 .chartbox .chart{width:100%;height:auto;display:block}.errst{white-space:pre-wrap;font-size:10.5px;color:#9aa3b5;margin:4px 0 0;max-height:80px;overflow:auto}
 .rpl .red{color:#ff6b7a}.rpl b{font-size:15px}
 .trainrow{flex-wrap:wrap;row-gap:6px}.lvlpick{flex:none;margin:0}.lvlpick button{padding:5px 8px}.trainrow small.dim{flex-basis:100%}
+
+/* pacotes, presentes, empresas */
+.pack .cthumbs{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.pack .cthumb{width:64px;text-align:center;font-size:10px;line-height:1.1}
+.pack .cthumb span{display:flex;justify-content:center;align-items:center;height:44px;overflow:hidden}
+.pack .cthumb small{display:block;margin-top:2px;opacity:.8}
+.cplans{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.cplan{flex:1 1 90px;display:flex;flex-direction:column;gap:2px;padding:10px;border-radius:12px;border:1px solid var(--line,#2a3350);background:rgba(255,255,255,.04);color:inherit;cursor:pointer}
+.cplan:disabled{opacity:.5;cursor:default}
+.cm-code{display:flex;gap:8px}.cm-code input{flex:1;min-width:0;text-transform:uppercase}
+.mono{font-family:ui-monospace,monospace;letter-spacing:.05em}
+.biz{max-width:640px;margin:16px auto}.biz-list{list-style:none;padding:0;display:grid;gap:8px}
+.biz-list li{display:flex;flex-direction:column;padding:10px;border-radius:10px;background:rgba(255,255,255,.04)}
+.biz-form{display:grid;gap:8px}.biz-form input,.biz-form select,.biz-form textarea{width:100%;box-sizing:border-box}
+.pvnote.ok{color:#3ecf8e}
+.legal.biz ul.biz-list{padding:0;margin:12px 0}

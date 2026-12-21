@@ -1,6 +1,7 @@
 // Pagamentos do Clube com Stripe Checkout (subscricao). Sem SDK: so fetch + HMAC.
 // Variaveis de ambiente: STRIPE_SECRET_KEY (sk_...), STRIPE_WEBHOOK_SECRET (whsec_...), PUBLIC_URL (opcional).
 import { note } from './ops.js';
+import { applyPayment, WAIVER } from './packs.js';
 import crypto from 'node:crypto';
 
 const API = 'https://api.stripe.com/v1';
@@ -35,6 +36,20 @@ export async function createCheckout(user, plan, cfg, origin) {
   });
   return s.url;
 }
+// pagamento unico (pacote de cosmeticos ou codigo-presente do Clube)
+export async function createPayment(user, { name, amount, metadata, ok }, origin) {
+  if (!(amount >= 50)) throw new Error('bad price');
+  const b = base(origin);
+  const s = await call('/checkout/sessions', {
+    mode: 'payment', client_reference_id: user.id,
+    line_items: { 0: { quantity: 1, price_data: { currency: 'eur', unit_amount: amount, tax_behavior: 'inclusive', product_data: { tax_code: 'txcd_10000000', name } } } },
+    metadata: { userId: user.id, ...metadata }, payment_intent_data: { metadata: { userId: user.id, ...metadata } },
+    success_url: `${b}/?${ok}=ok`, cancel_url: `${b}/?${ok}=cancel`, automatic_tax: { enabled: 'true' }, billing_address_collection: 'required',
+    custom_text: { submit: { message: WAIVER } },
+    ...(user.club?.stripe?.customer ? { customer: user.club.stripe.customer, customer_update: { address: 'auto' } } : {}),
+  });
+  return s.url;
+}
 export async function createPortal(user, origin) {
   const c = user.club?.stripe?.customer; if (!c) throw new Error('no customer');
   return (await call('/billing_portal/sessions', { customer: c, return_url: `${base(origin)}/` })).url;
@@ -56,6 +71,7 @@ export function applyEvent(ev, store) {
   const o = ev?.data?.object; if (!o) return false;
   const dayMs = 86400000;
   const find = (id) => id && store.users.get(id);
+  if (ev.type === 'checkout.session.completed' && o.mode === 'payment') return applyPayment(o, store);
   if (ev.type === 'checkout.session.completed' && o.mode === 'subscription') {
     const u = find(o.client_reference_id || o.metadata?.userId); if (!u) return false;
     if (o.payment_status && o.payment_status !== 'paid' && o.payment_status !== 'no_payment_required') return false;

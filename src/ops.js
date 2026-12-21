@@ -8,7 +8,7 @@ const DAYS = 90;
 export function daily(house, now = Date.now()) {
   const d = (house.daily ??= {}), k = dayKey(now);
   if (!d[k]) {
-    d[k] = { dau: 0, games: 0, rake: 0, club: 0, errs: 0 };
+    d[k] = { dau: 0, games: 0, rake: 0, club: 0, shop: 0, errs: 0 };
     const keys = Object.keys(d).sort(); while (keys.length > DAYS) delete d[keys.shift()];
   }
   return d[k];
@@ -24,7 +24,7 @@ export function series(store, n = 30, now = Date.now()) {
   for (const u of store.users.values()) if (u.email && u.created) { const k = dayKey(u.created); signups[k] = (signups[k] ?? 0) + 1; }
   return Array.from({ length: n }, (_, i) => {
     const k = dayKey(now - (n - 1 - i) * 86400000), x = store.house.daily?.[k] ?? {};
-    return { d: k, dau: x.dau ?? 0, games: x.games ?? 0, rake: x.rake ?? 0, club: x.club ?? 0, errs: x.errs ?? 0, signups: signups[k] ?? 0 };
+    return { d: k, dau: x.dau ?? 0, games: x.games ?? 0, rake: x.rake ?? 0, club: x.club ?? 0, shop: x.shop ?? 0, errs: x.errs ?? 0, signups: signups[k] ?? 0 };
   });
 }
 
