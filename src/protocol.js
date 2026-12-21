@@ -22,7 +22,7 @@ export function handle(env, u, m, reply) {
       store.save(); env.lobbyChanged(); reply({ t: 'redeemed', days: r.days }); reply({ t: 'shop', shop: shopView(u, effShop(store.house.settings.shop), Date.now(), clubCfg(store.house)) }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
     }
     case 'lead': { const r = addLead(store, u, m); if (!r.ok) return r; store.save(); reply({ t: 'leadok' }); return { ok: true }; }
-    case 'pubprofile': { const x = store.users.get(String(m.uid)); if (!x || x.banned) return { ok: false, error: 'E_NO_USER' }; reply({ t: 'pubprofile', p: pubProfile(x) }); return null; }
+    case 'pubprofile': { const x = store.users.get(String(m.uid)); if (!x || x.banned) return { ok: false, error: 'E_NO_USER' }; reply({ t: 'pubprofile', p: { ...pubProfile(x), tr: x.duelo?.tr ?? 0, ...(u.email && x.email ? { rel: env.fr.status(u, x.id), on: env.fr.isOnline(x.id) } : {}) } }); return null; }
     case 'replay': { const h = m.p ? (u.replays ?? [])[Number(m.i)] : ensure(u).history[Number(m.i)]; if (h?.log) reply({ t: 'replay', i: Number(m.i), r: { game: h.game, names: h.names ?? [], seat: h.seat ?? 0, moves: h.log, at: h.at, net: h.net } }); return null; }
     case 'clienterr': { const b = (env.errBucket ??= new Map()), k = u.id, now = Date.now(), e = b.get(k) ?? { n: 0, at: now }; if (now - e.at > 60000) { e.n = 0; e.at = now; } if (++e.n <= 5) logError(store, 'client', m.msg, m.stack, String(m.src ?? '')); b.set(k, e); return null; }
     case 'join': return mgr.join(u, String(m.roomId));
@@ -71,6 +71,13 @@ export function handle(env, u, m, reply) {
       if (r.boxes?.length) reply({ t: 'boxnew', tiers: r.boxes });
       return null;
     }
+    case 'fl': reply({ t: 'fl', fl: env.fr.view(u) }); return null;
+    case 'fsearch': { const r = env.fr.search(u, m.q); if (r.ok) reply({ t: 'fsr', q: String(m.q ?? '').slice(0, 24), res: r.res }); return r.ok ? null : r; }
+    case 'fadd': { const r = env.fr.add(u, String(m.uid)); if (r.ok) { reply({ t: 'fl', fl: env.fr.view(u) }); } return r; }
+    case 'facc': return env.fr.accept(u, String(m.uid));
+    case 'frem': return env.fr.remove(u, m.uid);
+    case 'fhide': return env.fr.hide(u, m.on);
+    case 'finv': return env.fr.invite(u, String(m.uid), m.kind);
     case 'dq': return env.pvp ? env.pvp.enqueue(u, m.deck) : { ok: false, error: 'E_CANT_PLAY' };
     case 'dqx': return env.pvp ? env.pvp.dequeue(u) : { ok: true };
     case 'dmk': return env.pvp ? env.pvp.makeRoom(u, m.deck) : { ok: false, error: 'E_CANT_PLAY' };
