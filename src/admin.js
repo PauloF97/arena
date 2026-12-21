@@ -5,6 +5,7 @@ import { publicProfile, ensure } from './profile.js';
 import { cleanAd } from './ads.js';
 import { START_BALANCE } from './store.js';
 import { grant, cleanLeague, BY_ID, LEAGUE_MAX } from './shop.js';
+import { awardPrize, normPrize, describe as prizeText } from './prizes.js';
 import { addCoins, ticketsSorted } from './club.js';
 import { clubCfg, cleanClubCfg } from './clubcfg.js';
 import { cleanProduct, setOrder, MAX_PRODUCTS } from './merch.js';
@@ -111,8 +112,27 @@ export function adminHandle(env, u, m, reply, ctx) {
       return null;
     }
     case 'admin:rooms': {
-      reply({ t: 'admin', k: 'rooms', d: [...mgr.rooms.values()].filter((r) => r.status !== 'finished' && !r.preset.practice).map((r) => ({ id: r.id, game: r.games.join('+'), name: r.preset.name ?? null, fee: r.preset.fee, seats: r.preset.seats, status: r.status, rakePct: Math.round(r.rake * 100), isPrivate: !!r.preset.private, players: r.seats.filter(Boolean).map((s) => s.name) })) });
+      reply({ t: 'admin', k: 'rooms', d: [...mgr.rooms.values()].filter((r) => r.status !== 'finished' && !r.preset.practice).map((r) => ({ id: r.id, game: r.games.join('+'), name: r.preset.name ?? null, fee: r.preset.fee, seats: r.preset.seats, status: r.status, rakePct: Math.round(r.rake * 100), isPrivate: !!r.preset.private, official: !!r.preset.official, repeat: !!r.preset.repeat, prizes: r.preset.prizes ?? null, players: r.seats.filter(Boolean).map((s) => s.name) })) });
       return null;
+    }
+    case 'admin:gift': {          // dar caixas, itens ou Clube a um membro, ao Clube ou a todos
+      const p = normPrize({ boxes: m.boxes, item: m.item, club: m.club }); if (!p) return { ok: false, error: 'E_BAD_CONFIG' };
+      const note = String(m.note ?? '').replace(/[<>]/g, '').trim().slice(0, 80);
+      let targets;
+      if (m.to === 'all') targets = [...store.users.values()].filter((x) => x.email && !x.banned);
+      else if (m.to === 'club') targets = [...store.users.values()].filter((x) => x.email && !x.banned && (x.club?.until ?? 0) > Date.now());
+      else if (m.to === 'online') targets = [...store.users.values()].filter((x) => x.email && !x.banned && ctx.isOnline(x.id));
+      else { const x = find(); if (!x || !x.email) return { ok: false, error: 'E_NO_USER' }; targets = [x]; }
+      if (targets.length > 5000) return { ok: false, error: 'E_BAD_CONFIG' };
+      for (const x of targets) { awardPrize(store, ctx, x, p, 'admin', note); ctx.sendUser(x.id, { t: 'profile', profile: publicProfile(ensure(x)) }); }
+      store.audit(u.email, `deu prémio (${prizeText(p)}) a ${m.to && ['all', 'club', 'online'].includes(m.to) ? `${targets.length} membros (${m.to})` : targets[0].email}`);
+      store.save(); reply({ t: 'admin', k: 'done', d: { n: targets.length } }); return null;
+    }
+    case 'admin:tour': {          // torneio oficial com prémios
+      const r = mgr.createOfficial({ name: m.name, games: m.games, seats: m.seats, fee: m.fee, payout: m.payout, prizes: m.prizes, repeat: !!m.repeat });
+      if (!r.ok) return r;
+      store.audit(u.email, `criou o torneio oficial «${String(m.name ?? '').slice(0, 28)}»`); store.save();
+      reply({ t: 'admin', k: 'done', d: { id: r.id } }); return null;
     }
     case 'admin:closeroom': {
       const ok = mgr.closeRoom(String(m.id));

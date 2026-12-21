@@ -73,12 +73,12 @@ export function adminView(S, { eur, esc, t }) {
       <div class="adact"><button class="btn sm ghost" data-act="adm-lead" data-id="${x.id}" data-st="contacted">Contactado</button><button class="btn sm ghost" data-act="adm-lead" data-id="${x.id}" data-st="done">Concluído</button><button class="btn sm ghost" data-act="adm-lead" data-id="${x.id}" data-st="del">Apagar</button></div></div>`).join('') || '<p class="tag">Ainda sem pedidos.</p>'}</div>`;
   } else if (a.tab === 'users') {
     const rows = (d.users || []).map((u) => `<div class="adrow"><div class="adn"><b>${esc(u.name)}</b>${u.admin ? ' <em>admin</em>' : ''}${u.banned ? ' <em class="bad">suspensa</em>' : ''}${u.online ? ' <i class="on"></i>' : ''}<small>${esc(u.email)} · ${u.played} jogos · criada ${dt(u.created)}</small></div><b class="gold">${eur(u.balance)}</b>
-      <div class="adact"><button class="btn sm ghost" data-act="adm-add" data-id="${u.id}" data-name="${esc(u.name)}">± Saldo</button><button class="btn sm ghost" data-act="adm-set" data-id="${u.id}" data-name="${esc(u.name)}">= Saldo</button><button class="btn sm ghost" data-act="adm-item" data-id="${u.id}" data-name="${esc(u.name)}">🎁 Item</button><button class="btn sm ghost" data-act="adm-club" data-id="${u.id}" data-name="${esc(u.name)}">👑 Clube</button><button class="btn sm ghost" data-act="adm-reset" data-id="${u.id}" data-name="${esc(u.name)}">♻️ Reset</button><button class="btn sm ghost" data-act="adm-coins" data-id="${u.id}" data-name="${esc(u.name)}">🪙 Moedas (${u.coins ?? 0})</button><button class="btn sm ghost" data-act="adm-mute" data-id="${u.id}" data-name="${esc(u.name)}">🔇 Chat</button>${u.admin ? '' : `<button class="btn sm ghost" data-act="adm-ban" data-id="${u.id}" data-on="${u.banned ? 0 : 1}" data-name="${esc(u.name)}">${u.banned ? 'Reativar' : 'Suspender'}</button>`}</div></div>`).join('') || '<p class="tag">Sem resultados.</p>';
-    body = `<form data-form="adm-search" class="adsearch"><input name="q" value="${esc(a.q || '')}" placeholder="Procurar por nome, email ou id"><button class="btn sm">Procurar</button></form><div class="panel">${rows}</div>`;
+      <div class="adact"><button class="btn sm ghost" data-act="adm-add" data-id="${u.id}" data-name="${esc(u.name)}">± Saldo</button><button class="btn sm ghost" data-act="adm-set" data-id="${u.id}" data-name="${esc(u.name)}">= Saldo</button><button class="btn sm ghost" data-act="adm-item" data-id="${u.id}" data-name="${esc(u.name)}">🎁 Item</button><button class="btn sm ghost" data-act="adm-gift" data-id="${u.id}" data-name="${esc(u.name)}">📦 Prémio</button><button class="btn sm ghost" data-act="adm-club" data-id="${u.id}" data-name="${esc(u.name)}">👑 Clube</button><button class="btn sm ghost" data-act="adm-reset" data-id="${u.id}" data-name="${esc(u.name)}">♻️ Reset</button><button class="btn sm ghost" data-act="adm-coins" data-id="${u.id}" data-name="${esc(u.name)}">🪙 Moedas (${u.coins ?? 0})</button><button class="btn sm ghost" data-act="adm-mute" data-id="${u.id}" data-name="${esc(u.name)}">🔇 Chat</button>${u.admin ? '' : `<button class="btn sm ghost" data-act="adm-ban" data-id="${u.id}" data-on="${u.banned ? 0 : 1}" data-name="${esc(u.name)}">${u.banned ? 'Reativar' : 'Suspender'}</button>`}</div></div>`).join('') || '<p class="tag">Sem resultados.</p>';
+    body = `<form data-form="adm-search" class="adsearch"><input name="q" value="${esc(a.q || '')}" placeholder="Procurar por nome, email ou id"><button class="btn sm">Procurar</button></form><div class="panel"><div class="adact"><button class="btn sm" data-act="adm-gift" data-to="online">📦 Dar a quem está online</button><button class="btn sm ghost" data-act="adm-gift" data-to="club">📦 Dar a todo o Clube</button><button class="btn sm ghost" data-act="adm-gift" data-to="all">📦 Dar a TODOS</button></div></div><div class="panel">${rows}</div>`;
   } else if (a.tab === 'rooms') {
     const rows = (d.rooms || []).map((r) => `<div class="adrow"><div class="adn"><b>${esc(r.name || r.game.split('+').map((g) => GNAME[g]).join(' + '))}</b>${r.isPrivate ? ' 🔒' : ''}<small>${r.status} · entrada ${eur(r.fee)} · comissão ${r.rakePct}% · ${r.players.length}/${r.seats}${r.players.length ? ' · ' + r.players.map(esc).join(', ') : ''}</small></div>
       <div class="adact"><button class="btn sm ghost" data-act="adm-close" data-id="${r.id}">Fechar e devolver entradas</button></div></div>`).join('') || '<p class="tag">Sem salas.</p>';
-    body = `<div class="panel">${rows}</div><button class="btn sm ghost" data-act="adm-tab" data-tab="rooms">Atualizar</button>`;
+    body = `<div class="panel"><h3>🏆 Torneios oficiais</h3><p class="tag">Cria um torneio com prémios (caixas, skins, dias de Clube). Nunca fichas nem dinheiro.</p><button class="btn sm" data-act="adm-tour">Criar torneio oficial</button></div><div class="panel">${rows}</div><button class="btn sm ghost" data-act="adm-tab" data-tab="rooms">Atualizar</button>`;
   } else if (a.tab === 'settings' && d.settings) {
     const st = d.settings;
     body = `<div class="panel"><h3>Comissão da casa</h3><p class="tag">Fixa para todos os torneios. Os jogadores não a escolhem. A alteração aplica-se a salas ainda vazias; quem já entrou numa sala mantém a comissão que viu.</p>
@@ -170,6 +170,35 @@ export function adminClick(S, el, send, render, confirmFn) {
     if (!Number.isFinite(n)) return true;
     const reason = prompt('Motivo (fica no registo):') || '';
     send({ t: 'admin:balance', id: el.dataset.id, mode: set ? 'set' : 'add', cents: Math.round(n * 100), reason });
+    return true;
+  }
+
+  if (a === 'adm-gift') {
+    const to = el.dataset.to, who = to ? ({ online: 'quem está online', club: 'todo o Clube', all: 'TODOS os membros' })[to] : el.dataset.name;
+    const bx = prompt(`Prémio para ${who}.\nCaixas (formato tipo:quantidade, ex.: gold:2,bronze:3; tipos: bronze, silver, gold). Vazio = nenhuma:`, '');
+    if (bx == null) return true;
+    const boxes = bx.split(',').map((x) => x.trim().split(':')).filter((x) => x[0]).map((x) => ({ tier: x[0], n: Number(x[1] || 1) }));
+    const item = (prompt(`Item (id de skin/caixa, ex.: fr-plasma). Vazio = nenhum:`, '') || '').trim();
+    const club = Number(prompt('Dias de Clube (0 = nenhum):', '0') || 0);
+    const note = (prompt('Mensagem para o jogador (opcional):', '') || '').trim();
+    if (!boxes.length && !item && !club) return true;
+    if (to && !confirmFn(`Confirmas dar este prémio a ${who}? Não dá para desfazer.`)) return true;
+    send({ t: 'admin:gift', ...(to ? { to } : { id: el.dataset.id }), boxes, item: item || undefined, club: club || undefined, note });
+    return true;
+  }
+  if (a === 'adm-tour') {
+    const name = prompt('Nome do torneio:', 'Taça Arena'); if (!name) return true;
+    const games = (prompt('Jogos (separados por vírgula): sueca, bisca, copas, domino, damas, bingo…', 'sueca') || '').split(',').map((x) => x.trim()).filter(Boolean);
+    const fee = Number(prompt('Entrada em fichas (0 = grátis):', '0') || 0);
+    const pr = [];
+    for (const lbl of ['1º', '2º', '3º']) {
+      const v = prompt(`Prémio do ${lbl} lugar (vazio = nenhum).\nFormato: tipo:qtd para caixas (ex.: gold:1) e/ou id de item (ex.: fr-plasma), separados por vírgula:`, pr.length ? '' : 'gold:1');
+      if (!v || !v.trim()) { pr.push(null); continue; }
+      const p = { boxes: [] }; for (const part of v.split(',').map((x) => x.trim()).filter(Boolean)) { if (part.includes(':')) { const [tier, n] = part.split(':'); p.boxes.push({ tier, n: Number(n || 1) }); } else p.item = part; }
+      pr.push(p);
+    }
+    const repeat = confirmFn('Repetir automaticamente (abrir nova sala quando esta começar)?');
+    send({ t: 'admin:tour', name, games, fee, prizes: pr, repeat, payout: pr.filter(Boolean).length > 1 ? (pr.filter(Boolean).length > 2 ? 'podium' : 'top2') : 'winner' });
     return true;
   }
   if (a === 'adm-ban') { if (confirmFn(`${el.dataset.on === '1' ? 'Suspender' : 'Reativar'} ${el.dataset.name}?`)) send({ t: 'admin:ban', id: el.dataset.id, on: el.dataset.on === '1' }); return true; }

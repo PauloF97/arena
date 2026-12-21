@@ -13,7 +13,7 @@ let proc;
 
 before(async () => {
   fs.writeFileSync(DATA, JSON.stringify({ users: [{ id: 'u_poor', token: 'poortoken', name: 'Pobre', balance: 5, played: 0, won: 0 }], house: {} }));
-  proc = spawn('node', ['src/server.js'], { env: { ...process.env, PORT: String(PORT), FAST: '1', CLUB_PREVIEW: '1', DATA_FILE: DATA, ADMIN_EMAILS: 'admin@exemplo.pt' }, stdio: ['ignore', 'pipe', 'inherit'] });
+  proc = spawn('node', ['src/server.js'], { env: { ...process.env, PORT: String(PORT), FAST: '1', MKT_MIN_AGE_MS: '0', CLUB_PREVIEW: '1', DATA_FILE: DATA, ADMIN_EMAILS: 'admin@exemplo.pt' }, stdio: ['ignore', 'pipe', 'inherit'] });
   await new Promise((res, rej) => { proc.stdout.on('data', (d) => String(d).includes('a correr') && res()); setTimeout(() => rej(new Error('server timeout')), 5000); });
 });
 after(() => { proc.kill(); fs.rmSync(DATA, { force: true }); });
@@ -134,4 +134,108 @@ test('inventario publico / so amigos / privado: aplicado no servidor', async () 
   a.send({ t: 'fblock', uid: idb }); await wait(300); p = await view(b, ida); assert.equal(p.inv, undefined);
   a.send({ t: 'fpriv', inv: 'xpto' }); await a.until(() => a.errors.includes('E_BAD_CONFIG'));
   for (const x of [a, b, c]) x.ws.close();
+});
+
+test('admin dá caixas/itens/Clube e cria torneio oficial com prémios; vencedores recebem', async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const adm = await client('Admin', 'admintoken-' + process.pid + 'x'.repeat(16));
+  adm.send({ t: 'register', email: 'admin@exemplo.pt', password: 'password123', consent: true, age: true });
+  await adm.until(() => adm.last.profile?.profile.email || adm.errors.includes('E_EMAIL_TAKEN'));
+  const p = await player('Premiado' + process.pid), idp = p.last.welcome.user.id;
+  // dar prémio
+  adm.send({ t: 'admin:gift', id: idp, boxes: [{ tier: 'gold', n: 2 }, { tier: 'bronze', n: 3 }], item: 'fr-gold', club: 7, note: 'Obrigado!' });
+  await p.until(() => p.last.profile?.profile.prizes?.length === 1);
+  const pr = p.last.profile.profile.prizes[0]; assert.equal(pr.p.boxes.gold, 2); assert.equal(pr.p.boxes.bronze, 3); assert.equal(pr.p.item, 'fr-gold'); assert.equal(pr.p.club, 7); assert.equal(pr.why, 'admin');
+  assert.equal(p.last.profile.profile.club.active, true); assert.equal(p.last.profile.profile.boxes >= 5, true);
+  p.send({ t: 'prizeseen' }); await p.until(() => p.last.profile.profile.prizes.length === 0);
+  // limites e lixo
+  adm.send({ t: 'admin:gift', id: idp, boxes: [{ tier: 'xxx', n: 5 }] }); await adm.until(() => adm.errors.includes('E_BAD_CONFIG'));
+  p.send({ t: 'admin:gift', id: idp, boxes: [{ tier: 'gold', n: 5 }] }); await wait(300); assert.equal(p.last.profile.profile.prizes.length, 0);   // um jogador nao pode dar prémios a si proprio
+  // torneio oficial: 4 jogadores, entrada grátis, 1º prémio = caixa de ouro
+  adm.send({ t: 'admin:tour', name: 'Taça Arena', games: ['sueca'], fee: 0, prizes: [{ box: { tier: 'gold', n: 1 } }, null, null], repeat: true }); await adm.until(() => adm.last.admin?.k === 'done' && adm.last.admin.d.id);
+  adm.send({ t: 'admin:tour', name: 'x', games: ['sueca'], fee: 0, prizes: [] }); await adm.until(() => adm.errors.filter((e) => e === 'E_BAD_CONFIG').length >= 2);   // sem prémios nao e torneio patrocinado
+  const ps = [];
+  for (let i = 0; i < 4; i++) {
+    const x = await player('Jog' + i + process.pid); await x.until(() => x.rooms.some((r) => r.official));
+    const r = x.rooms.find((q) => q.official && q.status === 'open'); assert.ok(r.prizes[0].box.tier === 'gold'); assert.equal(r.fee, 0);
+    x.send({ t: 'join', roomId: r.id }); await x.until(() => x.room?.room.mine); ps.push(x);
+  }
+  await ps[0].until(() => ps[0].rooms.filter((r) => r.official && r.status === 'open').length >= 1);      // repeat: abriu-se outro igual
+  ps.forEach((x) => x.ws.close());
+  let got = 0;
+  for (let i = 0; i < 90 && !got; i++) { await wait(500); try { const d = JSON.parse(fs.readFileSync(DATA, 'utf8')); got = d.users.filter((u) => u.prizes?.some((z) => z.why === 'tour')).length; } catch {} }
+  assert.ok(got >= 1, 'vencedor recebeu a caixa');
+  adm.ws.close(); p.ws.close();
+});
+
+async function adminClient() {
+  const g = await client('Admin');
+  g.send({ t: 'login', email: 'admin@exemplo.pt', password: 'password123' });
+  await g.until(() => g.last.session || g.errors.length);
+  assert.ok(g.last.session, 'login do admin: ' + g.errors);
+  const adm = await client('Admin', g.last.session.token); g.ws.close();
+  return adm;
+}
+
+test('torneio de jogador com prémios dele: custódia, só Clube, vencedor recebe, sobras voltam', async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const adm = await adminClient();
+  const s = await player('Patrono' + process.pid), ids = s.last.welcome.user.id;
+  // sem Clube nao pode patrocinar
+  s.send({ t: 'create', cfg: { games: ['sueca'], fee: 50, private: true, prizes: [{ box: { tier: 'bronze', n: 1 } }] } }); await s.until(() => s.errors.includes('E_CLUB_ONLY'));
+  adm.send({ t: 'admin:gift', id: ids, boxes: [{ tier: 'gold', n: 3 }], item: 'fr-plasma', club: 30 }); await s.until(() => s.last.profile?.profile.club?.active && s.last.profile.profile.boxes === 3);
+  // nao pode oferecer o que nao tem
+  s.send({ t: 'create', cfg: { games: ['sueca'], fee: 50, private: true, prizes: [{ box: { tier: 'gold', n: 9 } }] } }); await s.until(() => s.errors.includes('E_NOT_OWNED'));
+  s.send({ t: 'create', cfg: { games: ['sueca'], fee: 50, private: true, prizes: [{ item: 'fr-galaxy' }] } }); await wait(300); assert.ok(!s.room);
+  // oferece 2 caixas de ouro + a skin: ficam em custodia
+  s.send({ t: 'create', cfg: { games: ['sueca'], fee: 50, private: true, prizes: [{ box: { tier: 'gold', n: 2 }, item: 'fr-plasma' }] } });
+  await s.until(() => s.room?.room.mine); assert.equal(s.room.room.prizes[0].box.n, 2);
+  await s.until(() => s.last.profile.profile.boxes === 1);
+  // desistir antes de comecar devolve tudo
+  s.send({ t: 'leave' }); await s.until(() => s.last.profile.profile.boxes === 3);
+  // outra vez; 4 jogadores; os bots acabam o jogo
+  s.send({ t: 'create', cfg: { games: ['sueca'], fee: 50, private: true, prizes: [{ box: { tier: 'gold', n: 2 } }] } }); await s.until(() => s.room?.room.prizes);
+  const code = s.room.room.code, ps = [s];
+  for (let i = 0; i < 3; i++) { const x = await player('Part' + i + process.pid); x.send({ t: 'code', code }); await x.until(() => x.room?.room.mine); ps.push(x); }
+  await s.until(() => s.room.room.status === 'playing' || s.room.room.status === 'countdown');
+  ps.forEach((x) => x.ws.close());
+  let winners = 0, sponsor = null;
+  for (let i = 0; i < 100 && !winners; i++) { await wait(500); try { const d = JSON.parse(fs.readFileSync(DATA, 'utf8')); winners = d.users.filter((u) => u.prizes?.some((z) => z.why === 'tour' && z.p.box?.n === 2)).length; sponsor = d.users.find((u) => u.id === ids); } catch {} }
+  assert.equal(winners, 2, 'a dupla vencedora recebe o premio (2 jogadores)');
+  adm.ws.close();
+});
+
+test('trocas entre amigos: validação, aceitar troca atómica, cancelar, sem Clube não troca', async () => {
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const adm = await adminClient();
+  const a = await player('TrA' + process.pid), b = await player('TrB' + process.pid), c = await player('TrC' + process.pid);
+  const ida = a.last.welcome.user.id, idb = b.last.welcome.user.id, idc = c.last.welcome.user.id;
+  adm.send({ t: 'admin:gift', id: ida, item: 'fr-pulse', club: 30 }); adm.send({ t: 'admin:gift', id: idb, item: 'fr-prism', club: 30 });
+  await a.until(() => a.last.profile?.profile.club?.active); await b.until(() => b.last.profile?.profile.club?.active);
+  adm.send({ t: 'admin:gift', id: ida, item: 'fr-pulse' }); await wait(300);                              // repetido (1 de reserva)
+  // nao amigos
+  a.send({ t: 'trnew', to: idb, give: ['fr-pulse'], want: ['fr-prism'] }); await a.until(() => a.errors.includes('E_NO_USER'));
+  a.send({ t: 'fadd', uid: idb }); await b.until(() => b.last.fl?.fl.inc.length === 1); b.send({ t: 'facc', uid: ida }); await a.until(() => a.last.fl?.fl.friends.length === 1);
+  // ver os itens do amigo respeita a privacidade
+  a.send({ t: 'trpeek', uid: idb }); await a.until(() => a.last.trp); assert.deepEqual(a.last.trp.items.map((i) => i.id), ['fr-prism']);
+  b.send({ t: 'fpriv', inv: 'private' }); await b.until(() => b.last.profile?.profile.priv?.inv === 'private');
+  delete a.last.trp; a.send({ t: 'trpeek', uid: idb }); await a.until(() => a.errors.includes('E_INV_PRIVATE'));
+  // proposta invalida: itens que nao tem / de mais
+  a.send({ t: 'trnew', to: idb, give: ['fr-galaxy'], want: ['fr-prism'] }); await a.until(() => a.errors.includes('E_NOT_OWNED'));
+  a.send({ t: 'trnew', to: idb, give: ['fr-pulse', 'fr-pulse', 'fr-pulse'], want: ['fr-prism'] }); await a.until(() => a.errors.filter((e) => e === 'E_NOT_OWNED').length >= 2);
+  a.send({ t: 'trnew', to: idb, give: [], want: ['fr-prism'] }); await a.until(() => a.errors.includes('E_BAD_CONFIG'));
+  // proposta valida: dou 1 (so um repetido), quero o prisma
+  a.send({ t: 'trnew', to: idb, give: ['fr-pulse'], want: ['fr-prism'] }); await b.until(() => b.last.tr?.open.length === 1);
+  const id = b.last.tr.open[0].id; assert.equal(b.last.tr.open[0].mine, false);
+  c.send({ t: 'tracc', id }); await c.until(() => c.errors.includes('E_NO_TRADE'));                         // so o destinatario aceita
+  b.send({ t: 'tracc', id }); await a.until(() => a.last.trdone);
+  a.send({ t: 'trview' }); await a.until(() => a.last.tr.open.length === 0 && a.last.tr.done.length === 1);
+  a.send({ t: 'pubprofile', uid: ida }); await a.until(() => a.last.pubprofile); assert.ok(a.last.pubprofile.p.inv.includes('fr-prism') && a.last.pubprofile.p.inv.includes('fr-pulse'));
+  b.send({ t: 'pubprofile', uid: idb }); await b.until(() => b.last.pubprofile); assert.ok(b.last.pubprofile.p.inv.includes('fr-pulse') && !b.last.pubprofile.p.inv.includes('fr-prism'));
+  // cancelar uma proposta
+  a.send({ t: 'trnew', to: idb, give: ['fr-prism'], want: ['fr-pulse'] }); await a.until(() => a.last.tr?.open.length === 0 || true); await wait(300);
+  a.send({ t: 'trview' }); await a.until(() => a.last.tr.open.length === 1); a.send({ t: 'trdec', id: a.last.tr.open[0].id }); await a.until(() => a.last.tr.open.length === 0);
+  // sem Clube nao troca
+  c.send({ t: 'trnew', to: ida, give: ['fr-pulse'], want: ['fr-prism'] }); await c.until(() => c.errors.includes('E_CLUB_ONLY'));
+  adm.ws.close(); a.ws.close(); b.ws.close(); c.ws.close();
 });

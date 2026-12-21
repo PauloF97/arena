@@ -10,6 +10,7 @@ import { merchView, placeOrder } from './merch.js';
 import { view as boxView, open as boxOpen } from './boxes.js';
 import * as mkt from './market.js';
 import * as duelo from './duelo.js';
+import { markSeen } from './prizes.js';
 import { effShop, shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin, ownedItems } from './shop.js';
 import { CARD_IDS, unlockAt } from '../public/duelo-engine.js';
 
@@ -100,6 +101,12 @@ export function handle(env, u, m, reply) {
     case 'tedit': return env.soc.edit(u, m);
     case 'tinvite': return env.soc.invite(u, String(m.uid));
     case 'tsay': return env.soc.say(u, m.text);
+    case 'trview': reply({ t: 'tr', ...env.trd.view(u) }); return null;
+    case 'trpeek': { const r = env.trd.peek(u, String(m.uid)); if (r.ok) reply({ t: 'trp', ...r, mine: env.trd.mineItems(u) }); return r.ok ? null : r; }
+    case 'trnew': return env.trd.propose(u, m);
+    case 'tracc': return env.trd.accept(u, m.id);
+    case 'trdec': return env.trd.decline(u, m.id);
+    case 'prizeseen': { markSeen(u); store.save(); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return null; }
     case 'fblock': return env.fr.block(u, String(m.uid));
     case 'funblock': return env.fr.unblock(u, m.uid);
     case 'fpriv': { const r = setPriv(u, m); if (r.ok && m.hide != null) env.fr.hide(u, !!m.hide); if (r.ok) { store.save(); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); } return r; }

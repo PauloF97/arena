@@ -1505,3 +1505,16 @@ body.in-duel{overflow:hidden;overscroll-behavior:none}
 .pubbox{max-height:90vh;overflow-y:auto}
 .crbox .fl-hide,.flbox .fl-hide{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:8px;text-align:left;width:auto}
 .flbox .fl-hide input{width:auto;flex:0 0 auto}
+
+/* prémios e trocas */
+.pzrow{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pzchip{background:rgba(255,200,60,.12);border:1px solid rgba(255,200,60,.35);color:#ffd36a;border-radius:999px;padding:3px 9px;font-size:12px;line-height:1.3}
+.rcard.official{border-color:rgba(255,200,60,.55);box-shadow:0 0 0 1px rgba(255,200,60,.25),0 6px 22px rgba(255,200,60,.08)}
+.offl{align-self:flex-start;color:#ffd36a}
+.pzbox{max-width:420px;text-align:center}
+.pzitem{display:flex;flex-direction:column;gap:2px;padding:10px;margin:8px 0;border-radius:10px;background:rgba(255,200,60,.08);border:1px solid rgba(255,200,60,.3)}
+.trrow{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.trrow small{display:block;margin-top:2px}
+.trgrid{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+.trit{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:inherit;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
+.trit.on{border-color:#ffd36a;background:rgba(255,200,60,.18)}

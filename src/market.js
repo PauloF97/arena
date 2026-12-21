@@ -5,7 +5,7 @@ import { secureRng } from './rng.js';
 import { BY_ID, isClub } from './shop.js';
 
 export const FEE_PCT = 5;                                   // comissao da casa em cada venda (saldo de demonstracao)
-export const MIN_AGE = 24 * 3600 * 1000;                    // contas novas esperam 24 h (trava contas-fantoche)
+export const MIN_AGE = Number(process.env.MKT_MIN_AGE_MS ?? 24 * 3600 * 1000);                    // contas novas esperam 24 h (trava contas-fantoche)
 export const MAX_LISTINGS = 10, MAX_BUY_DAY = 20000;        // anuncios ativos por jogador; maximo comprado por dia (cêntimos)
 export const RANGE = { com: [10, 300], rar: [30, 1000], epi: [100, 4000], len: [400, 15000], myt: [2000, 100000] };
 export const BOOST_COINS = 25, BOOST_MS = 24 * 3600 * 1000;       // destacar um anuncio 24 h (so com moedas do Clube; as moedas nao convertem em euros)
@@ -16,8 +16,8 @@ const M = (store) => (store.house.market ??= { seq: 1, listings: [], sales: [] }
 
 const have = (u, id) => (u.inv ?? []).includes(id);
 const spare = (u, id) => u.stash?.[id] ?? 0;
-function giveItem(u, id) { if (have(u, id)) { (u.stash ??= {})[id] = spare(u, id) + 1; } else (u.inv ??= []).push(id); }
-function takeItem(u, id) {
+export function giveItem(u, id) { if (have(u, id)) { (u.stash ??= {})[id] = spare(u, id) + 1; } else (u.inv ??= []).push(id); }
+export function takeItem(u, id) {
   if (spare(u, id) > 0) { u.stash[id]--; if (!u.stash[id]) delete u.stash[id]; return; }
   u.inv = (u.inv ?? []).filter((x) => x !== id);                         // ultima copia: sai do inventario e deixa de estar equipada
   const it = BY_ID[id];
@@ -25,8 +25,8 @@ function takeItem(u, id) {
   if (u.showcase) u.showcase = u.showcase.filter((x) => x !== id);
   if (it?.type === 'avatar' && u.av?.e === it.emoji) u.av = { ...u.av, e: null };
 }
-const ageOk = (u, now) => now - (u.created ?? 0) >= MIN_AGE;
-const copies = (u, id) => (have(u, id) ? 1 : 0) + spare(u, id);
+export const ageOk = (u, now) => now - (u.created ?? 0) >= MIN_AGE;
+export const copies = (u, id) => (have(u, id) ? 1 : 0) + spare(u, id);
 
 export function view(u, store, now = Date.now()) {
   const m = M(store), last = {};

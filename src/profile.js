@@ -1,4 +1,5 @@
 import { equipped, isClub, ownedEmotes } from './shop.js';
+import { unseen } from './prizes.js';
 import { earn as boxEarn, total as boxTotal } from './boxes.js';
 import { passXp, showcaseOf, XP_PLAY as XPPLAY, XP_WIN as XPWIN } from './pass.js';
 import { HIST_FREE, HIST_CLUB } from './club.js';
@@ -99,7 +100,7 @@ export function setPriv(u, v) {
 export function publicProfile(u, now = Date.now()) {
   tick(u, now);
   return {
-    priv: { inv: u.priv?.inv ?? 'public', hide: !!u.fr?.hide },
+    priv: { inv: u.priv?.inv ?? 'public', hide: !!u.fr?.hide }, prizes: unseen(u),
     name: u.name, email: u.email ?? null, av: u.av ?? null, eq: equipped(u, now), replays: (u.replays ?? []).map((r, i) => ({ i, at: r.at, game: r.game })), emotes: ownedEmotes(u, now), showcase: showcaseOf(u, now), club: { active: isClub(u, now), until: u.club?.until ?? 0 }, boxes: boxTotal(u), admin: !!u.admin, banned: !!u.banned, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
     bonusIn: Math.max(0, BONUS_EVERY - (now - u.bonusAt)), bonus: BONUS,
     refill: { low: u.balance < REFILL_MIN, ready: u.balance < REFILL_MIN && u.refillDay !== dayKey(now), amount: REFILL_AMOUNT, min: REFILL_MIN },

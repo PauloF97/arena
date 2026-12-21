@@ -8,6 +8,8 @@ import * as Domino from './domino.js';
 import * as Damas from './damas.js';
 import { fxOf, leagueRecord, isClub, BY_ID, usable } from './shop.js';
 import { roomPerks, noteGame, cleanChat, isMuted } from './club.js';
+import { normPrize, awardPrize, normUserPrize, takePrizes, returnPrize } from './prizes.js';
+import { ageOk } from './market.js';
 import { suecaBot, sdBid, sdPlay, biscaBot, copasBot, dominoBot } from './bots.js';
 import { damasBot } from './damas.js';
 import * as Galo from './galo.js';
@@ -348,7 +350,7 @@ export class Room {
       id: this.id, game: this.curGame, fee, seats,
       practice: !!this.preset.practice, level: this.preset.practice ? (this.preset.level ?? 'normal') : null, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
       theme: this.preset.theme ?? null, chat: this.preset.chat ?? 'on',
-      friends: !!this.preset.friends, renounce: !!this.preset.renounce, mode: this.preset.mode ?? null, hostMine: this.preset.hostId === forUserId,
+      official: !!this.preset.official, prizes: this.preset.prizes ?? null, friends: !!this.preset.friends, renounce: !!this.preset.renounce, mode: this.preset.mode ?? null, hostMine: this.preset.hostId === forUserId,
       commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
       series: this.series ? { target: this.series.target, games: this.series.games, round: this.stage, score: this.score, teams: !isSolo(this.preset.game), inter: this.inter } : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
@@ -547,6 +549,13 @@ export class Room {
       proof: noShuffle(this.games) ? null : { seed: this.seed, commit: this.commit, n: this.preset.seats, stages: this.stageLogs },
     };
     for (const s of this.seats) if (s && !s.bot) { this.mgr.userRoom.delete(s.userId); this.mgr.lastRoom.set(s.userId, this.preset); }
+    if (this.preset.prizes?.length) {
+      const place = (i) => (this.multi ? 1 + this.totals.filter((v) => v > this.totals[i]).length : out.winners.includes(i) ? 1 : 99);
+      this.result.prizes = {};
+      const sp = this.preset.sponsor, nt = (this.preset.name ?? '') + (sp ? ` · ${sp.name}` : '');
+      for (const [u, i] of humans) { const k = place(i) - 1, pz = this.preset.prizes[k]; if (pz && awardPrize(this.mgr.store, this.mgr.ctx, u, pz, 'tour', nt)) { this.result.prizes[i] = pz; if (this.preset.held) this.preset.held[k] = null; } }
+      if (this.preset.held) { const left = this.preset.held; this.preset.held = left; this.releaseHeld(); }
+    }
     for (const [u, , amount] of humans) {
       const ids = recordGame(u, { game: this.preset.game, name: this.preset.name, fee, payout: amount, players: this.preset.seats, proof: this.result.proof, multi: this.multi, log: this.moves, names: this.seats.map((x) => x?.name ?? ''), seat: this.seats.findIndex((x) => x && x.userId === u.id) });
       leagueRecord(store.house, u, this.games, amount > fee); noteGame(u, fee > 0);
@@ -577,7 +586,14 @@ Room.prototype.finalizePractice = function (out) {
   this.pushAll(); this.mgr.store.save();
   setTimeout(() => this.mgr.rooms.delete(this.id), T.CLEANUP).unref?.();
 };
+Room.prototype.releaseHeld = function () {            // devolve a quem patrocinou os premios que ficaram por entregar
+  const sp = this.preset.sponsor, held = this.preset.held; if (!sp || !held) return;
+  const u = this.mgr.store.users.get(sp.id);
+  if (u) { for (const p of held) returnPrize(u, p); this.mgr.ctx.sendUser(u.id, { t: 'profile', profile: publicProfile(u) }); }
+  this.preset.held = null; this.mgr.store.save();
+};
 Room.prototype.destroy = function () {
+  if (this.status !== 'finished') this.releaseHeld();
   clearTimeout(this.timer); clearInterval(this.interval); this.timer = this.interval = null;
   this.status = 'finished';
   for (const s of this.seats) if (s && !s.bot) this.mgr.userRoom.delete(s.userId);
@@ -628,6 +644,7 @@ export class Manager {
   refundAll() {
     for (const r of this.rooms.values()) {
       if (r.status === 'finished') continue;
+      r.releaseHeld();
       for (const s of r.seats) if (s && !s.bot) { const u = this.store.users.get(s.userId); if (u) { this.store.adjust(u, r.preset.fee); noteSpend(u, -r.preset.fee); } }
     }
   }
@@ -660,6 +677,16 @@ export class Manager {
     const lim = canSpend(user, fee); if (!lim.ok) return lim;
     const early = this.earlyBlock(user, games); if (early) return early;
     const perks = roomPerks(user, cfg, this.store.house.settings.club?.freeRooms ?? 10); if (!perks.ok) return perks;
+    let sprizes = null;
+    if (Array.isArray(cfg.prizes) && cfg.prizes.some(Boolean)) {                   // o criador oferece caixas ou skins dele (so membros do Clube)
+      if (!isClub(user)) return { ok: false, error: 'E_CLUB_ONLY' };
+      if (!ageOk(user, Date.now())) return { ok: false, error: 'E_MKT_NEW' };
+      const places = games.length > 1 ? PAYOUTS[payout].length : 1;
+      sprizes = cfg.prizes.slice(0, places).map(normUserPrize);
+      while (sprizes.length && !sprizes[sprizes.length - 1]) sprizes.pop();
+      if (!sprizes.length) return { ok: false, error: 'E_BAD_CONFIG' };
+      if (!takePrizes(user, sprizes)) return { ok: false, error: 'E_NOT_OWNED' };
+    }
     const id = `r${++this.seq}`;
     let code = null;
     if (cfg.private) {
@@ -667,21 +694,45 @@ export class Manager {
       while ([...this.rooms.values()].some((r) => r.preset.code === code));
     }
     const name = String(cfg.name || '').replace(/[<>]/g, '').trim().slice(0, 28) || null;
-    const preset = { key: `custom:${id}`, custom: true, game: games[0], games, fee, seats, rake: rakePct / 100, payout, name, private: !!cfg.private, code, host: user.name, theme: perks.theme, chat: perks.chat };
+    const preset = { key: `custom:${id}`, custom: true, game: games[0], games, fee, seats, rake: rakePct / 100, payout, name, private: !!cfg.private, code, host: user.name, theme: perks.theme, chat: perks.chat, ...(sprizes ? { prizes: sprizes, held: [...sprizes], sponsor: { id: user.id, name: user.name } } : {}) };
     user.crDay.n++;
     const r = new Room(id, preset, this);
     this.rooms.set(id, r);
     r.addHuman(user);
     this.userRoom.set(user.id, id);
     r.pushAll();
+    if (sprizes) this.ctx.sendUser(user.id, { t: 'profile', profile: publicProfile(user) });
     return { ok: true };
+  }
+  // torneio oficial patrocinado: criado por um administrador, entrada livre ou em fichas, com premios extra (caixas, itens, Clube)
+  createOfficial(cfg) {
+    cfg = cfg || {};
+    const games = Array.isArray(cfg.games) ? cfg.games.filter((g) => this.gameOn(g)).slice(0, MAX_GAMES) : [];
+    if (!games.length || games.some((g) => SOLO.includes(g))) return { ok: false, error: 'E_BAD_CONFIG' };
+    const duel = games.some((g) => TWO.includes(g));
+    if (duel && (games.length !== 1 || !TWO.includes(games[0]))) return { ok: false, error: 'E_BAD_CONFIG' };
+    const cards = games.some((g) => g !== 'bingo');
+    const seats = duel ? 2 : cards ? 4 : Math.min(10, Math.max(2, Math.floor(Number(cfg.seats) || 4)));
+    const fee = Number(cfg.fee) || 0; if (fee !== 0 && !FEES.includes(fee)) return { ok: false, error: 'E_BAD_CONFIG' };
+    const payout = games.length > 1 ? (cfg.payout in PAYOUTS ? cfg.payout : 'winner') : 'winner';
+    if (PAYOUTS[payout].length > seats) return { ok: false, error: 'E_BAD_CONFIG' };
+    const prizes = (Array.isArray(cfg.prizes) ? cfg.prizes : []).slice(0, 3).map(normPrize);
+    while (prizes.length && !prizes[prizes.length - 1]) prizes.pop();
+    if (!prizes.some(Boolean)) return { ok: false, error: 'E_BAD_CONFIG' };
+    const id = `r${++this.seq}`;
+    const name = String(cfg.name || '').replace(/[<>]/g, '').trim().slice(0, 28) || null;
+    const preset = { key: `official:${id}`, official: true, repeat: !!cfg.repeat, cfg: { name, games, seats, fee, payout, prizes, repeat: !!cfg.repeat }, game: games[0], games, fee, seats, rake: this.rakePct() / 100, payout, name, private: false, host: 'Arena Play', prizes, chat: 'on' };
+    const r = new Room(id, preset, this);
+    this.rooms.set(id, r);
+    this.ctx.lobbyChanged();
+    return { ok: true, id };
   }
   again(user) {
     const p = this.lastRoom.get(user.id);
     if (!p) return { ok: false, error: 'E_NO_GAME' };
     if (p.friends) return this.friends(user, { games: p.series?.games ?? [p.game], target: p.series?.target ?? 1, mode: p.mode });
     if (p.practice) return this.practice(user, p.game, p.level);
-    if (p.custom) return this.create(user, { name: p.name, games: p.games, seats: p.seats, fee: p.fee, rake: Math.round(p.rake * 100), payout: p.payout, private: p.private, theme: p.theme, chat: p.chat });
+    if (p.custom) return this.create(user, { prizes: null, name: p.name, games: p.games, seats: p.seats, fee: p.fee, rake: Math.round(p.rake * 100), payout: p.payout, private: p.private, theme: p.theme, chat: p.chat });
     const r = [...this.rooms.values()].find((x) => x.preset.key === p.key && x.status === 'open');
     return r ? this.join(user, r.id) : { ok: false, error: 'E_ROOM_UNAVAILABLE' };
   }
@@ -714,6 +765,7 @@ export class Manager {
     this.userRoom.set(user.id, r.id);
     r.pushAll();
     r.maybeCountdown();
+    if (r.preset.official && r.preset.repeat && r.status !== 'open' && !r.preset.spawned) { r.preset.spawned = true; this.createOfficial(r.preset.cfg); }   // sempre ha um torneio igual aberto
     this.ensureOpen();
     return { ok: true };
   }
@@ -727,7 +779,7 @@ export class Manager {
     r.removeHuman(user);
     this.userRoom.delete(user.id);
     this.ctx.sendUser(user.id, { t: 'left' });
-    if (r.preset.custom && r.filled === 0) this.rooms.delete(r.id);
+    if (r.preset.custom && r.filled === 0) { r.releaseHeld(); this.rooms.delete(r.id); }
     else r.pushAll();
     this.ensureOpen();
     return { ok: true };
