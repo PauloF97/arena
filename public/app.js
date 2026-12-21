@@ -1108,7 +1108,7 @@ $app.addEventListener('click', (e) => {
     S.create = null; sfx.chip();
   }
   else if (a === 'copy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('code.copied'), true), () => toast(el.dataset.code, true)); }
-  else if (a === 'nav') { e.preventDefault(); S.menu = false; S.view = el.dataset.v; if (S.view === 'profile') { send({ t: 'profile' }); send({ t: 'shop' }); } if (S.view === 'shop' || S.view === 'club') { send({ t: 'shop' }); send({ t: 'wallet' }); send({ t: 'merch' }); send({ t: 'pass' }); send({ t: 'packs' }); } if (S.view === 'leagues') send({ t: 'leagues' }); if (S.view === 'admin') send({ t: 'admin:overview' }); render(); }
+  else if (a === 'nav') { e.preventDefault(); S.menu = false; S.view = el.dataset.v; if (S.view === 'profile') { send({ t: 'profile' }); send({ t: 'shop' }); } if (S.view === 'shop' || S.view === 'club') { send({ t: 'boxes' }); send({ t: 'shop' }); send({ t: 'wallet' }); send({ t: 'merch' }); send({ t: 'pass' }); send({ t: 'packs' }); } if (S.view === 'leagues') send({ t: 'leagues' }); if (S.view === 'admin') send({ t: 'admin:overview' }); render(); }
   else if (a === 'goprofile') { S.view = 'profile'; send({ t: 'profile' }); render(); }
   else if (a === 'logout') {
     if (confirm(t('acct.logout.confirm'))) { storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); }
