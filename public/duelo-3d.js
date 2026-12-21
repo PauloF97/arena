@@ -392,7 +392,7 @@ export class Renderer {
 
   build(game) {
     this.towerObj = game.towers.map((t) => { const o = makeTower(t.team, t.kind); o.position.set(wx(t.x), 0, wz(t.y)); this.scene.add(o); return o; });
-    this.labels = game.towers.map((t) => { const d = document.createElement('div'); d.className = `tl t${t.team === ME ? 0 : 1}${t.kind === 'king' ? ' k' : ''}`; d.innerHTML = '<b></b><i><s></s><u></u></i>'; this.ov.appendChild(d); return { d, b: d.firstChild, u: d.querySelector('u'), s: d.querySelector('s'), v: -1 }; });
+    this.labels = game.towers.map((t) => { const d = document.createElement('div'); d.className = `dtl t${t.team === ME ? 0 : 1}${t.kind === 'king' ? ' k' : ''}`; d.innerHTML = '<b></b><i><s></s><u></u></i>'; this.ov.appendChild(d); return { d, b: d.firstChild, u: d.querySelector('u'), s: d.querySelector('s'), v: -1 }; });
     this.built = true; this.sun.shadow.needsUpdate = true;
   }
 
