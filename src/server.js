@@ -85,8 +85,10 @@ const server = http.createServer((req, res) => {
 
 const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
-const ipOf = (req) => String(req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
+const ipOf = (req) => String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const perIp = new Map();
+const LOCAL = /^(127\.|::1$|::ffff:127\.|$)/; // ligacoes locais (testes) nao sofrem limites por IP
+const regs = new Map(); // registos por IP/hora
 const GATED = new Set(['packbuy', 'giftbuy', 'redeem', 'packs', 'refill', 'join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'clubpay', 'clubportal', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
 const MAX_PER_IP = Number(process.env.MAX_PER_IP) || 60; // muitos telemoveis partilham o mesmo IP (rede movel, wifi de grupo)
 
@@ -107,7 +109,8 @@ wss.on('connection', (ws, req) => {
     if (!m || typeof m.t !== 'string') return;
 
     if (m.t === 'hello') {
-      const u = store.auth(m.token, m.name);
+      const u = store.auth(m.token, m.name, LOCAL.test(ip) ? null : ip);
+      if (!u) return send(ws, { t: 'error', code: 'E_TOO_MANY' });
       u.admin = isAdminEmail(u.email);
       ws.user = u;
       if (!conns.has(u.id)) conns.set(u.id, new Set());
@@ -122,6 +125,7 @@ wss.on('connection', (ws, req) => {
     if (!u) return;
     if (m.t === 'register' || m.t === 'login') {
       if (mgr.userRoom.has(u.id)) return send(ws, { t: 'error', code: 'E_LEAVE_FIRST' });
+      if (m.t === 'register' && !LOCAL.test(ip)) { const now = Date.now(), a = (regs.get(ip) || []).filter((t) => now - t < 3600e3); if (a.length >= 10) return send(ws, { t: 'error', code: 'E_TOO_MANY' }); a.push(now); regs.set(ip, a); }
       const run = m.t === 'register' ? acc.register(store, u, m.email, m.password, { consent: m.consent === true && m.age === true, name: m.name }) : acc.login(store, ipOf(req), m.email, m.password);
       run.then((r) => {
         if (!r.ok) return send(ws, { t: 'error', code: r.error });

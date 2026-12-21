@@ -71,7 +71,7 @@ export function handle(env, u, m, reply) {
     case 'report': { const r = addReport(store.house, u, m); store.save(); return r; }
     case 'support': { const r = addTicket(store.house, u, m.text); if (!r.ok) return r; store.save(); reply({ t: 'supported' }); return { ok: true }; }
     case 'leagueJoin': { const r = leagueJoin(store.house, u, String(m.id)); if (!r.ok) return r; store.save(); reply({ t: 'leagues', list: leaguesView(store.house, u) }); return { ok: true }; }
-    case 'house': reply({ t: 'house', house: store.house, rake: mgr.rakePct() / 100 }); return null;
+    case 'house': { if (!u.admin) return { ok: false, error: 'E_FORBIDDEN' }; const h = store.house; reply({ t: 'house', house: { rake: h.rake, roomsPlayed: h.roomsPlayed, byGame: h.byGame, botFunded: h.botFunded, botWon: h.botWon }, rake: mgr.rakePct() / 100 }); return null; }
     case 'profile': reply({ t: 'profile', profile: publicProfile(ensure(u)), board: mgr.board(), ads: adInfo(u, store.house.settings.ad) }); return null;
     case 'bonus': {
       if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };

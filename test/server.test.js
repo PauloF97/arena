@@ -82,8 +82,14 @@ for (const [game, seats, fee] of [['sueca', 4, 100], ['bisca', 4, 100], ['copas'
 
 test(`treino com bots: sem dinheiro, sem comissao, sem estatisticas`, async () => {
   const p = await player('Treino');
-  p.send({ t: 'house' }); await p.until(() => p.last.house);
-  const h0 = JSON.stringify(p.last.house.house);
+  p.send({ t: 'house' }); await p.until(() => p.errors.includes('E_FORBIDDEN')); // so admins veem os dados da casa
+  const adm = await client('AdminH');
+  adm.send({ t: 'register', email: 'admin@exemplo.pt', password: 'password123', consent: true, age: true });
+  await adm.until(() => adm.last.profile?.profile.email || adm.errors.includes('E_EMAIL_TAKEN'));
+  if (adm.errors.includes('E_EMAIL_TAKEN')) { adm.send({ t: 'login', email: 'admin@exemplo.pt', password: 'password123' }); await adm.until(() => adm.last.session); const tk = adm.last.session.token; adm.ws.close(); const a2 = await client(undefined, tk); Object.assign(adm, a2); }
+  adm.send({ t: 'house' }); await adm.until(() => adm.last.house);
+  const h0 = JSON.stringify(adm.last.house.house);
+  assert.ok(!('gifts' in adm.last.house.house) && !('leads' in adm.last.house.house), 'sem dados sensiveis');
   const bal = p.balance;
   p.send({ t: 'practice', game: 'sueca' });
   await p.until(() => p.room?.room.practice);
@@ -97,9 +103,9 @@ test(`treino com bots: sem dinheiro, sem comissao, sem estatisticas`, async () =
   assert.ok(r.practice && r.payouts.every((x) => x === 0) && r.houseTake === 0);
   assert.ok(verifyProof(r.proof, r.proof.commit).ok, 'treino tambem tem prova verificavel');
   assert.equal(c.balance, bal, 'saldo intacto');
-  c.send({ t: 'house' }); c.last.house = null; c.send({ t: 'house' });
-  await c.until(() => c.last.house);
-  assert.equal(JSON.stringify(c.last.house.house), h0, 'a casa nao ganha nem perde com treinos');
+  adm.last.house = null; adm.send({ t: 'house' });
+  await adm.until(() => adm.last.house);
+  assert.equal(JSON.stringify(adm.last.house.house), h0, 'a casa nao ganha nem perde com treinos');
   c.send({ t: 'profile' }); await c.until(() => c.last.profile);
   assert.equal(c.last.profile.profile.played, 0, 'treino nao conta como jogo');
   c.ws.close();

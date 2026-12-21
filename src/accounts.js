@@ -28,6 +28,7 @@ export function tooMany(key, now = Date.now()) {
   fails.set(key, f);
   return f.length >= 5;
 }
+export function globalFails(key, now = Date.now()) { const f = (fails.get(key) || []).filter((t) => now - t < 15 * 60e3); fails.set(key, f); return f.length >= 25; }
 export const noteFail = (key, now = Date.now()) => fails.set(key, [...(fails.get(key) || []), now]);
 export const clearFails = (key) => fails.delete(key);
 
@@ -49,12 +50,15 @@ export async function login(store, ip, email, password) {
   email = normEmail(email);
   const key = ip + '|' + email;
   if (tooMany(key)) return { ok: false, error: 'E_TOO_MANY' };
+  const gkey = 'email|' + email; // limite global por email, independente do IP (impede ataques distribuidos)
+  if (globalFails(gkey)) return { ok: false, error: 'E_TOO_MANY' };
+  noteFail(gkey);
   noteFail(key); // conta ja a tentativa (mesmo as simultaneas); se acertar, e apagada
   const u = store.byEmail.get(email);
   // faz sempre o calculo (mesmo sem conta) para nao revelar se o email existe pelo tempo de resposta
   const good = await checkPassword(password, u?.pw ?? 's1$00$00');
   if (!u || !good) { return { ok: false, error: 'E_BAD_LOGIN' }; }
-  clearFails(key);
+  clearFails(key); clearFails(gkey);
   return { ok: true, user: u };
 }
 

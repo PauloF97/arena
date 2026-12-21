@@ -87,9 +87,14 @@ export class Store {
     const n = String(name ?? '').replace(/[\u0000-\u001f<>&"'`]/g, '').trim().slice(0, 16);
     return n || 'Jogador' + Math.floor(1000 + Math.random() * 9000);
   }
-  auth(token, name) {
+  auth(token, name, ip = '') {
     let u = typeof token === 'string' ? this.byToken.get(token) : null;
     if (!u) {
+      if (ip === null) { /* local: sem limite */ } else {
+      const now = Date.now(), h = (this.mint ??= new Map()), arr = (h.get(ip) || []).filter((t) => now - t < 3600e3);
+      const all = (this.mintAll ??= []).filter((t) => now - t < 3600e3); this.mintAll = all;
+      if (arr.length >= 40 || all.length >= 1500) return null; // limite de contas de convidado novas por hora
+      arr.push(now); h.set(ip, arr); all.push(now); }
       u = { id: 'u_' + randomBytes(5).toString('hex'), token: randomBytes(16).toString('hex'), name: this.cleanName(name), balance: START_BALANCE, played: 0, won: 0, created: Date.now() };
       this.users.set(u.id, u); this.byToken.set(u.token, u);
     } else if (name) u.name = this.cleanName(name);
