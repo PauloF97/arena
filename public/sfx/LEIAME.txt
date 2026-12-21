@@ -1,0 +1,6 @@
+Sons reais para o Duelo (opcional)
+---------------------------------
+Se existir o ficheiro manifest.json nesta pasta, o jogo usa gravações reais em vez dos sons sintetizados.
+Formato do manifest.json:  { "sword": ["sword1.ogg","sword2.ogg"], "boom": ["boom1.ogg"] }
+Nomes aceites: sword, thud, arrow, bow, rock, fire, magic, thunder, boom, deploy, tower, horn, win, lose
+Usa apenas sons com licença que permita uso comercial (por exemplo CC0) e guarda a origem.

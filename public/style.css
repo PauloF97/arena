@@ -1460,3 +1460,5 @@ body.in-duel{overflow:hidden;overscroll-behavior:none}
 .dl-count.mult{font-size:44px;text-align:center;color:#ffe27a;text-shadow:0 5px 0 #9b6a10,0 0 40px #ffb347;padding:0 12px;line-height:1}.dl-count.mult.hot{color:#ff9fd0;text-shadow:0 5px 0 #7a1c5a,0 0 50px #ff4fb0}.dl-count.mult.pop{animation:dlcount 1.6s cubic-bezier(.2,1.4,.4,1)}
 .dl-el.boost .dl-elf i{background:linear-gradient(90deg,#ff9b3b,#ffe27a);box-shadow:0 0 18px #ffb347}.dl-el.boost3 .dl-elf i{background:linear-gradient(90deg,#ff3bb0,#ffa0e0);box-shadow:0 0 20px #ff4fb0}.dl-el.boost,.dl-el.boost3{border-color:#ffd35a}
 .dl-time em{color:#ffd35a}
+.tl{font-size:13px}.tl b{padding:1px 8px;font-size:13px}.tl i{position:relative;width:60px;height:8px;border:1px solid #fff9}.tl.k i{width:78px;height:9px}.tl s{position:absolute;left:0;top:0;bottom:0;background:#fff;transition:width 1s .3s}.tl u{position:absolute;left:0;top:0;bottom:0;transition:width .15s}
+.dn{font-size:22px;-webkit-text-stroke:1px #000}.dn.big{font-size:32px}

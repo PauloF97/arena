@@ -1,6 +1,7 @@
 // Sons sintetizados (WebAudio), sem ficheiros. O browser so deixa tocar depois de um toque do utilizador.
 import { storage } from './i18n.js';
 let ctx = null, muted = storage.get('arena_mute') === '1';
+export const audioCtx = () => ac();
 export const isMuted = () => muted;
 export function setMuted(m) { muted = m; storage.set('arena_mute', m ? '1' : '0'); }
 function ac() {

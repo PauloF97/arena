@@ -2,6 +2,7 @@
 import { Duel, makeDuel, CARDS, CARD_IDS, DEFAULT_DECK, validDeck, TICK, MAX_ELIXIR, W, H, RIVER_Y, MATCH_SECS } from './duelo-engine.js';
 import { thumb, SPELL_ART } from './duelo-art.js';
 import { sfx } from './sfx.js';
+import { dsfx } from './duelo-sfx.js';
 import { storage, getLang } from './i18n.js';
 
 const TX = {
@@ -121,7 +122,7 @@ export function startDuel({ send, seed, rewarded, onExit, S }) {
   buildHand();
   G.vis = () => { G.last = performance.now(); }; document.addEventListener('visibilitychange', G.vis);
   G.raf = requestAnimationFrame(loop);
-  document.body.classList.add('in-duel'); window.__duelo = G;
+  dsfx.preload(); document.body.classList.add('in-duel'); window.__duelo = G;
 }
 
 function buildHand() {
@@ -200,7 +201,7 @@ function loop(now) {
     const before = Math.ceil(G.count); G.count -= dt;
     const k = root.querySelector('#dlK'), n = Math.ceil(G.count);
     if (G.count > 0) { if (n !== G.lastN) { G.lastN = n; k.textContent = n; k.className = 'dl-count go'; void k.offsetWidth; k.className = 'dl-count go pop'; sfx.tick(); } }
-    else { k.textContent = L().go; k.className = 'dl-count go pop last'; setTimeout(() => { if (k) k.textContent = ''; k.className = 'dl-count'; }, 700); sfx.win(); }
+    else { k.textContent = L().go; k.className = 'dl-count go pop last'; dsfx.start(); setTimeout(() => { if (k) k.textContent = ''; k.className = 'dl-count'; }, 700); sfx.win(); }
     dt = 0;
   }
   if (!game.over) {

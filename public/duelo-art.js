@@ -167,8 +167,8 @@ const thumbs = new Map();
 export function thumb(id, team = 0) {
   if (SPELL_ART[id]) return null;
   const key = id + team; if (thumbs.has(key)) return thumbs.get(key);
-  const c = document.createElement('canvas'); c.width = c.height = 192; const g = c.getContext('2d'), k = 192 / 150;
-  g.translate(96, 192 * 0.9); g.scale(k * 1.4, k * 1.4);
+  const c = document.createElement('canvas'); c.width = c.height = 384; const g = c.getContext('2d'), k = 384 / 150;
+  g.translate(192, 384 * 0.9); g.scale(k * 1.4, k * 1.4);
   KINDS[id](g, { team, back: true, phase: 0.1, atk: -1 });
   const url = c.toDataURL('image/png'); thumbs.set(key, url); return url;
 }
