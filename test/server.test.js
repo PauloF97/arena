@@ -627,3 +627,15 @@ test('nivel dos bots e repeticao: treino guarda as jogadas e o perfil publico na
   c.send({ t: 'clienterr', msg: 'teste', src: 'x.js:1' }); c.send({ t: 'pubprofile', uid: 'nao-existe' }); await c.until(() => c.errors.includes('E_NO_USER'));
   c.ws.close();
 });
+
+test('stop: treino com bots termina e nao mexe no saldo', async () => {
+  const p = await player('Stopper');
+  const bal = p.balance;
+  p.send({ t: 'practice', game: 'stop' }); await p.until(() => p.room?.room.practice);
+  await p.until(() => p.room?.game?.phase === 'write', 20000);
+  assert.ok(!('answers' in p.room.game));
+  p.send({ t: 'act', a: { t: 'fillall', a: ['x', 'y', 'z', 'w', 'v', 'u'] } });
+  p.send({ t: 'act', a: { t: 'stop' } }); await p.until(() => p.errors.includes('E_BAD_MOVE'));
+  await p.until(() => p.room?.room.status === 'finished', 90000);
+  assert.equal(p.balance, bal);
+});

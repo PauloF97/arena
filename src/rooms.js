@@ -12,6 +12,7 @@ import { suecaBot, sdBid, sdPlay, biscaBot, copasBot, dominoBot } from './bots.j
 import { damasBot } from './damas.js';
 import * as Galo from './galo.js';
 import * as Moinho from './moinho.js';
+import * as Stop from './stop.js';
 import { note } from './ops.js';
 import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
 import { ensure, canSpend, noteSpend, recordGame, publicProfile } from './profile.js';
@@ -22,12 +23,14 @@ export const LINE_SHARE = 0.20; // % do premio liquido do bingo que vai para a "
 const F = globalThis.process?.env?.FAST ? 1 / 25 : 1;
 const t = (ms) => Math.max(15, Math.round(ms * F));
 export const T = {
-  COUNTDOWN: t(5000), TURN: t(20000), BOT: t(700), ABSENT: t(1800),
+  COUNTDOWN: t(5000), TURN: t(20000), TICK: t(1000), BOT: t(700), ABSENT: t(1800),
   TRICK: t(1900), ROUND: t(3200), BINGO: t(2200), CLEANUP: t(180000),
 };
 
-export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, damas: {}, galo: {}, moinho: {}, subedesce: {}, bingo: {} };
-const TWO = ['damas', 'galo', 'moinho'];   // jogos de 2 jogadores, so em salas fixas e treino
+export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, damas: {}, galo: {}, moinho: {}, stop: {}, subedesce: {}, bingo: {} };
+const TWO = ['damas', 'galo', 'moinho'];
+const SOLO = ['stop'];                     // so treino e mesa de amigos (gratis): precisam de validacao humana das palavras
+const isSolo = (g) => g === 'copas' || g === 'stop';   // jogos em que cada um joga por si (sem duplas)   // jogos de 2 jogadores, so em salas fixas e treino
 
 // Torneios criados por jogadores
 export const FEES = [50, 100, 200, 500, 1000, 2000];          // cêntimos
@@ -74,7 +77,7 @@ export const PRESETS = [
 ];
 
 const BOT_NAMES = ['Rui', 'Inês', 'Tiago', 'Marta', 'Duarte', 'Sofia', 'Gonçalo', 'Beatriz', 'Miguel', 'Carla', 'Hugo', 'Rita'];
-const noShuffle = (games) => games.every((g) => TWO.includes(g));   // sem baralhagem nao ha prova a mostrar
+const noShuffle = (games) => games.every((g) => TWO.includes(g) || SOLO.includes(g));   // sem baralhagem nao ha prova a mostrar
 const pick = (a) => a[Math.floor(Math.random() * a.length)];
 export const LEVELS = ['easy', 'normal', 'hard'];
 const split = (total, ids) => (ids.length ? Math.floor(total / ids.length) : 0);
@@ -209,6 +212,23 @@ function makeAdapter(game, n, rng, opts = {}) {
       },
     };
   }
+  if (game === 'stop') {
+    const st = Stop.newStop(n, rng, { level: opts.level, isBot: opts.isBot });
+    Stop.start(st);
+    return {
+      game, tick: true, simul: true, tickMs: T.TICK, st,
+      draw: () => Stop.tick(st),
+      act: (seat, a) => Stop.act(st, seat, a || {}),
+      done: () => st.done,
+      log: () => ({}),
+      view: (seat) => Stop.view(st, seat),
+      settle(pool, net) {
+        const r = Stop.result(st), payouts = Array(n).fill(0);
+        r.winners.forEach((w) => (payouts[w] = split(net, r.winners)));
+        return { payouts, winners: r.winners, summary: { k: 'sum.stop', a: r.top, n: r.winners.length } };
+      },
+    };
+  }
   if (game === 'galo') {
     const st = Galo.newGalo();
     return {
@@ -317,7 +337,7 @@ export class Room {
   }
   get multi() { return this.games.length > 1 && !this.series; }
   get curGame() { return this.series ? this.series.games[this.stage % this.series.games.length] : this.games[Math.min(this.stage, this.games.length - 1)]; }
-  teamOf(seat) { return this.preset.game === 'copas' ? seat : seat % 2; }
+  teamOf(seat) { return isSolo(this.preset.game) ? seat : seat % 2; }
   get filled() { return this.seats.filter(Boolean).length; }
   seatOf(userId) { return this.seats.findIndex((s) => s && !s.bot && s.userId === userId); }
 
@@ -330,7 +350,7 @@ export class Room {
       theme: this.preset.theme ?? null, chat: this.preset.chat ?? 'on',
       friends: !!this.preset.friends, renounce: !!this.preset.renounce, mode: this.preset.mode ?? null, hostMine: this.preset.hostId === forUserId,
       commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
-      series: this.series ? { target: this.series.target, games: this.series.games, round: this.stage, score: this.score, teams: this.preset.game !== 'copas', inter: this.inter } : null,
+      series: this.series ? { target: this.series.target, games: this.series.games, round: this.stage, score: this.score, teams: !isSolo(this.preset.game), inter: this.inter } : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
       players: this.seats.map((s) => (s ? { uid: s.bot ? null : s.userId, name: s.name, bot: !!s.bot, av: s.av ?? null, fx: s.fx ?? null } : null)),
       mine, countdownEnd: this.countdownEnd, deadline: this.deadline,
@@ -404,13 +424,13 @@ export class Room {
   }
   startStage() {
     this.inter = null;
-    this.ad = makeAdapter(this.curGame, this.preset.seats, seededRng(stageSeed(this.seed, this.stage)), { renounce: !!this.preset.renounce });
+    this.ad = makeAdapter(this.curGame, this.preset.seats, seededRng(stageSeed(this.seed, this.stage)), { renounce: !!this.preset.renounce, level: this.preset.level, isBot: (x) => !!this.seats[x]?.bot });
     if (this.ad.tick) {
       this.interval = setInterval(() => {
         this.ad.draw();
         this.pushAll();
         if (this.ad.done()) this.finish();
-      }, T.BINGO);
+      }, this.ad.tickMs ?? T.BINGO);
     }
     this.pushAll();
     this.step();
@@ -440,8 +460,9 @@ export class Room {
   afterChange() { this.pushAll(); this.step(); }
 
   action(user, a) {
-    if (this.status !== 'playing' || this.ad.tick) return { ok: false, error: 'E_NO_GAME' };
+    if (this.status !== 'playing' || (this.ad.tick && !this.ad.simul)) return { ok: false, error: 'E_NO_GAME' };
     const seat = this.seatOf(user.id);
+    if (this.ad.simul) { if (seat < 0) return { ok: false, error: 'E_NOT_TURN' }; const rs = this.ad.act(seat, a || {}); if (rs.ok && a?.t !== 'fillall') this.pushAll(); return rs; }
     if (seat >= 0 && a?.t === 'accuse' && this.ad.st?.renounce) { const r0 = this.doAct(seat, a); if (r0.ok) this.afterChange(); return r0; }
     if (seat < 0 || this.ad.actor() !== seat) return { ok: false, error: 'E_NOT_TURN' };
     const res = this.doAct(seat, a);
@@ -451,7 +472,7 @@ export class Room {
   // regista cada jogada aceite (para a repeticao no historico)
   doAct(seat, a) {
     const res = this.ad.act(seat, a);
-    if (res.ok && a && this.moves.length < 320) {
+    if (res.ok && a && a.t !== 'fillall' && this.moves.length < 320) {
       const m = { s: seat, g: this.curGame };
       for (const k of ['t', 'card', 'tile', 'end', 'from', 'to', 'bid', 'n', 'i', 'at']) if (a[k] !== undefined && a[k] !== null) m[k] = typeof a[k] === 'string' ? a[k].slice(0, 12) : a[k];
       if (a.t === 'accuse') m.target = a.seat;
@@ -485,7 +506,7 @@ export class Room {
   finishSeries() {
     const o = this.ad.settle(1000, 1000, 250), win = new Set();
     for (const s of o.winners) win.add(this.teamOf(s));
-    const teams = this.preset.game === 'copas' ? 4 : 2;
+    const teams = isSolo(this.preset.game) ? 4 : 2;
     const gain = win.size && win.size < teams ? [...win] : [];       // empate: ninguem pontua
     for (const k of gain) this.score[k]++;
     const top = Math.max(...this.score);
@@ -493,7 +514,7 @@ export class Room {
       const wk = this.score.map((v, k) => (v === top ? k : -1)).filter((k) => k >= 0);
       const winners = this.seats.map((_, i) => i).filter((i) => wk.includes(this.teamOf(i)));
       this.inter = { round: this.stage, game: this.curGame, gain, last: true };
-      return this.finalize({ payouts: Array(this.preset.seats).fill(0), winners, summary: { k: 'sum.series', scores: this.preset.game === 'copas' ? this.score.join(' – ') : this.score.slice(0, 2).join(' – '), n: this.stage + 1 } });
+      return this.finalize({ payouts: Array(this.preset.seats).fill(0), winners, summary: { k: 'sum.series', scores: isSolo(this.preset.game) ? this.score.join(' – ') : this.score.slice(0, 2).join(' – '), n: this.stage + 1 } });
     }
     this.inter = { round: this.stage, game: this.curGame, gain };
     this.pushAll();
@@ -562,7 +583,7 @@ Room.prototype.destroy = function () {
   this.mgr.rooms.delete(this.id);
 };
 
-const FRIEND_GAMES = ['sueca', 'bisca', 'copas', 'domino'];
+const FRIEND_GAMES = ['sueca', 'bisca', 'copas', 'domino', 'stop'];
 export class Manager {
   constructor(store, ctx) {
     this.store = store; this.ctx = ctx;
@@ -625,7 +646,7 @@ export class Manager {
     cfg = cfg || {};
     const games = Array.isArray(cfg.games) ? cfg.games.filter((g) => this.gameOn(g)).slice(0, MAX_GAMES) : [];
     if (!games.length) return { ok: false, error: 'E_BAD_CONFIG' };
-    if (games.some((g) => TWO.includes(g))) return { ok: false, error: 'E_BAD_CONFIG' };   // Damas: 2 jogadores, so em salas fixas
+    if (games.some((g) => TWO.includes(g) || SOLO.includes(g))) return { ok: false, error: 'E_BAD_CONFIG' };   // Damas: 2 jogadores, so em salas fixas
     const cards = games.some((g) => g !== 'bingo');
     const seats = cards ? 4 : Math.min(10, Math.max(2, Math.floor(Number(cfg.seats) || 4)));
     const fee = Number(cfg.fee), rakePct = this.rakePct();
@@ -730,11 +751,11 @@ export class Manager {
     const list = (Array.isArray(cfg?.games) && cfg.games.length ? cfg.games : [cfg?.game]).map(String);
     const game = list[0];
     if (list.length > 8 || list.some((g) => !FRIEND_GAMES.includes(g) || !this.gameOn(g))) return { ok: false, error: 'E_BAD_CONFIG' };
-    if (list.includes('copas') && list.some((g) => g !== 'copas')) return { ok: false, error: 'E_BAD_CONFIG' };
+    for (const sg of ['copas', 'stop']) if (list.includes(sg) && list.some((g) => g !== sg)) return { ok: false, error: 'E_BAD_CONFIG' };
     const target = Math.max(1, Math.min(20, Math.floor(Number(cfg?.target)) || 1));
     const early = this.earlyBlock(user, [...new Set(list)]); if (early) return early;
     const series = list.length > 1 || target > 1 ? { games: list, target } : null;
-    const mode = game !== 'copas' && ['duo', 'duel'].includes(cfg?.mode) ? cfg.mode : 'full';
+    const mode = !isSolo(game) && ['duo', 'duel'].includes(cfg?.mode) ? cfg.mode : 'full';
     const id = `r${++this.seq}`;
     let code;
     do { code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); }

@@ -192,7 +192,7 @@ export const POINTS = { play: 5, win: 25 };
 const clean = (v, max) => String(v ?? '').replace(/[<>]/g, '').trim().slice(0, max);
 export function cleanLeague(m, cur = null, now = Date.now()) {
   const name = clean(m.name ?? cur?.name, 60); if (name.length < 3) return null;
-  const game = ['any', 'sueca', 'bisca', 'copas', 'domino', 'damas', 'galo', 'moinho', 'subedesce', 'bingo'].includes(m.game) ? m.game : (cur?.game ?? 'any');
+  const game = ['any', 'sueca', 'bisca', 'copas', 'domino', 'damas', 'galo', 'moinho', 'stop', 'subedesce', 'bingo'].includes(m.game) ? m.game : (cur?.game ?? 'any');
   const start = Number.isFinite(Number(m.start)) ? Number(m.start) : (cur?.start ?? now);
   const end = Number.isFinite(Number(m.end)) ? Number(m.end) : (cur?.end ?? now + 30 * 86400000);
   if (end <= start || end - start > 366 * 86400000) return null;

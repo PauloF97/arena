@@ -5,7 +5,7 @@ export const AV_COLORS = 12;
 const TABS = [['overview', 'Resumo'], ['stats', 'Gráficos'], ['system', 'Sistema'], ['users', 'Utilizadores'], ['rooms', 'Salas e torneios'], ['ads', 'Anúncios'], ['shop', 'Loja e Clube'], ['leagues', 'Ligas'], ['merch', 'Merchandising'], ['leads', 'Pedidos'], ['support', 'Suporte'], ['settings', 'Definições'], ['audit', 'Registo']];
 const ITEMS = 'fr-gold fr-flame fr-emerald fr-ice av-ninja av-wizard av-robot dk-gold dk-red tb-blue tb-red pc-gold pc-blue';
 const ymd = (ts) => new Date(ts).toISOString().slice(0, 10);
-const GNAME = { sueca: 'Sueca', bisca: 'Bisca', copas: 'Copas', domino: 'Dominó', damas: 'Damas', galo: 'Galo', moinho: 'Moinho', subedesce: 'Sobe e Desce', bingo: 'Bingo' };
+const GNAME = { sueca: 'Sueca', bisca: 'Bisca', copas: 'Copas', domino: 'Dominó', damas: 'Damas', galo: 'Galo', stop: 'Stop', moinho: 'Moinho', subedesce: 'Sobe e Desce', bingo: 'Bingo' };
 
 const load = (tab, send, S) => {
   if (tab === 'overview' || tab === 'settings' || tab === 'ads' || tab === 'shop') send({ t: 'admin:overview' });

@@ -1170,3 +1170,45 @@ html[data-pieces=pc-wood] .dboard .pc.r,.pv-pcs[data-p=pc-wood] .pr{--edge:#2a12
 .tut-h{margin:4px 0 8px;font-size:22px}.tut-t{margin:0 auto 14px;line-height:1.55;color:#d6dcea;font-size:15px;min-height:7.2em}
 .tut-dots{display:flex;gap:6px;justify-content:center;margin-bottom:14px}.tut-dots i{width:8px;height:8px;border-radius:50%;background:#2a3140}.tut-dots i.past{background:#6b5a2a}.tut-dots i.on{background:#e9c46a;box-shadow:0 0 8px #e9c46a;width:20px;border-radius:99px}
 .tut-btns{gap:10px}.trainrow{flex-wrap:wrap}
+
+/* ---------- STOP (Adedonha) ---------- */
+.stopwrap{margin:8px 2px 0;padding:12px;border-radius:18px;background:radial-gradient(circle at 50% 0,#1f8060,#0e4b37 80%);box-shadow:inset 0 0 30px #0009,0 10px 30px #000a}
+.stophead{display:flex;align-items:center;justify-content:space-between;gap:12px}.stoprd{font-weight:700;font-size:15px}.stoprd small{display:block;font-weight:400;color:#bfe3d2;font-size:12px}
+.stopletter{width:74px;height:74px;border-radius:18px;display:grid;place-items:center;font-size:48px;font-weight:800;color:#3a2a06;background:linear-gradient(135deg,#ffe9a0,#e9c46a 60%,#b98a22);box-shadow:0 6px 14px #000a,inset 0 2px 4px #fff8}
+.stoptimer{height:6px;background:#0007;border-radius:3px;overflow:hidden;margin:10px 0}.stoptimer i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#e9c46a,#ffe08a);transition:width .25s linear}
+.stopalert{margin:6px 0}
+.stopsheet{display:grid;gap:8px;margin:8px 0 10px}
+.strow{display:flex;align-items:center;gap:10px;background:#0b1a14cc;border:1px solid #2a5a45;border-radius:12px;padding:6px 8px 6px 12px}.strow.ok{border-color:#3ddc97}
+.strow span{flex:0 0 84px;font-size:13px;color:#bfe3d2}
+.stin{flex:1;min-width:0;background:#07140e;border:1px solid #2a3140;border-radius:9px;color:#fff;font:inherit;font-size:17px;padding:10px 10px}.stin:focus{outline:2px solid #e9c46a;border-color:#e9c46a}
+.stopbtn{display:block;width:100%;padding:16px;border:0;border-radius:16px;font:inherit;font-size:22px;font-weight:800;letter-spacing:.08em;color:#fff;background:linear-gradient(180deg,#ff6b57,#c8321f);box-shadow:0 8px 18px #c8321f66,inset 0 2px 3px #fff5;cursor:pointer}.stopbtn:disabled{filter:grayscale(.8) brightness(.6);cursor:not-allowed;box-shadow:none}.stopbtn:not(:disabled):active{transform:scale(.98)}
+.stophint{margin:8px 0}
+.stoprivals{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}.stoprv{display:flex;align-items:center;gap:6px;background:#0b1a14cc;border-radius:99px;padding:4px 10px 4px 4px;font-size:12px}.stoprv i{font-style:normal;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stoprv b{color:#e9c46a}
+.stoptot{display:grid;gap:6px;margin:10px 0}.stoptot>div{display:flex;align-items:center;gap:8px;background:#0b1a14cc;border-radius:12px;padding:6px 10px}.stoptot>div.mine{outline:1px solid #e9c46a}.stoptot span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.stoptot em{font-style:normal;color:#3ddc97;font-size:13px}.stoptot b{min-width:38px;text-align:right;font-size:18px;color:#e9c46a}
+.stopcat{background:#0b1a14cc;border-radius:14px;padding:8px 10px;margin:8px 0}.stopcat h4{margin:0 0 6px;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#bfe3d2}
+.stopans{display:flex;align-items:center;gap:8px;padding:5px 0;border-top:1px solid #ffffff10}.stopans:first-of-type{border-top:0}.stopans .w{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;font-size:16px}.stopans .w i{color:#6b7a8c;font-style:normal}.stopans.mine .w{color:#ffe9a0}.stopans.dead .w{text-decoration:line-through;color:#9aa3b5}
+.pts{min-width:34px;text-align:center;border-radius:8px;padding:2px 6px;font-size:13px;background:#1a2132;color:#9aa3b5}.pts.p10{background:#1f6b47;color:#c9ffe3}.pts.p5{background:#6b5a2a;color:#ffe9a0}
+.flag{width:46px;height:34px;border:1px solid #2a3140;border-radius:9px;background:#0e1320;color:#9aa3b5;font:inherit;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:3px}.flag.on{background:#6b1f14;color:#ffb3a6;border-color:#c8321f}.flag small{font-size:11px}.flag.ph{visibility:hidden}
+.gart.stp{display:grid;place-items:center}.gart.stp b{width:54px;height:54px;border-radius:14px;display:grid;place-items:center;font-size:34px;color:#3a2a06;background:linear-gradient(135deg,#ffe9a0,#e9c46a 60%,#b98a22);box-shadow:0 6px 12px #000a}
+
+/* ---------- LOBBY: grelha de jogos (versao limpa) ---------- */
+.topbar{background:#080a12!important}.tabbar{background:#080a12!important}
+.gtitle{margin:22px 0 10px;font-size:22px}
+.gtiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+@media(min-width:700px){.gtiles{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:1000px){.gtiles{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.gtile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:14px 14px 12px;border:1px solid #ffffff1c;border-radius:18px;background:linear-gradient(160deg,#162235,#0d1320);color:inherit;text-align:left;cursor:pointer;font:inherit;min-width:0}
+.gtile:active{transform:scale(.98)}.gtile:hover{border-color:#e9c46a66}
+.gt-art{height:66px;width:100%;display:grid;place-items:center;margin-bottom:8px;overflow:hidden;border-radius:12px;background:#ffffff08}
+.gt-art .gart{transform:scale(.86)}
+.gtile b{font-size:17px;line-height:1.2}.gtile small{color:var(--mute,#9aa3b5);font-size:12px}.gtile em{font-style:normal;font-size:12px;font-weight:700;color:#e9c46a}
+.gt-live{position:absolute;top:12px;right:12px;width:9px;height:9px;border-radius:50%;background:#3ddc97;box-shadow:0 0 8px #3ddc97}
+.gback{background:none;border:0;color:#e9c46a;font:inherit;font-weight:700;padding:14px 2px 4px;cursor:pointer}
+.gpage{margin-top:6px}.gactions{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0 8px}.glevel{margin:0 0 6px}.gsub{margin:20px 0 10px;font-size:16px;color:#bfc7d8}.gnone{margin:18px 0}
+.hero{padding-bottom:0}.hero-cards{display:none}
+.gart.gal{display:flex;align-items:center;justify-content:center;gap:6px;font-size:24px}
+.gart.moi svg{width:58px;height:58px}
+.gart.stp b{width:46px;height:46px;font-size:28px}
+/* Stop: corrige larguras e conflito de classes */
+.strow{overflow:hidden}.strow span{flex:0 0 78px}.stin{width:auto!important;flex:1 1 0!important;min-width:0!important}
+.stoptot .av,.stopans .av,.stoprv .av{flex:none}.stopans .who{flex:none;display:flex}
+.stopans .wn{flex:0 0 64px;font-size:11px;color:#9bb5a8;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

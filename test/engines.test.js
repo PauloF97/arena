@@ -442,3 +442,33 @@ test('moinho: moinhos, remocao, voo e 100 jogos bot contra bot validos', () => {
     const r = moinho.result(s); assert.ok(r.draw || r.winnerSeat === 0 || r.winnerSeat === 1);
   }
 });
+
+import * as stop from '../src/stop.js';
+import { mulberry32 as mb } from '../src/rng.js';
+test('stop: pontuacao 10/5/0, letra obrigatoria e contestacao por maioria', () => {
+  const ans = [['Ana', 'Aranha', 'Aveiro', 'Ameixa', 'Abajur', 'Azul'], ['Ana', 'Águia', 'Braga', '', 'Abajur', 'azul'], ['Alberto', 'Abelha', 'Angola', 'Amora', 'Anel', 'Amarelo']];
+  const { pts } = stop.scoreRound(ans, 'A');
+  assert.deepEqual(pts[0], [5, 10, 10, 10, 5, 5]);
+  assert.deepEqual(pts[1], [5, 10, 0, 0, 5, 5], 'Braga nao comeca por A; vazio vale 0; acentos e maiusculas ignorados');
+  assert.deepEqual(pts[2], [10, 10, 10, 10, 10, 10]);
+  assert.equal(stop.scoreRound(ans, 'A', new Set(['0:1'])).pts[0][1], 0, 'resposta anulada');
+  const st = stop.newStop(3, mb(3), { isBot: () => false }); stop.start(st, 0); const L = st.letters[0];
+  assert.equal(stop.act(st, 0, { t: 'stop' }, 1).ok, false, 'nao pode dar stop sem tudo preenchido');
+  stop.act(st, 0, { t: 'fillall', a: Array(6).fill(L + 'xyz') }, 2);
+  assert.equal(stop.act(st, 0, { t: 'stop' }, 3).ok, true);
+  assert.equal(stop.act(st, 1, { t: 'stop' }, 4).ok, false, 'so um STOP por ronda');
+  stop.tick(st, 1e9); assert.equal(st.phase, 'review');
+  assert.equal(stop.act(st, 0, { t: 'contest', seat: 0, cat: 0 }, 1e9 + 1).ok, false, 'nao contesta as proprias');
+  stop.act(st, 1, { t: 'contest', seat: 0, cat: 0 }, 1e9 + 1);
+  assert.equal(stop.view(st, 2).pts[0][0], 10, '1 voto nao chega');
+  stop.act(st, 2, { t: 'contest', seat: 0, cat: 0 }, 1e9 + 2);
+  assert.equal(stop.view(st, 2).pts[0][0], 0, 'maioria anula');
+  assert.equal(stop.view(st, 2).answers.length, 3);
+});
+test('stop: jogo completo com bots termina e a vista nao revela respostas durante a escrita', () => {
+  const st = stop.newStop(4, mb(11), { isBot: (s) => s > 0, level: 'hard' }); let now = 0; stop.start(st, now);
+  const v = stop.view(st, 0); assert.ok(!('answers' in v) && Array.isArray(v.filled));
+  for (let i = 0; i < 2000 && !st.done; i++) { now += 1000; stop.tick(st, now); }
+  assert.ok(st.done); assert.equal(st.history.length, stop.ROUNDS);
+  assert.ok(stop.result(st).winners.length >= 1);
+});

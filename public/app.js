@@ -8,6 +8,7 @@ import { landingView, legalView, legalPage, footerHtml, bizView } from './site.j
 import { AVATARS, AV_COLORS, adminView, adminOnMsg, adminClick, adminSubmit } from './admin-ui.js';
 import { duelViews } from './duel-ui.js';
 import { tutView, TUT } from './tutorial.js';
+import { stopViews, okWord } from './stop-ui.js';
 const tutSeen = () => { try { return JSON.parse(storage.get('arena_tut') || '[]'); } catch { return []; } };
 const tutOpen = (g, auto) => { if (!TUT[g]) return; S.tut = { game: g, step: 0, auto }; render(); };
 const tutClose = () => { if (S.tut) { const seen = tutSeen(); if (!seen.includes(S.tut.game)) storage.set('arena_tut', JSON.stringify([...seen, S.tut.game])); } S.tut = null; render(); };
@@ -50,9 +51,10 @@ function onMsg(m) {
     case 'room': {
       if (!S.room || S.room.room.id !== m.room.id) { S.seen.clear(); S.lastKey = ''; }
       if (m.room.commit && m.room.status !== 'finished' && !S.commits[m.room.id]) S.commits[m.room.id] = m.room.commit;
-      const key = JSON.stringify([m.room.status, m.room.filled, m.room.countdownEnd, m.room.players, m.game, m.result, m.room.tour, m.room.series]);
+      const gk = m.game?.game === 'stop' && m.game.phase === 'write' ? { ...m.game, mine: null, filled: null } : m.game;
+      const key = JSON.stringify([m.room.status, m.room.filled, m.room.countdownEnd, m.room.players, gk, m.result, m.room.tour, m.room.series]);
       const same = key === S.lastKey; S.lastKey = key; S.room = m; if (!same) S.sel = null;
-      if (same) { tick(); return; }
+      if (same) { stopPatch(); tick(); return; }
       break;
     }
     case 'profile':
@@ -163,7 +165,8 @@ const tierOf = (fee) => (fee <= 100 ? 1 : fee <= 200 ? 2 : fee <= 500 ? 3 : 4);
 
 function gameArt(g) {
   if (g === 'bingo') return `<div class="gart bingo">${[12, 47, 81].map((n, i) => `<span style="--i:${i}">${ballHtml(n, 'sm')}</span>`).join('')}</div>`;
-  const cards = g === 'sueca' ? ['7S', 'AH', 'KD'] : g === 'bisca' ? ['AC', '7H', 'JD'] : g === 'copas' ? ['QS', '5H', 'AH'] : g === 'domino' || g === 'damas' || g === 'galo' || g === 'moinho' ? null : ['3C', '5H', 'JS'];
+  const cards = g === 'sueca' ? ['7S', 'AH', 'KD'] : g === 'bisca' ? ['AC', '7H', 'JD'] : g === 'copas' ? ['QS', '5H', 'AH'] : g === 'domino' || g === 'damas' || g === 'galo' || g === 'moinho' || g === 'stop' ? null : ['3C', '5H', 'JS'];
+  if (!cards && g === 'stop') return `<div class="gart stp"><b>A</b></div>`;
   if (!cards && g === 'galo') return `<div class="gart gal"><b>✕</b><b>○</b><b>✕</b></div>`;
   if (!cards && g === 'moinho') return `<div class="gart moi"><svg viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80"/><rect x="32" y="32" width="36" height="36"/><path d="M50 10V32M50 68V90M10 50H32M68 50H90"/><circle cx="10" cy="10" r="7" class="a"/><circle cx="50" cy="10" r="7" class="a"/><circle cx="90" cy="10" r="7" class="a"/><circle cx="50" cy="68" r="7" class="b"/></svg></div>`;
   if (!cards && g === 'damas') return `<div class="gart dam"><span class="pc w"></span><span class="pc r"></span><span class="pc w k"></span></div>`;
@@ -185,7 +188,7 @@ function roomCard(r) {
   </div>`;
 }
 
-const gIcon = { sueca: '♠', bisca: '♣', copas: '♥', domino: '🁣', damas: '⛀', galo: '✕', moinho: '◫', subedesce: '↕', bingo: '●' };
+const gIcon = { stop: '✋', sueca: '♠', bisca: '♣', copas: '♥', domino: '🁣', damas: '⛀', galo: '✕', moinho: '◫', subedesce: '↕', bingo: '●' };
 const gChips = (games) => games.map((g, i) => `<span class="gchip ${g}">${games.length > 1 ? i + 1 + '. ' : ''}${gIcon[g] ?? ''} ${esc(gameLabel(g))}</span>`).join('');
 
 function customCard(r) {
@@ -219,7 +222,7 @@ function createView() {
   const payouts = Object.entries(cfg.payouts).filter(([, sh]) => sh.length <= seats).map(([k]) => k);
   if (!payouts.includes(c.payout)) c.payout = 'winner';
   const sel = (name, opts, cur) => `<select data-cr="${name}">${opts.map(([v, l]) => `<option value="${v}" ${String(v) === String(cur) ? 'selected' : ''}>${l}</option>`).join('')}</select>`;
-  const picker = Object.keys(cfg.games).filter((g) => !['damas', 'galo', 'moinho'].includes(g)).map((g) => `<button type="button" class="gpick ${g}" data-act="cr-add" data-g="${g}" ${c.games.length >= 4 ? 'disabled' : ''}>${gIcon[g]} ${esc(gameLabel(g))}</button>`).join('');
+  const picker = Object.keys(cfg.games).filter((g) => !['damas', 'galo', 'moinho', 'stop'].includes(g)).map((g) => `<button type="button" class="gpick ${g}" data-act="cr-add" data-g="${g}" ${c.games.length >= 4 ? 'disabled' : ''}>${gIcon[g]} ${esc(gameLabel(g))}</button>`).join('');
   const seq = c.games.length ? c.games.map((g, i) => `<span class="gchip ${g}">${i + 1}. ${gIcon[g]} ${esc(gameLabel(g))} <button type="button" data-act="cr-rm" data-i="${i}" aria-label="remove">✕</button></span>`).join('') : `<span class="dim">${t('cr.empty')}</span>`;
   const ok = c.games.length > 0 && S.balance >= c.fee;
   const clubOn = !!S.profile?.club?.active;
@@ -279,23 +282,26 @@ function saveBanner() {
   if (!S.config?.accounts || !S.profile || S.profile.email) return '';
   return `<button class="bonus save" data-act="goprofile"><span>💾</span><b>${t('acct.banner')}</b><small>${t('acct.banner.sub')}</small></button>`;
 }
+const G_PLAYERS = { sueca: '4', bisca: '4', copas: '4', domino: '4', damas: '2', galo: '2', moinho: '2', subedesce: '4', bingo: '2–10', stop: '2–4' };
+function gameTile(g, playing) {
+  const open = S.rooms.filter((r) => !r.custom && !r.practice && r.game === g && r.status !== 'playing');
+  const min = open.length ? Math.min(...open.map((r) => r.fee)) : null, live = playing.some((r) => r.game === g);
+  return `<button class="gtile" data-act="gfilter" data-g="${g}">${live ? '<span class="gt-live" title="live"></span>' : ''}<div class="gt-art">${gameArt(g)}</div><b>${esc(gameLabel(g))}</b><small>${t('gt.p', { n: G_PLAYERS[g] ?? '4' })}</small><em>${min != null ? t('gt.from', { p: eur(min) }) : t('gt.free')}</em></button>`;
+}
 function lobbyView() {
-  const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p>
-    <div class="trust">${['rng', 'exit', 'demo'].map((k) => `<span><i>✓</i>${t('trust.' + k)}</span>`).join('')}</div></div>
-    <div class="hero-cards" aria-hidden="true">
-      <div class="fc c1 card3d">${cardFace('AS')}</div><div class="fc c2 card3d">${cardFace('KH')}</div><div class="fc c3 card3d">${cardFace('7D')}</div>
-      <div class="fc b1">${ballHtml(7, 'lg')}</div><div class="fc b2">${ballHtml(64, 'md')}</div></div></section>`;
   const playing = S.rooms.filter((r) => r.status === 'playing' && !r.custom && !r.practice);
   const gkeys = Object.keys(S.config?.games ?? {}), gf = gkeys.includes(S.gfilter) ? S.gfilter : 'all';
-  const chips = `<div class="gchips" role="tablist"><button class="${gf === 'all' ? 'on' : ''}" data-act="gfilter" data-g="all">${t('gf.all')}</button>${gkeys.map((g) => `<button class="${gf === g ? 'on' : ''}" data-act="gfilter" data-g="${g}">${esc(gameLabel(g))}</button>`).join('')}</div>`;
-  const sections = gkeys.filter((g) => gf === 'all' || g === gf).map((g) => {
-    const open = S.rooms.filter((r) => !r.custom && !r.practice && r.game === g && r.status !== 'playing').sort((a, b) => a.fee - b.fee);
+  if (gf !== 'all') {
+    const g = gf, open = S.rooms.filter((r) => !r.custom && !r.practice && r.game === g && r.status !== 'playing').sort((a, b) => a.fee - b.fee);
     const live = playing.filter((r) => r.game === g).length;
-    return `<section class="gsec"><div class="gh">${gameArt(g)}<div><h2>${esc(gameLabel(g))}</h2><p class="blurb">${t('blurb.' + g)}${live ? ` <span class="livepill"><i></i>${t('live', { n: live })}</span>` : ''}</p></div></div>
-      <div class="trainrow"><button class="btn sm ghost" data-act="tut" data-g="${g}">❓ ${t('tut.btn')}</button><button class="btn sm ghost" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>${t('practice.btn')}</button>${levelPick('lvl')}</div>
-      <div class="grid">${open.map(roomCard).join('')}</div></section>`;
-  }).join('');
-  return hero + refillBanner() + bonusBanner() + communitySection() + chips + sections;
+    return `<button class="gback" data-act="gfilter" data-g="all">← ${t('gt.back')}</button>
+      <section class="gsec gpage"><div class="gh">${gameArt(g)}<div><h2>${esc(gameLabel(g))}</h2><p class="blurb">${t('blurb.' + g)}${live ? ` <span class="livepill"><i></i>${t('live', { n: live })}</span>` : ''}</p></div></div>
+      <div class="gactions"><button class="btn" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>🤖 ${t('practice.btn')}</button><button class="btn ghost" data-act="tut" data-g="${g}">❓ ${t('tut.btn')}</button>${FR_GAMES.includes(g) ? `<button class="btn ghost" data-act="fr-open" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>🤝 ${t('fr.btn')}</button>` : ''}</div>
+      <div class="glevel">${levelPick('lvl')}</div>
+      ${open.length ? `<h3 class="gsub">${t('gt.rooms')}</h3><div class="grid">${open.map(roomCard).join('')}</div>` : `<p class="dim gnone">${t('gt.noroom')}</p>`}</section>`;
+  }
+  const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p></div></section>`;
+  return hero + refillBanner() + bonusBanner() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}</div>` + communitySection();
 }
 
 /* ---------- sala de espera ---------- */
@@ -369,10 +375,11 @@ const endDrag = (e, cancel) => {
 };
 document.addEventListener('pointerup', (e) => endDrag(e, false));
 document.addEventListener('pointercancel', (e) => endDrag(e, true));
-const FR_GAMES = ['sueca', 'bisca', 'copas', 'domino'];
+const FR_GAMES = ['sueca', 'bisca', 'copas', 'domino', 'stop'];
+const SOLO_G = ['copas', 'stop'];
 function friendsModal() {
-  const f = S.friends, on = S.config?.games ?? {}, copas = f.games.includes('copas'), teams = !copas;
-  const pick = FR_GAMES.filter((g) => g in on).map((g) => `<button type="button" class="gpick ${g}" data-act="fr-game" data-g="${g}" ${(copas && g !== 'copas') || (f.games.length && !copas && g === 'copas') || f.games.length >= 8 ? 'disabled' : ''}>${gIcon[g]} ${esc(gameLabel(g))}</button>`).join('');
+  const f = S.friends, on = S.config?.games ?? {}, solo = f.games.find((g) => SOLO_G.includes(g)), copas = !!solo, teams = !copas;
+  const pick = FR_GAMES.filter((g) => g in on).map((g) => `<button type="button" class="gpick ${g}" data-act="fr-game" data-g="${g}" ${(solo && g !== solo) || (f.games.length && !solo && SOLO_G.includes(g)) || f.games.length >= 8 ? 'disabled' : ''}>${gIcon[g]} ${esc(gameLabel(g))}</button>`).join('');
   const seq = f.games.length ? f.games.map((g, i) => `<button type="button" class="gchip ${g}" data-act="fr-del" data-i="${i}" title="✕">${i + 1}. ${gIcon[g]} ${esc(gameLabel(g))} ✕</button>`).join('') : `<span class="tag">${t('fr.pickgames')}</span>`;
   const targets = [1, 3, 5, 10].map((n) => `<button type="button" class="gpick ${f.target === n ? 'on' : ''}" data-act="fr-target" data-n="${n}">${n}</button>`).join('') + `<button type="button" class="gpick ${![1, 3, 5, 10].includes(f.target) ? 'on' : ''}" data-act="fr-target-x">✎ ${![1, 3, 5, 10].includes(f.target) ? f.target : t('fr.other')}</button>`;
   const modes = [['duo', '🤝'], ['duel', '⚔️'], ['full', '👥']].map(([k, ic]) => `<button type="button" class="opt ${f.mode === k ? 'on' : ''}" data-act="fr-mode" data-m="${k}"><i>${ic}</i><span><b>${t('fr.m.' + k)}</b><small>${t('fr.m.' + k + '.d')}</small></span></button>`).join('');
@@ -380,7 +387,7 @@ function friendsModal() {
   return `<div class="overlay"><div class="crbox" role="dialog"><h3>🤝 ${t('fr.title')}</h3><p class="tag">${t('fr.sub')}</p>
     <div class="fld"><span>${t('fr.game')}</span><div class="picker">${pick}</div><div class="gchips seq">${seq}</div>${f.games.length > 1 ? `<p class="tag">${t('fr.rot')}</p>` : ''}</div>
     <div class="fld"><span>${t('fr.target')}</span><div class="picker">${targets}</div>${multi ? `<p class="tag">${t('fr.target.d', { n: f.target })}</p>` : ''}</div>
-    ${teams ? `<div class="fld"><span>${t('fr.how')}</span><div class="fmodes">${modes}</div></div>` : `<p class="tag">${t('fr.copas')}</p>`}
+    ${teams ? `<div class="fld"><span>${t('fr.how')}</span><div class="fmodes">${modes}</div></div>` : `<p class="tag">${t(solo === 'stop' ? 'fr.stop' : 'fr.copas')}</p>`}
     <div class="fld"><span>${t('bot.level')}</span>${levelPick('lvl')}</div>
     ${ren ? `<div class="fld"><button type="button" class="opt ${f.renounce ? 'on' : ''}" data-act="fr-ren"><i>🚩</i><span><b>${t('fr.ren')}</b><small>${t('fr.ren.d')}</small></span></button></div>` : ''}
     <p class="tag">🔒 ${t('fr.note')}</p>
@@ -407,7 +414,7 @@ function seriesInter(room) {
 const botLevel = () => (['easy', 'normal', 'hard'].includes(S.botLevel) ? S.botLevel : (S.botLevel = storage.get('arena_level') || 'normal'));
 const levelPick = () => `<span class="lvlpick" role="group" aria-label="${t('bot.level')}">${['easy', 'normal', 'hard'].map((k) => `<button type="button" class="${botLevel() === k ? 'on' : ''}" data-act="botlevel" data-l="${k}">${t('bot.' + k)}</button>`).join('')}</span>`;
 function friendsWait(room) {
-  const me = S.room.seat, cd = room.status === 'countdown', teams = room.game !== 'copas';
+  const me = S.room.seat, cd = room.status === 'countdown', teams = room.game !== 'copas' && room.game !== 'stop';
   const humans = room.players.filter((p) => p && !p.bot).length;
   const spot = (cls, s) => {
     const p = room.players[s], tm = !teams ? '' : (s % 2 === me % 2 ? 'us' : 'them');
@@ -557,6 +564,7 @@ function dominoView(room, g) {
 }
 
 const DUEL = duelViews({ t, esc, avatar, turnBanner, S });
+const STOPV = stopViews({ t, esc, avatar, S });
 /* ---------- Damas ---------- */
 function damasView(room, g) {
   const me = g.you, opp = 1 - me, mine = g.turn === me;
@@ -688,7 +696,7 @@ function roomView() {
   const head = `<div class="rhead"><h1>${title}</h1><button class="pill fspill" data-act="fs">⛶ ${t('fs.title')}</button>${TUT[room.game ?? room.games?.[0]] ? `<button class="pill fspill" data-act="tut" data-g="${room.game ?? room.games?.[0]}">❓ ${t('tut.btn')}</button>` : ''}${room.friends ? `<span class="pill">🤝 ${t('fr.pill')}</span>` : room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">${t('demo.short')}</span></div>`;
   if (room.status === 'open' || room.status === 'countdown') return head + waitView(room);
   let body = '';
-  if (game) body = game.game === 'sueca' || game.game === 'bisca' ? suecaView(room, game) : game.game === 'copas' ? copasView(room, game) : game.game === 'domino' ? dominoView(room, game) : game.game === 'damas' ? damasView(room, game) : game.game === 'galo' ? DUEL.galoView(room, game) : game.game === 'moinho' ? DUEL.moinhoView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
+  if (game) body = game.game === 'sueca' || game.game === 'bisca' ? suecaView(room, game) : game.game === 'copas' ? copasView(room, game) : game.game === 'domino' ? dominoView(room, game) : game.game === 'damas' ? damasView(room, game) : game.game === 'stop' ? STOPV.stopView(room.room ?? room, game) : game.game === 'galo' ? DUEL.galoView(room, game) : game.game === 'moinho' ? DUEL.moinhoView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
   const bar = room.tour ? tourBar(room) : room.series && room.status !== 'open' && room.status !== 'countdown' ? seriesBar(room) : '';
   const inter = room.tour?.inter && !room.tour.inter.last && room.status === 'playing' ? interView(room) : '';
   const sinter = room.series?.inter && !room.series.inter.last && room.status === 'playing' ? seriesInter(room) : '';
@@ -789,6 +797,7 @@ function helpView() {
   <h3>${t('game.copas')}</h3><p>${t('help.copas.t')}</p>
   <h3>${t('game.domino')}</h3><p>${t('help.domino.t')}</p>
   <h3>${t('game.damas')}</h3><p>${t('help.damas.t')}</p>
+  <h3>${t('game.stop')}</h3><p>${t('help.stop.t')}</p>
   <h3>${t('game.galo')}</h3><p>${t('help.galo.t')}</p>
   <h3>${t('game.moinho')}</h3><p>${t('help.moinho.t')}</p>
   <h3>${t('help.sd')}</h3><p>${t('help.sd.t')}</p>
@@ -869,7 +878,29 @@ function replayView() {
     <div class="rpctl"><button class="btn sm ghost" data-act="rp-first">⏮</button><button class="btn sm ghost" data-act="rp-prev">◀</button><span>${Math.min(r.step + 1, total)} / ${total}</span><button class="btn sm ghost" data-act="rp-next">▶</button><button class="btn sm ghost" data-act="rp-last">⏭</button><button class="btn sm ${r.auto ? '' : 'ghost'}" data-act="rp-auto">${r.auto ? '⏸' : '⏵'} ${t('replay.auto')}</button></div>
     <div class="rplist">${lines}</div><div class="row center"><button class="btn ghost" data-act="rp-close">${t('shop.close')}</button></div></div></div>`;
 }
+function stopPatch() {
+  const g = S.room?.game; if (!g || g.game !== 'stop' || g.phase !== 'write') return;
+  document.querySelectorAll('[data-fill]').forEach((el) => { const v = g.filled?.[Number(el.dataset.fill)]; if (v != null) el.textContent = `${v}/${g.cats.length}`; });
+}
+let stopTimer = null;
+const stopBtn = () => { const g = S.room?.game, b = document.querySelector('.stopbtn'); if (!g || !b || !S.stopDraft) return; b.disabled = !(S.stopDraft.vals.every((v) => okWord(v, g.letter)) && g.stopper == null); };
+const stopSend = () => { clearTimeout(stopTimer); const g = S.room?.game; if (g?.game === 'stop' && g.phase === 'write' && S.stopDraft) send({ t: 'act', a: { t: 'fillall', a: S.stopDraft.vals } }); };
+document.addEventListener('input', (e) => {
+  const el = e.target; if (!el.classList?.contains('stin') || !S.stopDraft) return;
+  S.stopDraft.vals[Number(el.dataset.i)] = el.value; el.closest('.strow')?.classList.toggle('ok', okWord(el.value, S.room?.game?.letter ?? ''));
+  stopBtn(); clearTimeout(stopTimer); stopTimer = setTimeout(stopSend, 250);
+});
+document.addEventListener('focusout', (e) => { if (e.target.classList?.contains('stin')) stopSend(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Enter' || !e.target.classList?.contains('stin')) return;
+  e.preventDefault(); const all = [...document.querySelectorAll('.stin')], i = all.indexOf(e.target);
+  if (i < all.length - 1) all[i + 1].focus(); else e.target.blur();
+});
 function render() {
+  const ae = document.activeElement, keep = ae?.classList?.contains('stin') ? [ae.dataset.i, ae.selectionStart] : null;
+  try { renderInner(); } finally { if (keep) { const el = document.querySelector(`.stin[data-i="${keep[0]}"]`); if (el) { el.focus(); try { el.setSelectionRange(keep[1], keep[1]); } catch {} } } }
+}
+function renderInner() {
   let body;
   if (location.hash === '#/empresas') { $app.classList.remove('in-room'); $app.innerHTML = bizView(S); return; }
   const pub = legalPage();
@@ -930,7 +961,7 @@ $app.addEventListener('click', (e) => {
   else if (a === 'clubportal') send({ t: 'clubportal' });
   else if (a === 'adm-backup') send({ t: 'admin:backup' });
   else if (a === 'adm-errclear') send({ t: 'admin:errclear' });
-  else if (a === 'gfilter') { S.gfilter = el.dataset.g; render(); }
+  else if (a === 'gfilter') { S.gfilter = el.dataset.g; render(); window.scrollTo(0, 0); }
   else if (a === 'packbuy') { el.disabled = true; send({ t: 'packbuy', id: el.dataset.id }); }
   else if (a === 'giftbuy') { el.disabled = true; send({ t: 'giftbuy', g: el.dataset.g }); }
   else if (a === 'giftcopy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('gift.copied'), true)).catch(() => {}); }
@@ -947,6 +978,8 @@ $app.addEventListener('click', (e) => {
   else if (a === 'install') { const ev = S.installEv; S.installEv = null; ev?.prompt(); render(); }
   else if (a === 'iosinst') { toast(t('install.ios'), true); }
   else if (a === 'botlevel') { S.botLevel = el.dataset.l; storage.set('arena_level', S.botLevel); render(); }
+  else if (a === 'stopgo') { clearTimeout(stopTimer); const g = S.room?.game; if (g?.game === 'stop' && S.stopDraft) send({ t: 'act', a: { t: 'stop', a: S.stopDraft.vals } }); }
+  else if (a === 'stopflag') { send({ t: 'act', a: { t: 'contest', seat: Number(el.dataset.s), cat: Number(el.dataset.c) } }); }
   else if (a === 'tut') tutOpen(el.dataset.g, false);
   else if (a === 'tut-next') { if (S.tut) { S.tut.step++; render(); } }
   else if (a === 'tut-prev') { if (S.tut) { S.tut.step = Math.max(0, S.tut.step - 1); render(); } }
@@ -1001,7 +1034,7 @@ $app.addEventListener('click', (e) => {
   else if (a === 'clubplan') { S.clubPlan = el.dataset.plan; render(); }
   else if (a === 'clubjoin') { sfx.win(); send({ t: 'club', plan: S.clubPlan === 'month' ? 'month' : 'year' }); }
   else if (a === 'shopmode') { S.shopMode = el.dataset.m; if (S.shopMode === 'merch' || S.shopMode === 'mis') { send({ t: 'wallet' }); send({ t: 'merch' }); } if (S.shopMode === 'pass' || S.shopMode === 'col') send({ t: 'pass' }); if (S.shopMode === 'packs') send({ t: 'packs' }); render(); }
-  else if (a === 'fr-open') { S.friends = { games: ['sueca'], target: 1, mode: 'duo' }; render(); }
+  else if (a === 'fr-open') { S.friends = { games: [FR_GAMES.includes(el.dataset.g) ? el.dataset.g : 'sueca'], target: 1, mode: 'duo' }; render(); }
   else if (a === 'fr-ren') { S.friends.renounce = !S.friends.renounce; sfx.chip(); render(); }
   else if (a === 'ren-open') { S.ren = true; render(); }
   else if (a === 'ren-close') { S.ren = false; render(); }
