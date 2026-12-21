@@ -7,6 +7,10 @@ import { confetti, countUp } from './fx.js';
 import { landingView, legalView, legalPage, footerHtml, bizView } from './site.js';
 import { AVATARS, AV_COLORS, adminView, adminOnMsg, adminClick, adminSubmit } from './admin-ui.js';
 import { duelViews } from './duel-ui.js';
+import { tutView, TUT } from './tutorial.js';
+const tutSeen = () => { try { return JSON.parse(storage.get('arena_tut') || '[]'); } catch { return []; } };
+const tutOpen = (g, auto) => { if (!TUT[g]) return; S.tut = { game: g, step: 0, auto }; render(); };
+const tutClose = () => { if (S.tut) { const seen = tutSeen(); if (!seen.includes(S.tut.game)) storage.set('arena_tut', JSON.stringify([...seen, S.tut.game])); } S.tut = null; render(); };
 
 const $app = document.getElementById('app');
 const S = { ws: null, user: null, balance: 0, shown: null, rooms: [], inRoom: null, config: null, room: null, view: 'lobby', house: null, connected: false, seen: new Set(), lastKey: '', create: null, profile: null, board: [], pAt: 0, commits: {}, sel: null, showLast: false, vr: {}, pf: false, acctMode: 'register', menu: false, earn: false, friends: null, wallet: null, stats: null, merch: null, order: null, shopMode: 'cos', chatlog: {}, muted: new Set(), chatOpen: false, chatUnread: 0, supported: false, ads: null, adCur: null, adm: { tab: 'overview', data: {} } };
@@ -288,7 +292,7 @@ function lobbyView() {
     const open = S.rooms.filter((r) => !r.custom && !r.practice && r.game === g && r.status !== 'playing').sort((a, b) => a.fee - b.fee);
     const live = playing.filter((r) => r.game === g).length;
     return `<section class="gsec"><div class="gh">${gameArt(g)}<div><h2>${esc(gameLabel(g))}</h2><p class="blurb">${t('blurb.' + g)}${live ? ` <span class="livepill"><i></i>${t('live', { n: live })}</span>` : ''}</p></div></div>
-      <div class="trainrow"><button class="btn sm ghost" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>${t('practice.btn')}</button>${levelPick('lvl')}</div>
+      <div class="trainrow"><button class="btn sm ghost" data-act="tut" data-g="${g}">❓ ${t('tut.btn')}</button><button class="btn sm ghost" data-act="practice" data-g="${g}" ${S.inRoom ? 'disabled' : ''}>${t('practice.btn')}</button>${levelPick('lvl')}</div>
       <div class="grid">${open.map(roomCard).join('')}</div></section>`;
   }).join('');
   return hero + refillBanner() + bonusBanner() + communitySection() + chips + sections;
@@ -681,7 +685,7 @@ function resultView(room) {
 function roomView() {
   const { room, game } = S.room;
   const title = room.custom ? esc(room.name || t('tour.name')) : esc(gameLabel(room.game));
-  const head = `<div class="rhead"><h1>${title}</h1><button class="pill fspill" data-act="fs">⛶ ${t('fs.title')}</button>${room.friends ? `<span class="pill">🤝 ${t('fr.pill')}</span>` : room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">${t('demo.short')}</span></div>`;
+  const head = `<div class="rhead"><h1>${title}</h1><button class="pill fspill" data-act="fs">⛶ ${t('fs.title')}</button>${TUT[room.game ?? room.games?.[0]] ? `<button class="pill fspill" data-act="tut" data-g="${room.game ?? room.games?.[0]}">❓ ${t('tut.btn')}</button>` : ''}${room.friends ? `<span class="pill">🤝 ${t('fr.pill')}</span>` : room.practice ? `<span class="pill">${t('practice.pill')}</span>` : `${room.isPrivate ? `<span class="pill">🔒 ${t('private')}</span>` : ''}<span class="pill">${t('entry')} <b>${eur(room.fee)}</b></span><span class="pill">${t('prize')} <b>${eur(room.prize)}</b></span>`}${room.commit ? `<span class="pill fair" title="${t('fair.commit.tip')}">🔒 ${room.commit.slice(0, 8)}</span>` : ''}<span class="pill demo-s">${t('demo.short')}</span></div>`;
   if (room.status === 'open' || room.status === 'countdown') return head + waitView(room);
   let body = '';
   if (game) body = game.game === 'sueca' || game.game === 'bisca' ? suecaView(room, game) : game.game === 'copas' ? copasView(room, game) : game.game === 'domino' ? dominoView(room, game) : game.game === 'damas' ? damasView(room, game) : game.game === 'galo' ? DUEL.galoView(room, game) : game.game === 'moinho' ? DUEL.moinhoView(room, game) : game.game === 'subedesce' ? sdView(room, game) : bingoView(room, game);
@@ -886,7 +890,7 @@ function render() {
   else body = lobbyView();
   { const q = S.profile?.eq ?? {}, d = document.documentElement.dataset; d.deck = q.deck ?? 'dk-blue'; d.table = q.table ?? 'tb-green'; d.pieces = q.pieces ?? 'pc-classic'; if (S.room?.room.theme) d.table = S.room.room.theme; }
   $app.classList.toggle('in-room', !!S.room);
-  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '') + (S.order && !S.room ? orderModal(S, { t, esc }) : '') + (S.friends && !S.room ? friendsModal() : '') + pubView() + replayView();
+  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '') + (S.order && !S.room ? orderModal(S, { t, esc }) : '') + (S.friends && !S.room ? friendsModal() : '') + pubView() + replayView() + tutView(S, { esc, getLang, gameLabel, gameArt });
   const w = $app.querySelector('[data-wallet]');
   if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, eur, 800); if (S.balance < S.shown) sfx.chip(); }
   S.shown = S.balance;
@@ -943,7 +947,11 @@ $app.addEventListener('click', (e) => {
   else if (a === 'install') { const ev = S.installEv; S.installEv = null; ev?.prompt(); render(); }
   else if (a === 'iosinst') { toast(t('install.ios'), true); }
   else if (a === 'botlevel') { S.botLevel = el.dataset.l; storage.set('arena_level', S.botLevel); render(); }
-  else if (a === 'practice') { sfx.chip(); send({ t: 'practice', game: el.dataset.g, level: botLevel() }); }
+  else if (a === 'tut') tutOpen(el.dataset.g, false);
+  else if (a === 'tut-next') { if (S.tut) { S.tut.step++; render(); } }
+  else if (a === 'tut-prev') { if (S.tut) { S.tut.step = Math.max(0, S.tut.step - 1); render(); } }
+  else if (a === 'tut-close') { if (el.classList.contains('overlay') && e.target.closest('[data-stop]')) return; tutClose(); }
+  else if (a === 'practice') { if (!tutSeen().includes(el.dataset.g)) tutOpen(el.dataset.g, true); sfx.chip(); send({ t: 'practice', game: el.dataset.g, level: botLevel() }); }
   else if (a === 'authmode') { e.preventDefault(); S.acctMode = el.dataset.m; if (el.dataset.go) S.scrollAuth = true; render(); }
   else if (a === 'avemoji') { S.avDraft = { ...(S.avDraft || S.profile.av || { c: 0 }), e: el.dataset.e || null }; render(); }
   else if (a === 'avcolor') { S.avDraft = { ...(S.avDraft || S.profile.av || { e: null }), c: Number(el.dataset.c) }; render(); }

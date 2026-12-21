@@ -1162,6 +1162,11 @@ html[data-pieces=pc-wood] .dboard .pc.r,.pv-pcs[data-p=pc-wood] .pr{--edge:#2a12
 .mp.rem{stroke:#ff4d3a;stroke-width:1.6;animation:mhp .9s ease-in-out infinite}.mp.trail{stroke:#e9c46a99;stroke-width:1}
 .mhand{display:flex}.mhand i{width:13px;height:13px;border-radius:50%;margin-left:-4px;display:block;box-shadow:0 1px 2px #000a}.mhand i.w{background:#f1ead2}.mhand i.b{background:#26282e;border:1px solid #556}
 .gart.gal{display:flex;align-items:center;justify-content:center;gap:10px;font-size:30px;color:#e9c46a}.gart.gal b:nth-child(2){color:#8fc1ff}
-.gart.moi{display:grid;place-items:center}.gart.moi svg{width:78px;height:78px}.gart.moi rect,.gart.moi path{fill:none;stroke:#e9cf9a;stroke-width:3}.gart.moi .a{fill:#f1ead2;stroke:#a8a08a;stroke-width:2}.gart.moi .b{fill:#26282e;stroke:#000;stroke-width:2}
+.gart.moi{display:grid;place-items:center}.gart.moi svg{width:64px;height:64px}.gart.moi rect,.gart.moi path{fill:none;stroke:#e9cf9a;stroke-width:3}.gart.moi .a{fill:#f1ead2;stroke:#a8a08a;stroke-width:2}.gart.moi .b{fill:#26282e;stroke:#000;stroke-width:2}
 .gboard{width:min(100%,340px,max(210px,calc(100dvh - 520px)))}
 .mboard{width:min(100%,460px,max(290px,calc(100dvh - 440px)))}
+/* tutoriais */
+.tutbox{max-width:420px;text-align:center}.tut-art{display:grid;place-items:center;height:96px;margin:2px 0 4px}.tut-art .gart{transform:scale(1.15)}
+.tut-h{margin:4px 0 8px;font-size:22px}.tut-t{margin:0 auto 14px;line-height:1.55;color:#d6dcea;font-size:15px;min-height:7.2em}
+.tut-dots{display:flex;gap:6px;justify-content:center;margin-bottom:14px}.tut-dots i{width:8px;height:8px;border-radius:50%;background:#2a3140}.tut-dots i.past{background:#6b5a2a}.tut-dots i.on{background:#e9c46a;box-shadow:0 0 8px #e9c46a;width:20px;border-radius:99px}
+.tut-btns{gap:10px}.trainrow{flex-wrap:wrap}
