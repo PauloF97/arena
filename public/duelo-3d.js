@@ -19,8 +19,13 @@ function geo(kind, ...a) {
   g = kind === 'box' ? new THREE.BoxGeometry(...a) : kind === 'cyl' ? new THREE.CylinderGeometry(...a) : kind === 'cap' ? new THREE.CapsuleGeometry(a[0], a[1], 6, 14) : kind === 'sph' ? new THREE.SphereGeometry(a[0], a[1] || 22, a[2] || 16) : kind === 'cone' ? new THREE.ConeGeometry(...a) : kind === 'tor' ? new THREE.TorusGeometry(...a) : new THREE.PlaneGeometry(...a);
   geos.set(k, g); return g;
 }
+let share = true; const mats = new Map();
+function material(color, o) {
+  if (!share || o.alpha) return new THREE.MeshLambertMaterial({ color, emissive: o.emissive ?? 0x000000, transparent: !!o.alpha, opacity: o.alpha ?? 1 });
+  const k = color + ':' + (o.emissive ?? 0); let m = mats.get(k); if (!m) { m = new THREE.MeshLambertMaterial({ color, emissive: o.emissive ?? 0x000000 }); mats.set(k, m); } return m;
+}
 function mesh(g, color, o = {}) {
-  const m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color, emissive: o.emissive ?? 0x000000, transparent: !!o.alpha, opacity: o.alpha ?? 1 }));
+  const m = new THREE.Mesh(g, material(color, o));
   m.castShadow = o.cast !== false; m.receiveShadow = !!o.recv; return m;
 }
 const box = (w, h, d, c, o) => mesh(geo('box', w, h, d), c, o);
@@ -47,7 +52,7 @@ function human(team, o) {
   if (o.cape) { const c = at(box(0.42, 0.62, 0.05, T.dark), 0, 0.22, -0.17); c.rotation.x = 0.12; body.add(c); ud.parts.cape = c; }
   // cabeca
   const head = new THREE.Group(); head.position.set(0, 0.74, 0); body.add(head);
-  head.add(sph(0.2, SKIN));
+  head.add(sph(0.2, o.skin ?? SKIN));
   head.add(at(sph(0.035, 0x222222), -0.07, 0.02, 0.18)); head.add(at(sph(0.035, 0x222222), 0.07, 0.02, 0.18));
   const hm = o.helm;
   if (hm === 'helm' || hm === 'plume') {
@@ -57,7 +62,7 @@ function human(team, o) {
   else if (hm === 'hood') { head.add(mesh(new THREE.SphereGeometry(0.235, 14, 10, 0, TAU, 0, Math.PI * 0.72), 0x3d6b3a)); head.add(at(cone(0.12, 0.2, 0x3d6b3a), 0, 0.12, -0.15)); }
   else if (hm === 'hat') { head.add(at(cyl(0.34, 0.34, 0.03, T.main), 0, 0.12, 0)); head.add(at(cone(0.2, 0.62, T.dark), 0, 0.42, 0)); head.add(at(sph(0.04, GOLD, { emissive: 0x553300 }), 0, 0.75, 0)); head.add(at(sph(0.14, 0xe8e8e8), 0, -0.1, 0.1)); }
   // bracos
-  const mkArm = (side) => { const a = pivot(side * 0.29, 0.5, 0, at(cap(0.058, 0.3, armor), 0, -0.2, 0), at(sph(0.07, SKIN), 0, -0.42, 0)); body.add(a); return a; };
+  const mkArm = (side) => { const a = pivot(side * 0.29, 0.5, 0, at(cap(0.058, 0.3, armor), 0, -0.2, 0), at(sph(0.07, o.skin ?? SKIN), 0, -0.42, 0)); body.add(a); return a; };
   const armL = mkArm(-1), armR = mkArm(1); ud.parts.armL = armL; ud.parts.armR = armR; ud.parts.body = body; ud.parts.legL = legL; ud.parts.legR = legR; ud.parts.head = head;
   const W_ = o.weapon, hand = (a) => a.children[1];
   if (W_ === 'sword' || W_ === 'greatsword') {
@@ -134,7 +139,32 @@ function golem(team) {
   const mkArm = (s) => { const a = pivot(s * 0.98, 1.2, 0, at(box(0.45, 1.05, 0.45, 0x8a857a), 0, -0.5, 0), at(box(0.6, 0.55, 0.6, 0x767168), 0, -1.1, 0)); body.add(a); return a; };
   ud.parts.armL = mkArm(-1); ud.parts.armR = mkArm(1); root.userData = ud; return root;
 }
+function cannon(team) {
+  const T = TEAMC[team], root = new THREE.Group(), ud = { kind: 'cannon', parts: {}, h: 1.6 };
+  root.add(at(cyl(1.0, 1.15, 0.3, 0x8d867a), 0, 0.15, 0)); root.add(at(box(1.3, 0.35, 1.5, WOOD_D), 0, 0.5, 0));
+  for (const x of [-0.7, 0.7]) { const w = wheel(0.42, 0.18); w.position.set(x, 0.55, 0); root.add(w); }
+  const barrel = new THREE.Group(); barrel.position.set(0, 0.95, -0.1);
+  const b = cyl(0.3, 0.38, 1.5, 0x2e3340, {}, 16); b.rotation.x = Math.PI / 2; barrel.add(b); const m = cyl(0.42, 0.42, 0.2, GOLD, { emissive: 0x332200 }, 16); m.rotation.x = Math.PI / 2; m.position.z = 0.75; barrel.add(m);
+  const br = cyl(0.4, 0.4, 0.12, T.main, {}, 16); br.rotation.x = Math.PI / 2; br.position.z = -0.4; barrel.add(br); barrel.rotation.x = -0.12; root.add(barrel); ud.parts.barrel = barrel;
+  root.add(at(cyl(0.02, 0.02, 1.1, WOOD_D, {}, 5), -0.9, 1.15, -0.5)); const fl = at(box(0.5, 0.3, 0.03, T.main), -0.65, 1.55, -0.5); root.add(fl); ud.parts.flag = fl;
+  root.userData = ud; return root;
+}
+function xbow(team) {
+  const T = TEAMC[team], root = new THREE.Group(), ud = { kind: 'xbow', parts: {}, h: 3.0 };
+  root.add(at(cyl(1.0, 1.2, 0.3, 0x8d867a), 0, 0.15, 0));
+  root.add(at(cyl(0.7, 0.9, 1.7, STONE, {}, 14), 0, 1.15, 0)); root.add(at(cyl(0.95, 0.95, 0.18, T.main, {}, 14), 0, 2.05, 0));
+  for (let i = 0; i < 8; i++) { const a = (i / 8) * TAU; const c = box(0.28, 0.3, 0.2, 0xcfc8b8); c.position.set(Math.cos(a) * 0.82, 2.3, Math.sin(a) * 0.82); c.rotation.y = -a; root.add(c); }
+  const bow = new THREE.Group(); bow.position.set(0, 2.55, 0);
+  bow.add(at(box(0.18, 0.18, 1.5, WOOD), 0, 0, 0.1)); const arm = mesh(new THREE.TorusGeometry(0.75, 0.05, 6, 16, Math.PI), WOOD_D); arm.rotation.set(0, 0, 0); arm.rotation.y = Math.PI / 2; arm.rotation.z = Math.PI / 2; arm.position.z = 0.45; bow.add(arm);
+  bow.add(at(box(0.04, 0.04, 1.5, 0xeeeeee), 0, 0, 0.45).rotateY(Math.PI / 2)); const bolt = at(cyl(0.03, 0.03, 1.2, 0xf1e2b8, {}, 4), 0, 0.12, 0.2); bolt.rotation.x = Math.PI / 2; bow.add(bolt); ud.parts.bolt = bolt;
+  root.add(bow); ud.parts.bow = bow;
+  root.userData = ud; return root;
+}
 const FACT = {
+  esqueletos: (t) => human(t, { weapon: 'sword', scale: 0.72, armor: 0xe6e0c8, skin: 0xe6e0c8 }),
+  berserkers: (t) => human(t, { weapon: 'sword', helm: 'helm', scale: 0.95, armor: 0x8a5a2b }),
+  besteiro: (t) => human(t, { weapon: 'bow', helm: 'cap', scale: 0.9, armor: 0x6b7a8f }),
+  canhao: cannon, besta: xbow,
   lanceiros: (t) => human(t, { weapon: 'spear', shield: 'round', helm: 'cap', scale: 0.78, armor: 0xa8b2c0 }),
   espadachim: (t) => human(t, { weapon: 'sword', helm: 'helm', scale: 0.95, cape: true }),
   arqueiros: (t) => human(t, { weapon: 'bow', helm: 'hood', scale: 0.82, armor: 0x7a8f5a }),
@@ -166,6 +196,10 @@ function animate(root, o) {
     } else { p.body.rotation.y = 0; if (p.orb) p.orb.scale.setScalar(1 + Math.sin(o.t * 5 + o.id) * 0.15); if (W_ === 'spear') p.weapon.position.z = 0.1; }
     if (p.plume) p.plume.rotation.x = -0.5 + sw * 0.15 * mv;
     if (p.cape) p.cape.rotation.x = 0.12 + (mv ? Math.abs(sw) * 0.18 : 0);
+  } else if (ud.kind === 'cannon') {
+    p.barrel.position.z = -0.1 - (a >= 0 ? (k < 0.5 ? hit * 0.5 : (1 - hit) * 0.5 * 0) : 0) ; p.barrel.rotation.x = a >= 0 ? -0.12 + hit * 0.15 : -0.12; p.flag.rotation.y = Math.sin(o.t * 4 + o.id) * 0.3;
+  } else if (ud.kind === 'xbow') {
+    p.bow.position.z = a >= 0 ? -hit * 0.25 : 0; p.bolt.visible = !(a >= 0 && k > 0.44 && k < 0.8);
   } else if (ud.kind === 'ram') {
     p.wheels.forEach((w) => { w.rotation.x = o.ph * TAU * 1.4; });
     p.log.position.z = 0.1 + (a >= 0 ? (-wind * 0.45 + hit * 1.0) : 0); p.log.position.y = 0.85 + (o.mv ? Math.abs(sw) * 0.03 : 0);
@@ -194,6 +228,10 @@ function animate(root, o) {
 
 // ---------- torres ----------
 function makeTower(team, kind) {
+  share = false;
+  try { return makeTower_(team, kind); } finally { share = true; }
+}
+function makeTower_(team, kind) {
   const T = TEAMC[team], K = kind === 'king', root = new THREE.Group(), ud = { mats: [], K }, R = K ? 1.45 : 1.15, bodyH = K ? 3.2 : 2.6;
   const st = (c, o) => { const m = mesh(...[]); return m; };
   const base = cyl(R + 0.25, R + 0.35, 0.35, 0x9d968a); base.position.y = 0.17; base.receiveShadow = true; root.add(base);
@@ -264,14 +302,14 @@ const NP = 520, VS = 1.5;   // VS: aumento visual das personagens (so aspeto, na
 export class Renderer {
   constructor(canvas, overlay) {
     this.cv = canvas; this.ov = overlay; this.sfx = null; this.drag = null;
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: (window.devicePixelRatio || 1) < 2, powerPreference: 'high-performance' });
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.outputColorSpace = THREE.SRGBColorSpace; r.setClearColor(0x1d4a2b);
     const sc = this.scene = new THREE.Scene(); sc.fog = new THREE.Fog(0x2d7a45, 70, 140);
     this.cam = new THREE.PerspectiveCamera(34, 1, 1, 200);
     sc.add(new THREE.HemisphereLight(0xd7ecff, 0x3a6b3a, 0.95));
     const sun = this.sun = new THREE.DirectionalLight(0xfff1d2, 1.55); sun.position.set(-10, 26, 14); sun.castShadow = true;
     sun.shadow.mapSize.set(1536, 1536); const sh = sun.shadow.camera; sh.left = -14; sh.right = 14; sh.top = 21; sh.bottom = -21; sh.near = 5; sh.far = 70; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
-    sc.add(sun); sc.add(sun.target);
+    sc.add(sun); sc.add(sun.target); sun.shadow.autoUpdate = false;
     // chao e rio
     const far = new THREE.Mesh(new THREE.PlaneGeometry(240, 240), new THREE.MeshLambertMaterial({ color: 0x2f7f46 })); far.rotation.x = -Math.PI / 2; far.position.y = -0.02; sc.add(far);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(W + 12, H + 12), new THREE.MeshLambertMaterial({ map: paintGround() })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; sc.add(ground);
@@ -304,10 +342,10 @@ export class Renderer {
     const trunk = new THREE.InstancedMesh(geo('cyl', 0.14, 0.2, 1.1, 6), new THREE.MeshLambertMaterial({ color: 0x6b4a2a }), trees.length), top1 = new THREE.InstancedMesh(geo('cone', 1.0, 1.7, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), trees.length), top2 = new THREE.InstancedMesh(geo('cone', 0.75, 1.4, 8), new THREE.MeshLambertMaterial({ color: 0xffffff }), trees.length);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
     trees.forEach(([x, z, s, k], i) => { m4.compose(new THREE.Vector3(x, 0.55 * s, z), q, new THREE.Vector3(s, s, s)); trunk.setMatrixAt(i, m4); m4.compose(new THREE.Vector3(x, 1.7 * s, z), q, new THREE.Vector3(s, s, s)); top1.setMatrixAt(i, m4); m4.compose(new THREE.Vector3(x, 2.55 * s, z), q, new THREE.Vector3(s, s, s)); top2.setMatrixAt(i, m4); c.setHSL(0.33 + k * 0.05, 0.55, 0.22 + k * 0.1); top1.setColorAt(i, c); top2.setColorAt(i, c); });
-    for (const m of [trunk, top1, top2]) { m.castShadow = true; this.scene.add(m); }
+    for (const m of [trunk, top1, top2]) { m.castShadow = false; this.scene.add(m); }
     const rocks = new THREE.InstancedMesh(geo('sph', 0.5, 6, 5), new THREE.MeshLambertMaterial({ color: 0x9aa39d }), 26);
     for (let i = 0; i < 26; i++) { const side = r() < 0.5 ? -1 : 1, s = 0.3 + r() * 0.6; m4.compose(new THREE.Vector3(side * (W2 + 0.6 + r() * 3), 0.15, -H2 + r() * H), q, new THREE.Vector3(s * 1.3, s * 0.7, s)); rocks.setMatrixAt(i, m4); }
-    rocks.castShadow = true; this.scene.add(rocks);
+    rocks.castShadow = false; this.scene.add(rocks);
   }
   makeParticles() {
     const g = new THREE.BufferGeometry(); this.pPos = new Float32Array(NP * 3); this.pCol = new Float32Array(NP * 3); this.pSize = new Float32Array(NP); this.pAlpha = new Float32Array(NP);
@@ -332,7 +370,7 @@ export class Renderer {
     for (let i = 0; i < Math.min(n, 90); i++) { const d = document.createElement('i'); d.className = 'cf'; d.style.cssText = `left:${Math.random() * 100}%;background:${cols[i % 6]};animation-delay:${Math.random() * 0.8}s;animation-duration:${1.6 + Math.random() * 1.4}s;--dx:${(Math.random() - 0.5) * 120}px`; host.appendChild(d); setTimeout(() => d.remove(), 3500); }
   }
   resize() {
-    const rc = this.cv.parentElement.getBoundingClientRect(), cw = Math.max(50, rc.width), ch = Math.max(50, rc.height), dpr = this.dpr = this.dprMax = Math.min(window.devicePixelRatio || 1, 3);
+    const rc = this.cv.parentElement.getBoundingClientRect(), cw = Math.max(50, rc.width), ch = Math.max(50, rc.height), dpr = this.dpr = this.dprMax = Math.min(window.devicePixelRatio || 1, 2.5);
     this.cw = cw; this.ch = ch; this.r.setPixelRatio(this.dprCur || dpr); this.r.setSize(cw, ch, false); this.cam.aspect = cw / ch;
     this.pu.scale.value = ch * (this.dprCur || dpr) * 0.9;
     // afasta a camara ate caber toda a arena (incl. as torres de cima e a margem de baixo)
@@ -352,7 +390,7 @@ export class Renderer {
   build(game) {
     this.towerObj = game.towers.map((t) => { const o = makeTower(t.team, t.kind); o.position.set(wx(t.x), 0, wz(t.y)); this.scene.add(o); return o; });
     this.labels = game.towers.map((t) => { const d = document.createElement('div'); d.className = `tl t${t.team}${t.kind === 'king' ? ' k' : ''}`; d.innerHTML = '<b></b><i><s></s><u></u></i>'; this.ov.appendChild(d); return { d, b: d.firstChild, u: d.querySelector('u'), s: d.querySelector('s'), v: -1 }; });
-    this.built = true;
+    this.built = true; this.sun.shadow.needsUpdate = true;
   }
 
   // ---------- eventos ----------
@@ -389,7 +427,7 @@ export class Renderer {
     this.puff(X, 1.5, Z, 70, 0xff8a2a, 9, 1.1, 0.8); this.puff(X, 2, Z, 34, 0xffe27a, 8, 0.9, 0.6); this.puff(X, 1, Z, 30, 0x333333, 4, 1.7, 1.1, -0.5, 1.4);
     this.ring(X, Z, 4, 0xffb347, 0.8, 0.12); this.ring(X, Z, 2.2, 0xffffff, 0.45, 0.13);
     this.shake = 1.2; this.flashV = 0.5; dsfx.tower(); this.sfx?.crown();
-    const idx = this.towerIdx?.get(e.id); if (idx != null) { this.towerObj[idx].visible = false; const rb = rubble(e.kind === 'king' ? 1.45 : 1.15); rb.position.set(X, 0, Z); this.scene.add(rb); }
+    this.sun.shadow.needsUpdate = true; const idx = this.towerIdx?.get(e.id); if (idx != null) { this.towerObj[idx].visible = false; const rb = rubble(e.kind === 'king' ? 1.45 : 1.15); rb.position.set(X, 0, Z); this.scene.add(rb); }
     const pop = document.createElement('div'); pop.className = 'crownpop'; pop.textContent = '👑'; const p = this.project(e.x, e.y, 3); pop.style.left = `${p.x}px`; pop.style.top = `${p.y}px`; this.ov.appendChild(pop); setTimeout(() => pop.remove(), 1900);
   }
   spellFx(e) {
@@ -420,7 +458,7 @@ export class Renderer {
     this.fa = (this.fa || 0.016) * 0.95 + dt * 0.05; this.fc = (this.fc || 0) + 1;
     if (this.fc % 45 === 0 && this.fc > 90) {
       const cur = this.dprCur || this.dprMax;
-      if (this.fa > 0.026 && cur > 1) { this.dprCur = Math.max(1, cur - 0.4); this.r.setPixelRatio(this.dprCur); this.r.setSize(this.cw, this.ch, false); this.pu.scale.value = this.ch * this.dprCur * 0.9; this.fa = 0.016; }
+      if (this.fa > 0.021 && cur > 1) { this.dprCur = Math.max(1, cur - 0.4); this.r.setPixelRatio(this.dprCur); this.r.setSize(this.cw, this.ch, false); this.pu.scale.value = this.ch * this.dprCur * 0.9; this.fa = 0.016; }
     }
     this.syncUnits(game, dt, alpha, now); this.syncTowers(game, dt, now); this.syncProjs(game, alpha, now);
     this.updateFx(dt, now); this.updateDrag(game, now);
@@ -439,8 +477,10 @@ export class Renderer {
       if (!e) { const m = FACT[u.card](u.team); const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.64, 24), new THREE.MeshBasicMaterial({ color: TEAMC[u.team].main, transparent: true, opacity: 0.95, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.07;
         const disc = new THREE.Mesh(new THREE.CircleGeometry(0.5, 24), new THREE.MeshBasicMaterial({ color: TEAMC[u.team].main, transparent: true, opacity: 0.25, depthWrite: false })); disc.rotation.x = -Math.PI / 2; disc.position.y = 0.065;
         const rs = (CARDS[u.card].r * 2.2 + 0.3) * 1.3; ring.scale.setScalar(rs); disc.scale.setScalar(rs);
-        const g = new THREE.Group(); g.add(m); this.scene.add(g); this.scene.add(ring); this.scene.add(disc);
-        e = { g, m, ring, disc, ph: Math.random(), ang: u.team === 0 ? Math.PI : 0, lx: u.x, ly: u.y, flash: 0, mats: null, bar: null, landed: false, fly: !!u.fly, h: m.userData.h }; this.ents.set(u.id, e); }
+        m.traverse((o) => { if (o.isMesh) o.castShadow = false; });
+        const blob = new THREE.Mesh(geo('sph', 0.5, 12, 8), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.38, depthWrite: false })); blob.scale.set(rs * 0.8, 0.02, rs * 0.8); blob.position.y = 0.06;
+        const g = new THREE.Group(); g.add(m); this.scene.add(g); this.scene.add(ring); this.scene.add(disc); this.scene.add(blob);
+        e = { g, m, ring, disc, blob, ph: Math.random(), ang: u.team === 0 ? Math.PI : 0, lx: u.x, ly: u.y, flash: 0, mats: null, bar: null, landed: false, fly: !!u.fly, h: m.userData.h }; this.ents.set(u.id, e); }
       const x = u.px + (u.x - u.px) * alpha, y = u.py + (u.y - u.py) * alpha, dx = x - e.lx, dy = y - e.ly, d = Math.hypot(dx, dy), mv = d > 0.0008;
       if (mv) e.ph = (e.ph + d * 0.42) % 1;
       // vira-se para o alvo (se estiver a atacar) ou para onde anda
@@ -453,7 +493,7 @@ export class Renderer {
       else if (!e.landed) { e.landed = true; e.landT = 0.35; this.ring(wx(x), wz(y), 1 + CARDS[u.card].r, 0xffffff, 0.35); this.puff(wx(x), 0.15, wz(y), 8, 0xd9c7a0, 2.4, 0.45, 0.5, 1, 0.3); this.shake = Math.max(this.shake, CARDS[u.card].cost >= 5 ? 0.45 : 0.1); }
       const fly = u.fly ? 1.7 + Math.sin(now * 2.2 + u.id) * 0.12 : 0;
       e.g.position.set(wx(x), lift + fly, wz(y)); e.g.rotation.y = e.ang; e.g.scale.setScalar(sc * VS);
-      e.ring.position.x = e.disc.position.x = wx(x); e.ring.position.z = e.disc.position.z = wz(y); e.ring.visible = e.disc.visible = u.dep <= 0 || lift < 3;
+      e.ring.position.x = e.disc.position.x = e.blob.position.x = wx(x); e.ring.position.z = e.disc.position.z = e.blob.position.z = wz(y); e.blob.visible = !u.fly || true; e.blob.position.y = 0.06; e.blob.scale.y = 0.02; e.ring.visible = e.disc.visible = u.dep <= 0 || lift < 3;
       animate(e.m, { ph: e.ph, atk: u.atk > 0 ? 1 - u.atk / 0.5 : -1, mv: mv && u.atk <= 0, t: now, id: u.id });
       if (e.flash > 0) { e.flash -= dt; this.flashMats(e, e.flash > 0 ? 0.55 : 0); }
       { const k = Math.max(0, e.flash) / 0.14, lk = e.landT > 0 ? (e.landT -= dt, Math.sin((1 - e.landT / 0.35) * Math.PI * 3) * e.landT / 0.35) : 0; e.m.scale.set(1 + 0.12 * k - 0.18 * lk, 1 - 0.14 * k + 0.22 * lk, 1 + 0.12 * k - 0.18 * lk); e.m.position.z = -0.12 * k; }
@@ -463,11 +503,11 @@ export class Renderer {
     }
     for (const [id, e] of this.ents) if (!seen.has(id)) { this.ents.delete(id); this.dying.push({ e, t: 0.5 }); if (e.bar) this.scene.remove(e.bar); }
     for (const dy of this.dying) { dy.t -= dt; const p = 1 - clamp(dy.t / 0.5, 0, 1); dy.e.g.scale.setScalar(Math.max(0.01, 1 - p)); dy.e.g.position.y -= dt * (dy.e.fly ? 6 : 0.4); dy.e.g.rotation.z += dt * 4;
-      if (dy.t <= 0) { this.scene.remove(dy.e.g); this.scene.remove(dy.e.ring); this.scene.remove(dy.e.disc); } }
+      if (dy.t <= 0) { this.scene.remove(dy.e.g); this.scene.remove(dy.e.ring); this.scene.remove(dy.e.disc); this.scene.remove(dy.e.blob); } }
     this.dying = this.dying.filter((d) => d.t > 0);
   }
   flashMats(e, v) {
-    if (!e.mats) { e.mats = []; e.m.traverse((o) => { if (o.isMesh && o.material.emissive) e.mats.push([o.material, o.material.emissive.getHex()]); }); }
+    if (!e.mats) { e.mats = []; const cl = new Map(); e.m.traverse((o) => { if (o.isMesh && o.material.emissive) { let m = cl.get(o.material); if (!m) { m = o.material.clone(); cl.set(o.material, m); e.mats.push([m, m.emissive.getHex()]); } o.material = m; } }); }
     for (const [m, base] of e.mats) { if (v) m.emissive.setRGB(v, v, v); else m.emissive.setHex(base); }
   }
   unitBar(e, u, x, y, h) {
@@ -506,7 +546,7 @@ export class Renderer {
       if (p.spell) continue; seen.add(p.id); let m = this.projs.get(p.id);
       const x = p.px + (p.x - p.px) * alpha, y = p.py + (p.y - p.py) * alpha;
       if (!m) {
-        m = p.shot === 'arrow' ? new THREE.Group() : p.shot === 'orb' ? sph(0.24, 0xd9a8ff, { emissive: 0xa05bff, cast: false }) : p.shot === 'fire' ? sph(0.34, 0xffb347, { emissive: 0xff6a00, cast: false }) : p.shot === 'rock' ? sph(0.3, 0x8d867a) : sph(0.14, TEAMC[p.team].light, { emissive: TEAMC[p.team].main, cast: false });
+        m = p.shot === 'arrow' ? new THREE.Group() : p.shot === 'ball' ? sph(0.26, 0x23262e) : p.shot === 'orb' ? sph(0.24, 0xd9a8ff, { emissive: 0xa05bff, cast: false }) : p.shot === 'fire' ? sph(0.34, 0xffb347, { emissive: 0xff6a00, cast: false }) : p.shot === 'rock' ? sph(0.3, 0x8d867a) : sph(0.14, TEAMC[p.team].light, { emissive: TEAMC[p.team].main, cast: false });
         if (p.shot === 'arrow') { const sh = cyl(0.015, 0.015, 0.7, 0xf1e2b8, { cast: false }, 4); sh.rotation.x = Math.PI / 2; const hd = cone(0.04, 0.12, 0xd0d0d0, { cast: false }, 5); hd.rotation.x = Math.PI / 2; hd.position.z = 0.4; m.add(sh, hd); }
         this.scene.add(m); this.projs.set(p.id, m); m.userData.x0 = p.x; m.userData.y0 = p.y;
       }

@@ -16,7 +16,7 @@ function human(g, o) {
   const T = TEAM[o.team], back = o.back, sgn = back ? 1 : -1;        // de costas (a avancar para cima) ou de frente
   const sw = Math.sin(o.phase * TAU), bob = -Math.abs(sw) * 2.2, a = o.atk;
   const ap = a >= 0 ? ease(Math.min(1, a)) : 0;
-  const armor = o.armor ?? STEEL;
+  const armor = o.armor ?? STEEL, SKN = o.skin ?? SKIN;
   g.save(); g.scale(o.scale || 1, o.scale || 1);
   // pernas
   const lyo = sw * 4.5;
@@ -33,7 +33,7 @@ function human(g, o) {
   line(g, -10, -23 + bob, 10, -23 + bob, '#5a3b1d', 2.4);
   // cabeca
   const hy = -47 + bob;
-  ell(g, 0, hy, 8.6, 9, SKIN, 'rgba(0,0,0,.35)');
+  ell(g, 0, hy, 8.6, 9, SKN, 'rgba(0,0,0,.35)');
   if (!back) { ell(g, -3, hy + 0.5, 1.2, 1.5, '#222'); ell(g, 3, hy + 0.5, 1.2, 1.5, '#222'); line(g, -3, hy + 5, 3, hy + 5, 'rgba(120,50,40,.7)', 1); }
   else ell(g, 0, hy - 1, 8.6, 8, '#6b4a2a');                         // cabelo atras
   const hm = o.helm;
@@ -143,9 +143,14 @@ const KINDS = {
   arqueiros: (g, o) => human(g, { ...o, weapon: 'bow', shield: null, helm: 'hood', scale: 0.85, armor: '#7a8f5a' }),
   cavaleiro: (g, o) => human(g, { ...o, weapon: 'greatsword', shield: 'kite', helm: 'plume', scale: 1.22, cape: true, armor: '#aab4c4' }),
   mago: (g, o) => human(g, { ...o, weapon: 'staff', shield: null, helm: 'hat', robe: true, scale: 0.95 }),
+  esqueletos: (g, o) => human(g, { ...o, weapon: 'sword', shield: null, scale: 0.8, armor: '#e6e0c8', skin: '#e6e0c8' }),
+  berserkers: (g, o) => human(g, { ...o, weapon: 'sword', shield: null, helm: 'helm', scale: 1.0, armor: '#8a5a2b' }),
+  besteiro: (g, o) => human(g, { ...o, weapon: 'bow', shield: null, helm: 'cap', scale: 0.9, armor: '#6b7a8f' }),
+  canhao: (g, o) => { const T = TEAM[o.team]; rect(g, -22, -16, 44, 8, WOOD_D, 3); wheel(g, -14, -10, 9, 0); wheel(g, 14, -10, 9, 0); g.save(); g.translate(0, -30); g.rotate(-0.15); rect(g, -9, -10, 28, 20, '#2e3340', 8); rect(g, 15, -12, 6, 24, GOLD, 2); g.restore(); rect(g, -24, -34, 3, 20, WOOD_D, 1); poly(g, [[-21, -34], [-8, -30], [-21, -25]], T.main); },
+  besta: (g, o) => { const T = TEAM[o.team]; rect(g, -16, -40, 32, 40, '#cfc8b8', 4); rect(g, -19, -46, 38, 8, T.main, 3); for (let i = -2; i <= 2; i++) rect(g, i * 7 - 2.5, -54, 5, 8, '#cfc8b8', 1); line(g, -22, -62, 22, -62, WOOD_D, 4); line(g, -22, -62, 0, -70, '#eee', 1.5); line(g, 22, -62, 0, -70, '#eee', 1.5); line(g, 0, -56, 0, -76, WOOD, 4); },
   ariete: ram, catapulta: catapult, balao: balloon, dragao: dragon, golem,
 };
-export const SPELL_ART = { bolafogo: '🔥', raio: '⚡' };
+export const SPELL_ART = { bolafogo: '🔥', raio: '⚡', flechas: '🏹' };
 
 // ---------- cache de poses ----------
 const cache = new Map();

@@ -25,10 +25,16 @@ export const CARDS = {
   catapulta:  { cost: 5, k: 'troop', n: 1, hp: 650, dmg: 240, hit: 2.8, spd: 0.8, rng: 8.5, r: 0.75, rar: 'rar', ground: true, shot: 'rock', splash: 1.3 },
   dragao:     { cost: 5, k: 'troop', n: 1, hp: 820, dmg: 110, hit: 1.3, spd: 1.9, rng: 3.6, r: 0.75, rar: 'len', fly: true, shot: 'fire', splash: 1.0 },
   golem:      { cost: 6, k: 'troop', n: 1, hp: 2800, dmg: 170, hit: 1.6, spd: 0.95, rng: 1.1, r: 0.95, rar: 'len', ground: true, towers: true },
+  esqueletos: { cost: 1, k: 'troop', n: 3, hp: 45, dmg: 34, hit: 0.9, spd: 2.6, rng: 0.7, r: 0.3, rar: 'com', ground: true },
+  besteiro:   { cost: 3, k: 'troop', n: 1, hp: 330, dmg: 105, hit: 1.2, spd: 1.6, rng: 6.0, r: 0.45, rar: 'rar', ground: true, shot: 'arrow' },
+  berserkers: { cost: 5, k: 'troop', n: 3, hp: 270, dmg: 70, hit: 0.9, spd: 2.4, rng: 0.8, r: 0.42, rar: 'rar', ground: true },
+  canhao:     { cost: 3, k: 'building', n: 1, hp: 600, life: 30, dmg: 70, hit: 0.8, spd: 0, rng: 5.5, r: 0.7, rar: 'com', ground: true, shot: 'ball', noair: true },
+  besta:      { cost: 5, k: 'building', n: 1, hp: 900, life: 35, dmg: 40, hit: 0.3, spd: 0, rng: 6.8, r: 0.75, rar: 'epi', ground: true, shot: 'arrow' },
+  flechas:    { cost: 3, k: 'spell', rad: 4.2, dmg: 115, tower: 0.35, rar: 'com' },
   bolafogo:   { cost: 4, k: 'spell', rad: 2.2, dmg: 640, tower: 0.3, rar: 'epi' },
   raio:       { cost: 3, k: 'spell', rad: 2.6, dmg: 330, tower: 0.4, rar: 'rar' },
 };
-export const MELEE_KIND = { ariete: 'blunt', golem: 'blunt', balao: 'fire' }, SPELL_KIND = { bolafogo: 'fire', raio: 'bolt' }, SHOT_KIND = { arrow: 'phys', orb: 'magic', fire: 'fire', rock: 'blunt' };
+export const MELEE_KIND = { ariete: 'blunt', golem: 'blunt', balao: 'fire' }, SPELL_KIND = { bolafogo: 'fire', raio: 'bolt', flechas: 'phys' }, SHOT_KIND = { arrow: 'phys', orb: 'magic', fire: 'fire', rock: 'blunt', ball: 'blunt' };
 export const CARD_IDS = Object.keys(CARDS);
 export const DEFAULT_DECK = ['lanceiros', 'espadachim', 'arqueiros', 'cavaleiro', 'mago', 'ariete', 'bolafogo', 'raio'];
 export const validDeck = (d) => Array.isArray(d) && d.length === 8 && new Set(d).size === 8 && d.every((c) => CARDS[c]);
@@ -104,7 +110,7 @@ export class Duel {
     const offs = c.n === 1 ? [[0, 0]] : c.n === 2 ? [[-0.55, 0], [0.55, 0]] : [[-0.7, 0.2], [0.7, 0.2], [0, -0.45]];
     for (const [ox, oy] of offs) {
       const u = { id: this.nid++, card: id, team, x: x + ox, y: y + oy, px: x + ox, py: y + oy, hp: c.hp, maxhp: c.hp, dmg: c.dmg, hit: c.hit, spd: c.spd, rng: c.rng, r: c.r,
-        fly: !!c.fly, towers: !!c.towers, shot: c.shot || null, splash: c.splash || 0, cd: 0, dep: DEPLOY_SECS, tgt: 0, dead: false, face: team === 0 ? -1 : 1, atk: 0 };
+        fly: !!c.fly, bld: c.k === 'building', life: c.life || 0, noair: !!c.noair, towers: !!c.towers, shot: c.shot || null, splash: c.splash || 0, cd: 0, dep: DEPLOY_SECS, tgt: 0, dead: false, face: team === 0 ? -1 : 1, atk: 0 };
       this.units.push(u);
     }
     this.ev({ k: 'deploy', x, y, team, card: id });
@@ -168,9 +174,10 @@ export class Duel {
   pickTarget(u) {
     const sight = u.rng > 2 ? u.rng + 1.5 : 6.5;
     let best = null, bd = 1e9;
-    if (!u.towers) for (const e of this.units) {
+    for (const e of this.units) {
       if (e.dead || e.team === u.team) continue;
-      if (e.fly && !(u.rng > 1.5 || u.fly)) continue;      // so ranged e voadores atingem voadores
+      if (u.towers && !e.bld) continue;
+      if (e.fly && (u.noair || !(u.rng > 1.5 || u.fly))) continue;      // so ranged e voadores atingem voadores
       const d = dist(u, e); if (d < bd && d <= sight) { bd = d; best = e; }
     }
     if (best) return best;
@@ -187,6 +194,7 @@ export class Duel {
     for (const u of U) {
       if (u.dead) continue;
       if (u.dep > 0) { u.dep -= dt; continue; }
+      if (u.bld) { u.hp -= (u.maxhp / u.life) * dt; if (u.hp <= 0) { this.kill(u, -1); continue; } }
       if (u.cd > 0) u.cd -= dt;
       if (u.pend) { u.pend.left -= dt; if (u.pend.left <= 0) this.strike(u); if (u.dead) continue; }
       let t = u.tgt ? this.byId(u.tgt) : null;
@@ -200,13 +208,13 @@ export class Duel {
         if (u.cd <= 0) { u.cd = u.hit; this.attack(u, t); }
         continue;
       }
-      this.moveToward(u, t, dt);
+      if (!u.bld) this.moveToward(u, t, dt);
     }
     // separacao entre tropas terrestres (empurrao suave)
     for (let i = 0; i < U.length; i++) {
-      const a = U[i]; if (a.dead || a.dep > 0) continue;
+      const a = U[i]; if (a.dead || a.dep > 0 || a.bld) continue;
       for (let j = i + 1; j < U.length; j++) {
-        const b = U[j]; if (b.dead || b.dep > 0 || a.fly !== b.fly) continue;
+        const b = U[j]; if (b.dead || b.dep > 0 || b.bld || a.fly !== b.fly) continue;
         const dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy, min = (a.r + b.r) * 0.85;
         if (d2 < min * min) {
           const d = Math.sqrt(d2) || 0.001, push = (min - d) * 0.5, nx = dx / d, ny = dy / d;
@@ -318,13 +326,14 @@ export class Duel {
       const spells = [0, 1, 2, 3].filter((i) => aff(i) && CARDS[h[i]].k === 'spell');
       const cluster = threats.filter((u) => dist(u, big) < 2.4).length;
       if (spells.length && (cluster >= 3 || big.hp > 600) && L !== 'easy') { best = spells[0]; why = 'spell'; this.botTarget = { x: big.x, y: big.y }; }
-      else { const tr = [0, 1, 2, 3].filter((i) => aff(i) && CARDS[h[i]].k === 'troop'); if (tr.length) { best = tr[Math.floor(this.rand() * tr.length)]; why = 'def'; this.botTarget = { x: big.x + (this.rand() - 0.5) * 2, y: Math.max(2, big.y - 3) }; } }
+      else { const tr = [0, 1, 2, 3].filter((i) => aff(i) && CARDS[h[i]].k !== 'spell'); if (tr.length) { best = tr[Math.floor(this.rand() * tr.length)]; why = 'def'; this.botTarget = { x: big.x + (this.rand() - 0.5) * 2, y: Math.max(2, big.y - 3) }; } }
     } else if (el >= (L === 'hard' ? 5 : L === 'easy' ? 9 : 6)) {
       const tr = [0, 1, 2, 3].filter((i) => aff(i) && CARDS[h[i]].k === 'troop');
       if (tr.length) { best = tr.reduce((m, i) => (CARDS[h[i]].cost > CARDS[h[m]].cost ? i : m), tr[0]); why = 'atk'; const lane = this.rand() < 0.5 ? 0 : 1; this.botTarget = { x: BRIDGES[lane] + (this.rand() - 0.5), y: 11 + this.rand() * 2 }; }
     }
     if (best < 0) { this.botT = 8; return; }
     const tg = this.botTarget;
+    if (CARDS[h[best]].k === 'building') tg.y = Math.max(5, Math.min(12, tg.y - 3));
     this.play(1, best, Math.max(0.8, Math.min(W - 0.8, tg.x)), Math.max(1, Math.min(H - 1, tg.y)));
   }
 }

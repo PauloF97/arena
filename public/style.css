@@ -1395,7 +1395,7 @@ html[data-table=tb-nebula] .dtable{background:radial-gradient(circle at 50% 40%,
 .dh-rules{font-size:13px;margin:10px 4px}.dh-sec{display:flex;justify-content:space-between;align-items:baseline;margin:16px 2px 8px}.dh-sec h3{margin:0}.dh-stat{text-align:center}
 .dh-deck{display:grid;grid-template-columns:repeat(4,1fr);gap:10px 8px;justify-items:center}
 .dcb{background:none;border:0;padding:0;cursor:pointer}
-.dc{position:relative;width:78px;height:104px;border-radius:12px;border:2px solid;background:linear-gradient(#1f2f5c,#111b38);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 3px 5px;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none;overflow:hidden}
+.dc{position:relative;width:78px;height:104px;border-radius:12px;border:2px solid;background:linear-gradient(#1f2f5c,#111b38);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 3px 5px;color:#fff;user-select:none;-webkit-user-select:none;touch-action:pan-y;overflow:hidden}
 .dc.com{border-color:var(--rc-com,#b0c3d9)}.dc.rar{border-color:var(--rc-rar,#4b69ff)}.dc.epi{border-color:var(--rc-epi,#a05bff)}.dc.len{border-color:var(--rc-len,#ff5a5a);box-shadow:0 0 14px #ff5a5a55}.dc.myt{border-color:#ffd700;box-shadow:0 0 16px #ffd70088}
 .dce{position:absolute;top:-1px;left:-1px;width:27px;height:27px;border-radius:50% 0 50% 0;background:radial-gradient(#d86bff,#8a1fd0);font:800 15px/27px var(--display);text-align:center}
 .dem{font-size:36px;margin-top:10px;filter:drop-shadow(0 3px 4px #0008)}.dc small{font:700 11px var(--display);letter-spacing:.03em;text-shadow:0 1px 2px #000}
@@ -1462,3 +1462,4 @@ body.in-duel{overflow:hidden;overscroll-behavior:none}
 .dl-time em{color:#ffd35a}
 .tl{font-size:13px}.tl b{padding:1px 8px;font-size:13px}.tl i{position:relative;width:60px;height:8px;border:1px solid #fff9}.tl.k i{width:78px;height:9px}.tl s{position:absolute;left:0;top:0;bottom:0;background:#fff;transition:width 1s .3s}.tl u{position:absolute;left:0;top:0;bottom:0;transition:width .15s}
 .dn{font-size:22px;-webkit-text-stroke:1px #000}.dn.big{font-size:32px}
+.dl-hand .dc{touch-action:none}

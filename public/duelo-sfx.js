@@ -67,7 +67,7 @@ export const dsfx = {
   // som do golpe conforme o tipo de dano
   hit(dk, tower) { if (dk === 'fire') play('fire', 0.8, 120); else if (dk === 'magic') play('magic', 0.8, 120); else if (dk === 'bolt') return; else if (dk === 'blunt' || tower) play('thud', 1, 80); else play(Math.random() < 0.6 ? 'sword' : 'thud', 1, 70); },
   swing(card) { if (card === 'ariete' || card === 'golem') play('thud', 1, 150); else if (card === 'balao') play('boom', 0.6, 400); else play('sword', 1, 90); },
-  shoot(shot) { if (shot === 'arrow') play('bow', 1, 80); else if (shot === 'rock') play('rock', 1, 300); else if (shot === 'fire') play('fire', 0.7, 200); else if (shot === 'orb') play('magic', 0.8, 200); },
+  shoot(shot) { if (shot === 'arrow') play('bow', 1, 80); else if (shot === 'rock') play('rock', 1, 300); else if (shot === 'ball') play('rock', 0.7, 150); else if (shot === 'fire') play('fire', 0.7, 200); else if (shot === 'orb') play('magic', 0.8, 200); },
   deploy() { play('deploy', 1, 60); },
   boom() { play('boom', 1, 100); },
   thunder() { play('thunder', 1, 100); },

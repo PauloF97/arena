@@ -20,20 +20,21 @@ const TX = {
     box: '¡Caja ganada!', noserver: 'Sin conexión: este duelo no cuenta para los trofeos.', bot: 'Rival 🤖', yourTurn: 'Arrastra una carta a la arena', stats: 'Victorias', cap: 'Límite diario de duelos con premio alcanzado.', saved: 'Trofeos', sudden: 'x2', m2: '¡x2 ENERGÍA!', m3: '¡x3 ENERGÍA!', ot: 'PRÓRROGA' },
 };
 const NAMES = {
-  pt: { lanceiros: 'Lanceiros', espadachim: 'Espadachim', arqueiros: 'Arqueiros', cavaleiro: 'Cavaleiro', mago: 'Mago', ariete: 'Aríete', balao: 'Balão', catapulta: 'Catapulta', dragao: 'Dragão', golem: 'Golem', bolafogo: 'Bola de Fogo', raio: 'Raio' },
-  en: { lanceiros: 'Spearmen', espadachim: 'Swordsman', arqueiros: 'Archers', cavaleiro: 'Knight', mago: 'Wizard', ariete: 'Battering Ram', balao: 'Balloon', catapulta: 'Catapult', dragao: 'Dragon', golem: 'Golem', bolafogo: 'Fireball', raio: 'Lightning' },
-  es: { lanceiros: 'Lanceros', espadachim: 'Espadachín', arqueiros: 'Arqueros', cavaleiro: 'Caballero', mago: 'Mago', ariete: 'Ariete', balao: 'Globo', catapulta: 'Catapulta', dragao: 'Dragón', golem: 'Gólem', bolafogo: 'Bola de fuego', raio: 'Rayo' },
+  pt: { esqueletos: 'Esqueletos', besteiro: 'Besteiro', berserkers: 'Berserkers', canhao: 'Canhão', besta: 'Torre de Besta', flechas: 'Chuva de Flechas', lanceiros: 'Lanceiros', espadachim: 'Espadachim', arqueiros: 'Arqueiros', cavaleiro: 'Cavaleiro', mago: 'Mago', ariete: 'Aríete', balao: 'Balão', catapulta: 'Catapulta', dragao: 'Dragão', golem: 'Golem', bolafogo: 'Bola de Fogo', raio: 'Raio' },
+  en: { esqueletos: 'Skeletons', besteiro: 'Crossbowman', berserkers: 'Berserkers', canhao: 'Cannon', besta: 'Crossbow Tower', flechas: 'Arrow Rain', lanceiros: 'Spearmen', espadachim: 'Swordsman', arqueiros: 'Archers', cavaleiro: 'Knight', mago: 'Wizard', ariete: 'Battering Ram', balao: 'Balloon', catapulta: 'Catapult', dragao: 'Dragon', golem: 'Golem', bolafogo: 'Fireball', raio: 'Lightning' },
+  es: { esqueletos: 'Esqueletos', besteiro: 'Ballestero', berserkers: 'Berserkers', canhao: 'Cañón', besta: 'Torre de Ballesta', flechas: 'Lluvia de flechas', lanceiros: 'Lanceros', espadachim: 'Espadachín', arqueiros: 'Arqueros', cavaleiro: 'Caballero', mago: 'Mago', ariete: 'Ariete', balao: 'Globo', catapulta: 'Catapulta', dragao: 'Dragón', golem: 'Gólem', bolafogo: 'Bola de fuego', raio: 'Rayo' },
 };
 const ST = {
-  pt: { hp: 'Vida', dmg: 'Dano por golpe', dps: 'Dano/seg', rng: 'Alcance', spd: 'Velocidade', cnt: 'Unidades', melee: 'Corpo a corpo', ranged: 'Distância', area: 'Área', towers: 'Só torres', fly: 'Voador', magic: 'Magia', fire: 'Fogo', blunt: 'Impacto', bolt: 'Raio', spell: 'Feitiço', close: 'Fechar', slow: 'Lenta', mid: 'Média', fast: 'Rápida', radius: 'Raio de área', twr: 'Dano a torres', dtype: 'Tipo de dano', tgt: 'Ataca', gnd: 'Terra', air: 'Terra e ar', tw: 'Só torres', swap: 'Trocar por esta', info: 'Toca para ver detalhes' },
-  en: { hp: 'Health', dmg: 'Damage per hit', dps: 'Damage/sec', rng: 'Range', spd: 'Speed', cnt: 'Units', melee: 'Melee', ranged: 'Ranged', area: 'Area', towers: 'Towers only', fly: 'Flying', magic: 'Magic', fire: 'Fire', blunt: 'Impact', bolt: 'Lightning', spell: 'Spell', close: 'Close', slow: 'Slow', mid: 'Medium', fast: 'Fast', radius: 'Area radius', twr: 'Tower damage', dtype: 'Damage type', tgt: 'Targets', gnd: 'Ground', air: 'Ground & air', tw: 'Towers only', swap: 'Swap for this', info: 'Tap for details' },
-  es: { hp: 'Vida', dmg: 'Daño por golpe', dps: 'Daño/seg', rng: 'Alcance', spd: 'Velocidad', cnt: 'Unidades', melee: 'Cuerpo a cuerpo', ranged: 'Distancia', area: 'Área', towers: 'Solo torres', fly: 'Volador', magic: 'Magia', fire: 'Fuego', blunt: 'Impacto', bolt: 'Rayo', spell: 'Hechizo', close: 'Cerrar', slow: 'Lenta', mid: 'Media', fast: 'Rápida', radius: 'Radio de área', twr: 'Daño a torres', dtype: 'Tipo de daño', tgt: 'Ataca', gnd: 'Tierra', air: 'Tierra y aire', tw: 'Solo torres', swap: 'Cambiar por esta', info: 'Toca para ver detalles' },
+  pt: { hp: 'Vida', dmg: 'Dano por golpe', dps: 'Dano/seg', rng: 'Alcance', spd: 'Velocidade', cnt: 'Unidades', melee: 'Corpo a corpo', building: 'Defesa', life: 'Duração', ranged: 'Distância', area: 'Área', towers: 'Só torres', fly: 'Voador', magic: 'Magia', fire: 'Fogo', blunt: 'Impacto', bolt: 'Raio', spell: 'Feitiço', close: 'Fechar', slow: 'Lenta', mid: 'Média', fast: 'Rápida', radius: 'Raio de área', twr: 'Dano a torres', dtype: 'Tipo de dano', tgt: 'Ataca', gnd: 'Terra', air: 'Terra e ar', tw: 'Só torres', swap: 'Trocar por esta', info: 'Toca para ver detalhes' },
+  en: { hp: 'Health', dmg: 'Damage per hit', dps: 'Damage/sec', rng: 'Range', spd: 'Speed', cnt: 'Units', melee: 'Melee', building: 'Defense', life: 'Lifetime', ranged: 'Ranged', area: 'Area', towers: 'Towers only', fly: 'Flying', magic: 'Magic', fire: 'Fire', blunt: 'Impact', bolt: 'Lightning', spell: 'Spell', close: 'Close', slow: 'Slow', mid: 'Medium', fast: 'Fast', radius: 'Area radius', twr: 'Tower damage', dtype: 'Damage type', tgt: 'Targets', gnd: 'Ground', air: 'Ground & air', tw: 'Towers only', swap: 'Swap for this', info: 'Tap for details' },
+  es: { hp: 'Vida', dmg: 'Daño por golpe', dps: 'Daño/seg', rng: 'Alcance', spd: 'Velocidad', cnt: 'Unidades', melee: 'Cuerpo a cuerpo', building: 'Defensa', life: 'Duración', ranged: 'Distancia', area: 'Área', towers: 'Solo torres', fly: 'Volador', magic: 'Magia', fire: 'Fuego', blunt: 'Impacto', bolt: 'Rayo', spell: 'Hechizo', close: 'Cerrar', slow: 'Lenta', mid: 'Media', fast: 'Rápida', radius: 'Radio de área', twr: 'Daño a torres', dtype: 'Tipo de daño', tgt: 'Ataca', gnd: 'Tierra', air: 'Tierra y aire', tw: 'Solo torres', swap: 'Cambiar por esta', info: 'Toca para ver detalles' },
 };
 const S_ = () => ST[getLang()] || ST.pt;
 // etiquetas de tipo de uma carta: [emoji, chave]
 export function tagsOf(id) {
   const c = CARDS[id], t = [];
-  if (c.k === 'spell') return [[id === 'raio' ? '⚡' : '🔥', id === 'raio' ? 'bolt' : 'fire'], ['💥', 'area']];
+  if (c.k === 'spell') return [id === 'raio' ? ['⚡', 'bolt'] : id === 'flechas' ? ['🏹', 'ranged'] : ['🔥', 'fire'], ['💥', 'area']];
+  if (c.k === 'building') t.push(['🛡️', 'building']);
   t.push(c.shot ? ['🏹', 'ranged'] : ['⚔️', 'melee']);
   if (c.shot === 'orb') t.push(['🔮', 'magic']); if (c.shot === 'fire') t.push(['🔥', 'fire']); if (c.shot === 'rock') t.push(['🪨', 'blunt']);
   if (c.splash) t.push(['💥', 'area']); if (c.towers) t.push(['🏰', 'towers']); if (c.fly) t.push(['🪽', 'fly']);
@@ -46,8 +47,8 @@ export function statsHtml(id) {
   const row = (lab, val, b) => `<div class="st-r"><span>${lab}</span><b>${val}</b>${b || ''}</div>`;
   if (c.k === 'spell') return `<div class="st"><h3>${nm_} <small>⚡ ${c.cost}</small></h3>${tg}${row('💥 ' + x.dmg, c.dmg, bar(c.dmg, 700, 'dm'))}${row(x.radius, c.rad + ' ▢')}${row('🏰 ' + x.twr, Math.round(c.tower * 100) + '%')}</div>`;
   const dps = Math.round(c.dmg / c.hit), spd = c.spd >= 1.9 ? x.fast : c.spd >= 1.3 ? x.mid : x.slow, rg = c.rng <= 1.2 ? x.melee : c.rng + ' ▢';
-  const target = c.towers ? x.tw : (c.shot && c.shot !== 'rock') || c.fly ? x.air : x.gnd;
-  return `<div class="st"><h3>${nm_} <small>⚡ ${c.cost}</small></h3>${tg}${row('❤️ ' + x.hp, c.hp + (c.n > 1 ? ` × ${c.n}` : ''), bar(c.hp, 2800, 'hp'))}${row('⚔️ ' + x.dmg, c.dmg, bar(c.dmg, 250, 'dm'))}${row(x.dps, dps, bar(dps, 120, 'dp'))}${row(x.rng, rg)}${row(x.spd, spd)}${row(x.tgt, target)}${c.splash ? row(x.radius, c.splash + ' ▢') : ''}</div>`;
+  const target = c.towers ? x.tw : c.noair || (c.shot === 'rock') ? x.gnd : c.shot || c.fly ? x.air : x.gnd;
+  return `<div class="st"><h3>${nm_} <small>⚡ ${c.cost}</small></h3>${tg}${row('❤️ ' + x.hp, c.hp + (c.n > 1 ? ` × ${c.n}` : ''), bar(c.hp, 2800, 'hp'))}${row('⚔️ ' + x.dmg, c.dmg, bar(c.dmg, 250, 'dm'))}${row(x.dps, dps, bar(dps, 120, 'dp'))}${row(x.rng, rg)}${row(x.spd, spd)}${row(x.tgt, target)}${c.splash ? row(x.radius, c.splash + ' ▢') : ''}${c.life ? row(x.life, c.life + ' s') : ''}</div>`;
 }
 const L = () => TX[getLang()] || TX.pt;
 const icon = (id) => { const t = thumb(id); return t ? `<img class="dim3" src="${t}" alt="" draggable="false">` : SPELL_ART[id]; };
@@ -138,7 +139,7 @@ function bindInput() {
   const place = (slot, x, y) => {
     const game = G.game; if (game.over || G.count > 0 || slot < 0) return false;
     const id = game.hand[0].hand[slot], c = CARDS[id];
-    if (c.k === 'troop') { if (!game.canPlace(0, x, y, false)) { y = Math.max(y, RIVER_Y + 1.8); if (!game.canPlace(0, x, y, false)) return false; } }
+    if (c.k !== 'spell') { if (!game.canPlace(0, x, y, false)) { y = Math.max(y, RIVER_Y + 1.8); if (!game.canPlace(0, x, y, false)) return false; } }
     x = Math.max(0.8, Math.min(W - 0.8, x)); y = Math.max(0.8, Math.min(H - 0.8, y));
     const t = game.tick;
     if (game.play(0, slot, x, y)) { G.plays.push({ t, s: slot, x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100 }); G.sel = -1; refreshHand(); return true; }
@@ -161,8 +162,8 @@ function bindInput() {
     if (Math.abs(e.clientX - drag.sx) + Math.abs(e.clientY - drag.sy) > 8) drag.moved = true;
     if (!drag.moved) return;
     const w = world(e), off = drag.touch ? 2.2 : 0, y = w.y - off, c = CARDS[drag.id];
-    const ok = c.k === 'spell' ? w.x > -1 && w.x < W + 1 : G.game.canPlace(0, w.x, Math.max(y, RIVER_Y + 1.8), false) && G.game.elixir[0] >= c.cost;
-    G.R.drag = { card: drag.id, x: w.x, y: c.k === 'spell' ? y : Math.max(y, RIVER_Y + 1.8), ok: ok && G.game.elixir[0] >= c.cost };
+    const here = c.k === 'spell' || G.game.canPlace(0, w.x, y, false);   // inclui a zona do inimigo quando a torre dessa faixa cai
+    G.R.drag = { card: drag.id, x: w.x, y: c.k === 'spell' || here ? y : Math.max(y, RIVER_Y + 1.8), ok: (c.k === 'spell' ? w.x > -1 && w.x < W + 1 : here) && G.game.elixir[0] >= c.cost };
     G.dragHint = true;
   });
   const up = (e) => {
