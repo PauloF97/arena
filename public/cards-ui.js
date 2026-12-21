@@ -61,7 +61,8 @@ export function avatar(name, { bot = false, size = '', av = null, fx = null } = 
   const hue = av && !bot ? av.c * 30 : hash(name) % 360;
   const ini = String(name).replace(/🤖/g, '').trim().slice(0, 2).toUpperCase();
   const fr = fx?.f && !bot ? ' fr-' + String(fx.f).slice(3) : '', club = fx?.c && !bot ? ' club' : '';
-  return `<span class="av ${size} ${bot ? 'bot' : ''}${fr}${club}" style="--h:${hue}">${bot ? '🤖' : av?.e ? av.e : esc(ini)}</span>`;
+  const ex = fr === ' fr-sovereign' ? '<i class="mr r1"></i><i class="mr r2"></i>' : '';
+  return `<span class="av ${size} ${bot ? 'bot' : ''}${fr}${club}" style="--h:${hue}">${bot ? '🤖' : av?.e ? av.e : esc(ini)}${ex}</span>`;
 }
 export const chipHtml = (label, tier) => `<div class="pchip t${tier}"><b>${label}</b></div>`;
 export const ballHtml = (n, cls = '') => `<span class="ball3d ${cls}" style="--bh:${Math.floor((n - 1) / 10) * 40}"><i>${n}</i></span>`;

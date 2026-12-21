@@ -8,6 +8,7 @@ import { logError, touch } from './ops.js';
 import { passView, claimPass, claimCollection, setShowcase } from './pass.js';
 import { merchView, placeOrder } from './merch.js';
 import { view as boxView, open as boxOpen } from './boxes.js';
+import * as mkt from './market.js';
 import { effShop, shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin } from './shop.js';
 
 export function handle(env, u, m, reply) {
@@ -65,8 +66,17 @@ export function handle(env, u, m, reply) {
       if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
       const r = boxOpen(u, String(m.tier)); if (!r.ok) return r;
       store.save(); env.lobbyChanged();
-      reply({ t: 'boxopen', res: { id: r.id, r: r.r, tier: r.tier, dup: r.dup, forced: r.forced } }); reply({ t: 'boxes', b: boxView(u) });
+      reply({ t: 'boxopen', res: { id: r.id, r: r.r, tier: r.tier, dup: r.dup } }); reply({ t: 'boxes', b: boxView(u) });
       reply({ t: 'shop', shop: shopView(u, effShop(store.house.settings.shop), Date.now(), clubCfg(store.house)) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
+    }
+    case 'market': reply({ t: 'market', m: mkt.view(u, store) }); return null;
+    case 'mlist': case 'mbuy': case 'mcancel': case 'contract': {
+      if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
+      const r = m.t === 'mlist' ? mkt.list(u, store, String(m.item), m.price) : m.t === 'mbuy' ? mkt.buy(u, store, String(m.id)) : m.t === 'mcancel' ? mkt.cancel(u, store, String(m.id)) : mkt.contract(u, String(m.r));
+      if (!r.ok) return r;
+      store.save(); env.lobbyChanged();
+      reply({ t: 'market', m: mkt.view(u, store), did: m.t, got: m.t === 'contract' ? { id: r.id, r: r.r, dup: r.dup } : m.t === 'mbuy' ? { id: r.item, price: r.price } : null });
+      reply({ t: 'boxes', b: boxView(u) }); reply({ t: 'shop', shop: shopView(u, effShop(store.house.settings.shop), Date.now(), clubCfg(store.house)) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
     }
     case 'pass': reply({ t: 'pass', pass: passView(u) }); return null;
     case 'passclaim': case 'colclaim': case 'showcase': {

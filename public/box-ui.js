@@ -1,6 +1,6 @@
 import { preview } from './shop-ui.js';
 // Caixas de itens: separador na loja + animacao de abertura. So aparencia, nada aqui da saldo nem vantagem.
-const TIERS = ['bronze', 'silver', 'gold'], RAR = ['com', 'rar', 'epi', 'len'];
+const TIERS = ['bronze', 'silver', 'gold'], RAR = ['com', 'rar', 'epi', 'len', 'myt'];
 const SLOT_OK = ['frame', 'avatar', 'deck', 'table', 'pieces', 'title', 'win', 'fx'];
 const nm = (it, lang) => it.n[lang] ?? it.n.pt;
 
@@ -11,9 +11,8 @@ export function boxTab(S, ctx) {
   const { t, esc, getLang } = ctx, lang = getLang(), B = S.boxes, items = S.shop?.items ?? [];
   if (!B) return `<div class="panel">${t('connecting')}</div>`;
   const cards = TIERS.map((k) => {
-    const p = B.pity[k], left = Math.max(1, p.max - p.n);
     return `<div class="bxcard tier-${k}">${boxArt(k)}<b>${t('box.t.' + k)}</b><span class="bxn">×${B.n[k]}</span>
-      <small>${t('box.pity', { n: left })} ${t('box.pity.d')}</small>
+      <small class="bxmyt">${t('rar.myt')}: ${B.odds[k].myt}%</small>
       <button class="btn ${B.n[k] ? '' : 'ghost'}" data-act="boxopen" data-tier="${k}" ${B.n[k] ? '' : 'disabled'}>${B.n[k] ? t('box.open') : t('box.empty')}</button></div>`;
   }).join('');
   const odds = `<table class="bxodds"><tr><th></th>${RAR.map((r) => `<th class="rc-${r}">${t('rar.' + r)}</th>`).join('')}</tr>${TIERS.map((k) => `<tr><th>${t('box.t.' + k)}</th>${RAR.map((r) => `<td>${B.odds[k][r] ? B.odds[k][r] + '%' : '–'}</td>`).join('')}</tr>`).join('')}</table>`;
@@ -42,7 +41,9 @@ export function makeReel(B, tier, res) {
   const by = (r) => B.items.filter((i) => i.r === r), pick = (r) => { const a = by(r); return a[Math.floor(Math.random() * a.length)]?.id; };
   const ids = Array.from({ length: REEL_N }, () => pick(weighted(B.odds[tier], Math.random)) ?? B.items[0].id);
   ids[WIN_AT] = res.id;
-  if (res.r !== 'len' && Math.random() < 0.55) ids[WIN_AT + (Math.random() < 0.5 ? 1 : -1)] = pick('len');       // quase-lendario ao lado (tensao)
+  const side = WIN_AT + (Math.random() < 0.5 ? 1 : -1);
+  if (res.r !== 'myt' && Math.random() < 0.12) ids[side] = pick('myt');                    // quase-mitico ao lado (tensao)
+  else if (!['len', 'myt'].includes(res.r) && Math.random() < 0.45) ids[side] = pick('len');
   else if (res.r === 'com' && Math.random() < 0.5) ids[WIN_AT + 1] = pick('epi');
   return { ids, jit: Math.round((Math.random() - 0.5) * CW * 0.7) };
 }
@@ -82,5 +83,5 @@ export function boxModal(S, ctx) {
   return `<div class="overlay boxov"><div class="bxwrap tier-${o.tier} ${done ? 'done rr-' + res.r : ''}">
     <h3 class="bxtitle">${t('box.t.' + o.tier)}</h3>
     <div class="bxwin"><i class="bxmark"></i><div class="bxreel" style="transform:translate3d(${x}px,0,0)">${cards}</div><i class="bxfade l"></i><i class="bxfade r"></i></div>
-    ${result}${done && res.r === 'len' ? '<i class="bxflash"></i>' : ''}</div></div>`;
+    ${result}${done && res.r === 'myt' ? '<i class="bxflash myt"></i><div class="bxmythic">★ ' + t('rar.myt') + ' ★</div>' : done && res.r === 'len' ? '<i class="bxflash"></i>' : ''}</div></div>`;
 }

@@ -1,29 +1,31 @@
 import { boxTab } from './box-ui.js';
+import { invTab, marketTab } from './market-ui.js';
 import { missionsView, merchView, benefits, statsPanel, supportBox } from './club-ui.js';
 // Loja, Clube e Ligas (ecras). So aparencia: nada aqui da saldo, premios ou vantagem nos jogos.
 const SLOTS = ['frame', 'avatar', 'deck', 'table', 'pieces', 'title', 'win', 'fx', 'emote'];
 const SLOT_ICON = { frame: '🖼', avatar: '🙂', deck: '🂠', table: '🟩', pieces: '⛀', title: '🏅', win: '🎆', fx: '✨', emote: '💬' };
 const WIN_E = { 'wn-meteor': '☄️', 'wn-fireworks': '🎆', 'wn-cosmos': '🪐', 'wn-jackpot': '💰', 'wn-season': '🏆', 'wn-hearts': '💖', 'wn-stars': '⭐', 'wn-snow': '❄️', 'wn-gold': '🪙', 'wn-fire': '🔥', 'wn-neon': '🌈', 'wn-royal': '👑' };
 const FX_E = { 'fx-comet': '☄️', 'fx-bolt': '⚡', 'fx-dragon': '🐉', 'fx-season': '🏆', 'fx-smoke': '💨', 'fx-hearts': '💖', 'fx-spark': '✨', 'fx-gold': '🪙', 'fx-neon': '⚡', 'fx-flame': '🔥' };
-const RAR = ['com', 'rar', 'epi', 'len'];
+const RAR = ['com', 'rar', 'epi', 'len', 'myt'];
 
+const frEx = (id) => (id === 'fr-sovereign' ? '<i class="mr r1"></i><i class="mr r2"></i>' : '');
 const name = (it, lang) => it.n[lang] ?? it.n.pt;
 const dsc = (it, lang) => it.d[lang] ?? it.d.pt;
 const price = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
 
 export function preview(it, lang = 'pt') {
-  if (it.type === 'frame') return `<span class="av lg fr-${it.id.slice(3)}" style="--h:210">🙂</span>`;
+  if (it.type === 'frame') return `<span class="av lg fr-${it.id.slice(3)}" style="--h:210">🙂${frEx(it.id)}</span>`;
   if (it.type === 'avatar') return `<span class="av lg" style="--h:210">${it.emoji}</span>`;
   if (it.type === 'deck') return `<span class="pv-deck" data-d="${it.id}"></span>`;
   if (it.type === 'table') return `<span class="pv-felt" data-t="${it.id}"></span>`;
-  if (it.type === 'title') return `<span class="ttl">${name(it, lang)}</span>`;
+  if (it.type === 'title') return `<span class="ttl ${it.id}">${name(it, lang)}</span>`;
   if (it.type === 'win') return `<span class="sbig">${WIN_E[it.id] ?? '🎉'}</span>`;
   if (it.type === 'fx') return `<span class="sbig">${FX_E[it.id] ?? '✨'}</span>`;
   if (it.type === 'emote') return `<span class="sbig" style="font-size:24px">${(it.emojis ?? []).slice(0, 4).join(' ')}</span>`;
   return `<span class="pv-pcs" data-p="${it.id}"><i class="pw"></i><i class="pr"></i></span>`;
 }
 
-function action(S, it, { t }) {
+export function action(S, it, { t }) {
   const sh = S.shop, p = S.profile, club = sh.club.active;
   const slot = it.type, using = it.type === 'avatar' ? p?.av?.e === it.emoji : sh.eq[slot] === it.id;
   if (it.usable || (it.club && club)) {
@@ -56,7 +58,7 @@ function tryModal(S, ctx) {
   if (!it) return '';
   let demo = preview(it, lang);
   if (it.type === 'fx') demo = `<span class="demo-card tc fly ${it.id}" style="animation:none">A♥</span>`;
-  if (it.type === 'frame') demo = `<span class="av xl fr-${it.id.slice(3)}" style="--h:210">🙂</span>`;
+  if (it.type === 'frame') demo = `<span class="av xl fr-${it.id.slice(3)}" style="--h:210">🙂${frEx(it.id)}</span>`;
   if (it.type === 'deck') demo = `<span class="pv-deck" data-d="${it.id}" style="transform:scale(1.8)"></span>`;
   if (it.type === 'title') demo = `<div><b>${esc(S.user?.name ?? '')}</b><span class="ttl">${esc(name(it, lang))}</span></div>`;
   const extra = it.type === 'win' ? `<button class="btn sm" data-act="shoptryfx" data-id="${it.id}">▶ ${t('shop.try.play')}</button>` : '';
@@ -67,10 +69,12 @@ export function shopView(S, ctx) {
   const { t, esc, getLang } = ctx, lang = getLang(), sh = S.shop;
   if (!sh) return `<div class="panel">${t('connecting')}</div>`;
   if (!sh.on) return `<div class="panel"><h2>${t('shop.title')}</h2><p class="tag">${t('shop.off')}</p></div>`;
-  const modes = [['today', '🔥'], ['box', '📦'], ['pass', '🎖'], ['col', '📚'], ['ach', '🏆'], ['mine', '🎒'], ['packs', '💎'], ['merch', '🛍'], ['mis', '🪙']];
+  const modes = [['today', '🔥'], ['box', '📦'], ['inv', '🎒'], ['mkt', '🏪'], ['pass', '🎖'], ['col', '📚'], ['ach', '🏆'], ['packs', '💎'], ['merch', '🛍'], ['mis', '🪙']];
   const mode = modes.some(([k]) => k === S.shopMode) ? S.shopMode : 'today';
   const seg = `<div class="seg sub-tabs">${modes.map(([k, ic]) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ic} ${t('shop.mode.' + k)}${k === 'box' && S.profile?.boxes ? `<em class="bxbadge">${S.profile.boxes}</em>` : ''}</button>`).join('')}</div>`;
   const head = `<h1>${t('shop.title')}</h1>${seg}`;
+  if (mode === 'inv') return `<section class="shop"><h1>${t('shop.mode.inv')}</h1>${seg}${invTab(S, ctx)}</section>`;
+  if (mode === 'mkt') return `<section class="shop"><h1>${t('mk.title')}</h1>${seg}${marketTab(S, ctx)}</section>`;
   if (mode === 'box') return `<section class="shop"><h1>${t('box.title')}</h1>${seg}${boxTab(S, ctx)}</section>`;
   if (mode === 'merch') return `<section class="shop">${head}${merchView(S, ctx)}</section>`;
   if (mode === 'mis') return `<section class="shop">${head}${missionsView(S, ctx)}</section>`;

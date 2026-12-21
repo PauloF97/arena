@@ -45,4 +45,11 @@ export const BOX_ITEMS = [
   B({ id: 'ti-box2', type: 'title', r: 'rar', n: L('Caçador de raridades', 'Rarity hunter', 'Cazador de rarezas'), d: L('Título sob o nome', 'Title under your name', 'Título bajo tu nombre') }),
   B({ id: 'ti-box3', type: 'title', r: 'epi', n: L('Mão de sorte', 'Lucky hand', 'Mano afortunada'), d: L('Título sob o nome', 'Title under your name', 'Título bajo tu nombre') }),
   B({ id: 'ti-box4', type: 'title', r: 'len', n: L('Lenda das caixas', 'Box legend', 'Leyenda de las cajas'), d: L('Título lendário', 'Legendary title', 'Título legendario') }),
+  // miticos: ultra raros, so saem das caixas (ou do mercado entre jogadores)
+  B({ id: 'fr-sovereign', type: 'frame', r: 'myt', n: L('Soberano', 'Sovereign', 'Soberano'), d: L('Moldura mítica', 'Mythic frame', 'Marco mítico') }),
+  B({ id: 'dk-prime', type: 'deck', r: 'myt', n: L('Ouro negro', 'Black gold', 'Oro negro'), d: L('Costas míticas', 'Mythic card backs', 'Reverso mítico') }),
+  B({ id: 'tb-nebula', type: 'table', r: 'myt', n: L('Nébula viva', 'Living nebula', 'Nebulosa viva'), d: L('Mesa mítica', 'Mythic table', 'Mesa mítica') }),
+  B({ id: 'wn-supernova', type: 'win', r: 'myt', n: L('Supernova', 'Supernova', 'Supernova'), d: L('Animação mítica', 'Mythic animation', 'Animación mítica') }),
+  B({ id: 'fx-shock', type: 'fx', r: 'myt', n: L('Onda de choque', 'Shockwave', 'Onda de choque'), d: L('Efeito mítico', 'Mythic effect', 'Efecto mítico') }),
+  B({ id: 'ti-immortal', type: 'title', r: 'myt', n: L('Imortal', 'Immortal', 'Inmortal'), d: L('Título mítico', 'Mythic title', 'Título mítico') }),
 ];

@@ -2,6 +2,7 @@ import { t, eur, num, setLang, getLang, LANGS, storage } from './i18n.js';
 import { esc, hash, cardFace, cardBack, avatar, chipHtml, ballHtml } from './cards-ui.js';
 import { shopView, clubView, leaguesView, showcasePanel, preview as shopPreview } from './shop-ui.js';
 import { boxModal, makeReel, reelLoop, DUR as BOX_DUR } from './box-ui.js';
+import { marketModals } from './market-ui.js';
 import { orderModal, initChat, syncChat, chatIn } from './club-ui.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 import { confetti, countUp } from './fx.js';
@@ -62,6 +63,12 @@ function onMsg(m) {
       S.profile = m.profile; if (m.ads) S.ads = m.ads; if (S.user && m.profile.name) S.user.name = m.profile.name; S.pAt = Date.now(); if (m.board) S.board = m.board;
       if (S.room || S.create) return; break;
     case 'boxes': S.boxes = m.b; break;
+    case 'market': S.market = m.m;
+      if (m.did === 'mlist') { S.sell = null; toast(t('mk.listed'), true); sfx.chip(); }
+      else if (m.did === 'mcancel') toast(t('mk.cancelled'), true);
+      else if (m.did === 'mbuy') { S.mbuy = null; sfx.win(); const it = S.shop?.items.find((x) => x.id === m.got.id); S.resModal = { id: m.got.id, r: it?.r ?? 'com', dup: null, title: 'mk.bought2' }; }
+      else if (m.did === 'contract') { sfx.win(); S.resModal = { ...m.got, title: 'ct.got' }; if (['epi', 'len'].includes(m.got.r)) confetti(2400, m.got.r === 'len' ? 'wn-jackpot' : 'wn-fireworks'); }
+      break;
     case 'boxnew': for (const k of m.tiers) toast(t('box.got', { t: t('box.t.' + k) }), true); sfx.win(); return;
     case 'boxopen': if (S.boxOpen && S.boxes && S.shop) { const o = S.boxOpen; o.res = m.res; o.reel = makeReel(S.boxes, o.tier, m.res); o.t1 = performance.now(); o.stage = 'spin'; clearTimeout(o.timer); o.timer = setTimeout(() => boxFinish(), BOX_DUR + 150); render(); reelLoop(S, sfx); } return;
     case 'ach': for (const id of m.ids) toast('🏅 ' + t('ach.' + id), true); sfx.win(); return;
@@ -96,7 +103,7 @@ function onMsg(m) {
   render();
 }
 
-const boxFinish = () => { const o = S.boxOpen; if (!o || o.stage === 'reveal' || !o.res) return; clearTimeout(o.timer); o.stage = 'reveal'; sfx.win(); if (['epi', 'len'].includes(o.res.r)) confetti(2800, o.res.r === 'len' ? 'wn-jackpot' : 'wn-fireworks'); render(); };
+const boxFinish = () => { const o = S.boxOpen; if (!o || o.stage === 'reveal' || !o.res) return; clearTimeout(o.timer); o.stage = 'reveal'; sfx.win(); if (['epi', 'len', 'myt'].includes(o.res.r)) confetti(o.res.r === 'myt' ? 5000 : 2800, o.res.r === 'myt' ? 'wn-supernova' : o.res.r === 'len' ? 'wn-cosmos' : 'wn-fireworks'); render(); };
 const ctxUI = () => ({ t, esc, eur, getLang, gameLabel });
 const loggedIn = () => !!S.profile?.email;
 function toast(msg, ok) {
@@ -461,7 +468,7 @@ function turnBanner(g, room, text, dk) {
   return `<div class="banner ${mine ? 'turn' : ''}">${mine ? text : g.turn == null ? '…' : t('turn.of', { name: esc(room.players[g.turn].name) })}${tl}</div>`;
 }
 
-const ttl = (id) => (id ? `<span class="ttl">${t('ttl.' + id)}</span>` : '');
+const ttl = (id) => (id ? `<span class="ttl ${id}">${t('ttl.' + id)}</span>` : '');
 function seatBox(room, g, seat, pos, badge, dk) {
   const p = room.players[seat], turn = g.turn === seat;
   const ring = turn && room.deadline ? `data-ring="${room.deadline}" data-total="${Math.max(500, room.deadline - Date.now())}"` : '';
@@ -891,7 +898,8 @@ let stopTimer = null;
 const stopBtn = () => { const g = S.room?.game, b = document.querySelector('.st-go'); if (!g || !b || !S.stopDraft) return; const on = S.stopDraft.vals.every((v) => okWord(v, g.letter)) && g.stopper == null; b.disabled = !on; b.textContent = on ? '✋ ' + b.dataset.stop : b.dataset.fill; };
 const stopSend = () => { clearTimeout(stopTimer); const g = S.room?.game; if (g?.game === 'stop' && g.phase === 'write' && S.stopDraft) send({ t: 'act', a: { t: 'fillall', a: S.stopDraft.vals } }); };
 document.addEventListener('input', (e) => {
-  const el = e.target; if (!el.classList?.contains('stin') || !S.stopDraft) return;
+  const el = e.target;
+  if (el.id === 'sellp') { const v = Math.round(parseFloat(String(el.value).replace(',', '.')) * 100) || 0, n = document.getElementById('sellnet'); if (n) n.textContent = t('mk.sellFee', { v: eur(Math.round(v * (100 - Number(el.dataset.fee)) / 100)), f: el.dataset.fee }); return; } if (!el.classList?.contains('stin') || !S.stopDraft) return;
   S.stopDraft.vals[Number(el.dataset.i)] = el.value; el.closest('.st-row')?.classList.toggle('ok', okWord(el.value, S.room?.game?.letter ?? ''));
   stopBtn(); clearTimeout(stopTimer); stopTimer = setTimeout(stopSend, 250);
 });
@@ -928,6 +936,7 @@ function renderInner() {
   $app.classList.toggle('in-room', !!S.room);
   $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '') + (S.order && !S.room ? orderModal(S, { t, esc }) : '') + (S.friends && !S.room ? friendsModal() : '') + pubView() + replayView() + tutView(S, { esc, getLang, gameLabel, gameArt });
   if (S.boxOpen && !S.room) $app.insertAdjacentHTML('beforeend', boxModal(S, ctxUI()));
+  if ((S.sell || S.mbuy || S.resModal) && !S.room) $app.insertAdjacentHTML('beforeend', marketModals(S, ctxUI()));
   const w = $app.querySelector('[data-wallet]');
   if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, eur, 800); if (S.balance < S.shown) sfx.chip(); }
   S.shown = S.balance;
@@ -1042,8 +1051,22 @@ $app.addEventListener('click', (e) => {
   else if (a === 'boxopen') { const k = el.dataset.tier; if (!S.boxes || S.boxes.n[k] < 1 || S.boxOpenBusy) return; S.boxOpen = { tier: k, stage: 'shake', res: null, t0: Date.now() }; sfx.chip(); send({ t: 'openbox', tier: k }); render(); }
   else if (a === 'boxequip') { const slot = el.dataset.slot, id = el.dataset.id; sfx.card(); if (S.boxOpen) S.boxOpen.eq = true; if (slot === 'avatar') { const it = S.shop?.items.find((x) => x.id === id); send({ t: 'avatar', e: it?.emoji ?? null, c: S.profile?.av?.c ?? 0 }); } else send({ t: 'equip', slot, id }); }
   else if (a === 'boxskip') { if (S.boxOpen) { S.boxOpen.t1 = performance.now() - BOX_DUR; boxFinish(); } }
+  else if (a === 'invslot') { S.invSlot = el.dataset.k; render(); }
+  else if (a === 'invrar') { S.invRar = el.dataset.k; render(); }
+  else if (a === 'mkslot') { S.mkSlot = el.dataset.k; render(); }
+  else if (a === 'mkrar') { S.mkRar = el.dataset.k; render(); }
+  else if (a === 'mksort') { S.mkSort = el.dataset.k; render(); }
+  else if (a === 'sellopen') { S.sell = el.dataset.id; if (!S.market) send({ t: 'market' }); sfx.chip(); render(); }
+  else if (a === 'sellclose') { S.sell = null; render(); }
+  else if (a === 'sellgo') { const v = parseFloat(String(document.getElementById('sellp')?.value ?? '').replace(',', '.')); send({ t: 'mlist', item: el.dataset.id, price: Math.round(v * 100) }); }
+  else if (a === 'mbuyopen') { S.mbuy = el.dataset.id; sfx.chip(); render(); }
+  else if (a === 'mbuyclose') { S.mbuy = null; render(); }
+  else if (a === 'mbuy') send({ t: 'mbuy', id: el.dataset.id });
+  else if (a === 'mcancel') send({ t: 'mcancel', id: el.dataset.id });
+  else if (a === 'contractgo') send({ t: 'contract', r: el.dataset.r });
+  else if (a === 'resclose') { S.resModal = null; render(); }
   else if (a === 'boxclose') { clearTimeout(S.boxOpen?.timer); S.boxOpen = null; render(); }
-  else if (a === 'shopmode') { S.shopMode = el.dataset.m; if (S.shopMode === 'box') { send({ t: 'boxes' }); send({ t: 'shop' }); } if (S.shopMode === 'merch' || S.shopMode === 'mis') { send({ t: 'wallet' }); send({ t: 'merch' }); } if (S.shopMode === 'pass' || S.shopMode === 'col') send({ t: 'pass' }); if (S.shopMode === 'packs') send({ t: 'packs' }); render(); }
+  else if (a === 'shopmode') { S.shopMode = el.dataset.m; if (S.shopMode === 'box') { send({ t: 'boxes' }); send({ t: 'shop' }); } if (S.shopMode === 'inv' || S.shopMode === 'mkt') { send({ t: 'market' }); send({ t: 'shop' }); } if (S.shopMode === 'merch' || S.shopMode === 'mis') { send({ t: 'wallet' }); send({ t: 'merch' }); } if (S.shopMode === 'pass' || S.shopMode === 'col') send({ t: 'pass' }); if (S.shopMode === 'packs') send({ t: 'packs' }); render(); }
   else if (a === 'fr-open') { S.friends = { games: [FR_GAMES.includes(el.dataset.g) ? el.dataset.g : 'sueca'], target: 1, mode: 'duo' }; render(); }
   else if (a === 'fr-ren') { S.friends.renounce = !S.friends.renounce; sfx.chip(); render(); }
   else if (a === 'ren-open') { S.ren = true; render(); }

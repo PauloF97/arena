@@ -4,13 +4,12 @@ import { BOX_ITEMS } from './boxitems.js';
 import { secureRng } from './rng.js';
 
 export const TIERS = ['bronze', 'silver', 'gold'];
-// probabilidades em % (somam 100) e "garantia": numa caixa deste tipo, ao fim de N aberturas sem lendario, o proximo e garantido
+// probabilidades em % (somam 100). Sem garantias: cada abertura e independente.
 export const ODDS = {
-  bronze: { com: 70, rar: 25, epi: 4.5, len: 0.5 },
-  silver: { com: 35, rar: 45, epi: 17, len: 3 },
-  gold: { com: 0, rar: 50, epi: 40, len: 10 },
+  bronze: { com: 70, rar: 25, epi: 4.2, len: 0.75, myt: 0.05 },
+  silver: { com: 35, rar: 45, epi: 17, len: 2.8, myt: 0.2 },
+  gold: { com: 0, rar: 50, epi: 40, len: 9.5, myt: 0.5 },
 };
-export const PITY = { bronze: 40, silver: 25, gold: 10 };
 export const PTS_FOR_BOX = 6;           // jogo = 1 ponto, vitoria = 2 pontos -> caixa de bronze
 export const STREAK_GOLD = 5;           // cada 5 vitorias seguidas -> caixa de ouro
 export const DAILY_CAP = 8;             // limite de caixas ganhas a jogar por dia (UTC)
@@ -19,7 +18,6 @@ const dayK = (now) => new Date(now).toISOString().slice(0, 10);
 export function state(u, now = Date.now()) {
   const b = (u.box ??= {});
   b.n ??= {}; for (const k of TIERS) b.n[k] = Math.max(0, Math.floor(b.n[k] ?? 0));
-  b.pity ??= {}; for (const k of TIERS) b.pity[k] ??= 0;
   b.pts ??= 0; b.opened ??= 0; b.hist ??= [];
   if (b.day?.k !== dayK(now)) b.day = { k: dayK(now), n: 0 };
   return b;
@@ -46,23 +44,22 @@ export function open(u, tier, now = Date.now(), rng = secureRng) {
   if (!TIERS.includes(tier)) return { ok: false, error: 'E_BAD_CONFIG' };
   const b = state(u, now);
   if (b.n[tier] < 1) return { ok: false, error: 'E_NO_BOX' };
-  const forced = b.pity[tier] + 1 >= PITY[tier];
-  const r = forced ? 'len' : pickTier(ODDS[tier], rng);
+  const r = pickTier(ODDS[tier], rng);
   const pool = BOX_ITEMS.filter((i) => i.r === r);
   const it = pool[Math.floor(rng() * pool.length)];
-  b.n[tier]--; b.opened++; b.pity[tier] = r === 'len' ? 0 : b.pity[tier] + 1;
+  b.n[tier]--; b.opened++;
   const inv = (u.inv ??= []);
   const dup = inv.includes(it.id);
   if (dup) { u.stash ??= {}; u.stash[it.id] = (u.stash[it.id] ?? 0) + 1; } else inv.push(it.id);
   b.hist.unshift({ at: now, id: it.id, r, tier, dup }); b.hist.length = Math.min(b.hist.length, 30);
-  return { ok: true, id: it.id, r, tier, dup, forced };
+  return { ok: true, id: it.id, r, tier, dup };
 }
 
 export function view(u, now = Date.now()) {
   const b = state(u, now), inv = u.inv ?? [];
   return {
     n: { ...b.n }, pts: b.pts, need: PTS_FOR_BOX, left: Math.max(0, DAILY_CAP - b.day.n), cap: DAILY_CAP, streakGold: STREAK_GOLD,
-    odds: ODDS, pity: Object.fromEntries(TIERS.map((k) => [k, { n: b.pity[k], max: PITY[k] }])), opened: b.opened,
+    odds: ODDS, opened: b.opened,
     items: BOX_ITEMS.map((i) => ({ id: i.id, type: i.type, r: i.r, own: inv.includes(i.id), spare: u.stash?.[i.id] ?? 0 })),
     hist: b.hist.slice(0, 12),
   };

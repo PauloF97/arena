@@ -259,10 +259,10 @@ test('damas: 200 jogos bot contra bot terminam com resultado valido', () => {
 });
 
 import * as shop from '../src/shop.js';
-const mkU = (o = {}) => ({ id: 'u1', name: 'Ana', ...o });
+const mkUser = (o = {}) => ({ id: 'u1', name: 'Ana', ...o });
 
 test('loja: predefinidos sao meus; comprar em pre-visualizacao; sem pre-visualizacao nao ha pagamento', () => {
-  const u = mkU(), on = { on: true, preview: true, rotate: false }, off = { on: true, preview: false, rotate: false };
+  const u = mkUser(), on = { on: true, preview: true, rotate: false }, off = { on: true, preview: false, rotate: false };
   assert.deepEqual(shop.equipped(u), { deck: 'dk-blue', table: 'tb-green', pieces: 'pc-classic' });
   assert.equal(shop.buy(u, 'fr-gold', off).error, 'E_PAY_OFF');
   assert.equal(shop.buy(u, 'dk-blue', on).ok, false);         // predefinido nao se compra
@@ -274,7 +274,7 @@ test('loja: predefinidos sao meus; comprar em pre-visualizacao; sem pre-visualiz
 });
 
 test('loja: equipar exige ser dono, slot certo; itens do Clube so com Clube ativo e caem ao acabar', () => {
-  const u = mkU(), on = { on: true, preview: true, rotate: false }, t0 = 1e12;
+  const u = mkUser(), on = { on: true, preview: true, rotate: false }, t0 = 1e12;
   assert.equal(shop.equip(u, 'frame', 'fr-gold', t0).error, 'E_NOT_OWNED');
   shop.buy(u, 'fr-gold', on); shop.buy(u, 'dk-gold', on);
   assert.ok(shop.equip(u, 'frame', 'fr-gold', t0).ok);
@@ -287,8 +287,8 @@ test('loja: equipar exige ser dono, slot certo; itens do Clube so com Clube ativ
   assert.equal(shop.equipped(u, t0 + 1000).table, 'tb-night');
   assert.equal(shop.equipped(u, t0 + 31 * 86400000).table, 'tb-green', 'sem Clube volta ao predefinido');
   assert.equal(shop.joinClub(u, 'week', on).ok, false);
-  assert.equal(shop.joinClub(mkU(), 'year', { on: true, preview: false }).error, 'E_PAY_OFF');
-  assert.ok(shop.avatarAllowed(u, '🦊') && !shop.avatarAllowed(mkU(), '🐉') && shop.avatarAllowed(u, '🐉', t0 + 1000));
+  assert.equal(shop.joinClub(mkUser(), 'year', { on: true, preview: false }).error, 'E_PAY_OFF');
+  assert.ok(shop.avatarAllowed(u, '🦊') && !shop.avatarAllowed(mkUser(), '🐉') && shop.avatarAllowed(u, '🐉', t0 + 1000));
   assert.deepEqual(shop.fxOf(u, t0 + 1000).c, 1);
 });
 
@@ -299,7 +299,7 @@ test('ligas: so pontua quem entrou, dentro das datas e do jogo certo; classifica
   assert.equal(shop.cleanLeague({ name: 'ab' }), null);
   assert.equal(shop.cleanLeague({ name: 'Liga ok', start: t0, end: t0 - 1 }, null, t0), null);
   house.leagues.push({ id: 'L1', scores: {}, ...c });
-  const a = mkU({ id: 'a', name: 'Ana' }), b = mkU({ id: 'b', name: 'Bruno' }), z = mkU({ id: 'z', name: 'Zé' });
+  const a = mkUser({ id: 'a', name: 'Ana' }), b = mkUser({ id: 'b', name: 'Bruno' }), z = mkUser({ id: 'z', name: 'Zé' });
   shop.leagueRecord(house, a, ['sueca'], true, t0 + 1);                       // ainda nao entrou: nao conta
   assert.ok(shop.leagueJoin(house, a, 'L1', t0 + 1).ok); assert.ok(shop.leagueJoin(house, b, 'L1', t0 + 1).ok);
   shop.leagueRecord(house, a, ['sueca'], true, t0 + 2);                       // 30
@@ -317,19 +317,19 @@ test('loja rotativa: determinista, 6 + destaque; conquistas e bloqueios', () => 
   const t0 = Date.UTC(2026, 0, 10, 12), a = shop.todaySet(t0), b = shop.todaySet(t0 + 3600000);
   assert.deepEqual(a, b); assert.equal(a.ids.length, 6); assert.ok(a.featured);
   assert.notDeepEqual(shop.todaySet(t0 + 86400000).ids, a.ids);
-  const u = mkU(), S = { on: true, preview: true };
-  const notToday = shop.shopView(mkU(), S, t0).items.find((i) => i.sale === false && !i.ach && !i.club && !i.def && i.price);
+  const u = mkUser(), S = { on: true, preview: true };
+  const notToday = shop.shopView(mkUser(), S, t0).items.find((i) => i.sale === false && !i.ach && !i.club && !i.def && i.price);
   assert.equal(shop.buy(u, notToday.id, S, t0).error, 'E_NOT_TODAY');
   assert.equal(shop.buy(u, 'fr-laurel', { ...S, rotate: false }, t0).error, 'E_LOCKED');
   assert.equal(shop.usable(u, 'fr-laurel', t0), false);
   u.won = 10; assert.equal(shop.usable(u, 'fr-laurel', t0), true);
-  assert.deepEqual(shop.ownedEmotes(mkU(), t0), []);
-  const v = mkU({ inv: ['em-fun'] }); assert.equal(shop.ownedEmotes(v, t0)[0].emojis.length, 6);
+  assert.deepEqual(shop.ownedEmotes(mkUser(), t0), []);
+  const v = mkUser({ inv: ['em-fun'] }); assert.equal(shop.ownedEmotes(v, t0)[0].emojis.length, 6);
 });
 
 import * as pass from '../src/pass.js';
 test('passe de epoca: xp, niveis, faixa gratis/clube, colecoes e montra', () => {
-  const t0 = Date.UTC(2026, 5, 10), u = mkU({ balance: 0, coins: 0 });
+  const t0 = Date.UTC(2026, 5, 10), u = mkUser({ balance: 0, coins: 0 });
   for (const r of pass.REWARDS) for (const l of ['free', 'club']) if (r[l].k === 'item') { assert.ok(shop.BY_ID[r[l].id], r[l].id); assert.ok(!shop.BY_ID[r[l].id].club, 'item de clube no passe'); }
   assert.equal(pass.claimPass(u, 'free', 1, t0).error, 'E_PASS_LEVEL');
   pass.passXp(u, 80, t0);
@@ -341,7 +341,7 @@ test('passe de epoca: xp, niveis, faixa gratis/clube, colecoes e montra', () => 
   assert.equal(pass.passView(u, t0).lvl, 2);
   assert.equal(pass.passView(u, Date.UTC(2026, 6, 1)).lvl, 0);              // nova epoca: xp volta a 0, itens ficam
   assert.ok(shop.usable(u, 'ti-night', Date.UTC(2026, 6, 1)));
-  const v = mkU({ inv: ['fr-neon', 'pc-neon', 'wn-neon'] });
+  const v = mkUser({ inv: ['fr-neon', 'pc-neon', 'wn-neon'] });
   assert.equal(pass.claimCollection(v, 'neon', t0).error, 'E_COL_INCOMPLETE');
   v.inv.push('fx-neon'); assert.ok(pass.claimCollection(v, 'neon', t0).ok); assert.ok(shop.usable(v, 'ti-col-neon', t0));
   assert.equal(pass.claimCollection(v, 'neon', t0).error, 'E_PASS_DONE');
@@ -478,7 +478,7 @@ import { BOX_ITEMS } from '../src/boxitems.js';
 import { CATALOG, buy, usable } from '../src/shop.js';
 test('caixas: itens exclusivos nao se compram e raridades existem', () => {
   assert.ok(BOX_ITEMS.length >= 30);
-  for (const r of ['com', 'rar', 'epi', 'len']) assert.ok(BOX_ITEMS.some((i) => i.r === r), 'falta ' + r);
+  for (const r of ['com', 'rar', 'epi', 'len', 'myt']) assert.ok(BOX_ITEMS.some((i) => i.r === r), 'falta ' + r);
   assert.equal(new Set(CATALOG.map((i) => i.id)).size, CATALOG.length, 'ids repetidos');
   for (const k of Object.keys(boxes.ODDS)) assert.ok(Math.abs(Object.values(boxes.ODDS[k]).reduce((a, b) => a + b, 0) - 100) < 1e-9, 'odds de ' + k);
   const u = { balance: 1e6, inv: [] };
@@ -497,7 +497,7 @@ test('caixas: ganham-se so com entrada, com limite diario; abrem uma vez; repeti
   const r = boxes.open(u, 'bronze', now, mulberry32(1)); assert.equal(r.ok, true); assert.ok(u.inv.includes(r.id));
   u.box.n.gold = 40; const seen = new Set();
   for (let i = 0; i < 40; i++) { const x = boxes.open(u, 'gold', now, mulberry32(i + 7)); assert.equal(x.ok, true); seen.add(x.r); assert.ok(x.r !== 'com', 'ouro nunca da comum'); }
-  assert.ok(seen.has('len'), 'garantia de lendario (10 aberturas)');
+  assert.ok(seen.has('rar') && seen.has('epi'), 'ouro da raras e epicas'); assert.ok(!('pity' in boxes.state(u)), 'sem garantias');
   assert.ok(Object.values(u.stash ?? {}).some((n) => n > 0) || u.inv.length === new Set(u.inv).size, 'sem duplicados em inv');
   assert.equal(new Set(u.inv).size, u.inv.length);
   assert.equal(boxes.open(u, 'silver', now).ok, boxes.view(u, now).n.silver > 0, 'sem caixa nao abre');
@@ -507,4 +507,38 @@ test('caixas: distribuicao de raridades segue as probabilidades publicadas', () 
   const rng = mulberry32(99), c = { com: 0, rar: 0, epi: 0, len: 0 }, N = 4000;
   for (let i = 0; i < N; i++) { const u = { box: { n: { bronze: 1 }, pity: { bronze: 0 } } }; c[boxes.open(u, 'bronze', Date.now(), rng).r]++; }
   assert.ok(Math.abs(c.com / N - 0.70) < 0.04 && Math.abs(c.rar / N - 0.25) < 0.04 && c.len / N < 0.03, JSON.stringify(c));
+});
+
+import * as mk from '../src/market.js';
+const fakeStore = () => { const users = new Map(); return { users, house: {}, adjust(u, d) { u.balance += d; }, save() {} }; };
+const mkP = (id, o = {}) => ({ id, name: id, balance: 5000, created: 0, inv: [], ...o });
+test('mercado: vender, comprar, comissao, limites e anti-abuso', () => {
+  const st = fakeStore(), now = 10 * 86400000, a = mkP('a', { inv: ['fr-plasma', 'dk-holo'], stash: { 'fr-plasma': 1 }, eq: { frame: 'fr-plasma', deck: 'dk-holo' } }), b = mkP('b');
+  st.users.set('a', a); st.users.set('b', b);
+  assert.equal(mk.list(a, st, 'fr-gold', 500, now).error, 'E_BAD_CONFIG', 'so itens das caixas');
+  assert.equal(mk.list(a, st, 'fr-plasma', 5, now).error, 'E_MKT_PRICE'); assert.equal(mk.list(a, st, 'fr-plasma', 999999, now).error, 'E_MKT_PRICE');
+  assert.equal(mk.list(mkP('n', { created: now - 1000, inv: ['fr-plasma'] }), st, 'fr-plasma', 500, now).error, 'E_MKT_NEW', 'conta nova espera');
+  assert.equal(mk.list(a, st, 'fr-galaxy', 5000, now).error, 'E_NOT_OWNED');
+  assert.equal(mk.list(a, st, 'fr-plasma', 500, now).ok, true);
+  assert.equal(a.stash?.['fr-plasma'] ?? 0, 0, 'saiu a copia repetida'); assert.ok(a.inv.includes('fr-plasma') && a.eq.frame === 'fr-plasma', 'ainda tem uma copia equipada');
+  assert.equal(mk.list(a, st, 'dk-holo', 600, now).ok, true); assert.ok(!a.inv.includes('dk-holo') && !a.eq.deck, 'ultima copia sai e desequipa');
+  const lid = st.house.market.listings[0].id;
+  assert.equal(mk.buy(a, st, lid, now).error, 'E_MKT_OWN');
+  b.balance = 100; assert.equal(mk.buy(b, st, lid, now).error, 'E_INSUFFICIENT'); b.balance = 5000;
+  assert.equal(mk.buy(b, st, 'zzz', now).error, 'E_MKT_GONE');
+  const r = mk.buy(b, st, lid, now); assert.equal(r.ok, true);
+  assert.equal(b.balance, 4500); assert.equal(a.balance, 5000 + 475, 'vendedor recebe 95%'); assert.equal(st.house.marketFee, 25);
+  assert.ok(b.inv.includes('fr-plasma')); assert.equal(mk.buy(b, st, lid, now).error, 'E_MKT_GONE', 'nao se compra duas vezes');
+  const c = mk.cancel(a, st, st.house.market.listings[0].id); assert.equal(c.ok, true); assert.ok(a.inv.includes('dk-holo'), 'cancelar devolve');
+  assert.equal(mk.cancel(b, st, 'm1').error, 'E_MKT_GONE');
+  for (let i = 0; i < 12; i++) { b.stash = { 'fr-pulse': 1 }; b.inv.push('fr-pulse'); const x = mk.list(b, st, 'fr-pulse', 50, now); if (i >= mk.MAX_LISTINGS) assert.equal(x.error, 'E_MKT_FULL'); }
+  const v = mk.view(b, st, now); assert.equal(v.mine.length, mk.MAX_LISTINGS); assert.equal(v.ref['fr-plasma'], 500);
+});
+test('mercado: contrato de 5 repetidos sobe uma raridade, nunca da mitico', () => {
+  const u = mkP('c', { inv: ['fr-pulse', 'dk-carbon'], stash: { 'fr-pulse': 3, 'dk-carbon': 2 } });
+  assert.equal(mk.contract(mkP('d', { stash: { 'fr-pulse': 4 } }), 'com').error, 'E_CONTRACT', 'faltam repetidos');
+  const r = mk.contract(u, 'com', Date.now(), mulberry32(3)); assert.equal(r.ok, true); assert.equal(r.r, 'rar');
+  assert.equal(Object.values(u.stash).reduce((a, b) => a + b, 0), 0, 'gastou 5 repetidos');
+  assert.equal(mk.contract(mkP('e', { stash: { 'fr-galaxy': 9 } }), 'len').ok, false, 'lendario nao sobe para mitico');
+  for (let i = 0; i < 200; i++) { const x = mkP('f', { stash: { 'fr-plasma': 5 } }); assert.notEqual(mk.contract(x, 'epi', Date.now(), mulberry32(i)).r, 'myt'); }
 });
