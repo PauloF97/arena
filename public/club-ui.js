@@ -90,7 +90,8 @@ export function supportBox(S, { t }) {
 
 /* ---------- chat das salas (fora do render principal: mantém foco e texto) ---------- */
 let dock, sig = '', ctx;
-const line = (m, me, esc, muted) => muted.has(m.uid) ? '' : `<div class="cmsg ${me ? 'mine' : ''}"><b class="${m.c ? 'gold' : ''}">${esc(m.n)}${m.c ? ' 👑' : ''}</b> <span>${esc(m.txt)}</span>${me ? '' : `<button data-c="rep" data-u="${m.uid}" data-n="${esc(m.n)}" data-x="${esc(m.txt)}" aria-label="report">🚩</button><button data-c="mute" data-u="${m.uid}" aria-label="mute">🔇</button>`}</div>`;
+const line = (m, me, esc, muted) => muted.has(m.uid) ? '' : `<div class="cmsg ${me ? 'mine' : ''} ${m.emo ? 'emo' : ''}"><b class="${m.c ? 'gold' : ''}">${esc(m.n)}${m.c ? ' 👑' : ''}</b> <span>${esc(m.txt)}</span>${me ? '' : `<button data-c="rep" data-u="${m.uid}" data-n="${esc(m.n)}" data-x="${esc(m.txt)}" aria-label="report">🚩</button><button data-c="mute" data-u="${m.uid}" aria-label="mute">🔇</button>`}</div>`;
+const emoTray = (S) => { const packs = S.profile?.emotes ?? []; return packs.length ? `<div class="emotray">${packs.map((p) => p.emojis.map((e, i) => `<button data-c="emote" data-e="${p.id}:${i}" aria-label="emote">${e}</button>`).join('')).join('')}</div>` : ''; };
 export function initChat(c) {
   ctx = c;
   dock = document.createElement('div'); dock.id = 'chatdock'; document.body.appendChild(dock);
@@ -100,6 +101,7 @@ export function initChat(c) {
   dock.addEventListener('click', (e) => {
     const b = e.target.closest('[data-c]'); if (!b) return; const { S, send, t, toast } = ctx, k = b.dataset.c;
     if (k === 'toggle') { S.chatOpen = !S.chatOpen; S.chatUnread = 0; sig = ''; syncChat(); if (S.chatOpen) dock.querySelector('input')?.focus(); }
+    else if (k === 'emote') { send({ t: 'chat', emote: b.dataset.e }); sig = ''; syncChat(); }
     else if (k === 'emo') { send({ t: 'chat', text: b.dataset.e }); S.chatOpen = false; sig = ''; syncChat(); }
     else if (k === 'mute') { S.muted.add(b.dataset.u); toast(t('chat.muted'), true); sig = ''; syncChat(); }
     else if (k === 'rep') { send({ t: 'report', uid: b.dataset.u, name: b.dataset.n, text: b.dataset.x }); toast(t('chat.reported'), true); }
@@ -118,7 +120,7 @@ export function syncChat() {
   const sheet = S.chatOpen ? `<div class="chatsheet"><div class="chead"><b>💬 ${t('chat.title')}</b><button data-c="toggle" aria-label="close">✕</button></div>
     <div id="chatlog" class="clog">${log.length ? log.map((m) => line(m, m.uid === S.user?.id, esc, S.muted)).join('') : `<p class="dim">${t('chat.empty')}</p>`}</div>
     <div class="emo">${emo}</div>
-    ${r.chat === 'on' ? `<form class="cin"><input enterkeyhint="send" maxlength="120" placeholder="${t('chat.ph')}" autocomplete="off"><button class="btn sm">➤</button></form>` : ''}</div>` : '';
+    ${emoTray(S)}${r.chat === 'on' ? `<form class="cin"><input enterkeyhint="send" maxlength="120" placeholder="${t('chat.ph')}" autocomplete="off"><button class="btn sm">➤</button></form>` : ''}</div>` : '';
   dock.classList.toggle('open', !!S.chatOpen);
   dock.innerHTML = `${S.chatOpen ? '<div class="cbackdrop" data-c="toggle"></div>' : ''}${sheet}<button class="chatfab" data-c="toggle" aria-label="chat">💬${S.chatUnread ? `<i>${S.chatUnread}</i>` : ''}</button>`;
   const el = document.getElementById('chatlog'); if (el) el.scrollTop = el.scrollHeight;
@@ -129,7 +131,7 @@ export function chatIn(m) {
   if (S.muted.has(m.m.uid)) return;
   if (!S.chatOpen) {
     let f = document.getElementById('chatfloat'); if (!f) { f = document.createElement('div'); f.id = 'chatfloat'; document.body.appendChild(f); }
-    const b = document.createElement('div'); b.className = 'cbub' + (m.m.uid === S.user?.id ? ' mine' : ''); b.innerHTML = `<b>${esc(m.m.n ?? '')}</b> ${esc(m.m.txt ?? '')}`;
+    const b = document.createElement('div'); b.className = 'cbub' + (m.m.uid === S.user?.id ? ' mine' : '') + (m.m.emo ? ' emo' : ''); b.innerHTML = `<b>${esc(m.m.n ?? '')}</b> ${esc(m.m.txt ?? '')}`;
     f.appendChild(b); while (f.children.length > 4) f.firstChild.remove(); setTimeout(() => b.classList.add('out'), 5200); setTimeout(() => b.remove(), 5800);
   }
   const el = document.getElementById('chatlog');

@@ -421,6 +421,7 @@ function turnBanner(g, room, text, dk) {
   return `<div class="banner ${mine ? 'turn' : ''}">${mine ? text : g.turn == null ? '…' : t('turn.of', { name: esc(room.players[g.turn].name) })}${tl}</div>`;
 }
 
+const ttl = (id) => (id ? `<span class="ttl">${t('ttl.' + id)}</span>` : '');
 function seatBox(room, g, seat, pos, badge, dk) {
   const p = room.players[seat], turn = g.turn === seat;
   const ring = turn && room.deadline ? `data-ring="${room.deadline}" data-total="${Math.max(500, room.deadline - Date.now())}"` : '';
@@ -428,7 +429,7 @@ function seatBox(room, g, seat, pos, badge, dk) {
   const backs = Array.from({ length: g.counts[seat] }, (_, i) => `<div class="card3d mini ${dealt ? 'deal' : ''}" style="--k:${i}">${cardBack()}</div>`).join('');
   return `<div class="seat ${pos} ${turn ? 'turn' : ''}">
     <div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av, fx: p.fx })}${g.dealer === seat ? '<i class="dealer">D</i>' : ''}</div>
-    <div class="nm">${esc(p.name)}</div><div class="backs">${backs}</div>${badge}</div>`;
+    <div class="nm">${esc(p.name)}${ttl(p.fx?.t)}</div><div class="backs">${backs}</div>${badge}</div>`;
 }
 
 function handHtml(g, canPlay, dk) {
@@ -448,7 +449,7 @@ function lastTrickHtml(room, g) {
   const cards = lt.cards.map((p) => `<div class="lc ${p.seat === lt.winner ? 'w' : ''}"><div class="card3d">${cardFace(p.card)}</div><small>${esc((room.players[p.seat]?.name ?? '').replace(' 🤖', ''))}</small></div>`).join('');
   return btn + `<div class="lastpanel"><div class="lcs">${cards}</div><p class="tag center">${t('trickToShort', { name: esc(room.players[lt.winner].name) })}</p></div>`;
 }
-function trickHtml(g, dk) {
+function trickHtml(g, dk, room) {
   const sweeping = !!g.pending, w = g.pending?.winner;
   const dirs = { 0: [0, 240], 1: [-300, 0], 2: [0, -240], 3: [300, 0] };
   const sv = sweeping ? dirs[rel(w, g.you)] : [0, 0];
@@ -456,7 +457,7 @@ function trickHtml(g, dk) {
   const cards = g.trick.map((p) => {
     const r = rel(p.seat, g.you), isNew = fresh(`tc:${dk}:${p.card}`);
     if (isNew) sfx.card();
-    return `<div class="tc p${r} ${isNew ? 'fly' : ''} ${w === p.seat ? 'win' : ''}" style="--rot:${(hash(p.card) % 15) - 7}deg;--fx:${from[r][0]}px;--fy:${from[r][1]}px;--spin:${r % 2 ? -40 : 40}deg"><div class="card3d">${cardFace(p.card)}</div></div>`;
+    return `<div class="tc p${r} ${isNew ? 'fly' : ''} ${isNew && room?.players?.[p.seat]?.fx?.p ? room.players[p.seat].fx.p : ''} ${w === p.seat ? 'win' : ''}" style="--rot:${(hash(p.card) % 15) - 7}deg;--fx:${from[r][0]}px;--fy:${from[r][1]}px;--spin:${r % 2 ? -40 : 40}deg"><div class="card3d">${cardFace(p.card)}</div></div>`;
   }).join('');
   if (sweeping && fresh(`sweep:${dk}:${g.trick[0]?.card}`)) setTimeout(() => sfx.sweep(), 1350);
   return `<div class="trickzone ${sweeping ? 'sweep' : ''}" style="--sx:${sv[0]}px;--sy:${sv[1]}px">${cards}</div>`;
@@ -478,7 +479,7 @@ function stage(room, g, { badge, mine, extra = '', dk, canPlay }) {
     ${seatBox(room, g, (g.you + 1) % 4, 'left', badge((g.you + 1) % 4), dk)}
     ${seatBox(room, g, (g.you + 2) % 4, 'north', badge((g.you + 2) % 4), dk)}
     ${seatBox(room, g, (g.you + 3) % 4, 'right', badge((g.you + 3) % 4), dk)}
-    ${trickHtml(g, dk)}${lastTrickHtml(room, g)}${extra}${renBtn(g)}
+    ${trickHtml(g, dk, room)}${lastTrickHtml(room, g)}${extra}${renBtn(g)}
     <div class="me"><div class="meinfo ${g.turn === g.you ? 'turn' : ''}">${avatar(room.players[g.you].name, { size: 'sm', av: room.players[g.you].av })}<span class="nm">${esc(room.players[g.you].name)} (${t('you')})</span>${mine}</div>
       ${handHtml(g, canPlay, dk)}</div></div>`;
 }
@@ -503,7 +504,7 @@ function domSeat(room, g, seat, pos) {
   const ring = turn && room.deadline ? `data-ring="${room.deadline}" data-total="${Math.max(500, room.deadline - Date.now())}"` : '';
   const backs = Array.from({ length: g.counts[seat] }, () => '<i class="dback"></i>').join('');
   return `<div class="seat ${pos} ${turn ? 'turn' : ''}"><div class="avwrap ${turn ? 'ring' : ''}" ${ring}>${avatar(p.name, { bot: p.bot, size: 'md', av: p.av, fx: p.fx })}</div>
-    <div class="nm">${esc(p.name)}</div><div class="backs dbacks">${backs}</div></div>`;
+    <div class="nm">${esc(p.name)}${ttl(p.fx?.t)}</div><div class="backs dbacks">${backs}</div></div>`;
 }
 function dominoView(room, g) {
   const dk = room.id, mine = g.turn === g.you, partner = (g.you + 2) % 4;
@@ -629,7 +630,7 @@ const sumText = (r, room) => (String(r.summary.k).startsWith('sum.renounce')
   : t(r.summary.k, r.summary));
 function practiceResult(room) {
   const r = S.room.result, seat = S.room.seat, win = r.winners.includes(seat), isFresh = fresh('result:' + room.id);
-  if (isFresh && win) { sfx.win(); confetti(); }
+  if (isFresh && win) { sfx.win(); confetti(2800, S.profile?.eq?.win); }
   const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs', av: p?.av, fx: p?.fx })} ${r.winners.includes(i) ? '🏆 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}</td></tr>`).join('');
   return `<div class="overlay ${isFresh ? '' : 'still'}"><div class="result ${win ? 'won' : ''}"><div class="trophy">${win ? '🏆' : '🎴'}</div><h3 class="${win ? 'win' : ''}">${win ? t(room.friends ? 'fr.win' : 'practice.win') : t(room.friends ? 'fr.lose' : 'practice.lose')}</h3>
     <p class="dim">${esc(sumText(r, room))}</p><table class="rt">${rows}</table><p class="tag center">${t('practice.note')}</p>
@@ -640,7 +641,7 @@ function resultView(room) {
   if (room.practice) return practiceResult(room);
   const r = S.room.result, seat = S.room.seat, me = r.payouts[seat], net = me - room.fee;
   const win = me > room.fee, isFresh = fresh('result:' + room.id);
-  if (isFresh) { if (win) { sfx.win(); confetti(); } else if (me < room.fee) sfx.lose(); }
+  if (isFresh) { if (win) { sfx.win(); confetti(2800, S.profile?.eq?.win); } else if (me < room.fee) sfx.lose(); }
   const signed = (c) => (c > 0 ? '+' : c < 0 ? '−' : '') + eur(Math.abs(c));
   const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs', av: p?.av, fx: p?.fx })} ${r.winners.includes(i) ? '🏆 ' : r.lineWinners.includes(i) ? '🎯 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}${r.totals ? ` <small class="dim">· ${t('pts', { n: r.totals[i] })}</small>` : ''}</td><td>${r.payouts[i] ? '+' + eur(r.payouts[i]) : eur(0)}</td></tr>`).join('');
   const title = me > room.fee ? `<h3 class="win">${t('res.win')}</h3>` : me === room.fee ? `<h3>${t('res.tie')}</h3>` : me > 0 ? `<h3>${t('res.part')}</h3>` : `<h3 class="lose">${t('res.lose')}</h3>`;
@@ -882,11 +883,14 @@ $app.addEventListener('click', (e) => {
     else if (S.dsel != null) { S.dsel = null; render(); }
   }
   else if (a === 'shoptab') { S.shopTab = el.dataset.s; render(); }
+  else if (a === 'shoptry') { S.try = el.dataset.id; sfx.chip(); render(); }
+  else if (a === 'shoptry-close') { S.try = null; render(); }
+  else if (a === 'shoptryfx') { confetti(2200, el.dataset.id); }
   else if (a === 'shopbuy') { sfx.chip(); send({ t: 'buy', id: el.dataset.id }); }
   else if (a === 'shopuse') { const id = el.dataset.id || null, slot = el.dataset.slot; sfx.card(); if (slot === 'avatar') { const it = S.shop?.items.find((x) => x.id === id); send({ t: 'avatar', e: it?.emoji ?? null, c: S.profile?.av?.c ?? 0 }); } else send({ t: 'equip', slot, id }); }
   else if (a === 'clubplan') { S.clubPlan = el.dataset.plan; render(); }
   else if (a === 'clubjoin') { sfx.win(); send({ t: 'club', plan: S.clubPlan === 'month' ? 'month' : 'year' }); }
-  else if (a === 'shopmode') { S.shopMode = el.dataset.m; if (S.shopMode !== 'cos') { send({ t: 'wallet' }); send({ t: 'merch' }); } render(); }
+  else if (a === 'shopmode') { S.shopMode = el.dataset.m; if (S.shopMode === 'merch' || S.shopMode === 'mis') { send({ t: 'wallet' }); send({ t: 'merch' }); } render(); }
   else if (a === 'fr-open') { S.friends = { games: ['sueca'], target: 1, mode: 'duo' }; render(); }
   else if (a === 'fr-ren') { S.friends.renounce = !S.friends.renounce; sfx.chip(); render(); }
   else if (a === 'ren-open') { S.ren = true; render(); }

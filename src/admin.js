@@ -93,7 +93,8 @@ export function adminHandle(env, u, m, reply, ctx) {
       if (m.preview !== undefined) sh.preview = !!m.preview;
       if (m.on !== undefined) sh.on = !!m.on;
       if (m.balance !== undefined) sh.balance = !!m.balance;
-      store.audit(u.email, `loja: ${sh.on ? 'ligada' : 'desligada'}, itens com saldo ${sh.balance ? 'sim' : 'nao'}, pre-visualizacao ${sh.preview ? 'ligada (tudo gratis)' : 'desligada (sem pagamentos)'}`);
+      if (m.rotate !== undefined) sh.rotate = !!m.rotate;
+      store.audit(u.email, `loja (rotacao diaria ${sh.rotate === false ? 'desligada: tudo à venda' : 'ligada'}): ${sh.on ? 'ligada' : 'desligada'}, itens com saldo ${sh.balance ? 'sim' : 'nao'}, pre-visualizacao ${sh.preview ? 'ligada (tudo gratis)' : 'desligada (sem pagamentos)'}`);
       store.save(); reply({ t: 'admin', k: 'settings', d: S }); return null;
     }
     case 'admin:grant': {

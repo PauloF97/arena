@@ -317,6 +317,7 @@ test('loja e clube: comprar, equipar, aparecer aos outros, admin desliga pre-vis
   await adm0.until(() => adm0.last.session);
   const adm = await client(undefined, adm0.last.session.token); adm.send({ t: 'profile' });
   await adm.until(() => adm.last.profile?.profile.admin);
+  adm.send({ t: 'admin:shop', rotate: false }); await adm.until(() => adm.last.admin?.k === 'settings' && adm.last.admin.d.shop.rotate === false);
   const a = await player('Loja1'), b = await player('Loja2');
   a.send({ t: 'shop' }); await a.until(() => a.last.shop);
   const items = a.last.shop.shop.items;
@@ -335,7 +336,7 @@ test('loja e clube: comprar, equipar, aparecer aos outros, admin desliga pre-vis
   a.send({ t: 'equip', slot: 'table', id: 'tb-night' }); await a.until(() => a.last.profile?.profile.eq.table === 'tb-night');
   // os outros veem moldura e distintivo na sala
   a.send({ t: 'practice', game: 'damas' }); await a.until(() => a.room?.room.mine);
-  assert.deepEqual(a.room.room.players[0].fx, { f: 'fr-gold', c: 1 });
+  assert.deepEqual(a.room.room.players[0].fx, { f: 'fr-gold', c: 1, t: null, p: null });
   a.send({ t: 'leave' });
   // membro do Clube recebe sem esperar pelo anuncio
   a.send({ t: 'leave' });

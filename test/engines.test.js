@@ -257,19 +257,19 @@ import * as shop from '../src/shop.js';
 const mkU = (o = {}) => ({ id: 'u1', name: 'Ana', ...o });
 
 test('loja: predefinidos sao meus; comprar em pre-visualizacao; sem pre-visualizacao nao ha pagamento', () => {
-  const u = mkU(), on = { on: true, preview: true }, off = { on: true, preview: false };
+  const u = mkU(), on = { on: true, preview: true, rotate: false }, off = { on: true, preview: false, rotate: false };
   assert.deepEqual(shop.equipped(u), { deck: 'dk-blue', table: 'tb-green', pieces: 'pc-classic' });
   assert.equal(shop.buy(u, 'fr-gold', off).error, 'E_PAY_OFF');
   assert.equal(shop.buy(u, 'dk-blue', on).ok, false);         // predefinido nao se compra
   assert.equal(shop.buy(u, 'fr-royal', on).error, 'E_CLUB_ONLY');
   assert.equal(shop.buy(u, 'nao-existe', on).ok, false);
-  assert.equal(shop.buy(u, 'fr-gold', { on: false, preview: true }).error, 'E_SHOP_OFF');
+  assert.equal(shop.buy(u, 'fr-gold', { on: false, preview: true, rotate: false }).error, 'E_SHOP_OFF');
   assert.ok(shop.buy(u, 'fr-gold', on).ok);
   assert.equal(shop.buy(u, 'fr-gold', on).error, 'E_OWNED');
 });
 
 test('loja: equipar exige ser dono, slot certo; itens do Clube so com Clube ativo e caem ao acabar', () => {
-  const u = mkU(), on = { on: true, preview: true }, t0 = 1e12;
+  const u = mkU(), on = { on: true, preview: true, rotate: false }, t0 = 1e12;
   assert.equal(shop.equip(u, 'frame', 'fr-gold', t0).error, 'E_NOT_OWNED');
   shop.buy(u, 'fr-gold', on); shop.buy(u, 'dk-gold', on);
   assert.ok(shop.equip(u, 'frame', 'fr-gold', t0).ok);
@@ -306,4 +306,18 @@ test('ligas: so pontua quem entrou, dentro das datas e do jogo certo; classifica
   assert.equal(v.me.pos, 1); assert.equal(v.players, 2);
   assert.equal(shop.leagueJoin(house, z, 'L1', t0 + 11 * 86400000).error, 'E_LEAGUE_ENDED');
   assert.equal(shop.leagueJoin(house, z, 'nope').ok, false);
+});
+
+test('loja rotativa: determinista, 6 + destaque; conquistas e bloqueios', () => {
+  const t0 = Date.UTC(2026, 0, 10, 12), a = shop.todaySet(t0), b = shop.todaySet(t0 + 3600000);
+  assert.deepEqual(a, b); assert.equal(a.ids.length, 6); assert.ok(a.featured);
+  assert.notDeepEqual(shop.todaySet(t0 + 86400000).ids, a.ids);
+  const u = mkU(), S = { on: true, preview: true };
+  const notToday = shop.shopView(mkU(), S, t0).items.find((i) => i.sale === false && !i.ach && !i.club && !i.def && i.price);
+  assert.equal(shop.buy(u, notToday.id, S, t0).error, 'E_NOT_TODAY');
+  assert.equal(shop.buy(u, 'fr-laurel', { ...S, rotate: false }, t0).error, 'E_LOCKED');
+  assert.equal(shop.usable(u, 'fr-laurel', t0), false);
+  u.won = 10; assert.equal(shop.usable(u, 'fr-laurel', t0), true);
+  assert.deepEqual(shop.ownedEmotes(mkU(), t0), []);
+  const v = mkU({ inv: ['em-fun'] }); assert.equal(shop.ownedEmotes(v, t0)[0].emojis.length, 6);
 });

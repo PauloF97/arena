@@ -6,7 +6,7 @@ import * as Bisca from './bisca.js';
 import * as Copas from './copas.js';
 import * as Domino from './domino.js';
 import * as Damas from './damas.js';
-import { fxOf, leagueRecord, isClub } from './shop.js';
+import { fxOf, leagueRecord, isClub, BY_ID, usable } from './shop.js';
 import { roomPerks, noteGame, cleanChat, isMuted } from './club.js';
 import { suecaBot, sdBid, sdPlay, biscaBot, copasBot, dominoBot } from './bots.js';
 import { damasBot } from './damas.js';
@@ -284,15 +284,20 @@ export class Room {
       mine, countdownEnd: this.countdownEnd, deadline: this.deadline,
     };
   }
-  chatSay(user, text) {
+  chatSay(user, text, emote) {
     const mode = this.preset.chat ?? 'on';
     if (mode === 'off') return { ok: false, error: 'E_CHAT_OFF' };
     if (isMuted(user)) return { ok: false, error: 'E_MUTED' };
     const now = Date.now(); this.chatAt ??= new Map();
     if (now - (this.chatAt.get(user.id) ?? 0) < 1200) return { ok: false, error: 'E_CHAT_FAST' };
-    const txt = cleanChat(text, mode); if (!txt) return { ok: false, error: 'E_BAD_CONFIG' };
+    let txt, emo = 0;
+    if (emote) {                                       // emote de um pack que o jogador tem
+      const [pid, ix] = String(emote).split(':'), it = BY_ID[pid], e = it?.type === 'emote' && usable(user, pid) ? it.emojis[Number(ix)] : null;
+      if (!e) return { ok: false, error: 'E_NOT_OWNED' };
+      txt = e; emo = 1;
+    } else { txt = cleanChat(text, mode); if (!txt) return { ok: false, error: 'E_BAD_CONFIG' }; }
     this.chatAt.set(user.id, now);
-    const m = { uid: user.id, n: user.name, c: isClub(user) ? 1 : 0, txt, ts: now };
+    const m = { uid: user.id, n: user.name, c: isClub(user) ? 1 : 0, txt, ts: now, ...(emo ? { emo: 1 } : {}) };
     for (const s of this.seats) if (s && !s.bot) this.mgr.ctx.sendUser(s.userId, { t: 'chat', rid: this.id, m });
     return { ok: true };
   }
@@ -538,10 +543,10 @@ export class Manager {
     const e = this.store.house.settings.early ?? [];
     return games.some((g) => e.includes(g)) && !isClub(user) ? { ok: false, error: 'E_EARLY' } : null;
   }
-  chat(user, text) {
+  chat(user, text, emote) {
     const r = this.currentRoom(user.id);
-    if (!r || (r.preset.practice && !r.preset.friends)) return { ok: false, error: 'E_NOT_IN_ROOM' };
-    return r.chatSay(user, text);
+    if (!r) return { ok: false, error: 'E_NOT_IN_ROOM' };
+    return r.chatSay(user, text, emote);
   }
   currentRoom(userId) { return this.rooms.get(this.userRoom.get(userId)); }
 

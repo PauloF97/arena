@@ -48,7 +48,7 @@ export function handle(env, u, m, reply) {
     }
     case 'merch': reply({ t: 'merch', m: merchView(store.house, u) }); return null;
     case 'order': { const r = placeOrder(store.house, u, m); if (!r.ok) return r; store.save(); reply({ t: 'merch', m: merchView(store.house, u), ordered: true }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true }; }
-    case 'chat': return mgr.chat(u, m.text);
+    case 'chat': return mgr.chat(u, m.text, m.emote);
     case 'report': { const r = addReport(store.house, u, m); store.save(); return r; }
     case 'support': { const r = addTicket(store.house, u, m.text); if (!r.ok) return r; store.save(); reply({ t: 'supported' }); return { ok: true }; }
     case 'leagueJoin': { const r = leagueJoin(store.house, u, String(m.id)); if (!r.ok) return r; store.save(); reply({ t: 'leagues', list: leaguesView(store.house, u) }); return { ok: true }; }

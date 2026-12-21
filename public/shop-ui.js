@@ -1,17 +1,24 @@
 import { missionsView, merchView, benefits, statsPanel, supportBox } from './club-ui.js';
 // Loja, Clube e Ligas (ecras). So aparencia: nada aqui da saldo, premios ou vantagem nos jogos.
-const SLOTS = ['frame', 'avatar', 'deck', 'table', 'pieces'];
-const SLOT_ICON = { frame: '🖼', avatar: '🙂', deck: '🂠', table: '🟩', pieces: '⛀' };
+const SLOTS = ['frame', 'avatar', 'deck', 'table', 'pieces', 'title', 'win', 'fx', 'emote'];
+const SLOT_ICON = { frame: '🖼', avatar: '🙂', deck: '🂠', table: '🟩', pieces: '⛀', title: '🏷', win: '🎆', fx: '✨', emote: '💬' };
+const WIN_E = { 'wn-hearts': '💖', 'wn-stars': '⭐', 'wn-snow': '❄️', 'wn-gold': '🪙', 'wn-fire': '🔥', 'wn-neon': '🌈', 'wn-royal': '👑' };
+const FX_E = { 'fx-smoke': '💨', 'fx-hearts': '💖', 'fx-spark': '✨', 'fx-gold': '🪙', 'fx-neon': '⚡', 'fx-flame': '🔥' };
+const RAR = ['com', 'rar', 'epi', 'len'];
 
 const name = (it, lang) => it.n[lang] ?? it.n.pt;
 const dsc = (it, lang) => it.d[lang] ?? it.d.pt;
 const price = (c) => (c / 100).toFixed(2).replace('.', ',') + ' €';
 
-function preview(it) {
+function preview(it, lang = 'pt') {
   if (it.type === 'frame') return `<span class="av lg fr-${it.id.slice(3)}" style="--h:210">🙂</span>`;
   if (it.type === 'avatar') return `<span class="av lg" style="--h:210">${it.emoji}</span>`;
   if (it.type === 'deck') return `<span class="pv-deck" data-d="${it.id}"></span>`;
   if (it.type === 'table') return `<span class="pv-felt" data-t="${it.id}"></span>`;
+  if (it.type === 'title') return `<span class="ttl">${name(it, lang)}</span>`;
+  if (it.type === 'win') return `<span class="sbig">${WIN_E[it.id] ?? '🎉'}</span>`;
+  if (it.type === 'fx') return `<span class="sbig">${FX_E[it.id] ?? '✨'}</span>`;
+  if (it.type === 'emote') return `<span class="sbig" style="font-size:24px">${(it.emojis ?? []).slice(0, 4).join(' ')}</span>`;
   return `<span class="pv-pcs" data-p="${it.id}"><i class="pw"></i><i class="pr"></i></span>`;
 }
 
@@ -19,35 +26,72 @@ function action(S, it, { t }) {
   const sh = S.shop, p = S.profile, club = sh.club.active;
   const slot = it.type, using = it.type === 'avatar' ? p?.av?.e === it.emoji : sh.eq[slot] === it.id;
   if (it.usable || (it.club && club)) {
-    if (using) return `<div class="sp-btn own">✓ ${t('shop.using')}</div>${slot === 'frame' || slot === 'avatar' ? '' : ''}`;
+    if (it.type === 'emote') return `<div class="sp-btn own">✓ ${t('shop.owned')}</div>`;
+    if (using) return `<div class="sp-btn own">✓ ${t('shop.using')}</div>`;
     return `<button class="sp-btn use" data-act="shopuse" data-slot="${slot}" data-id="${it.id}">${t('shop.use')}</button>`;
   }
   if (it.club) return `<button class="sp-btn clubb" data-act="nav" data-v="club">${t('shop.club.incl')}</button>`;
+  if (it.ach) return `<div class="sp-btn soon">🔒 ${t('shop.locked')}</div>`;
+  if (!it.sale) return `<div class="sp-btn soon">${t('shop.nottoday')}</div>`;
   if (sh.balance) return S.balance >= it.price ? `<button class="sp-btn buy" data-act="shopbuy" data-id="${it.id}">${price(it.price)}</button>` : `<div class="sp-btn soon">${price(it.price)} · ${t('shop.nofunds')}</div>`;
   if (sh.preview) return `<button class="sp-btn buy" data-act="shopbuy" data-id="${it.id}"><s>${price(it.price)}</s> ${t('shop.free')}</button>`;
   return `<div class="sp-btn soon">${price(it.price)} · ${t('shop.soon')}</div>`;
+}
+
+const card = (S, it, ctx, extra = '') => {
+  const { t, esc, getLang } = ctx, lang = getLang(), rc = it.r && it.r !== 'com' ? ` r-${it.r}` : '';
+  const tryBtn = ['avatar', 'emote'].includes(it.type) && false ? '' : `<button class="tryb" data-act="shoptry" data-id="${it.id}">👁 ${t('shop.try')}</button>`;
+  return `<div class="sitem${rc} ${it.club ? 'isclub' : ''} ${it.ach && !it.owned ? 'locked' : ''}">
+    <span class="rtag">${t('rar.' + (it.r ?? 'com'))}</span>${it.isNew ? `<em class="stag n">${t('shop.new')}</em>` : it.club ? `<em class="stag c">${t('shop.club')}</em>` : ''}
+    <div class="spv">${preview(it, lang)}</div><b>${esc(name(it, lang))}</b><small>${esc(dsc(it, lang))}</small>${extra}${action(S, it, ctx)}${tryBtn}</div>`;
+};
+
+const left = (ms) => { const m = Math.max(0, Math.floor(ms / 60000)); return `${Math.floor(m / 60)}h ${String(m % 60).padStart(2, '0')}m`; };
+
+function tryModal(S, ctx) {
+  const { t, esc, getLang } = ctx, lang = getLang(), it = S.shop.items.find((x) => x.id === S.try);
+  if (!it) return '';
+  let demo = preview(it, lang);
+  if (it.type === 'fx') demo = `<span class="demo-card tc fly ${it.id}" style="animation:none">A♥</span>`;
+  if (it.type === 'frame') demo = `<span class="av xl fr-${it.id.slice(3)}" style="--h:210">🙂</span>`;
+  if (it.type === 'deck') demo = `<span class="pv-deck" data-d="${it.id}" style="transform:scale(1.8)"></span>`;
+  if (it.type === 'title') demo = `<div><b>${esc(S.user?.name ?? '')}</b><span class="ttl">${esc(name(it, lang))}</span></div>`;
+  const extra = it.type === 'win' ? `<button class="btn sm" data-act="shoptryfx" data-id="${it.id}">▶ ${t('shop.try.play')}</button>` : '';
+  return `<div class="overlay"><div class="trybox"><h3>${esc(name(it, lang))}</h3><div class="trystage" data-t="${it.type === 'table' ? it.id : ''}">${demo}</div><small>${esc(dsc(it, lang))}</small>${extra}<div style="width:100%">${action(S, it, ctx)}</div><button class="btn ghost sm" data-act="shoptry-close">${t('shop.close')}</button></div></div>`;
 }
 
 export function shopView(S, ctx) {
   const { t, esc, getLang } = ctx, lang = getLang(), sh = S.shop;
   if (!sh) return `<div class="panel">${t('connecting')}</div>`;
   if (!sh.on) return `<div class="panel"><h2>${t('shop.title')}</h2><p class="tag">${t('shop.off')}</p></div>`;
-  const mode = ['cos', 'merch', 'mis'].includes(S.shopMode) ? S.shopMode : 'cos';
-  const seg = `<div class="seg">${[['cos', '🎨'], ['merch', '🛍'], ['mis', '🪙']].map(([k, ic]) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ic} ${t('shop.mode.' + k)}</button>`).join('')}</div>`;
-  if (mode === 'merch') return `<section class="shop"><h1>${t('shop.title')}</h1>${seg}${merchView(S, ctx)}</section>`;
-  if (mode === 'mis') return `<section class="shop"><h1>${t('shop.title')}</h1>${seg}${missionsView(S, ctx)}</section>`;
-  const tab = SLOTS.includes(S.shopTab) ? S.shopTab : 'frame';
-  const tabs = SLOTS.map((s) => `<button class="stab ${s === tab ? 'on' : ''}" data-act="shoptab" data-s="${s}">${SLOT_ICON[s]} ${t('shop.tab.' + s)}</button>`).join('');
-  const items = sh.items.filter((i) => i.type === tab).map((it) => `<div class="sitem ${it.club ? 'isclub' : ''}">
-    ${it.isNew ? `<em class="stag n">${t('shop.new')}</em>` : it.club ? `<em class="stag c">${t('shop.club')}</em>` : ''}
-    <div class="spv">${preview(it)}</div><b>${esc(name(it, lang))}</b><small>${esc(dsc(it, lang))}</small>${action(S, it, ctx)}</div>`).join('');
-  const off = tab === 'frame' && sh.eq.frame && sh.eq.frame !== 'none' ? `<button class="btn sm ghost" data-act="shopuse" data-slot="frame" data-id="">${t('shop.unframe')}</button>` : '';
+  const modes = [['today', '🔥'], ['ach', '🏆'], ['mine', '🎒'], ['merch', '🛍'], ['mis', '🪙']];
+  const mode = modes.some(([k]) => k === S.shopMode) ? S.shopMode : 'today';
+  const seg = `<div class="seg sub-tabs">${modes.map(([k, ic]) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ic} ${t('shop.mode.' + k)}</button>`).join('')}</div>`;
+  const head = `<h1>${t('shop.title')}</h1>${seg}`;
+  if (mode === 'merch') return `<section class="shop">${head}${merchView(S, ctx)}</section>`;
+  if (mode === 'mis') return `<section class="shop">${head}${missionsView(S, ctx)}</section>`;
+  const note = sh.balance ? `<p class="pvnote">💶 ${t('shop.balnote')}</p>` : sh.preview ? `<p class="pvnote">🧪 ${t('shop.preview')}</p>` : `<p class="pvnote">${t('shop.nopay')}</p>`;
+  const byId = (id) => sh.items.find((i) => i.id === id);
+  let body = '';
+  if (mode === 'today') {
+    const f = sh.today.featured && byId(sh.today.featured), list = sh.today.on ? sh.today.ids.map(byId).filter(Boolean) : sh.items.filter((i) => i.sale && i.id !== f?.id);
+    body = `<div class="todaybar"><span>${sh.today.on ? t('shop.today.sub') : t('shop.today.all')}</span>${sh.today.on ? `<span>${t('shop.resets')} <b>${left(sh.today.endsAt - Date.now())}</b></span>` : ''}</div>
+      ${f ? `<div class="feat"><div class="spv">${preview(f, lang)}</div><div class="fi"><span class="rtag" style="--rc:#f4c04a">★ ${t('rar.len')}</span><b>${esc(name(f, lang))}</b><small>${esc(dsc(f, lang))}</small>${action(S, f, ctx)}<button class="tryb" data-act="shoptry" data-id="${f.id}">👁 ${t('shop.try')}</button></div></div>` : ''}
+      <div class="sgrid">${list.map((it) => card(S, it, ctx)).join('')}</div>`;
+  } else if (mode === 'ach') {
+    const list = sh.items.filter((i) => i.ach).sort((a, b) => Number(b.owned) - Number(a.owned) || (b.ach.cur / b.ach.n) - (a.ach.cur / a.ach.n));
+    body = `<p class="tag">${t('shop.ach.sub')}</p><div class="sgrid">${list.map((it) => card(S, it, ctx, `<div class="achbar"><i style="width:${Math.round(100 * it.ach.cur / it.ach.n)}%"></i></div><small class="lockn">${it.ach.cur}/${it.ach.n}${it.owned ? ' ✓' : ''}</small>`)).join('')}</div>`;
+  } else {
+    const tab = SLOTS.includes(S.shopTab) ? S.shopTab : 'frame';
+    const tabs = SLOTS.map((s) => `<button class="stab ${s === tab ? 'on' : ''}" data-act="shoptab" data-s="${s}">${SLOT_ICON[s]} ${t('shop.tab.' + s)}</button>`).join('');
+    const list = sh.items.filter((i) => i.type === tab && (i.usable || (i.club && sh.club.active)));
+    const off = tab !== 'avatar' && tab !== 'emote' && sh.eq[tab] && sh.eq[tab] !== 'none' ? `<button class="btn sm ghost" data-act="shopuse" data-slot="${tab}" data-id="">${t('shop.unequip')}</button>` : '';
+    body = `<div class="stabs">${tabs}</div><div class="sgrid">${list.map((it) => card(S, it, ctx)).join('') || `<p class="tag">${t('shop.mine.empty')}</p>`}</div>${off}`;
+  }
   const banner = sh.club.active
     ? `<button class="clubban on" data-act="nav" data-v="club"><span>👑</span><b>${t('club.active', { d: new Date(sh.club.until).toLocaleDateString(lang === 'pt' ? 'pt-PT' : lang === 'es' ? 'es-ES' : 'en-IE') })}</b></button>`
     : `<button class="clubban" data-act="nav" data-v="club"><span>👑</span><div><b>${t('club.title')}</b><small>${t('shop.club.banner')}</small></div><i>›</i></button>`;
-  return `<section class="shop"><h1>${t('shop.title')}</h1>${seg}<p class="tag">${t('shop.note')}</p>
-    ${sh.balance ? `<p class="pvnote">💶 ${t('shop.balnote')}</p>` : sh.preview ? `<p class="pvnote">🧪 ${t('shop.preview')}</p>` : `<p class="pvnote">${t('shop.nopay')}</p>`}
-    ${banner}<div class="stabs">${tabs}</div><div class="sgrid">${items}</div>${off}</section>`;
+  return `<section class="shop">${head}<p class="tag">${t('shop.note')}</p>${note}${banner}${body}</section>${S.try ? tryModal(S, ctx) : ''}`;
 }
 
 export function clubView(S, ctx) {

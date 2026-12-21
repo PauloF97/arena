@@ -984,3 +984,71 @@ html.immersive body{position:fixed;inset:0;width:100%}
 .renbtn{position:absolute;left:8px;top:114px;z-index:30;padding:7px 12px;border-radius:12px;border:1px solid #ff8a8e66;background:linear-gradient(180deg,#e5484d,#b3282d);color:#fff;font:700 13px var(--display)}
 .rensheet{width:min(92vw,360px);background:#10131f;border:1px solid #f4c04a88;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
 .rensheet small{color:#8b93a7}.renpl{display:flex;flex-direction:column;gap:8px}
+
+/* ===== Loja fase 1: raridades, itens novos, rotacao, conquistas ===== */
+html[data-deck=dk-emerald] .face.back,.pv-deck[data-d=dk-emerald]{background:#0f4a3a;box-shadow:0 0 0 1px #06241c,0 2px 3px #0006,0 8px 16px #0006,inset 0 0 0 .14em #9be8c0}
+html[data-deck=dk-royal] .face.back,.pv-deck[data-d=dk-royal]{background:#3a1a6a;box-shadow:0 0 0 1px #1c0c36,0 2px 3px #0006,0 8px 16px #0006,inset 0 0 0 .14em #e9c46a}
+html[data-deck=dk-mono] .face.back,.pv-deck[data-d=dk-mono]{background:#2a2f3a;box-shadow:0 0 0 1px #11141a,0 2px 3px #0006,0 8px 16px #0006,inset 0 0 0 .14em #c8ccd4}
+html[data-deck=dk-sunset] .face.back,.pv-deck[data-d=dk-sunset]{background:linear-gradient(160deg,#ff7a3a,#b02a8a);box-shadow:0 0 0 1px #4a1030,0 2px 3px #0006,0 8px 16px #0006,inset 0 0 0 .14em #ffe0a0}
+html[data-deck=dk-legend] .face.back,.pv-deck[data-d=dk-legend]{background:linear-gradient(160deg,#fff0b0,#f4c04a 45%,#8a5a00);box-shadow:0 0 0 1px #3a2600,0 2px 3px #0006,0 8px 16px #0006,0 0 14px #f4c04a88,inset 0 0 0 .14em #1a1200}
+html[data-table=tb-purple] .felt{background:radial-gradient(ellipse at 50% 38%,#7a3fa8 0%,#58288a 38%,#3a1860 72%,#240f3e 100%)}
+html[data-table=tb-black] .felt{background:radial-gradient(ellipse at 50% 38%,#3a3f4a 0%,#23262e 38%,#14161b 72%,#0a0b0e 100%)}
+html[data-table=tb-wood] .felt{background:repeating-linear-gradient(95deg,#0000 0 9px,#0003 9px 10px),radial-gradient(ellipse at 50% 38%,#a8703a 0%,#7a4a22 45%,#4a2a12 100%)}
+html[data-table=tb-gold] .felt{background:radial-gradient(ellipse at 50% 38%,#e8c15a 0%,#c8932f 40%,#8a5f14 75%,#5a3a08 100%)}
+html[data-table=tb-purple] .dtable{background:radial-gradient(circle at 50% 40%,#58288a,#240f3e 75%)}
+html[data-table=tb-black] .dtable{background:radial-gradient(circle at 50% 40%,#2a2d36,#0a0b0e 75%)}
+html[data-table=tb-wood] .dtable{background:radial-gradient(circle at 50% 40%,#8a5a2a,#3a2010 75%)}
+html[data-table=tb-gold] .dtable{background:radial-gradient(circle at 50% 40%,#c8932f,#5a3a08 75%)}
+.pv-felt[data-t=tb-purple]{background:radial-gradient(circle at 50% 40%,#58288a,#240f3e);border-color:#c9a6ff}.pv-felt[data-t=tb-black]{background:radial-gradient(circle at 50% 40%,#2a2d36,#0a0b0e);border-color:#8b93a7}
+.pv-felt[data-t=tb-wood]{background:radial-gradient(circle at 50% 40%,#a8703a,#4a2a12);border-color:#e0b878}.pv-felt[data-t=tb-gold]{background:radial-gradient(circle at 50% 40%,#e8c15a,#8a5f14);border-color:#fff0b0}
+html[data-pieces=pc-neon] .dboard .pc.w,.pv-pcs[data-p=pc-neon] .pw{--edge:#007a8a;--hi:#c8fbff;--mid:#00e5ff;--lo:#0090a8}
+html[data-pieces=pc-neon] .dboard .pc.r,.pv-pcs[data-p=pc-neon] .pr{--edge:#7a0a5a;--hi:#ffb8ee;--mid:#ff2ad4;--lo:#a8087f}
+html[data-pieces=pc-marble] .dboard .pc.w,.pv-pcs[data-p=pc-marble] .pw{--edge:#9aa0b0;--hi:#ffffff;--mid:#e6e9f2;--lo:#b8bcc8}
+html[data-pieces=pc-marble] .dboard .pc.r,.pv-pcs[data-p=pc-marble] .pr{--edge:#1a1a22;--hi:#6a6f80;--mid:#3a3d4a;--lo:#14151c}
+html[data-pieces=pc-wood] .dboard .pc.w,.pv-pcs[data-p=pc-wood] .pw{--edge:#a8783a;--hi:#fff0c8;--mid:#e8c890;--lo:#c89a58}
+html[data-pieces=pc-wood] .dboard .pc.r,.pv-pcs[data-p=pc-wood] .pr{--edge:#2a1204;--hi:#b87a48;--mid:#6a3a1a;--lo:#3a1c08}
+.pv-pcs[data-p=pc-neon] i.pw{--hi:#c8fbff;--mid:#00e5ff;--lo:#0090a8}.pv-pcs[data-p=pc-neon] i.pr{--hi:#ffb8ee;--mid:#ff2ad4;--lo:#a8087f}
+.pv-pcs[data-p=pc-marble] i.pw{--hi:#fff;--mid:#e6e9f2;--lo:#b8bcc8}.pv-pcs[data-p=pc-marble] i.pr{--hi:#6a6f80;--mid:#3a3d4a;--lo:#14151c}
+.pv-pcs[data-p=pc-wood] i.pw{--hi:#fff0c8;--mid:#e8c890;--lo:#c89a58}.pv-pcs[data-p=pc-wood] i.pr{--hi:#b87a48;--mid:#6a3a1a;--lo:#3a1c08}
+/* molduras novas */
+.av.fr-neon{box-shadow:0 0 0 2px #00f0ff,0 0 14px #00f0ffcc,0 0 26px #00f0ff66}
+.av.fr-rose{box-shadow:0 0 0 2px #ff7aa8,0 0 10px #ff7aa888}
+.av.fr-sun{box-shadow:0 0 0 2px #ffb62e,0 0 0 4px #ff7a1a88,0 0 16px #ffb62ecc;animation:frpulse 2s ease-in-out infinite}
+.av.fr-void{box-shadow:0 0 0 2px #7a3cff,0 0 0 4px #000,0 0 18px #7a3cffcc;animation:frpulse 2.6s ease-in-out infinite}
+.av.fr-rainbow{box-shadow:0 0 0 2px #ff4d6d,0 0 0 4px #ffd24d,0 0 14px #4dffb0;animation:frrainbow 3s linear infinite}
+.av.fr-laurel{box-shadow:0 0 0 2px #7bc96f,0 0 0 4px #e9c46a99,0 0 10px #7bc96f88}
+.av.fr-bronze{box-shadow:0 0 0 2px #cd7f32,0 0 8px #cd7f3288}
+@keyframes frrainbow{to{filter:hue-rotate(360deg)}}
+@media (prefers-reduced-motion:reduce),(max-width:520px){.av.fr-sun,.av.fr-void,.av.fr-rainbow{animation:none}}
+/* titulos */
+.ttl{display:inline-block;margin-left:5px;padding:1px 7px;border-radius:99px;font-size:10.5px;font-weight:700;letter-spacing:.02em;background:#f4c04a22;border:1px solid #f4c04a66;color:#f4d98a;vertical-align:middle}
+/* efeitos ao jogar uma carta (so quando a carta aterra) */
+.tc.fly.fx-smoke::after,.tc.fly.fx-hearts::after,.tc.fly.fx-spark::after,.tc.fly.fx-gold::after,.tc.fly.fx-flame::after{position:absolute;left:50%;top:50%;font-size:30px;pointer-events:none;animation:fxpop 1s ease-out .35s both;z-index:5}
+.tc.fly.fx-smoke::after{content:'💨'}.tc.fly.fx-hearts::after{content:'💖'}.tc.fly.fx-spark::after{content:'✨'}.tc.fly.fx-gold::after{content:'🪙'}.tc.fly.fx-flame::after{content:'🔥'}
+.tc.fly.fx-neon .face{animation:fxneon 1s ease-out .35s both}
+@keyframes fxpop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}25%{opacity:1;transform:translate(-50%,-90%) scale(1.3)}100%{opacity:0;transform:translate(-50%,-190%) scale(.8)}}
+@keyframes fxneon{0%,100%{box-shadow:0 0 0 #0000}30%{box-shadow:0 0 0 3px #00f0ff,0 0 26px #00f0ff,0 0 40px #ff2ad4}}
+/* emotes do chat */
+.cbub.emo{font-size:38px;padding:6px 14px;animation:emopop .5s var(--ease)}
+@keyframes emopop{0%{transform:scale(.2) rotate(-14deg);opacity:0}70%{transform:scale(1.25) rotate(6deg)}100%{transform:none;opacity:1}}
+.cmsg.emo>span{font-size:28px;line-height:1.1}
+.emotray{display:flex;gap:6px;flex-wrap:wrap;padding:8px 2px 0}.emotray button{font-size:24px;line-height:1;padding:6px 8px;border-radius:12px;border:1px solid #ffffff22;background:#ffffff0d}
+/* raridades */
+.sitem{--rc:#8b93a7}.sitem.r-rar{--rc:#5aa9ff}.sitem.r-epi{--rc:#b57bff}.sitem.r-len{--rc:#f4c04a}
+.sitem{border-color:color-mix(in srgb,var(--rc) 70%,transparent)!important;box-shadow:0 0 14px color-mix(in srgb,var(--rc) 22%,transparent)}
+.rtag{display:inline-block;font:700 9.5px var(--display);letter-spacing:.12em;color:var(--rc);margin-bottom:2px}
+.sitem .spv{min-height:70px;display:grid;place-items:center}
+.sbig{font-size:42px;line-height:1}
+.todaybar{display:flex;justify-content:space-between;align-items:center;margin:10px 0 6px;font-size:12.5px;color:#9aa3b5}
+.todaybar b{color:#f4d98a}
+.feat{display:flex;gap:14px;align-items:center;margin:6px 0 12px;padding:14px;border-radius:18px;border:2px solid #f4c04a;background:linear-gradient(135deg,#3a2a0f,#1b2147);box-shadow:0 0 22px #f4c04a33}
+.feat .spv{min-width:78px;display:grid;place-items:center}.feat .fi{flex:1;display:flex;flex-direction:column;gap:3px}.feat b{font-size:16px}
+.feat small{color:#cbb98a}
+.tryb{background:#ffffff12;border:1px solid #ffffff2a;color:inherit;border-radius:10px;padding:6px 10px;font-size:12px;margin-top:6px;cursor:pointer}
+.achbar{height:7px;border-radius:9px;background:#ffffff14;overflow:hidden;margin:6px 0 2px}.achbar i{display:block;height:100%;background:linear-gradient(90deg,#3ecf8e,#9be8c0)}
+.sitem.locked .spv,.sitem.locked b{filter:grayscale(1) brightness(.75)}
+.sitem .lockmsg{font-size:11.5px;color:#9aa3b5}.sitem .lockn{font-size:11px;color:#7be0a5}
+.sub-tabs{display:flex;gap:6px;overflow-x:auto;margin:8px 0}
+.trybox{width:min(92vw,360px);background:#10131f;border:1px solid #f4c04a88;border-radius:20px;padding:20px;display:flex;flex-direction:column;gap:12px;text-align:center;align-items:center}
+.trystage{min-height:150px;width:100%;display:grid;place-items:center;border-radius:16px;background:radial-gradient(circle at 50% 40%,#1f8060,#0e4b37);position:relative;overflow:hidden}
+.trystage .demo-card{width:64px;height:90px;border-radius:8px;background:#fff;color:#c4262e;font:700 22px sans-serif;display:grid;place-items:center;position:relative}
