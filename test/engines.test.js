@@ -601,3 +601,18 @@ test('duelo: energia x2 no ultimo minuto e prorrogacao x3 com morte subita', asy
   assert.equal(g.ot, true); assert.equal(g.mult, 3); assert.equal(g.over, false);
   g.crowns[0] = 1; g.step(); assert.equal(g.over, true); assert.equal(g.result, 0);
 });
+
+test('duelo: cartas desbloqueiam por troféus e o servidor recusa baralhos com cartas bloqueadas', async () => {
+  const D = await import('../src/duelo.js'), E = await import('../public/duelo-engine.js');
+  assert.equal(E.unlockAt('lanceiros'), 0); assert.ok(E.unlockAt('golem') > E.unlockAt('canhao'));
+  const u = { id: 'u_p', name: 'P' }, t0 = 1_000_000_000_000;
+  const deck = ['lanceiros', 'espadachim', 'arqueiros', 'cavaleiro', 'mago', 'ariete', 'bolafogo', 'golem'];
+  const seed = D.start(u, t0);
+  assert.equal(D.submit(u, { seed, level: 'normal', deck, plays: [] }, t0 + 4e5).ok, false);     // golem ainda bloqueado
+  D.state(u).best = 1200;
+  const s2 = D.start(u, t0);
+  assert.equal(D.submit(u, { seed: s2, level: 'normal', deck, plays: [] }, t0 + 4e5).ok, true);
+  const v = { id: 'u_q', name: 'Q' }; D.state(v).best = 40; D.state(v).tr = 40;
+  const s3 = D.start(v, t0), r = D.submit(v, { seed: s3, level: 'easy', deck: E.DEFAULT_DECK, plays: [] }, t0 + 4e5);
+  assert.ok(Array.isArray(r.unl));
+});

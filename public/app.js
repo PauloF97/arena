@@ -159,12 +159,13 @@ function header() {
   const IC = {
     lobby: svg('<path d="M12 3c2.6 3.2 6.5 5.6 6.5 9a3.5 3.5 0 0 1-6.5 1.8A3.5 3.5 0 0 1 5.5 12C5.5 8.6 9.4 6.2 12 3z"/><path d="M12 14.5l-1.6 4.5h3.2z"/>'),
     leagues: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3"/><path d="M12 13v4M8.5 20h7M10 17h4"/>'),
+    duelo: svg('<path d="M5 4l9 9M4 6l3 3M3 20l5-5M16 4h4v4l-9 9"/><path d="M19 4l-9 9M20 6l-3 3M21 20l-5-5"/>'),
     shop: svg('<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'),
     profile: svg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-3.6 3.5-5.5 7-5.5s6.4 1.9 7 5.5"/>'),
     help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
     admin: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>'),
   };
-  const items = [['lobby', 'nav.rooms', IC.lobby], ['leagues', 'nav.leagues', IC.leagues], ['shop', 'nav.shop', IC.shop], ['profile', 'nav.profile', IC.profile], ['help', 'nav.help', IC.help], ...(S.profile?.admin ? [['admin', 'nav.admin', IC.admin]] : [])];
+  const items = [['lobby', 'nav.rooms', IC.lobby], ['duelo', 'nav.duelo', IC.duelo], ['leagues', 'nav.leagues', IC.leagues], ['shop', 'nav.shop', IC.shop], ['profile', 'nav.profile', IC.profile], ['help', 'nav.help', IC.help], ...(S.profile?.admin ? [['admin', 'nav.admin', IC.admin]] : [])];
   const name = S.user?.name ?? '…';
   const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${l}</option>`).join('');
   const logo = `<a class="logo" href="#/" data-act="nav" data-v="lobby"><svg class="chiplogo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset="1" stop-color="#d9951a"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="#c8102e"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="7.5" stroke-dasharray="14 14.05"/><circle cx="50" cy="50" r="33" fill="#0b1020" stroke="url(#lg)" stroke-width="4"/><path d="M50 30 66 68H56.5L53.6 60.5H46.4L43.5 68H34Z" fill="url(#lg)"/></svg><span class="wm">ARENA<small>PLAY</small></span></a>`;
@@ -330,7 +331,7 @@ function lobbyView() {
   }
   const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p><button class="btn herocr" data-act="cr-open" ${S.inRoom ? 'disabled' : ''}>➕ ${t('create.btn')}</button></div></section>`;
   const dlBanner = `<button class="dlbanner" data-act="nav" data-v="duelo"><span class="dlb-ico">⚔️</span><span class="dlb-t"><b>${t('dl.banner')}</b><small>${t('dl.banner.s')}</small></span><i>›</i></button>`;
-  return hero + dlBanner + refillBanner() + bonusBanner() + communitySection() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}</div>`;
+  return hero + refillBanner() + bonusBanner() + communitySection() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}</div>`;
 }
 
 /* ---------- sala de espera ---------- */

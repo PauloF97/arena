@@ -35,6 +35,9 @@ export const CARDS = {
   raio:       { cost: 3, k: 'spell', rad: 2.6, dmg: 330, tower: 0.4, rar: 'rar' },
 };
 export const MELEE_KIND = { ariete: 'blunt', golem: 'blunt', balao: 'fire' }, SPELL_KIND = { bolafogo: 'fire', raio: 'bolt', flechas: 'phys' }, SHOT_KIND = { arrow: 'phys', orb: 'magic', fire: 'fire', rock: 'blunt', ball: 'blunt' };
+// progressao: troféus (o melhor que a conta ja teve) necessarios para usar cada carta. As restantes 8 sao as iniciais.
+export const UNLOCK = { esqueletos: 50, canhao: 100, besteiro: 150, catapulta: 200, flechas: 300, balao: 400, berserkers: 550, dragao: 700, besta: 900, golem: 1200 };
+export const unlockAt = (id) => UNLOCK[id] || 0;
 export const CARD_IDS = Object.keys(CARDS);
 export const DEFAULT_DECK = ['lanceiros', 'espadachim', 'arqueiros', 'cavaleiro', 'mago', 'ariete', 'bolafogo', 'raio'];
 export const validDeck = (d) => Array.isArray(d) && d.length === 8 && new Set(d).size === 8 && d.every((c) => CARDS[c]);

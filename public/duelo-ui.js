@@ -1,5 +1,5 @@
 // Duelo: ecras (inicio, baralho), jogo em ecra cheio, cartas arrastaveis e ligacao ao servidor.
-import { Duel, makeDuel, CARDS, CARD_IDS, DEFAULT_DECK, validDeck, TICK, MAX_ELIXIR, W, H, RIVER_Y, MATCH_SECS } from './duelo-engine.js';
+import { Duel, makeDuel, CARDS, CARD_IDS, DEFAULT_DECK, validDeck, unlockAt, TICK, MAX_ELIXIR, W, H, RIVER_Y, MATCH_SECS } from './duelo-engine.js';
 import { thumb, SPELL_ART } from './duelo-art.js';
 import { sfx } from './sfx.js';
 import { dsfx } from './duelo-sfx.js';
@@ -25,9 +25,9 @@ const NAMES = {
   es: { esqueletos: 'Esqueletos', besteiro: 'Ballestero', berserkers: 'Berserkers', canhao: 'Cañón', besta: 'Torre de Ballesta', flechas: 'Lluvia de flechas', lanceiros: 'Lanceros', espadachim: 'Espadachín', arqueiros: 'Arqueros', cavaleiro: 'Caballero', mago: 'Mago', ariete: 'Ariete', balao: 'Globo', catapulta: 'Catapulta', dragao: 'Dragón', golem: 'Gólem', bolafogo: 'Bola de fuego', raio: 'Rayo' },
 };
 const ST = {
-  pt: { hp: 'Vida', dmg: 'Dano por golpe', dps: 'Dano/seg', rng: 'Alcance', spd: 'Velocidade', cnt: 'Unidades', melee: 'Corpo a corpo', building: 'Defesa', life: 'Duração', ranged: 'Distância', area: 'Área', towers: 'Só torres', fly: 'Voador', magic: 'Magia', fire: 'Fogo', blunt: 'Impacto', bolt: 'Raio', spell: 'Feitiço', close: 'Fechar', slow: 'Lenta', mid: 'Média', fast: 'Rápida', radius: 'Raio de área', twr: 'Dano a torres', dtype: 'Tipo de dano', tgt: 'Ataca', gnd: 'Terra', air: 'Terra e ar', tw: 'Só torres', swap: 'Trocar por esta', info: 'Toca para ver detalhes' },
-  en: { hp: 'Health', dmg: 'Damage per hit', dps: 'Damage/sec', rng: 'Range', spd: 'Speed', cnt: 'Units', melee: 'Melee', building: 'Defense', life: 'Lifetime', ranged: 'Ranged', area: 'Area', towers: 'Towers only', fly: 'Flying', magic: 'Magic', fire: 'Fire', blunt: 'Impact', bolt: 'Lightning', spell: 'Spell', close: 'Close', slow: 'Slow', mid: 'Medium', fast: 'Fast', radius: 'Area radius', twr: 'Tower damage', dtype: 'Damage type', tgt: 'Targets', gnd: 'Ground', air: 'Ground & air', tw: 'Towers only', swap: 'Swap for this', info: 'Tap for details' },
-  es: { hp: 'Vida', dmg: 'Daño por golpe', dps: 'Daño/seg', rng: 'Alcance', spd: 'Velocidad', cnt: 'Unidades', melee: 'Cuerpo a cuerpo', building: 'Defensa', life: 'Duración', ranged: 'Distancia', area: 'Área', towers: 'Solo torres', fly: 'Volador', magic: 'Magia', fire: 'Fuego', blunt: 'Impacto', bolt: 'Rayo', spell: 'Hechizo', close: 'Cerrar', slow: 'Lenta', mid: 'Media', fast: 'Rápida', radius: 'Radio de área', twr: 'Daño a torres', dtype: 'Tipo de daño', tgt: 'Ataca', gnd: 'Tierra', air: 'Tierra y aire', tw: 'Solo torres', swap: 'Cambiar por esta', info: 'Toca para ver detalles' },
+  pt: { hp: 'Vida', dmg: 'Dano por golpe', dps: 'Dano/seg', rng: 'Alcance', spd: 'Velocidade', cnt: 'Unidades', melee: 'Corpo a corpo', building: 'Defesa', life: 'Duração', ranged: 'Distância', area: 'Área', towers: 'Só torres', fly: 'Voador', magic: 'Magia', fire: 'Fogo', blunt: 'Impacto', bolt: 'Raio', spell: 'Feitiço', close: 'Fechar', slow: 'Lenta', mid: 'Média', fast: 'Rápida', radius: 'Raio de área', twr: 'Dano a torres', dtype: 'Tipo de dano', tgt: 'Ataca', gnd: 'Terra', air: 'Terra e ar', tw: 'Só torres', swap: 'Trocar por esta', info: 'Toca para ver detalhes', next: 'Próxima carta', lockmsg: 'Chega aos {n} troféus para desbloquear esta carta.', newcard: 'Carta nova desbloqueada!' },
+  en: { hp: 'Health', dmg: 'Damage per hit', dps: 'Damage/sec', rng: 'Range', spd: 'Speed', cnt: 'Units', melee: 'Melee', building: 'Defense', life: 'Lifetime', ranged: 'Ranged', area: 'Area', towers: 'Towers only', fly: 'Flying', magic: 'Magic', fire: 'Fire', blunt: 'Impact', bolt: 'Lightning', spell: 'Spell', close: 'Close', slow: 'Slow', mid: 'Medium', fast: 'Fast', radius: 'Area radius', twr: 'Tower damage', dtype: 'Damage type', tgt: 'Targets', gnd: 'Ground', air: 'Ground & air', tw: 'Towers only', swap: 'Swap for this', info: 'Tap for details', next: 'Next card', lockmsg: 'Reach {n} trophies to unlock this card.', newcard: 'New card unlocked!' },
+  es: { hp: 'Vida', dmg: 'Daño por golpe', dps: 'Daño/seg', rng: 'Alcance', spd: 'Velocidad', cnt: 'Unidades', melee: 'Cuerpo a cuerpo', building: 'Defensa', life: 'Duración', ranged: 'Distancia', area: 'Área', towers: 'Solo torres', fly: 'Volador', magic: 'Magia', fire: 'Fuego', blunt: 'Impacto', bolt: 'Rayo', spell: 'Hechizo', close: 'Cerrar', slow: 'Lenta', mid: 'Media', fast: 'Rápida', radius: 'Radio de área', twr: 'Daño a torres', dtype: 'Tipo de daño', tgt: 'Ataca', gnd: 'Tierra', air: 'Tierra y aire', tw: 'Solo torres', swap: 'Cambiar por esta', info: 'Toca para ver detalles', next: 'Próxima carta', lockmsg: 'Llega a {n} trofeos para desbloquear esta carta.', newcard: '¡Carta nueva desbloqueada!' },
 };
 const S_ = () => ST[getLang()] || ST.pt;
 // etiquetas de tipo de uma carta: [emoji, chave]
@@ -56,7 +56,9 @@ const nm = (id) => (NAMES[getLang()] || NAMES.pt)[id];
 export const LEAGUES = [[0, 'Bronze', '🥉'], [400, 'Prata', '🥈'], [1000, 'Ouro', '🥇'], [2000, 'Platina', '💠'], [3500, 'Diamante', '💎']];
 const leagueOf = (tr) => { let i = 0; LEAGUES.forEach((l, k) => { if (tr >= l[0]) i = k; }); return i; };
 
-export const getDeck = () => { try { const d = JSON.parse(storage.get('arena_duel_deck') || 'null'); if (validDeck(d)) return d; } catch {} return DEFAULT_DECK.slice(); };
+let BEST = 0;      // melhores trofeus da conta: define que cartas estao desbloqueadas
+export const isOpen = (id) => unlockAt(id) <= BEST;
+export const getDeck = () => { try { const d = JSON.parse(storage.get('arena_duel_deck') || 'null'); if (validDeck(d) && d.every(isOpen)) return d; } catch {} return DEFAULT_DECK.slice(); };
 const setDeck = (d) => storage.set('arena_duel_deck', JSON.stringify(d));
 const getLevel = () => ['easy', 'normal', 'hard'].includes(storage.get('arena_duel_level')) ? storage.get('arena_duel_level') : 'normal';
 
@@ -64,6 +66,7 @@ const cardHtml = (id, extra = '') => { const c = CARDS[id]; return `<div class="
 
 // ---------- ecra inicial (dentro da loja de ecras da app) ----------
 export function dueloView(S) {
+  BEST = S.duelo?.best || S.duelo?.tr || 0;
   const tx = L(), d = S.duelo || { tr: 0, w: 0, l: 0, d: 0 }, li = leagueOf(d.tr), lg = LEAGUES[li], nx = LEAGUES[li + 1];
   const pct = nx ? Math.round(((d.tr - lg[0]) / (nx[0] - lg[0])) * 100) : 100, deck = getDeck(), lvl = getLevel();
   const avg = (deck.reduce((a, c) => a + CARDS[c].cost, 0) / 8).toFixed(1);
@@ -76,7 +79,8 @@ export function dueloView(S) {
     <div class="dh-sec"><h3>${tx.deck}</h3><small>${tx.deckHint}: <b>${avg}</b> ⚡</small></div>
     <p class="dim dh-rules">${S_().info}</p><div class="dh-deck">${deck.map((c) => `<button class="dcb" data-act="dl-info" data-c="${c}">${cardHtml(c, 'sel')}</button>`).join('')}</div>
     <div class="dh-sec"><h3>${tx.coll}</h3></div>
-    <div class="dh-deck">${CARD_IDS.filter((c) => !deck.includes(c)).map((c) => `<button class="dcb" data-act="dl-swap" data-c="${c}">${cardHtml(c)}</button>`).join('')}</div>
+    ${(() => { const nx_ = CARD_IDS.filter((c) => !isOpen(c)).sort((a, b) => unlockAt(a) - unlockAt(b))[0]; return nx_ ? `<p class="dim dh-rules">🔒 ${S_().next}: <b>${nm(nx_)}</b> · 🏆 ${unlockAt(nx_)}</p>` : ''; })()}
+    <div class="dh-deck">${CARD_IDS.filter((c) => !deck.includes(c)).sort((a, b) => unlockAt(a) - unlockAt(b)).map((c) => isOpen(c) ? `<button class="dcb" data-act="dl-swap" data-c="${c}">${cardHtml(c)}</button>` : `<button class="dcb locked" data-act="dl-info" data-c="${c}">${cardHtml(c, 'lock')}<span class="dlk">🔒 ${unlockAt(c)}🏆</span></button>`).join('')}</div>
     <p class="dim dh-stat">${tx.stats}: <b>${d.w}</b> · ${d.l} · ${d.d}</p>
     ${S.profile?.email ? '' : `<p class="tag">${tx.guest}</p>`}
   </section>`;
@@ -87,13 +91,13 @@ export function swapPrompt(S, newId, render) {
   S.dlSwap = newId; render();
 }
 export function swapModal(S) {
-  if (S.dlInfo && !S.dlSwap) return `<div class="overlay" data-act="dl-infox"><div class="crbox swapbox"><div class="st-top">${cardHtml(S.dlInfo, 'sel')}${statsHtml(S.dlInfo)}</div><button class="dh-play sm" data-act="dl-infox">${S_().close}</button></div></div>`;
+  if (S.dlInfo && !S.dlSwap) return `<div class="overlay" data-act="dl-infox"><div class="crbox swapbox"><div class="st-top">${cardHtml(S.dlInfo, 'sel')}${statsHtml(S.dlInfo)}</div>${isOpen(S.dlInfo) ? '' : `<p class="tag">🔒 ${S_().lockmsg.replace('{n}', unlockAt(S.dlInfo))}</p>`}<button class="dh-play sm" data-act="dl-infox">${S_().close}</button></div></div>`;
   if (!S.dlSwap) return '';
   const deck = getDeck(), tx = L();
   return `<div class="overlay" data-act="dl-swapx"><div class="crbox swapbox"><div class="st-top">${cardHtml(S.dlSwap, 'sel')}${statsHtml(S.dlSwap)}</div><p class="tag">${getLang() === 'en' ? 'Replace which card?' : getLang() === 'es' ? '¿Qué carta sustituir?' : 'Trocar por qual carta?'}</p>
     <div class="dh-deck">${deck.map((c) => `<button class="dcb" data-act="dl-swapdo" data-c="${c}">${cardHtml(c)}</button>`).join('')}</div></div></div>`;
 }
-export function doSwap(newId, out) { const d = getDeck(), i = d.indexOf(out); if (i < 0 || d.includes(newId)) return; d[i] = newId; setDeck(d); }
+export function doSwap(newId, out) { const d = getDeck(), i = d.indexOf(out); if (i < 0 || d.includes(newId) || !isOpen(newId)) return; d[i] = newId; setDeck(d); }
 export function setLevel(l) { storage.set('arena_duel_level', l); }
 
 // ---------- jogo ----------
@@ -101,6 +105,7 @@ let G = null;   // estado do jogo em curso
 
 export function startDuel({ send, seed, rewarded, onExit, S }) {
   if (G) return;
+  BEST = S?.duelo?.best || S?.duelo?.tr || 0;
   const tx = L(), deck = getDeck(), level = getLevel();
   const root = document.createElement('div'); root.id = 'dl'; root.className = 'dl';
   root.innerHTML = `<div class="dl-top"><button class="dl-x" data-d="quit" aria-label="x">✕</button><div class="dl-time"><b id="dlT">3:00</b><em id="dlX" hidden>${tx.sudden}</em></div><div class="dl-score"><span class="sc e" id="dlE">👑 0</span><span class="sc m" id="dlM">👑 0</span></div></div>
@@ -246,6 +251,7 @@ export function duelResult(m) {
   if (m.capped) { el.innerHTML = `<span class="dim">${tx.cap}</span>`; return; }
   let h = `<div class="de-tr ${m.delta >= 0 ? 'up' : 'down'}">🏆 ${m.delta >= 0 ? '+' : ''}${m.delta} <small>${tx.trophies} · ${m.tr}</small></div>`;
   if (m.boxes?.length) h += `<div class="de-box">🎁 ${tx.box}</div>`;
+  if (m.unl?.length) { BEST = Math.max(BEST, m.tr); h += `<div class="de-box">🆕 ${S_().newcard} ${m.unl.map(nm).join(', ')}</div>`; }
   el.innerHTML = h;
 }
 export function endGame(exit) {

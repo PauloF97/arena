@@ -1,7 +1,7 @@
 // Duelo (servidor): emite a semente de cada partida e valida o resultado repetindo a partida inteira
 // com o mesmo motor deterministico. O cliente nunca diz "ganhei": envia as jogadas e o servidor decide.
 import { randomBytes } from 'node:crypto';
-import { simulate, validDeck, TICK } from '../public/duelo-engine.js';
+import { simulate, validDeck, TICK, UNLOCK, unlockAt, CARD_IDS } from '../public/duelo-engine.js';
 import { earnPts } from './boxes.js';
 import { dayKey } from './ops.js';
 
@@ -23,6 +23,7 @@ export function submit(u, m, now = Date.now()) {
   if (!p || p.seed !== (m.seed >>> 0)) return { ok: false, error: 'E_BAD_CONFIG' };
   s.pending = null;                                   // semente de uso unico
   if (!LEVELS[m.level] || !validDeck(m.deck) || !Array.isArray(m.plays) || m.plays.length > 600) return { ok: false, error: 'E_BAD_CONFIG' };
+  if (m.deck.some((c) => unlockAt(c) > s.best)) return { ok: false, error: 'E_BAD_CONFIG' };       // so cartas ja desbloqueadas
   const plays = [];
   for (const x of m.plays) {
     if (!x || !Number.isInteger(x.t) || !Number.isInteger(x.s) || !num(x.t, 0, 4000) || !num(x.s, 0, 3) || !num(Number(x.x), 0, 18) || !num(Number(x.y), 0, 32)) return { ok: false, error: 'E_BAD_CONFIG' };
@@ -38,8 +39,10 @@ export function submit(u, m, now = Date.now()) {
   const win = sim.result === 0, draw = sim.result === -1, lv = LEVELS[m.level];
   let delta = win ? lv.w : draw ? 0 : lv.l;
   if (delta < 0) delta = -Math.min(-delta, s.tr);
+  const oldBest = s.best;
   s.tr += delta; s.best = Math.max(s.best, s.tr);
+  const unl = CARD_IDS.filter((c) => unlockAt(c) > oldBest && unlockAt(c) <= s.best);
   if (win) s.w++; else if (draw) s.d++; else s.l++;
   const boxes = sim.plays >= 3 ? earnPts(u, win ? 2 : 1, now) : [];
-  return { ok: true, result: sim.result, delta, tr: s.tr, boxes, crowns: sim.crowns };
+  return { ok: true, result: sim.result, delta, tr: s.tr, boxes, crowns: sim.crowns, unl };
 }

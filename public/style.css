@@ -1463,3 +1463,4 @@ body.in-duel{overflow:hidden;overscroll-behavior:none}
 .tl{font-size:13px}.tl b{padding:1px 8px;font-size:13px}.tl i{position:relative;width:60px;height:8px;border:1px solid #fff9}.tl.k i{width:78px;height:9px}.tl s{position:absolute;left:0;top:0;bottom:0;background:#fff;transition:width 1s .3s}.tl u{position:absolute;left:0;top:0;bottom:0;transition:width .15s}
 .dn{font-size:22px;-webkit-text-stroke:1px #000}.dn.big{font-size:32px}
 .dl-hand .dc{touch-action:none}
+.dcb.locked{position:relative}.dcb.locked .dc{filter:grayscale(.85) brightness(.6)}.dlk{position:absolute;left:0;right:0;bottom:22px;text-align:center;font:800 12px var(--display);color:#ffd35a;text-shadow:0 1px 3px #000}
