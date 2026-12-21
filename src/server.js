@@ -49,6 +49,10 @@ const configChanged = () => { for (const set of conns.values()) set.forEach((ws)
 const actx = { sendUser, isOnline, onlineCount: () => conns.size, configChanged };
 
 const server = http.createServer((req, res) => {
+  res.setHeader('x-frame-options', 'DENY');
+  res.setHeader('permissions-policy', 'camera=(), microphone=(), geolocation=(), payment=(), usb=()');
+  res.setHeader('strict-transport-security', 'max-age=31536000');
+  res.setHeader('content-security-policy', "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self' data:; connect-src 'self' ws: wss:; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'");
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/stripe/webhook' && req.method === 'POST') {
     if (!stripeEnabled()) { res.writeHead(503); return res.end(); }

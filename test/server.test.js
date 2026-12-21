@@ -660,3 +660,21 @@ test('mercado: so membros do Clube negoceiam, vista do mercado e contrato sem re
   p.send({ t: 'contract', r: 'com' }); await p.until(() => p.errors.includes('E_CONTRACT'));
   p.send({ t: 'contract', r: 'myt' }); await p.until(() => p.errors.includes('E_BAD_CONFIG'));
 });
+
+test('cabecalhos de seguranca em todas as respostas', async () => {
+  for (const p of ['/', '/app.js', '/api/health']) {
+    const r = await fetch(`http://localhost:${PORT}${p}`);
+    assert.equal(r.headers.get('x-frame-options'), 'DENY', p);
+    assert.match(r.headers.get('content-security-policy'), /default-src 'self'.*frame-ancestors 'none'/, p);
+    assert.ok(r.headers.get('strict-transport-security'), p);
+    assert.equal(r.headers.get('x-content-type-options') ?? 'nosniff', 'nosniff', p);
+  }
+});
+
+test('duelo online exige conta: convidados e lixo no protocolo sao recusados sem rebentar', async () => {
+  const g = await client('Convidado', 'guesttoken-' + (++seq) + 'x'.repeat(20));
+  for (const m of [{ t: 'dq', deck: [] }, { t: 'dmk', deck: 'x' }, { t: 'dcode', code: 5 }, { t: 'dplay', a: null }, { t: 'dsync' }, { t: 'dleave' }]) g.send(m);
+  await new Promise((r) => setTimeout(r, 400));
+  assert.equal(g.ws.readyState, 1);          // continua ligado
+  assert.ok(!g.last.dmatch && !g.last.dwait);
+});
