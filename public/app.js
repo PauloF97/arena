@@ -122,7 +122,16 @@ function verifyBox(key, btnAttrs) {
 function header() {
   const inRoom = !!S.room;
   const bal = `<b data-wallet>${eur(S.shown ?? S.balance)}</b>`;
-  const items = [['lobby', 'nav.rooms', '♠'], ['leagues', 'nav.leagues', '🏆'], ['shop', 'nav.shop', '🛍'], ['profile', 'nav.profile', '◉'], ['help', 'nav.help', '?'], ...(S.profile?.admin ? [['admin', 'nav.admin', '⚙']] : [])];
+  const svg = (d) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const IC = {
+    lobby: svg('<path d="M12 3c2.6 3.2 6.5 5.6 6.5 9a3.5 3.5 0 0 1-6.5 1.8A3.5 3.5 0 0 1 5.5 12C5.5 8.6 9.4 6.2 12 3z"/><path d="M12 14.5l-1.6 4.5h3.2z"/>'),
+    leagues: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H5v1.5A3 3 0 0 0 8 10.5M16 6h3v1.5a3 3 0 0 1-3 3"/><path d="M12 13v4M8.5 20h7M10 17h4"/>'),
+    shop: svg('<path d="M5 8h14l-1 12H6L5 8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/>'),
+    profile: svg('<circle cx="12" cy="8" r="3.6"/><path d="M5 20c.6-3.6 3.5-5.5 7-5.5s6.4 1.9 7 5.5"/>'),
+    help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.5 2.5 0 1 1 3.6 2.2c-.8.5-1.2 1-1.2 1.9"/><circle cx="12" cy="17" r=".6" fill="currentColor"/>'),
+    admin: svg('<circle cx="12" cy="12" r="3"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>'),
+  };
+  const items = [['lobby', 'nav.rooms', IC.lobby], ['leagues', 'nav.leagues', IC.leagues], ['shop', 'nav.shop', IC.shop], ['profile', 'nav.profile', IC.profile], ['help', 'nav.help', IC.help], ...(S.profile?.admin ? [['admin', 'nav.admin', IC.admin]] : [])];
   const name = S.user?.name ?? '…';
   const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${l}</option>`).join('');
   const logo = `<a class="logo" href="#/" data-act="nav" data-v="lobby"><span class="gem"></span><span class="wm">ARENA</span></a>`;

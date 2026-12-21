@@ -15,7 +15,7 @@ const logo = `<a class="logo" href="#/"><span class="gem"></span><span class="wm
 
 export function legalView() {
   const p = LEGAL[legalPage()];
-  return `<div class="pubtop"><div class="bar">${logo}<div class="sp"></div>${langSel()}</div></div>
+  return `<div class="pubtop"><div class="pbar">${logo}<div class="sp"></div>${langSel()}</div></div>
     <article class="legal panel"><a class="back" href="#/">${t('lg.back')}</a><h1>${p.title}</h1>${getLang() !== 'pt' ? `<p class="tag">${t('lg.ptonly')}</p>` : ''}${p.html}</article>${footerHtml()}`;
 }
 
@@ -36,7 +36,7 @@ export function landingView(S, ctx) {
   const games = Object.keys(S.config?.games ?? { sueca: 1, subedesce: 1, bingo: 1 }).map((g) => `<div class="lp-game">${ctx.gameArt(g)}<h3>${esc(ctx.gameLabel(g))}</h3><p>${t('blurb.' + g)}</p></div>`).join('');
   const steps = [1, 2, 3, 4].map((n) => `<li><b>${n}</b><h3>${t('lp.s' + n)}</h3><p>${t('lp.s' + n + 't')}</p></li>`).join('');
   const faq = [1, 2, 3, 4, 5].map((n) => `<details><summary>${t('lp.q' + n)}</summary><p>${t('lp.a' + n)}</p></details>`).join('');
-  return `<div class="pubtop"><div class="bar">${logo}<div class="sp"></div>${langSel()}
+  return `<div class="pubtop"><div class="pbar">${logo}<div class="sp"></div>${langSel()}
       <button class="btn sm ghost" data-act="authmode" data-m="login" data-go="1">${t('lp.login')}</button><button class="btn sm" data-act="authmode" data-m="register" data-go="1">${t('au.reg')}</button></div></div>
     <section class="lp-hero"><div class="lp-txt"><span class="lp-eye"><i></i>${t('lp.eyebrow')}</span><h1>${t('lp.h1')}</h1><p>${t('lp.sub')}</p>
       <div class="lp-cta"><button class="btn" data-act="authmode" data-m="register" data-go="1">${t('lp.cta1')}</button><button class="btn ghost" data-act="authmode" data-m="login" data-go="1">${t('lp.cta2')}</button></div>
@@ -55,7 +55,7 @@ export function landingView(S, ctx) {
 export function bizView(S) {
   const sent = S.leadSent;
   const kinds = ['company', 'school', 'event', 'other'].map((k) => `<option value="${k}">${t('biz.k.' + k)}</option>`).join('');
-  return `<div class="pubtop"><div class="bar">${logo}<div class="sp"></div>${langSel()}</div></div>
+  return `<div class="pubtop"><div class="pbar">${logo}<div class="sp"></div>${langSel()}</div></div>
     <article class="legal panel biz"><a class="back" href="#/">${t('lg.back')}</a><h1>${t('biz.title')}</h1><p>${t('biz.lead')}</p>
       <ul class="biz-list">${[1, 2, 3, 4].map((n) => `<li><b>${t('biz.f' + n)}</b><span>${t('biz.f' + n + 'd')}</span></li>`).join('')}</ul>
       <p class="tag">${t('biz.note')}</p>

@@ -1,7 +1,7 @@
 import { missionsView, merchView, benefits, statsPanel, supportBox } from './club-ui.js';
 // Loja, Clube e Ligas (ecras). So aparencia: nada aqui da saldo, premios ou vantagem nos jogos.
 const SLOTS = ['frame', 'avatar', 'deck', 'table', 'pieces', 'title', 'win', 'fx', 'emote'];
-const SLOT_ICON = { frame: '🖼', avatar: '🙂', deck: '🂠', table: '🟩', pieces: '⛀', title: '🏷', win: '🎆', fx: '✨', emote: '💬' };
+const SLOT_ICON = { frame: '🖼', avatar: '🙂', deck: '🂠', table: '🟩', pieces: '⛀', title: '🏅', win: '🎆', fx: '✨', emote: '💬' };
 const WIN_E = { 'wn-season': '🏆', 'wn-hearts': '💖', 'wn-stars': '⭐', 'wn-snow': '❄️', 'wn-gold': '🪙', 'wn-fire': '🔥', 'wn-neon': '🌈', 'wn-royal': '👑' };
 const FX_E = { 'fx-season': '🏆', 'fx-smoke': '💨', 'fx-hearts': '💖', 'fx-spark': '✨', 'fx-gold': '🪙', 'fx-neon': '⚡', 'fx-flame': '🔥' };
 const RAR = ['com', 'rar', 'epi', 'len'];
@@ -140,7 +140,7 @@ const itemOf = (S, id) => S.shop?.items.find((i) => i.id === id);
 const rewardCell = (S, ctx, r, lane) => {
   const { t, esc, getLang } = ctx, lang = getLang(), x = r[lane], P = S.pass, done = lane === 'free' ? r.freeDone : r.clubDone, ok = P.lvl >= r.lv && (lane === 'free' || P.club);
   let body;
-  if (x.k === 'item') { const it = itemOf(S, x.id); body = it ? `${it.type === 'title' ? '<span class="rbig">🏷</span>' : `<span class="rpv">${preview(it, lang)}</span>`}<small>${esc(name(it, lang))}</small>` : `<small>${esc(x.id)}</small>`; }
+  if (x.k === 'item') { const it = itemOf(S, x.id); body = it ? `${it.type === 'title' ? '<span class="rbig">🏅</span>' : `<span class="rpv">${preview(it, lang)}</span>`}<small>${esc(name(it, lang))}</small>` : `<small>${esc(x.id)}</small>`; }
   else if (x.k === 'bal') body = `<span class="rbig">💶</span><small>+${price(x.n)}</small>`;
   else body = `<span class="rbig">🪙</span><small>+${x.n}</small>`;
   const st = done ? `<i class="rst ok">✓</i>` : ok ? `<button class="rst go" data-act="passclaim" data-lane="${lane}" data-lv="${r.lv}">${t('pass.claim')}</button>` : lane === 'club' && !P.club ? `<i class="rst">🔒</i>` : `<i class="rst"></i>`;

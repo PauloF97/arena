@@ -157,7 +157,7 @@ button.card3d:not(:disabled):hover .shine{transform:translateX(130%);transition:
 .card3d.mini .face{box-shadow:0 0 0 1px #0b1f4a,0 2px 4px #0007}
 
 /* ---------- mesa 3D ---------- */
-.stage{--cw:60px;position:relative;height:clamp(500px,calc(100vh - 235px),660px);margin:6px 0 14px}
+.stage{--cw:60px;position:relative;height:clamp(500px,calc(100dvh - 290px),660px);margin:6px 0 14px}
 .felt-wrap{position:absolute;inset:0 0 60px 0;perspective:1200px;pointer-events:none}
 .felt{position:absolute;left:1.5%;right:1.5%;top:4%;bottom:1%;border-radius:50%/42%;transform:rotateX(26deg);transform-origin:50% 100%;
   background:radial-gradient(ellipse at 50% 38%,#22a06a 0%,#128157 38%,#0a5a3a 72%,#063e28 100%);
@@ -509,7 +509,7 @@ summary{cursor:pointer;font-weight:700}
 
 /* ===== paginas publicas (landing, legais) ===== */
 .pubtop{position:sticky;top:0;z-index:30;margin:0 -14px;padding:10px 14px;background:linear-gradient(180deg,#0c2218f2,#07140ef2);border-bottom:1px solid #f4c04a1f}
-.pubtop .bar{gap:8px;flex-wrap:nowrap}.pubtop .logo{text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px}
+.pubtop .pbar{gap:8px;flex-wrap:nowrap}.pubtop .logo{text-decoration:none;color:inherit;display:flex;align-items:center;gap:8px}
 .pubtop .btn.sm{padding:8px 12px;white-space:nowrap}
 .lp-hero{display:grid;gap:22px;padding:26px 0 8px;align-items:start}
 .lp-txt{position:relative}.lp-txt h1{font-size:clamp(30px,8vw,52px);line-height:1.04;letter-spacing:-.01em;background:linear-gradient(180deg,#fff,#ffe9a6 60%,#f4c04a);-webkit-background-clip:text;background-clip:text;color:transparent}
@@ -756,7 +756,7 @@ body::before{background:radial-gradient(900px 520px at 10% -8%,#1b2147 0,transpa
 .gart.dom .dtile{--w:36px;position:absolute;left:calc(var(--i)*14px);top:calc(var(--i)*12px + 2px);transform:rotate(calc((var(--i) - 1)*10deg))}
 .gart.dam .pc{position:absolute;width:30px;height:30px;transform:none;left:calc(var(--n)*18px);top:calc(var(--n)*8px + 6px)}
 .gart.dam .pc:nth-child(1){--n:0}.gart.dam .pc:nth-child(2){--n:1}.gart.dam .pc:nth-child(3){--n:2}
-@media(max-width:460px){.pubtop .bar{gap:6px}.pubtop .btn.sm{padding:8px 10px;font-size:12px}.pubtop .logo{font-size:15px;letter-spacing:.08em;gap:6px}.pubtop select{padding-left:6px;padding-right:2px}}
+@media(max-width:460px){.pubtop .pbar{gap:6px}.pubtop .btn.sm{padding:8px 10px;font-size:12px}.pubtop .logo{font-size:15px;letter-spacing:.08em;gap:6px}.pubtop select{padding-left:6px;padding-right:2px}}
 @media(max-width:360px){.pubtop .btn.ghost{display:none}}
 
 /* ================= LOJA, CLUBE, LIGAS ================= */
@@ -1112,3 +1112,12 @@ html[data-pieces=pc-wood] .dboard .pc.r,.pv-pcs[data-p=pc-wood] .pr{--edge:#2a12
 .biz-form{display:grid;gap:8px}.biz-form input,.biz-form select,.biz-form textarea{width:100%;box-sizing:border-box}
 .pvnote.ok{color:#3ecf8e}
 .legal.biz ul.biz-list{padding:0;margin:12px 0}
+.pbar{display:flex;align-items:center;gap:10px}
+/* pre-visualizacao nas celulas do passe: centrada e sem transbordar */
+.rpv{position:relative;overflow:hidden;display:block}
+.rpv>*{position:absolute!important;top:50%;left:50%;margin:0!important;white-space:nowrap;transform:translate(-50%,-50%) scale(.55)!important}
+.rpv>.sbig[style]{transform:translate(-50%,-50%) scale(.42)!important}
+/* ecras largos: cartoes de salas e itens a ocupar a largura */
+@media(min-width:1000px){#app{max-width:1120px}.tb-in{max-width:1120px}}
+.tabbar i{display:grid;place-items:center;height:22px}.tabbar svg{display:block}.tabbar button.on svg{filter:drop-shadow(0 0 6px #f4c04a66)}
+@media(min-width:621px) and (max-width:1000px){.seat.left{left:4.5%!important}.seat.right{right:4.5%!important}}
