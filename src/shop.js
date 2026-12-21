@@ -127,6 +127,7 @@ export function todaySet(now = Date.now()) {
   return { ids: arr.slice(0, 6).map((i) => i.id), featured, endsAt: (d + 1) * 86400000 };
 }
 const onSale = (S, id, now) => S.rotate === false || todaySet(now).ids.includes(id) || todaySet(now).featured === id;
+export const ownedItems = (u) => CATALOG.filter((i) => !i.def && own(u, i.id)).map((i) => i.id);
 export const usable = (u, id, now = Date.now()) => { const it = BY_ID[id]; return !!it && (own(u, id) || (!!it.club && isClub(u, now))); };
 
 // o que cada slot esta realmente a usar (itens do Clube voltam ao predefinido quando a subscricao acaba)

@@ -91,9 +91,15 @@ export function recordGame(u, { game, name, fee, payout, players, proof, multi, 
   return got;
 }
 
+export const INV_VIS = ['public', 'friends', 'private'];
+export function setPriv(u, v) {
+  if (v?.inv != null) { if (!INV_VIS.includes(v.inv)) return { ok: false, error: 'E_BAD_CONFIG' }; (u.priv ??= {}).inv = v.inv; }
+  return { ok: true };
+}
 export function publicProfile(u, now = Date.now()) {
   tick(u, now);
   return {
+    priv: { inv: u.priv?.inv ?? 'public', hide: !!u.fr?.hide },
     name: u.name, email: u.email ?? null, av: u.av ?? null, eq: equipped(u, now), replays: (u.replays ?? []).map((r, i) => ({ i, at: r.at, game: r.game })), emotes: ownedEmotes(u, now), showcase: showcaseOf(u, now), club: { active: isClub(u, now), until: u.club?.until ?? 0 }, boxes: boxTotal(u), admin: !!u.admin, banned: !!u.banned, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
     bonusIn: Math.max(0, BONUS_EVERY - (now - u.bonusAt)), bonus: BONUS,
     refill: { low: u.balance < REFILL_MIN, ready: u.balance < REFILL_MIN && u.refillDay !== dayKey(now), amount: REFILL_AMOUNT, min: REFILL_MIN },

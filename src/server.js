@@ -16,6 +16,7 @@ import { logError, localSnapshot } from './ops.js';
 import { Manager, GAMES, PRESETS, RAKE, LINE_SHARE, FEES, RAKE_OPTIONS, PAYOUTS } from './rooms.js';
 import { Pvp } from './dpvp.js';
 import { Friends } from './friends.js';
+import { Social } from './social.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(import.meta.dirname, '..', 'public');
@@ -45,7 +46,8 @@ function lobbyChanged() {
 const mgr = new Manager(store, { sendUser, isOnline, lobbyChanged });
 const pvp = new Pvp(store, { sendUser, isOnline });
 const fr = new Friends(store, { sendUser, isOnline, pvp, mgr });
-const env = { mgr, store, pvp, fr, startBalance: START_BALANCE, rake: RAKE, lobbyChanged };
+const soc = new Social(store, { sendUser, isOnline, fr });
+const env = { mgr, store, pvp, fr, soc, startBalance: START_BALANCE, rake: RAKE, lobbyChanged };
 const config = () => ({ pay: stripeEnabled(), accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), early: store.house.settings.early ?? [], fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
 const configChanged = () => { for (const set of conns.values()) set.forEach((ws) => send(ws, { t: 'config', config: config() })); };
 const actx = { sendUser, isOnline, onlineCount: () => conns.size, configChanged };
@@ -107,7 +109,7 @@ const perIp = new Map();
 const seoCache = new Map();
 const LOCAL = /^(127\.|::1$|::ffff:127\.|$)/; // ligacoes locais (testes) nao sofrem limites por IP
 const regs = new Map(); // registos por IP/hora
-const GATED = new Set(['packbuy', 'giftbuy', 'redeem', 'packs', 'refill', 'join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'clubpay', 'clubportal', 'shop', 'buy', 'equip', 'club', 'boxes', 'openbox', 'duelo', 'dstart', 'dresult', 'dq', 'dqx', 'dmk', 'dcode', 'dplay', 'dleave', 'dsync', 'fl', 'fsearch', 'fadd', 'facc', 'frem', 'fhide', 'finv', 'market', 'mlist', 'mbuy', 'mcancel', 'contract', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
+const GATED = new Set(['packbuy', 'giftbuy', 'redeem', 'packs', 'refill', 'join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'clubpay', 'clubportal', 'shop', 'buy', 'equip', 'club', 'boxes', 'openbox', 'duelo', 'dstart', 'dresult', 'dq', 'dqx', 'dmk', 'dcode', 'dplay', 'dleave', 'dsync', 'fl', 'fsearch', 'fadd', 'facc', 'frem', 'fhide', 'fblock', 'funblock', 'pmopen', 'pmsend', 'pmread', 'team', 'teams', 'tcreate', 'tjoin', 'tleave', 'tkick', 'txfer', 'tdisband', 'tedit', 'tinvite', 'tsay', 'fpriv', 'finv', 'market', 'mlist', 'mbuy', 'mcancel', 'contract', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
 const MAX_PER_IP = Number(process.env.MAX_PER_IP) || 60; // muitos telemoveis partilham o mesmo IP (rede movel, wifi de grupo)
 
 wss.on('connection', (ws, req) => {

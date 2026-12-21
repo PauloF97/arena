@@ -1,6 +1,6 @@
 // Mensagens do cliente (iguais no servidor Node e na versao que corre no browser).
 import { adInfo, adStart, adClaim } from './ads.js';
-import { pubProfile, publicProfile, setLimit, setPause, claimBonus, claimRefill, ensure, setAvatar } from './profile.js';
+import { pubProfile, publicProfile, setPriv, setLimit, setPause, claimBonus, claimRefill, ensure, setAvatar } from './profile.js';
 import { clubCfg } from './clubcfg.js';
 import { walletView, claimDaily, claimMonthly, claimMission, statsView, addReport, addTicket, tickLeagues } from './club.js';
 import { packsView, redeemGift, addLead } from './packs.js';
@@ -10,7 +10,8 @@ import { merchView, placeOrder } from './merch.js';
 import { view as boxView, open as boxOpen } from './boxes.js';
 import * as mkt from './market.js';
 import * as duelo from './duelo.js';
-import { effShop, shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin } from './shop.js';
+import { effShop, shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin, ownedItems } from './shop.js';
+import { CARD_IDS, unlockAt } from '../public/duelo-engine.js';
 
 export function handle(env, u, m, reply) {
   const { mgr, store } = env;
@@ -22,7 +23,16 @@ export function handle(env, u, m, reply) {
       store.save(); env.lobbyChanged(); reply({ t: 'redeemed', days: r.days }); reply({ t: 'shop', shop: shopView(u, effShop(store.house.settings.shop), Date.now(), clubCfg(store.house)) }); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
     }
     case 'lead': { const r = addLead(store, u, m); if (!r.ok) return r; store.save(); reply({ t: 'leadok' }); return { ok: true }; }
-    case 'pubprofile': { const x = store.users.get(String(m.uid)); if (!x || x.banned) return { ok: false, error: 'E_NO_USER' }; reply({ t: 'pubprofile', p: { ...pubProfile(x), tr: x.duelo?.tr ?? 0, ...(u.email && x.email ? { rel: env.fr.status(u, x.id), on: env.fr.isOnline(x.id) } : {}) } }); return null; }
+    case 'pubprofile': {
+      const x = store.users.get(String(m.uid)); if (!x || x.banned) return { ok: false, error: 'E_NO_USER' };
+      const reg = !!(u.email && x.email), rel = reg ? env.fr.status(u, x.id) : null, p = { ...pubProfile(x), tr: x.duelo?.tr ?? 0 };
+      if (reg) { p.rel = rel; p.on = env.fr.isOnline(x.id); p.blocked = env.fr.fr(u).blk.includes(x.id); }
+      const vis = x.priv?.inv ?? 'public', me = x.id === u.id, hidden = env.fr.blockedBy(x, u);
+      const allowed = me || (!hidden && (vis === 'public' || (vis === 'friends' && rel === 'friend')));
+      p.invVis = vis; p.team = env.soc.tagOf(x);
+      if (allowed) { const ids = ownedItems(x); p.inv = ids; p.dc = CARD_IDS.filter((c) => unlockAt(c) <= (x.duelo?.best ?? 0)).length; p.dcTotal = CARD_IDS.length; p.spare = Object.values(x.stash ?? {}).reduce((a, b) => a + b, 0); }
+      reply({ t: 'pubprofile', p }); return null;
+    }
     case 'replay': { const h = m.p ? (u.replays ?? [])[Number(m.i)] : ensure(u).history[Number(m.i)]; if (h?.log) reply({ t: 'replay', i: Number(m.i), r: { game: h.game, names: h.names ?? [], seat: h.seat ?? 0, moves: h.log, at: h.at, net: h.net } }); return null; }
     case 'clienterr': { const b = (env.errBucket ??= new Map()), k = u.id, now = Date.now(), e = b.get(k) ?? { n: 0, at: now }; if (now - e.at > 60000) { e.n = 0; e.at = now; } if (++e.n <= 5) logError(store, 'client', m.msg, m.stack, String(m.src ?? '')); b.set(k, e); return null; }
     case 'join': return mgr.join(u, String(m.roomId));
@@ -76,6 +86,23 @@ export function handle(env, u, m, reply) {
     case 'fadd': { const r = env.fr.add(u, String(m.uid)); if (r.ok) { reply({ t: 'fl', fl: env.fr.view(u) }); } return r; }
     case 'facc': return env.fr.accept(u, String(m.uid));
     case 'frem': return env.fr.remove(u, m.uid);
+    case 'pmopen': { const r = env.soc.pmView(u, String(m.uid)); if (r.ok) reply({ t: 'pm', ...r }); return r.ok ? null : r; }
+    case 'pmsend': return env.soc.pmSend(u, String(m.uid), m.text);
+    case 'pmread': return env.soc.pmRead(u, String(m.uid));
+    case 'team': reply({ t: 'team', ...env.soc.view(u) }); return null;
+    case 'teams': reply({ t: 'teams', q: String(m.q ?? '').slice(0, 20), res: env.soc.list(u, m.q) }); return null;
+    case 'tcreate': return env.soc.create(u, m);
+    case 'tjoin': return env.soc.join(u, m.id);
+    case 'tleave': return env.soc.leave(u);
+    case 'tkick': return env.soc.kick(u, m.uid);
+    case 'txfer': return env.soc.transfer(u, m.uid);
+    case 'tdisband': return env.soc.disband(u);
+    case 'tedit': return env.soc.edit(u, m);
+    case 'tinvite': return env.soc.invite(u, String(m.uid));
+    case 'tsay': return env.soc.say(u, m.text);
+    case 'fblock': return env.fr.block(u, String(m.uid));
+    case 'funblock': return env.fr.unblock(u, m.uid);
+    case 'fpriv': { const r = setPriv(u, m); if (r.ok && m.hide != null) env.fr.hide(u, !!m.hide); if (r.ok) { store.save(); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); } return r; }
     case 'fhide': return env.fr.hide(u, m.on);
     case 'finv': return env.fr.invite(u, String(m.uid), m.kind);
     case 'dq': return env.pvp ? env.pvp.enqueue(u, m.deck) : { ok: false, error: 'E_CANT_PLAY' };

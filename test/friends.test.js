@@ -78,3 +78,60 @@ test('amigos: pesquisa por nome, pedido, aceitar, estado online, convite, remove
   b.send({ t: 'fhide', on: true }); await wait(900); a.send({ t: 'fsearch', q: 'zulmira' }); await a.until(() => a.last.fsr.res.length === 0);
   for (const x of [a, b, c]) x.ws.close();
 });
+
+test('mensagens privadas e equipas', async () => {
+  const a = await player('Alfa' + process.pid), b = await player('Beta' + process.pid), c = await player('Gama' + process.pid);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ida = a.last.welcome.user.id, idb = b.last.welcome.user.id;
+  // so amigos trocam mensagens
+  a.send({ t: 'pmsend', uid: idb, text: 'ola' }); await a.until(() => a.errors.includes('E_NO_USER'));
+  a.send({ t: 'fadd', uid: idb }); await b.until(() => b.last.fl?.fl.inc.length === 1); b.send({ t: 'facc', uid: ida }); await a.until(() => a.last.fl?.fl.friends.length === 1);
+  await wait(800); a.send({ t: 'pmsend', uid: idb, text: 'Olá! visita http://mau.example e liga 912345678' });
+  await b.until(() => b.last.pmnew); assert.equal(b.last.pmnew.m.f, 0); assert.ok(!/http|91234/.test(b.last.pmnew.m.x), b.last.pmnew.m.x);
+  b.send({ t: 'fl' }); await b.until(() => b.last.fl.fl.friends[0].un === 1);
+  b.send({ t: 'pmopen', uid: ida }); await b.until(() => b.last.pm); assert.equal(b.last.pm.msgs.length, 1);
+  b.send({ t: 'fl' }); await wait(200); await b.until(() => b.last.fl.fl.friends[0].un === 0);
+  a.send({ t: 'pmsend', uid: idb, text: 'depressa' }); await a.until(() => a.errors.includes('E_CHAT_FAST'));          // ritmo
+  // bloqueio impede mensagens
+  b.send({ t: 'fblock', uid: ida }); await wait(300); a.send({ t: 'pmsend', uid: idb, text: 'x' }); await wait(900);
+  a.send({ t: 'pmsend', uid: idb, text: 'oi' }); await a.until(() => a.errors.filter((e) => e === 'E_NO_USER').length >= 2);
+  // equipas
+  a.send({ t: 'tcreate', name: 'x', tag: 'A' }); await a.until(() => a.errors.includes('E_TEAM_NAME'));
+  a.send({ t: 'tcreate', name: 'Os Tubarões ' + process.pid % 1000, tag: 'tub', desc: 'so bons', open: false }); await a.until(() => a.last.team?.team);
+  const tm = a.last.team.team; assert.equal(tm.tag, 'TUB'); assert.equal(tm.members.length, 1); assert.equal(tm.open, false);
+  c.send({ t: 'tjoin', id: tm.id }); await c.until(() => c.errors.includes('E_TEAM_CLOSED'));                         // so por convite
+  b.send({ t: 'tcreate', name: tm.name.toUpperCase(), tag: 'ZZ' }); await b.until(() => b.errors.includes('E_TEAM_TAKEN'));
+  a.send({ t: 'tedit', open: true }); await a.until(() => a.last.team.team.open === true);
+  c.send({ t: 'tjoin', id: tm.id }); await c.until(() => c.last.team?.team?.members.length === 2);
+  a.send({ t: 'tsay', text: 'bem-vindo!' }); await c.until(() => c.last.tmsg?.m.x === 'bem-vindo!');
+  c.send({ t: 'tkick', uid: ida }); await c.until(() => c.errors.includes('E_FORBIDDEN'));                              // so o lider expulsa
+  c.send({ t: 'teams', q: 'tubar' }); await c.until(() => c.last.teams?.res.length === 1); assert.equal(c.last.teams.res[0].n, 2);
+  a.send({ t: 'txfer', uid: c.last.welcome.user.id }); await a.until(() => a.last.team.team.owner === c.last.welcome.user.id);
+  a.send({ t: 'tleave' }); await a.until(() => a.last.team.team === null);
+  c.send({ t: 'tdisband' }); await c.until(() => c.last.team.team === null);
+  for (const x of [a, b, c]) x.ws.close();
+});
+
+test('inventario publico / so amigos / privado: aplicado no servidor', async () => {
+  const a = await player('Dono' + process.pid), b = await player('Amigo' + process.pid), c = await player('Estranho' + process.pid);
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const ida = a.last.welcome.user.id, idb = b.last.welcome.user.id;
+  const view = async (who, uid) => { delete who.last.pubprofile; who.send({ t: 'pubprofile', uid }); await who.until(() => who.last.pubprofile); return who.last.pubprofile.p; };
+  // por omissao: publico
+  let p = await view(c, ida); assert.ok(Array.isArray(p.inv)); assert.equal(p.invVis, 'public'); assert.equal(typeof p.dc, 'number');
+  assert.equal('email' in p, false); assert.equal('token' in p, false);
+  // so amigos
+  a.send({ t: 'fpriv', inv: 'friends' }); await a.until(() => a.last.profile?.profile.priv?.inv === 'friends');
+  p = await view(c, ida); assert.equal(p.inv, undefined); assert.equal(p.invVis, 'friends');
+  a.send({ t: 'fadd', uid: idb }); await b.until(() => b.last.fl?.fl.inc.length === 1); b.send({ t: 'facc', uid: ida }); await b.until(() => b.last.fl.fl.friends.length === 1);
+  p = await view(b, ida); assert.ok(Array.isArray(p.inv)); assert.equal(p.rel, 'friend');
+  // privado: ate os amigos ficam de fora; o dono ve sempre o seu
+  await wait(100); a.send({ t: 'fpriv', inv: 'private' }); await a.until(() => a.last.profile?.profile.priv?.inv === 'private');
+  p = await view(b, ida); assert.equal(p.inv, undefined); assert.equal(p.invVis, 'private');
+  p = await view(a, ida); assert.ok(Array.isArray(p.inv));
+  // bloqueado nao ve mesmo que seja publico
+  a.send({ t: 'fpriv', inv: 'public' }); await a.until(() => a.last.profile?.profile.priv?.inv === 'public');
+  a.send({ t: 'fblock', uid: idb }); await wait(300); p = await view(b, ida); assert.equal(p.inv, undefined);
+  a.send({ t: 'fpriv', inv: 'xpto' }); await a.until(() => a.errors.includes('E_BAD_CONFIG'));
+  for (const x of [a, b, c]) x.ws.close();
+});

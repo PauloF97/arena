@@ -49,6 +49,7 @@ export const LEGAL = {
 <li><b>Conta:</b> email, palavra-passe (guardada apenas sob a forma de «hash» com scrypt; nunca em texto simples) e nome de jogador.</li>
 <li><b>Consentimento:</b> data e hora em que confirmaste ter 18 anos ou mais e aceitaste os Termos e a Política de Privacidade.</li>
 <li><b>Jogo:</b> saldo de demonstração, estatísticas, nível, conquistas, últimos 20 jogos (com a prova da baralhagem), limite diário e pausas definidas por ti.</li>
+<li><b>Social:</b> lista de amigos e pedidos, bloqueios, mensagens privadas entre amigos (últimas 40 por conversa), equipas e o respetivo chat (últimas 60 mensagens). O teu nome, nível e estado online (ligado/desligado e o que estás a jogar) podem ser vistos por amigos e por quem te encontre na pesquisa por nome; podes desativar a pesquisa em Perfil → Privacidade. O inventário pode ser <i>público</i>, <i>só para amigos</i> ou <i>privado</i>, à tua escolha. As mensagens são filtradas (sem ligações, contactos ou linguagem ofensiva) e podem ser denunciadas; o utilizador pode bloquear quem o incomode.</li>
 <li><b>Técnicos:</b> o endereço IP é usado na memória do servidor para limitar ligações e tentativas de início de sessão repetidas; não é guardado na base de dados. O prestador de alojamento pode manter registos técnicos de acesso.</li>
 <li><b>No teu dispositivo:</b> guardamos no armazenamento local do navegador o código de sessão, o nome de jogador, o idioma e a preferência de som (ver <a href="#/cookies">Cookies</a>).</li>
 </ul>
