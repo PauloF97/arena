@@ -243,7 +243,8 @@ test('contas com email: registar, entrar noutro dispositivo, erros, bloqueio e s
 test('painel de admin: so admins; comissao fixa, saldo, bloqueio, jogos e registo', async () => {
   const adm = await client('Admin');
   adm.send({ t: 'register', email: 'admin@exemplo.pt', password: 'password123', consent: true, age: true });
-  await adm.until(() => adm.last.profile?.profile.email);
+  await adm.until(() => adm.last.profile?.profile.email || adm.errors.includes('E_EMAIL_TAKEN'));
+  if (adm.errors.includes('E_EMAIL_TAKEN')) { adm.send({ t: 'login', email: 'admin@exemplo.pt', password: 'password123' }); await adm.until(() => adm.last.session); const tk = adm.last.session.token; adm.ws.close(); const a2 = await client(undefined, tk); a2.send({ t: 'profile' }); await a2.until(() => a2.last.profile?.profile.email); Object.assign(adm, a2); adm.send = a2.send; }
   assert.equal(adm.last.profile.profile.admin, true);
   const pl = await player('Normal');
   pl.send({ t: 'admin:overview' }); pl.send({ t: 'admin:rake', pct: 0 });

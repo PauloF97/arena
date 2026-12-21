@@ -1,3 +1,4 @@
+import { pages as seoPages, sitemap as seoSitemap } from './seo.js';
 import http from 'node:http';
 import { tickLeagues } from './club.js';
 import { stripeEnabled, createCheckout, createPayment, createPortal, verifyWebhook, applyEvent } from './stripe.js';
@@ -69,14 +70,22 @@ const server = http.createServer((req, res) => {
     });
   }
   const origin = (process.env.PUBLIC_URL || `https://${req.headers.host}`).replace(/\/$/, '');
-  if (url.pathname === '/robots.txt') { res.writeHead(200, { 'content-type': MIME['.txt'] }); return res.end(`User-agent: *\nAllow: /\nSitemap: ${origin}/sitemap.xml\n`); }
-  if (url.pathname === '/sitemap.xml') { res.writeHead(200, { 'content-type': MIME['.xml'] }); return res.end(`<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${['', '#/empresas', '#/termos', '#/privacidade', '#/jogo-responsavel'].map((x) => `<url><loc>${origin}/${x}</loc></url>`).join('')}</urlset>\n`); }
+  if (url.pathname === '/robots.txt') { res.writeHead(200, { 'content-type': MIME['.txt'], 'cache-control': 'public, max-age=3600' }); return res.end(`User-agent: *
+Allow: /
+Disallow: /ws
+Disallow: /api/
+Disallow: /engine/
+Sitemap: ${origin}/sitemap.xml
+`); }
+  if (url.pathname === '/sitemap.xml') { res.writeHead(200, { 'content-type': MIME['.xml'], 'cache-control': 'public, max-age=3600' }); return res.end(seoSitemap(origin)); }
+  { const sp = url.pathname.length > 1 ? url.pathname.replace(/\/$/, '') : url.pathname; const pg = (seoCache.get(origin) ?? seoCache.set(origin, seoPages(origin)).get(origin)).get(sp);
+    if (pg && sp !== '/404') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' }); return res.end(pg); } }
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
   if (p === '/' || p === path.sep) p = '/index.html';
   const file = path.join(PUBLIC, p);
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404); return res.end('Not found'); }
+    if (err) { res.writeHead(404, { 'content-type': 'text/html; charset=utf-8', 'x-robots-tag': 'noindex' }); return res.end((seoCache.get(origin) ?? seoCache.set(origin, seoPages(origin)).get(origin)).get('/404')); }
     if (path.extname(file) === '.html') data = Buffer.from(String(data).replaceAll('__ORIGIN__', origin));
     res.writeHead(200, { 'content-type': MIME[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'referrer-policy': 'no-referrer' });
     res.end(data);
@@ -87,6 +96,7 @@ const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
 
 const ipOf = (req) => String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const perIp = new Map();
+const seoCache = new Map();
 const LOCAL = /^(127\.|::1$|::ffff:127\.|$)/; // ligacoes locais (testes) nao sofrem limites por IP
 const regs = new Map(); // registos por IP/hora
 const GATED = new Set(['packbuy', 'giftbuy', 'redeem', 'packs', 'refill', 'join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'clubpay', 'clubportal', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
