@@ -561,3 +561,32 @@ test('admin:reset repoe a conta ao estado inicial mantendo login', async () => {
   assert.equal(u.email, 'a@x.pt'); assert.equal(u.pw, 'h'); assert.equal(u.admin, true);
   assert.equal(u.balance, 1000); assert.equal(u.inv, undefined); assert.equal(u.coins, undefined); assert.equal(u.club, undefined); assert.equal(u.played, 0);
 });
+
+test('duelo: motor deterministico, zonas de largada e fim por rei', async () => {
+  const E = await import('../public/duelo-engine.js');
+  const a = E.simulate({ seed: 5, level: 'normal', deck: E.DEFAULT_DECK, plays: [{ t: 40, s: 0, x: 4, y: 22 }] });
+  const b = E.simulate({ seed: 5, level: 'normal', deck: E.DEFAULT_DECK, plays: [{ t: 40, s: 0, x: 4, y: 22 }] });
+  assert.deepEqual(a, b);
+  const g = E.makeDuel(9, 'none', E.DEFAULT_DECK);
+  assert.equal(g.canPlace(0, 9, 10, false), false);      // lado do inimigo
+  assert.equal(g.canPlace(0, 9, 24, false), true);
+  assert.equal(g.canPlace(0, 9, 10, true), true);        // feiticos em qualquer lado
+  const king = g.towers[2]; g.hurt(king, 99999, 1);
+  assert.equal(g.over, true); assert.equal(g.result, 1);
+  assert.equal(E.validDeck(E.DEFAULT_DECK), true); assert.equal(E.validDeck(['galo']), false);
+});
+test('duelo: o servidor repete a partida e so ele decide os trofeus', async () => {
+  const D = await import('../src/duelo.js'), E = await import('../public/duelo-engine.js');
+  const u = { id: 'u_d', name: 'A' };
+  const t0 = 1_000_000_000_000;
+  const seed = D.start(u, t0);
+  assert.equal(D.submit(u, { seed: seed + 1, level: 'normal', deck: E.DEFAULT_DECK, plays: [] }, t0 + 4e5).ok, false);      // semente errada
+  D.start(u, t0); u.duelo.pending.seed = seed;
+  const r = D.submit(u, { seed, level: 'normal', deck: E.DEFAULT_DECK, plays: [] }, t0 + 4e5);
+  assert.equal(r.ok, true); assert.equal(r.result, 1); assert.equal(u.duelo.tr, 0);                 // derrota sem trofeus: nao desce abaixo de 0
+  assert.equal(D.submit(u, { seed, level: 'normal', deck: E.DEFAULT_DECK, plays: [] }, t0 + 4e5).ok, false);                 // semente de uso unico
+  D.start(u, t0); const s2 = u.duelo.pending.seed;
+  assert.equal(D.submit(u, { seed: s2, level: 'normal', deck: E.DEFAULT_DECK, plays: [] }, t0 + 1000).ok, false);            // acabou depressa demais
+  D.start(u, t0); const s3 = u.duelo.pending.seed;
+  assert.equal(D.submit(u, { seed: s3, level: 'normal', deck: ['galo'], plays: [] }, t0 + 4e5).ok, false);                    // baralho invalido
+});

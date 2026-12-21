@@ -9,6 +9,7 @@ import { passView, claimPass, claimCollection, setShowcase } from './pass.js';
 import { merchView, placeOrder } from './merch.js';
 import { view as boxView, open as boxOpen } from './boxes.js';
 import * as mkt from './market.js';
+import * as duelo from './duelo.js';
 import { effShop, shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin } from './shop.js';
 
 export function handle(env, u, m, reply) {
@@ -60,6 +61,15 @@ export function handle(env, u, m, reply) {
       const r = m.t === 'daily' ? claimDaily(u, store) : m.t === 'monthly' ? claimMonthly(u, clubCfg(store.house)) : claimMission(u, String(m.id), clubCfg(store.house));
       if (!r.ok) return r;
       store.save(); env.lobbyChanged(); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u), got: { coins: r.coins, balance: r.balance ?? 0 } }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
+    }
+    case 'duelo': reply({ t: 'duelo', d: duelo.view(u) }); return null;
+    case 'dstart': { const seed = duelo.start(u); reply({ t: 'dstarted', seed }); return null; }
+    case 'dresult': {
+      const r = duelo.submit(u, m); if (!r.ok) return r;
+      store.save();
+      reply({ t: 'dres', ...r, d: duelo.view(u) });
+      if (r.boxes?.length) reply({ t: 'boxnew', tiers: r.boxes });
+      return null;
     }
     case 'boxes': reply({ t: 'boxes', b: boxView(u) }); return null;
     case 'openbox': {

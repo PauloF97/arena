@@ -283,6 +283,7 @@ pt: {
   'shop.sec.mkt': 'Mercado',
   'shop.sec.club': 'Clube',
   'game.damas': 'Damas',
+  'dl.banner': 'Duelo · NOVO', 'dl.banner.s': 'Batalha em tempo real com cartas. Derruba as torres!',
   'stop.fill': 'Preenche tudo com {l}',
 
   'gt.p': '{n} jogadores',
@@ -1039,6 +1040,7 @@ en: {
   'shop.sec.mkt': 'Market',
   'shop.sec.club': 'Club',
   'game.damas': 'Checkers',
+  'dl.banner': 'Duel · NEW', 'dl.banner.s': 'Real-time card battle. Take down the towers!',
   'stop.fill': 'Fill everything with {l}',
 
   'gt.p': '{n} players',
@@ -1795,6 +1797,7 @@ es: {
   'shop.sec.mkt': 'Mercado',
   'shop.sec.club': 'Club',
   'game.damas': 'Damas',
+  'dl.banner': 'Duelo · NUEVO', 'dl.banner.s': 'Batalla de cartas en tiempo real. ¡Derriba las torres!',
   'stop.fill': 'Rellena todo con {l}',
 
   'gt.p': '{n} jugadores',

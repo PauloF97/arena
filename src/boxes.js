@@ -40,6 +40,15 @@ export function earn(u, { win, fee, xpBefore, xpAfter, streak }, now = Date.now(
   return got;
 }
 
+// pontos de caixa avulsos (ex.: Duelo): mesmo limite diario e mesma regra de bronze
+export function earnPts(u, pts, now = Date.now()) {
+  const got = [], b = state(u, now), room = () => b.day.n < capOf(u, now);
+  b.pts += pts;
+  while (b.pts >= PTS_FOR_BOX && room()) { b.pts -= PTS_FOR_BOX; b.n.bronze++; b.day.n++; got.push('bronze'); }
+  if (b.pts > PTS_FOR_BOX) b.pts = PTS_FOR_BOX;
+  return got;
+}
+
 const pickTier = (odds, rng) => { let x = rng() * 100, last = 'com'; for (const [r, p] of Object.entries(odds)) { if (p <= 0) continue; last = r; if (x < p) return r; x -= p; } return last; };
 
 export function open(u, tier, now = Date.now(), rng = secureRng) {

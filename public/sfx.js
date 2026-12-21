@@ -47,4 +47,10 @@ export const sfx = {
   stamp() { tone({ f: 140, to: 60, t: 0.1, v: 0.12 }); },
   win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ f, t: 0.28, v: 0.1, type: 'triangle', d: i * 0.1 })); },
   lose() { tone({ f: 330, to: 200, t: 0.5, v: 0.09, type: 'sawtooth' }); },
+  drop() { tone({ f: 220, to: 70, t: 0.14, v: 0.11, type: 'triangle' }); snap({ t: 0.08, v: 0.12, f: 900, to: 300, q: 0.7, d: 0.02 }); },
+  hit() { snap({ t: 0.05, v: 0.1, f: 1700, to: 800, q: 1 }); tone({ f: 180, to: 90, t: 0.06, v: 0.06, type: 'square' }); },
+  whoosh() { snap({ t: 0.4, v: 0.14, f: 500, to: 2600, q: 0.5 }); },
+  zap() { tone({ f: 2000, to: 260, t: 0.28, v: 0.09, type: 'sawtooth' }); snap({ t: 0.3, v: 0.2, f: 3000, to: 800, q: 0.6 }); },
+  boom() { tone({ f: 120, to: 36, t: 0.55, v: 0.22, type: 'sawtooth' }); snap({ t: 0.45, v: 0.32, f: 1000, to: 150, q: 0.5 }); },
+  crown() { [784, 988, 1319].forEach((f, i) => tone({ f, t: 0.24, v: 0.09, type: 'triangle', d: 0.15 + i * 0.09 })); },
 };
