@@ -21,7 +21,9 @@ export function play(st, seat, card) {
   if (st.done || st.pending) return { ok: false, error: 'E_CANT_PLAY' };
   if (st.turn !== seat) return { ok: false, error: 'E_NOT_TURN' };
   if (!st.hands[seat].includes(card)) return { ok: false, error: 'E_BAD_CARD' };
-  if (!legal(st, seat).includes(card)) return { ok: false, error: 'E_FOLLOW_SUIT' };
+  const ok = legal(st, seat).includes(card);
+  if (!ok && !st.renounce) return { ok: false, error: 'E_FOLLOW_SUIT' };
+  if (!ok) (st.viol ??= []).push({ seat, trick: st.trickCount, card, had: legal(st, seat).filter((c) => c !== card) });   // renuncia (so mesas de amigos)
   st.hands[seat] = st.hands[seat].filter((c) => c !== card);
   st.trick.push({ seat, card });
   if (st.trick.length === 4) {
@@ -41,7 +43,19 @@ export function finishTrick(st) {
   if (st.trickCount === 10) st.done = true;
 }
 
+// acusacao de renuncia: se o alvo renunciou perde a equipa dele, senao perde quem acusou
+export function accuse(st, accuser, target) {
+  if (!st.renounce || st.done) return { ok: false, error: 'E_BAD_ACTION' };
+  if (!Number.isInteger(target) || target < 0 || target > 3) return { ok: false, error: 'E_BAD_ACTION' };
+  const v = (st.viol ?? []).find((x) => x.seat === target);
+  const loser = team(v ? target : accuser);
+  st.forfeit = { loser, accuser, target, ok: !!v, proof: v ? { card: v.card, trick: v.trick + 1, had: v.had } : null };
+  st.done = true; st.pending = null;
+  return { ok: true };
+}
+
 export function result(st) {
+  if (st.forfeit) return { points: st.points, winnerTeam: 1 - st.forfeit.loser, forfeit: st.forfeit };
   const [a, b] = st.points;
   return { points: st.points, winnerTeam: a > 60 ? 0 : b > 60 ? 1 : null };
 }

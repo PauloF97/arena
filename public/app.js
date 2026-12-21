@@ -351,11 +351,12 @@ function friendsModal() {
   const seq = f.games.length ? f.games.map((g, i) => `<button type="button" class="gchip ${g}" data-act="fr-del" data-i="${i}" title="✕">${i + 1}. ${gIcon[g]} ${esc(gameLabel(g))} ✕</button>`).join('') : `<span class="tag">${t('fr.pickgames')}</span>`;
   const targets = [1, 3, 5, 10].map((n) => `<button type="button" class="gpick ${f.target === n ? 'on' : ''}" data-act="fr-target" data-n="${n}">${n}</button>`).join('') + `<button type="button" class="gpick ${![1, 3, 5, 10].includes(f.target) ? 'on' : ''}" data-act="fr-target-x">✎ ${![1, 3, 5, 10].includes(f.target) ? f.target : t('fr.other')}</button>`;
   const modes = [['duo', '🤝'], ['duel', '⚔️'], ['full', '👥']].map(([k, ic]) => `<button type="button" class="opt ${f.mode === k ? 'on' : ''}" data-act="fr-mode" data-m="${k}"><i>${ic}</i><span><b>${t('fr.m.' + k)}</b><small>${t('fr.m.' + k + '.d')}</small></span></button>`).join('');
-  const multi = f.games.length > 1 || f.target > 1;
+  const multi = f.games.length > 1 || f.target > 1, ren = f.games.some((g) => g === 'sueca' || g === 'bisca');
   return `<div class="overlay"><div class="crbox" role="dialog"><h3>🤝 ${t('fr.title')}</h3><p class="tag">${t('fr.sub')}</p>
     <div class="fld"><span>${t('fr.game')}</span><div class="picker">${pick}</div><div class="gchips seq">${seq}</div>${f.games.length > 1 ? `<p class="tag">${t('fr.rot')}</p>` : ''}</div>
     <div class="fld"><span>${t('fr.target')}</span><div class="picker">${targets}</div>${multi ? `<p class="tag">${t('fr.target.d', { n: f.target })}</p>` : ''}</div>
     ${teams ? `<div class="fld"><span>${t('fr.how')}</span><div class="fmodes">${modes}</div></div>` : `<p class="tag">${t('fr.copas')}</p>`}
+    ${ren ? `<div class="fld"><button type="button" class="opt ${f.renounce ? 'on' : ''}" data-act="fr-ren"><i>🚩</i><span><b>${t('fr.ren')}</b><small>${t('fr.ren.d')}</small></span></button></div>` : ''}
     <p class="tag">🔒 ${t('fr.note')}</p>
     <div class="row center"><button class="btn" data-act="fr-go" ${f.games.length ? '' : 'disabled'}>${t('fr.create')}</button><button class="btn ghost" data-act="fr-close">${t('cr.cancel')}</button></div></div></div>`;
 }
@@ -469,13 +470,15 @@ function deckHtml(g, dk) {
 }
 const potHtml = (room) => room.practice ? '' : `<div class="potbox"><div class="chipstack"><i></i><i></i><i></i></div><div><small>${t('prize')}</small><b>${eur(room.prize)}</b></div></div>`;
 
+const renBtn = (g) => (g.renounce && !g.done ? `<button class="renbtn" data-act="ren-open">🚩 ${t('ren.btn')}</button>` : '');
+const renSheet = (room, g) => (S.ren && g?.renounce && !g.done ? `<div class="overlay"><div class="rensheet"><b>${t('ren.who')}</b><small>${t('ren.d')}</small><div class="renpl">${room.players.map((p, i) => (i === g.you ? '' : `<button class="btn ghost" data-act="ren-acc" data-s="${i}">${esc(p.name)}${i === (g.you + 2) % 4 ? ` (${t('ren.partner')})` : ''}</button>`)).join('')}</div><button class="btn ghost sm" data-act="ren-close">${t('cr.cancel')}</button></div></div>` : '');
 function stage(room, g, { badge, mine, extra = '', dk, canPlay }) {
   return `<div class="stage"><div class="felt-wrap"><div class="felt"></div></div>
     ${potHtml(room)}${deckHtml(g, dk)}
     ${seatBox(room, g, (g.you + 1) % 4, 'left', badge((g.you + 1) % 4), dk)}
     ${seatBox(room, g, (g.you + 2) % 4, 'north', badge((g.you + 2) % 4), dk)}
     ${seatBox(room, g, (g.you + 3) % 4, 'right', badge((g.you + 3) % 4), dk)}
-    ${trickHtml(g, dk)}${lastTrickHtml(room, g)}${extra}
+    ${trickHtml(g, dk)}${lastTrickHtml(room, g)}${extra}${renBtn(g)}
     <div class="me"><div class="meinfo ${g.turn === g.you ? 'turn' : ''}">${avatar(room.players[g.you].name, { size: 'sm', av: room.players[g.you].av })}<span class="nm">${esc(room.players[g.you].name)} (${t('you')})</span>${mine}</div>
       ${handHtml(g, canPlay, dk)}</div></div>`;
 }
@@ -620,12 +623,16 @@ function bingoView(room, g) {
 }
 
 /* ---------- resultado ---------- */
+const cardTxt = (c) => c.slice(0, -1) + ({ H: '♥', S: '♠', D: '♦', C: '♣' }[c.slice(-1)] ?? '');
+const sumText = (r, room) => (String(r.summary.k).startsWith('sum.renounce')
+  ? t(r.summary.k, { name: (r.names?.[r.summary.seat] ?? '').replace(' 🤖', ''), card: r.summary.card ? cardTxt(r.summary.card) : '', n: r.summary.trick ?? '', had: (r.summary.had ?? []).map(cardTxt).join(' ') })
+  : t(r.summary.k, r.summary));
 function practiceResult(room) {
   const r = S.room.result, seat = S.room.seat, win = r.winners.includes(seat), isFresh = fresh('result:' + room.id);
   if (isFresh && win) { sfx.win(); confetti(); }
   const rows = room.players.map((p, i) => `<tr class="${i === seat ? 'mine' : ''}"><td>${avatar(r.names[i], { bot: p?.bot, size: 'xs', av: p?.av, fx: p?.fx })} ${r.winners.includes(i) ? '🏆 ' : ''}${esc(r.names[i])}${i === seat ? ` (${t('you')})` : ''}</td></tr>`).join('');
   return `<div class="overlay ${isFresh ? '' : 'still'}"><div class="result ${win ? 'won' : ''}"><div class="trophy">${win ? '🏆' : '🎴'}</div><h3 class="${win ? 'win' : ''}">${win ? t(room.friends ? 'fr.win' : 'practice.win') : t(room.friends ? 'fr.lose' : 'practice.lose')}</h3>
-    <p class="dim">${esc(t(r.summary.k, r.summary))}</p><table class="rt">${rows}</table><p class="tag center">${t('practice.note')}</p>
+    <p class="dim">${esc(sumText(r, room))}</p><table class="rt">${rows}</table><p class="tag center">${t('practice.note')}</p>
     ${r.proof ? `<div class="fairbox"><small>🔒 ${t('fair.title')}</small>${verifyBox('res', '')}</div>` : ''}
     <div class="row center"><button class="btn" data-act="again">${t('practice.again')}</button><button class="btn ghost" data-act="back">${t('res.back')}</button></div></div></div>`;
 }
@@ -657,7 +664,7 @@ function roomView() {
   const inter = room.tour?.inter && !room.tour.inter.last && room.status === 'playing' ? interView(room) : '';
   const sinter = room.series?.inter && !room.series.inter.last && room.status === 'playing' ? seriesInter(room) : '';
   const fsb = `<button class="fsfab" data-act="fs" aria-label="${t('fs.title')}">${S.immersive ? '✕' : '⛶'}</button>`;
-  return fsb + head + bar + body + inter + sinter + (room.status === 'finished' ? resultView(room) : '');
+  return fsb + head + bar + body + renSheet(room, game) + inter + sinter + (room.status === 'finished' ? resultView(room) : '');
 }
 
 /* ---------- torneio com varios jogos ---------- */
@@ -881,13 +888,17 @@ $app.addEventListener('click', (e) => {
   else if (a === 'clubjoin') { sfx.win(); send({ t: 'club', plan: S.clubPlan === 'month' ? 'month' : 'year' }); }
   else if (a === 'shopmode') { S.shopMode = el.dataset.m; if (S.shopMode !== 'cos') { send({ t: 'wallet' }); send({ t: 'merch' }); } render(); }
   else if (a === 'fr-open') { S.friends = { games: ['sueca'], target: 1, mode: 'duo' }; render(); }
+  else if (a === 'fr-ren') { S.friends.renounce = !S.friends.renounce; sfx.chip(); render(); }
+  else if (a === 'ren-open') { S.ren = true; render(); }
+  else if (a === 'ren-close') { S.ren = false; render(); }
+  else if (a === 'ren-acc') { S.ren = false; sfx.chip(); send({ t: 'act', a: { t: 'accuse', seat: Number(el.dataset.s) } }); render(); }
   else if (a === 'fr-close') { S.friends = null; render(); }
   else if (a === 'fr-game') { S.friends.games.push(el.dataset.g); sfx.chip(); render(); }
   else if (a === 'fr-del') { S.friends.games.splice(Number(el.dataset.i), 1); render(); }
   else if (a === 'fr-target') { S.friends.target = Number(el.dataset.n); sfx.chip(); render(); }
   else if (a === 'fr-target-x') { const n = Math.floor(Number(prompt(t('fr.target.ask'), String(S.friends.target)))); if (n >= 1 && n <= 20) { S.friends.target = n; render(); } }
   else if (a === 'fr-mode') { S.friends.mode = el.dataset.m; sfx.chip(); render(); }
-  else if (a === 'fr-go') { if (!S.friends.games.length) return; send({ t: 'friends', games: S.friends.games, target: S.friends.target, mode: S.friends.mode }); S.friends = null; sfx.chip(); }
+  else if (a === 'fr-go') { if (!S.friends.games.length) return; send({ t: 'friends', games: S.friends.games, target: S.friends.target, mode: S.friends.mode, renounce: !!S.friends.renounce }); S.friends = null; sfx.chip(); }
   else if (a === 'sit') { sfx.card(); send({ t: 'sit', seat: Number(el.dataset.seat) }); }
   else if (a === 'fstart') send({ t: 'fstart' });
   else if (a === 'fr-share') { navigator.share({ title: 'Arena', text: t('fr.share.txt', { c: el.dataset.code }), url: location.origin }).catch(() => {}); }

@@ -70,19 +70,19 @@ const noShuffle = (games) => games.every((g) => g === 'damas');   // sem baralha
 const split = (total, ids) => (ids.length ? Math.floor(total / ids.length) : 0);
 
 /* ---------- adaptadores: ligam cada motor ao ciclo da sala ---------- */
-function makeAdapter(game, n, rng) {
+function makeAdapter(game, n, rng, opts = {}) {
   if (game === 'sueca') {
-    const st = Sueca.newSueca(rng);
+    const st = Sueca.newSueca(rng); if (opts.renounce) st.renounce = true;
     return {
       game, tick: false, st,
       actor: () => (st.done || st.pending ? null : st.turn),
       bot: (seat) => ({ t: 'play', card: suecaBot(st, seat) }),
-      act: (seat, a) => (a?.t === 'play' ? Sueca.play(st, seat, a.card) : { ok: false, error: 'E_BAD_ACTION' }),
+      act: (seat, a) => (a?.t === 'play' ? Sueca.play(st, seat, a.card) : a?.t === 'accuse' ? Sueca.accuse(st, seat, a.seat) : { ok: false, error: 'E_BAD_ACTION' }),
       resolveDelay: () => (st.pending ? { ms: T.TRICK, fn: () => Sueca.finishTrick(st) } : null),
       done: () => st.done,
       log: () => ({ decks: st.deckLog }),
       view: (seat) => ({
-        game, you: seat, hand: st.hands[seat], legal: st.turn === seat && !st.pending && !st.done ? Sueca.legal(st, seat) : [],
+        game, you: seat, hand: st.hands[seat], legal: st.turn === seat && !st.pending && !st.done ? (st.renounce ? st.hands[seat].slice() : Sueca.legal(st, seat)) : [], renounce: !!st.renounce, forfeit: st.forfeit ?? null,
         trump: st.trump, trumpCard: st.trumpCard, dealer: st.dealer, turn: st.done || st.pending ? null : st.turn, trick: st.trick,
         pending: st.pending, counts: st.hands.map((h) => h.length), points: st.points, tricksWon: st.tricksWon,
         lastTrick: st.lastTrick, done: st.done,
@@ -93,22 +93,22 @@ function makeAdapter(game, n, rng) {
         if (r.winnerTeam === null) { payouts.fill(fee); return { payouts, winners: [], summary: { k: 'sum.draw' } }; }
         const ws = [0, 1, 2, 3].filter((s) => Sueca.team(s) === r.winnerTeam);
         ws.forEach((s) => (payouts[s] = split(net, ws)));
-        return { payouts, winners: ws, summary: { k: 'sum.sueca', a: r.points[r.winnerTeam], b: r.points[1 - r.winnerTeam] } };
+        return { payouts, winners: ws, summary: r.forfeit ? { k: r.forfeit.ok ? 'sum.renounce' : 'sum.renounce.bad', seat: r.forfeit.ok ? r.forfeit.target : r.forfeit.accuser, ...(r.forfeit.proof ?? {}) } : { k: 'sum.sueca', a: r.points[r.winnerTeam], b: r.points[1 - r.winnerTeam] } };
       },
     };
   }
   if (game === 'bisca') {
-    const st = Bisca.newBisca(rng);
+    const st = Bisca.newBisca(rng); if (opts.renounce) st.renounce = true;
     return {
       game, tick: false, st,
       actor: () => (st.done || st.pending ? null : st.turn),
       bot: (seat) => ({ t: 'play', card: biscaBot(st, seat) }),
-      act: (seat, a) => (a?.t === 'play' ? Bisca.play(st, seat, a.card) : { ok: false, error: 'E_BAD_ACTION' }),
+      act: (seat, a) => (a?.t === 'play' ? Bisca.play(st, seat, a.card) : a?.t === 'accuse' ? Bisca.accuse(st, seat, a.seat) : { ok: false, error: 'E_BAD_ACTION' }),
       resolveDelay: () => (st.pending ? { ms: T.TRICK, fn: () => Bisca.finishTrick(st) } : null),
       done: () => st.done,
       log: () => ({ decks: st.deckLog }),
       view: (seat) => ({
-        game, you: seat, hand: st.hands[seat], legal: st.turn === seat && !st.pending && !st.done ? Bisca.legal(st, seat) : [],
+        game, you: seat, hand: st.hands[seat], legal: st.turn === seat && !st.pending && !st.done ? (st.renounce ? st.hands[seat].slice() : Bisca.legal(st, seat)) : [], renounce: !!st.renounce, forfeit: st.forfeit ?? null,
         trump: st.trump, trumpCard: st.trumpCard, stock: st.stock.length, dealer: st.dealer, turn: st.done || st.pending ? null : st.turn, trick: st.trick,
         pending: st.pending, counts: st.hands.map((h) => h.length), points: st.points, tricksWon: st.tricksWon,
         trickCount: st.trickCount, lastTrick: st.lastTrick, done: st.done,
@@ -119,7 +119,7 @@ function makeAdapter(game, n, rng) {
         if (r.winnerTeam === null) { payouts.fill(fee); return { payouts, winners: [], summary: { k: 'sum.draw' } }; }
         const ws = [0, 1, 2, 3].filter((s) => Bisca.team(s) === r.winnerTeam);
         ws.forEach((s) => (payouts[s] = split(net, ws)));
-        return { payouts, winners: ws, summary: { k: 'sum.sueca', a: r.points[r.winnerTeam], b: r.points[1 - r.winnerTeam] } };
+        return { payouts, winners: ws, summary: r.forfeit ? { k: r.forfeit.ok ? 'sum.renounce' : 'sum.renounce.bad', seat: r.forfeit.ok ? r.forfeit.target : r.forfeit.accuser, ...(r.forfeit.proof ?? {}) } : { k: 'sum.sueca', a: r.points[r.winnerTeam], b: r.points[1 - r.winnerTeam] } };
       },
     };
   }
@@ -276,7 +276,7 @@ export class Room {
       id: this.id, game: this.curGame, fee, seats,
       practice: !!this.preset.practice, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
       theme: this.preset.theme ?? null, chat: this.preset.chat ?? 'on',
-      friends: !!this.preset.friends, mode: this.preset.mode ?? null, hostMine: this.preset.hostId === forUserId,
+      friends: !!this.preset.friends, renounce: !!this.preset.renounce, mode: this.preset.mode ?? null, hostMine: this.preset.hostId === forUserId,
       commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
       series: this.series ? { target: this.series.target, games: this.series.games, round: this.stage, score: this.score, teams: this.preset.game !== 'copas', inter: this.inter } : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
@@ -347,7 +347,7 @@ export class Room {
   }
   startStage() {
     this.inter = null;
-    this.ad = makeAdapter(this.curGame, this.preset.seats, seededRng(stageSeed(this.seed, this.stage)));
+    this.ad = makeAdapter(this.curGame, this.preset.seats, seededRng(stageSeed(this.seed, this.stage)), { renounce: !!this.preset.renounce });
     if (this.ad.tick) {
       this.interval = setInterval(() => {
         this.ad.draw();
@@ -382,6 +382,7 @@ export class Room {
   action(user, a) {
     if (this.status !== 'playing' || this.ad.tick) return { ok: false, error: 'E_NO_GAME' };
     const seat = this.seatOf(user.id);
+    if (seat >= 0 && a?.t === 'accuse' && this.ad.st?.renounce) { const r0 = this.ad.act(seat, a); if (r0.ok) this.afterChange(); return r0; }
     if (seat < 0 || this.ad.actor() !== seat) return { ok: false, error: 'E_NOT_TURN' };
     const res = this.ad.act(seat, a);
     if (res.ok) this.afterChange();
@@ -663,7 +664,7 @@ export class Manager {
     let code;
     do { code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); }
     while ([...this.rooms.values()].some((x) => x.preset.code === code));
-    const preset = { key: `friends:${id}`, practice: true, friends: true, game, games: series ? list : [game], series, fee: 0, seats: 4, rake: 0, payout: 'winner', private: true, name: null, code, host: user.name, hostId: user.id, mode, chat: 'on' };
+    const preset = { key: `friends:${id}`, practice: true, friends: true, game, games: series ? list : [game], series, fee: 0, seats: 4, rake: 0, payout: 'winner', private: true, name: null, code, host: user.name, hostId: user.id, mode, chat: 'on', renounce: !!cfg?.renounce && list.some((g) => g === 'sueca' || g === 'bisca') };
     const r = new Room(id, preset, this);
     this.rooms.set(id, r);
     r.addHuman(user, 0);

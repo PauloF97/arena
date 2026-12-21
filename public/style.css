@@ -980,3 +980,7 @@ html.immersive body{position:fixed;inset:0;width:100%}
 .banner{position:relative;min-height:44px;display:flex;align-items:center;justify-content:center;padding-bottom:14px!important}
 .banner .timer{position:absolute;left:14px;right:14px;bottom:6px;margin:0}
 .dtable,.dframe{contain:layout}
+
+.renbtn{position:absolute;left:8px;top:114px;z-index:30;padding:7px 12px;border-radius:12px;border:1px solid #ff8a8e66;background:linear-gradient(180deg,#e5484d,#b3282d);color:#fff;font:700 13px var(--display)}
+.rensheet{width:min(92vw,360px);background:#10131f;border:1px solid #f4c04a88;border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px;text-align:center}
+.rensheet small{color:#8b93a7}.renpl{display:flex;flex-direction:column;gap:8px}
