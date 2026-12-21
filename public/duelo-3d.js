@@ -370,10 +370,10 @@ export class Renderer {
   }
   hitFx(e) {
     const big = e.dmg >= 300; const now = performance.now();
-    const d = document.createElement('span'); d.className = `dn${e.tower ? ' tw' : ''}${big ? ' big' : ''}${e.team === 0 ? ' me' : ''}`; d.textContent = e.dmg;
+    const d = document.createElement('span'); d.className = `dn k-${e.dk || 'phys'}${e.tower ? ' tw' : ''}${big ? ' big' : ''}${e.team === 0 ? ' me' : ''}`; d.textContent = e.dmg;
     const p = this.project(e.x + (Math.random() - 0.5) * 0.8, e.y, e.tower ? 3 : 1.7); d.style.left = `${p.x}px`; d.style.top = `${p.y}px`;
     if (this.floats.length < 16) { this.ov.appendChild(d); this.floats.push(d); setTimeout(() => { d.remove(); this.floats = this.floats.filter((x) => x !== d); }, 850); }
-    this.puff(wx(e.x), e.tower ? 1.5 : 0.9, wz(e.y), big ? 14 : 4, e.team === 0 ? 0xff9a9a : 0xffffff, big ? 5 : 2.6, 0.35, 0.28);
+    this.puff(wx(e.x), e.tower ? 1.5 : 0.9, wz(e.y), big ? 14 : 4, ({ fire: 0xff9a3a, magic: 0xd9a8ff, bolt: 0x9fd4ff, blunt: 0xd9c7a0 })[e.dk] ?? (e.team === 0 ? 0xff9a9a : 0xffffff), big ? 5 : 2.6, 0.35, 0.28);
     const ent = this.ents.get(e.id); if (ent) ent.flash = 0.14; const ti = this.towerIdx?.get(e.id); if (ti != null) this.tflash[ti] = 0.14;
     if (e.dmg >= 400) this.shake = Math.max(this.shake, 0.35);
     if (now - (this.lastHit || 0) > 70) { this.sfx?.hit(); this.lastHit = now; }
@@ -446,7 +446,7 @@ export class Renderer {
       animate(e.m, { ph: e.ph, atk: u.atk > 0 ? 1 - u.atk / 0.5 : -1, mv: mv && u.atk <= 0, t: now, id: u.id });
       if (e.flash > 0) { e.flash -= dt; this.flashMats(e, e.flash > 0 ? 0.55 : 0); }
       // barra de vida
-      if (u.hp < u.maxhp && u.dep <= 0) this.unitBar(e, u, x, y, lift + fly);
+      if (u.dep <= 0) this.unitBar(e, u, x, y, lift + fly);
       else if (e.bar) e.bar.visible = false;
     }
     for (const [id, e] of this.ents) if (!seen.has(id)) { this.ents.delete(id); this.dying.push({ e, t: 0.5 }); if (e.bar) this.scene.remove(e.bar); }

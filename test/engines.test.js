@@ -590,3 +590,14 @@ test('duelo: o servidor repete a partida e so ele decide os trofeus', async () =
   D.start(u, t0); const s3 = u.duelo.pending.seed;
   assert.equal(D.submit(u, { seed: s3, level: 'normal', deck: ['galo'], plays: [] }, t0 + 4e5).ok, false);                    // baralho invalido
 });
+
+test('duelo: energia x2 no ultimo minuto e prorrogacao x3 com morte subita', async () => {
+  const D = await import('../public/duelo-engine.js');
+  const g = D.makeDuel(3, 'easy', D.DEFAULT_DECK);
+  assert.equal(g.mult, 1);
+  g.tick = (D.MATCH_SECS - 61) / D.TICK; g.step(); assert.equal(g.mult, 1);
+  g.tick = (D.MATCH_SECS - 59) / D.TICK; g.step(); assert.equal(g.mult, 2);
+  g.tick = D.MATCH_SECS / D.TICK - 1; g.crowns = [0, 0]; g.step(); g.step();
+  assert.equal(g.ot, true); assert.equal(g.mult, 3); assert.equal(g.over, false);
+  g.crowns[0] = 1; g.step(); assert.equal(g.over, true); assert.equal(g.result, 0);
+});

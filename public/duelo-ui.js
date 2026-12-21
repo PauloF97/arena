@@ -8,21 +8,46 @@ const TX = {
   pt: { title: 'Duelo', play: '⚔️ JOGAR DUELO', train: 'Treino', easy: 'Fácil', normal: 'Normal', hard: 'Difícil', deck: 'O meu baralho', deckHint: 'Escolhe 8 cartas · energia média', coll: 'Cartas',
     league: 'Liga', trophies: 'troféus', next: 'para a próxima liga', rules: 'Duelo de 3 minutos: derruba mais torres que o adversário. A energia ⚡ enche sozinha. Arrasta uma carta para o teu lado da arena.',
     win: 'VITÓRIA!', lose: 'DERROTA', draw: 'EMPATE', again: 'Revanche', leave: 'Sair', quit: 'Desistir do duelo?', go: 'DUELO!', guest: 'Cria conta para guardar troféus e ganhar caixas.',
-    box: 'Caixa ganha!', noserver: 'Sem ligação: este duelo não conta para os troféus.', bot: 'Adversário 🤖', yourTurn: 'Arrasta uma carta para a arena', stats: 'Vitórias', cap: 'Limite diário de duelos com prémio atingido.', saved: 'Troféus', sudden: 'x2 ENERGIA' },
+    box: 'Caixa ganha!', noserver: 'Sem ligação: este duelo não conta para os troféus.', bot: 'Adversário 🤖', yourTurn: 'Arrasta uma carta para a arena', stats: 'Vitórias', cap: 'Limite diário de duelos com prémio atingido.', saved: 'Troféus', sudden: 'x2', m2: 'x2 ENERGIA!', m3: 'x3 ENERGIA!', ot: 'PRORROGAÇÃO' },
   en: { title: 'Duel', play: '⚔️ PLAY DUEL', train: 'Practice', easy: 'Easy', normal: 'Normal', hard: 'Hard', deck: 'My deck', deckHint: 'Pick 8 cards · average cost', coll: 'Cards',
     league: 'League', trophies: 'trophies', next: 'to next league', rules: '3-minute duel: destroy more towers than your opponent. Energy ⚡ refills on its own. Drag a card to your side of the arena.',
     win: 'VICTORY!', lose: 'DEFEAT', draw: 'DRAW', again: 'Rematch', leave: 'Leave', quit: 'Forfeit the duel?', go: 'DUEL!', guest: 'Create an account to keep trophies and earn boxes.',
-    box: 'Box earned!', noserver: 'No connection: this duel does not count for trophies.', bot: 'Opponent 🤖', yourTurn: 'Drag a card onto the arena', stats: 'Wins', cap: 'Daily limit of rewarded duels reached.', saved: 'Trophies', sudden: 'x2 ENERGY' },
+    box: 'Box earned!', noserver: 'No connection: this duel does not count for trophies.', bot: 'Opponent 🤖', yourTurn: 'Drag a card onto the arena', stats: 'Wins', cap: 'Daily limit of rewarded duels reached.', saved: 'Trophies', sudden: 'x2', m2: 'x2 ENERGY!', m3: 'x3 ENERGY!', ot: 'OVERTIME' },
   es: { title: 'Duelo', play: '⚔️ JUGAR DUELO', train: 'Práctica', easy: 'Fácil', normal: 'Normal', hard: 'Difícil', deck: 'Mi mazo', deckHint: 'Elige 8 cartas · coste medio', coll: 'Cartas',
     league: 'Liga', trophies: 'trofeos', next: 'para la siguiente liga', rules: 'Duelo de 3 minutos: destruye más torres que tu rival. La energía ⚡ se recarga sola. Arrastra una carta a tu lado de la arena.',
     win: '¡VICTORIA!', lose: 'DERROTA', draw: 'EMPATE', again: 'Revancha', leave: 'Salir', quit: '¿Abandonar el duelo?', go: '¡DUELO!', guest: 'Crea una cuenta para guardar trofeos y ganar cajas.',
-    box: '¡Caja ganada!', noserver: 'Sin conexión: este duelo no cuenta para los trofeos.', bot: 'Rival 🤖', yourTurn: 'Arrastra una carta a la arena', stats: 'Victorias', cap: 'Límite diario de duelos con premio alcanzado.', saved: 'Trofeos', sudden: 'x2 ENERGÍA' },
+    box: '¡Caja ganada!', noserver: 'Sin conexión: este duelo no cuenta para los trofeos.', bot: 'Rival 🤖', yourTurn: 'Arrastra una carta a la arena', stats: 'Victorias', cap: 'Límite diario de duelos con premio alcanzado.', saved: 'Trofeos', sudden: 'x2', m2: '¡x2 ENERGÍA!', m3: '¡x3 ENERGÍA!', ot: 'PRÓRROGA' },
 };
 const NAMES = {
   pt: { lanceiros: 'Lanceiros', espadachim: 'Espadachim', arqueiros: 'Arqueiros', cavaleiro: 'Cavaleiro', mago: 'Mago', ariete: 'Aríete', balao: 'Balão', catapulta: 'Catapulta', dragao: 'Dragão', golem: 'Golem', bolafogo: 'Bola de Fogo', raio: 'Raio' },
   en: { lanceiros: 'Spearmen', espadachim: 'Swordsman', arqueiros: 'Archers', cavaleiro: 'Knight', mago: 'Wizard', ariete: 'Battering Ram', balao: 'Balloon', catapulta: 'Catapult', dragao: 'Dragon', golem: 'Golem', bolafogo: 'Fireball', raio: 'Lightning' },
   es: { lanceiros: 'Lanceros', espadachim: 'Espadachín', arqueiros: 'Arqueros', cavaleiro: 'Caballero', mago: 'Mago', ariete: 'Ariete', balao: 'Globo', catapulta: 'Catapulta', dragao: 'Dragón', golem: 'Gólem', bolafogo: 'Bola de fuego', raio: 'Rayo' },
 };
+const ST = {
+  pt: { hp: 'Vida', dmg: 'Dano por golpe', dps: 'Dano/seg', rng: 'Alcance', spd: 'Velocidade', cnt: 'Unidades', melee: 'Corpo a corpo', ranged: 'Distância', area: 'Área', towers: 'Só torres', fly: 'Voador', magic: 'Magia', fire: 'Fogo', blunt: 'Impacto', bolt: 'Raio', spell: 'Feitiço', close: 'Fechar', slow: 'Lenta', mid: 'Média', fast: 'Rápida', radius: 'Raio de área', twr: 'Dano a torres', dtype: 'Tipo de dano', tgt: 'Ataca', gnd: 'Terra', air: 'Terra e ar', tw: 'Só torres', swap: 'Trocar por esta', info: 'Toca para ver detalhes' },
+  en: { hp: 'Health', dmg: 'Damage per hit', dps: 'Damage/sec', rng: 'Range', spd: 'Speed', cnt: 'Units', melee: 'Melee', ranged: 'Ranged', area: 'Area', towers: 'Towers only', fly: 'Flying', magic: 'Magic', fire: 'Fire', blunt: 'Impact', bolt: 'Lightning', spell: 'Spell', close: 'Close', slow: 'Slow', mid: 'Medium', fast: 'Fast', radius: 'Area radius', twr: 'Tower damage', dtype: 'Damage type', tgt: 'Targets', gnd: 'Ground', air: 'Ground & air', tw: 'Towers only', swap: 'Swap for this', info: 'Tap for details' },
+  es: { hp: 'Vida', dmg: 'Daño por golpe', dps: 'Daño/seg', rng: 'Alcance', spd: 'Velocidad', cnt: 'Unidades', melee: 'Cuerpo a cuerpo', ranged: 'Distancia', area: 'Área', towers: 'Solo torres', fly: 'Volador', magic: 'Magia', fire: 'Fuego', blunt: 'Impacto', bolt: 'Rayo', spell: 'Hechizo', close: 'Cerrar', slow: 'Lenta', mid: 'Media', fast: 'Rápida', radius: 'Radio de área', twr: 'Daño a torres', dtype: 'Tipo de daño', tgt: 'Ataca', gnd: 'Tierra', air: 'Tierra y aire', tw: 'Solo torres', swap: 'Cambiar por esta', info: 'Toca para ver detalles' },
+};
+const S_ = () => ST[getLang()] || ST.pt;
+// etiquetas de tipo de uma carta: [emoji, chave]
+export function tagsOf(id) {
+  const c = CARDS[id], t = [];
+  if (c.k === 'spell') return [[id === 'raio' ? '⚡' : '🔥', id === 'raio' ? 'bolt' : 'fire'], ['💥', 'area']];
+  t.push(c.shot ? ['🏹', 'ranged'] : ['⚔️', 'melee']);
+  if (c.shot === 'orb') t.push(['🔮', 'magic']); if (c.shot === 'fire') t.push(['🔥', 'fire']); if (c.shot === 'rock') t.push(['🪨', 'blunt']);
+  if (c.splash) t.push(['💥', 'area']); if (c.towers) t.push(['🏰', 'towers']); if (c.fly) t.push(['🪽', 'fly']);
+  return t;
+}
+export function statsHtml(id) {
+  const c = CARDS[id], x = S_(), tags = tagsOf(id), nm_ = nm(id);
+  const tg = `<div class="st-tags">${tags.map(([e, k]) => `<span>${e} ${x[k]}</span>`).join('')}</div>`;
+  const bar = (v, max, cls) => `<i class="stb ${cls}"><u style="width:${Math.min(100, Math.round(v / max * 100))}%"></u></i>`;
+  const row = (lab, val, b) => `<div class="st-r"><span>${lab}</span><b>${val}</b>${b || ''}</div>`;
+  if (c.k === 'spell') return `<div class="st"><h3>${nm_} <small>⚡ ${c.cost}</small></h3>${tg}${row('💥 ' + x.dmg, c.dmg, bar(c.dmg, 700, 'dm'))}${row(x.radius, c.rad + ' ▢')}${row('🏰 ' + x.twr, Math.round(c.tower * 100) + '%')}</div>`;
+  const dps = Math.round(c.dmg / c.hit), spd = c.spd >= 1.9 ? x.fast : c.spd >= 1.3 ? x.mid : x.slow, rg = c.rng <= 1.2 ? x.melee : c.rng + ' ▢';
+  const target = c.towers ? x.tw : (c.shot && c.shot !== 'rock') || c.fly ? x.air : x.gnd;
+  return `<div class="st"><h3>${nm_} <small>⚡ ${c.cost}</small></h3>${tg}${row('❤️ ' + x.hp, c.hp + (c.n > 1 ? ` × ${c.n}` : ''), bar(c.hp, 2800, 'hp'))}${row('⚔️ ' + x.dmg, c.dmg, bar(c.dmg, 250, 'dm'))}${row(x.dps, dps, bar(dps, 120, 'dp'))}${row(x.rng, rg)}${row(x.spd, spd)}${row(x.tgt, target)}${c.splash ? row(x.radius, c.splash + ' ▢') : ''}</div>`;
+}
 const L = () => TX[getLang()] || TX.pt;
 const icon = (id) => { const t = thumb(id); return t ? `<img class="dim3" src="${t}" alt="" draggable="false">` : SPELL_ART[id]; };
 const nm = (id) => (NAMES[getLang()] || NAMES.pt)[id];
@@ -33,7 +58,7 @@ export const getDeck = () => { try { const d = JSON.parse(storage.get('arena_due
 const setDeck = (d) => storage.set('arena_duel_deck', JSON.stringify(d));
 const getLevel = () => ['easy', 'normal', 'hard'].includes(storage.get('arena_duel_level')) ? storage.get('arena_duel_level') : 'normal';
 
-const cardHtml = (id, extra = '') => { const c = CARDS[id]; return `<div class="dc ${c.rar} ${extra}" data-card="${id}"><b class="dce">${c.cost}</b><span class="dem">${icon(id)}</span><small>${nm(id)}</small></div>`; };
+const cardHtml = (id, extra = '') => { const c = CARDS[id]; return `<div class="dc ${c.rar} ${extra}" data-card="${id}"><b class="dce">${c.cost}</b><span class="dtg">${tagsOf(id).slice(0, 2).map((t) => t[0]).join('')}</span><span class="dem">${icon(id)}</span><small>${nm(id)}</small></div>`; };
 
 // ---------- ecra inicial (dentro da loja de ecras da app) ----------
 export function dueloView(S) {
@@ -47,7 +72,7 @@ export function dueloView(S) {
     <button class="dh-play" data-act="dl-play">${tx.play}</button>
     <p class="dim dh-rules">${tx.rules}</p>
     <div class="dh-sec"><h3>${tx.deck}</h3><small>${tx.deckHint}: <b>${avg}</b> ⚡</small></div>
-    <div class="dh-deck">${deck.map((c) => cardHtml(c, 'sel')).join('')}</div>
+    <p class="dim dh-rules">${S_().info}</p><div class="dh-deck">${deck.map((c) => `<button class="dcb" data-act="dl-info" data-c="${c}">${cardHtml(c, 'sel')}</button>`).join('')}</div>
     <div class="dh-sec"><h3>${tx.coll}</h3></div>
     <div class="dh-deck">${CARD_IDS.filter((c) => !deck.includes(c)).map((c) => `<button class="dcb" data-act="dl-swap" data-c="${c}">${cardHtml(c)}</button>`).join('')}</div>
     <p class="dim dh-stat">${tx.stats}: <b>${d.w}</b> · ${d.l} · ${d.d}</p>
@@ -60,9 +85,10 @@ export function swapPrompt(S, newId, render) {
   S.dlSwap = newId; render();
 }
 export function swapModal(S) {
+  if (S.dlInfo && !S.dlSwap) return `<div class="overlay" data-act="dl-infox"><div class="crbox swapbox"><div class="st-top">${cardHtml(S.dlInfo, 'sel')}${statsHtml(S.dlInfo)}</div><button class="dh-play sm" data-act="dl-infox">${S_().close}</button></div></div>`;
   if (!S.dlSwap) return '';
   const deck = getDeck(), tx = L();
-  return `<div class="overlay" data-act="dl-swapx"><div class="crbox swapbox"><h3>${cardHtml(S.dlSwap, 'sel')}</h3><p class="tag">${getLang() === 'en' ? 'Replace which card?' : getLang() === 'es' ? '¿Qué carta sustituir?' : 'Trocar por qual carta?'}</p>
+  return `<div class="overlay" data-act="dl-swapx"><div class="crbox swapbox"><div class="st-top">${cardHtml(S.dlSwap, 'sel')}${statsHtml(S.dlSwap)}</div><p class="tag">${getLang() === 'en' ? 'Replace which card?' : getLang() === 'es' ? '¿Qué carta sustituir?' : 'Trocar por qual carta?'}</p>
     <div class="dh-deck">${deck.map((c) => `<button class="dcb" data-act="dl-swapdo" data-c="${c}">${cardHtml(c)}</button>`).join('')}</div></div></div>`;
 }
 export function doSwap(newId, out) { const d = getDeck(), i = d.indexOf(out); if (i < 0 || d.includes(newId)) return; d[i] = newId; setDeck(d); }
@@ -157,6 +183,11 @@ function refreshHand() {
   });
 }
 
+function banner(text, hot) {
+  const k = G?.q?.K; if (!k || G.count > 0) return;
+  k.textContent = text; k.className = 'dl-count mult' + (hot ? ' hot' : ''); void k.offsetWidth; k.className += ' pop'; sfx.crown?.();
+  setTimeout(() => { if (G?.q?.K === k) { k.textContent = ''; k.className = 'dl-count'; } }, 1700);
+}
 function fmt(secs) { const s = Math.ceil(secs); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; }
 
 function loop(now) {
@@ -175,19 +206,20 @@ function loop(now) {
   if (!game.over) {
     G.acc += dt;
     let steps = 0;
-    while (G.acc >= TICK && steps < 4) { game.step(); G.acc -= TICK; steps++; if (game.events.length) { R.onEvents(game.events, game); game.events.length = 0; } if (game.over) break; }
+    while (G.acc >= TICK && steps < 4) { game.step(); G.acc -= TICK; steps++; if (game.events.length) { for (const e of game.events) if (e.k === 'mult' || e.k === 'ot') banner(e.k === 'ot' ? L().ot : e.m === 3 ? L().m3 : L().m2, e.k === 'ot' || e.m === 3); R.onEvents(game.events, game); game.events.length = 0; } if (game.over) break; }
     if (steps >= 4) G.acc = 0;
   }
   if (game.over && !G.over) { G.over = true; G.endAt = performance.now(); R.onEvents(game.events, game); game.events.length = 0; setTimeout(showEnd, 1500); }
   R.frame(game, Math.max(dt, 0.001), game.over ? 1 : G.acc / TICK);
   // HUD
-  const T = root.querySelector('#dlT'); T.textContent = fmt(game.secsLeft); T.classList.toggle('low', game.secsLeft <= 10);
-  root.querySelector('#dlX').hidden = !game.doubleElixir || game.over;
-  const el = game.elixir[0]; root.querySelector('#dlEf').style.width = `${(el / MAX_ELIXIR) * 100}%`; root.querySelector('#dlEn').textContent = Math.floor(el);
-  const sc = [root.querySelector('#dlE'), root.querySelector('#dlM')], cr = [game.crowns[1], game.crowns[0]];
+  const q = G.q ||= { T: root.querySelector('#dlT'), X: root.querySelector('#dlX'), Ef: root.querySelector('#dlEf'), En: root.querySelector('#dlEn'), sc: [root.querySelector('#dlE'), root.querySelector('#dlM')], H: root.querySelector('#dlH'), K: root.querySelector('#dlK'), bar: root.querySelector('.dl-el') };
+  const ts = fmt(game.secsLeft); if (ts !== G.ts) { G.ts = ts; q.T.textContent = ts; q.T.classList.toggle('low', game.secsLeft <= 10); }
+  const mu = game.over ? 1 : game.mult; if (mu !== G.mu) { G.mu = mu; q.X.hidden = mu < 2; q.X.textContent = game.ot ? L().ot : `x${mu}`; q.bar.classList.toggle('boost', mu === 2); q.bar.classList.toggle('boost3', mu === 3); }
+  const el = game.elixir[0], ew = `${Math.round((el / MAX_ELIXIR) * 100)}%`; if (ew !== G.ew) { G.ew = ew; q.Ef.style.width = ew; } const en = Math.floor(el); if (en !== G.en) { G.en = en; q.En.textContent = en; }
+  const sc = q.sc, cr = [game.crowns[1], game.crowns[0]];
   sc.forEach((s, i) => { if (G.shown[i] !== cr[i]) { G.shown[i] = cr[i]; s.textContent = `👑 ${cr[i]}`; s.classList.remove('bump'); void s.offsetWidth; s.classList.add('bump'); } });
-  const hint = root.querySelector('#dlH'); if (hint && (game.tick > 140 || G.plays.length)) hint.style.opacity = 0;
-  refreshHand();
+  if (q.H && !G.hintOff && (game.tick > 140 || G.plays.length)) { G.hintOff = true; q.H.style.opacity = 0; }
+  if (now - (G.hAt || 0) > 90) { G.hAt = now; refreshHand(); }
   G.raf = requestAnimationFrame(loop);
 }
 

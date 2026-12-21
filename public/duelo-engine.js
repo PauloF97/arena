@@ -7,6 +7,7 @@ export const W = 18, H = 32;              // arena em "tiles"
 export const RIVER_Y = 16;                // linha central do rio
 export const BRIDGES = [4, 13];           // centro x das pontes (largura 2)
 export const MATCH_SECS = 180;
+export const OT_SECS = 60;               // prorrogacao (morte subita) se acabar empatado em coroas
 export const START_ELIXIR = 5, MAX_ELIXIR = 10, ELIXIR_SECS = 2.8;
 const BOT_REGEN = { easy: 0.85, normal: 1.0, hard: 1.15 };   // o adversario de nivel dificil enche a energia um pouco mais depressa
 export const DEPLOY_SECS = 0.9;           // tempo que uma tropa demora a "aterrar"
@@ -27,6 +28,7 @@ export const CARDS = {
   bolafogo:   { cost: 4, k: 'spell', rad: 2.2, dmg: 640, tower: 0.3, rar: 'epi' },
   raio:       { cost: 3, k: 'spell', rad: 2.6, dmg: 330, tower: 0.4, rar: 'rar' },
 };
+export const MELEE_KIND = { ariete: 'blunt', golem: 'blunt', balao: 'fire' }, SPELL_KIND = { bolafogo: 'fire', raio: 'bolt' }, SHOT_KIND = { arrow: 'phys', orb: 'magic', fire: 'fire', rock: 'blunt' };
 export const CARD_IDS = Object.keys(CARDS);
 export const DEFAULT_DECK = ['lanceiros', 'espadachim', 'arqueiros', 'cavaleiro', 'mago', 'ariete', 'bolafogo', 'raio'];
 export const validDeck = (d) => Array.isArray(d) && d.length === 8 && new Set(d).size === 8 && d.every((c) => CARDS[c]);
@@ -51,7 +53,7 @@ export class Duel {
     this.rand = rng(this.seed);
     this.level = opts.level || 'normal';
     this.decks = opts.decks;
-    this.tick = 0; this.over = false; this.result = null;     // result: 0 ganhou a equipa 0, 1 a equipa 1, -1 empate
+    this.tick = 0; this.ot = false; this.lastMult = 1; this.over = false; this.result = null;     // result: 0 ganhou a equipa 0, 1 a equipa 1, -1 empate
     this.units = []; this.projs = []; this.events = []; this.nid = 1;
     this.elixir = [START_ELIXIR, START_ELIXIR];
     this.hand = [0, 1].map((tm) => { const d = this.shuffle(this.decks[tm]); return { hand: d.slice(0, 4), queue: d.slice(4) }; });
@@ -66,8 +68,9 @@ export class Duel {
   }
   shuffle(a) { const r = a.slice(); for (let i = r.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [r[i], r[j]] = [r[j], r[i]]; } return r; }
   mkTower(team, kind, x, y) { const s = TOWER[kind]; return { id: this.nid++, tower: true, kind, team, x, y, px: x, py: y, hp: s.hp, maxhp: s.hp, r: s.r, dmg: s.dmg, hit: s.hit, rng: s.rng, cd: 0.4 + (this.nid % 3) * 0.1, dead: false, tgt: 0 }; }
-  get secsLeft() { return Math.max(0, MATCH_SECS - this.tick * TICK); }
-  get doubleElixir() { return this.secsLeft <= 60; }
+  get secsLeft() { return Math.max(0, MATCH_SECS + (this.ot ? OT_SECS : 0) - this.tick * TICK); }
+  get mult() { return this.ot ? 3 : this.tick * TICK >= MATCH_SECS - 60 ? 2 : 1; }   // energia x2 no ultimo minuto, x3 na prorrogacao
+  get doubleElixir() { return this.mult > 1; }
   ev(o) { this.events.push(o); }
 
   // zona onde a equipa pode largar tropas
@@ -113,10 +116,10 @@ export class Duel {
   }
 
   enemyAlive(team) { return this.units.filter((u) => u.team !== team && !u.dead); }
-  hurt(t, dmg, srcTeam) {
+  hurt(t, dmg, srcTeam, kind = 'phys') {
     if (t.dead) return;
     t.hp -= dmg; t.hurt = 0.18;
-    this.ev({ k: 'hit', x: t.x, y: t.y, dmg: Math.round(dmg), tower: !!t.tower, id: t.id, team: t.team });
+    this.ev({ k: 'hit', x: t.x, y: t.y, dmg: Math.round(dmg), tower: !!t.tower, id: t.id, team: t.team, dk: kind });
     if (t.hp <= 0) this.kill(t, srcTeam);
   }
   kill(t, srcTeam) {
@@ -138,7 +141,8 @@ export class Duel {
     this.tick++;
     const dt = TICK;
     // elixir
-    const rate = (this.doubleElixir ? 2 : 1) * dt / ELIXIR_SECS;
+    const m = this.mult; if (m !== this.lastMult) { this.lastMult = m; if (m > 1) this.ev({ k: 'mult', m }); }
+    const rate = m * dt / ELIXIR_SECS;
     for (const tm of [0, 1]) this.elixir[tm] = Math.min(MAX_ELIXIR, this.elixir[tm] + rate * (tm === 1 ? BOT_REGEN[this.level] ?? 1 : 1));
     for (const u of this.units) { u.px = u.x; u.py = u.y; if (u.hurt > 0) u.hurt -= dt; if (u.atk > 0) u.atk -= dt; }
     for (const t of this.towers) if (t.hurt > 0) t.hurt -= dt;
@@ -148,7 +152,10 @@ export class Duel {
     this.updateProjs(dt);
     this.units = this.units.filter((u) => !u.dead);
     this.projs = this.projs.filter((p) => !p.done);
-    if (!this.over && this.tick * TICK >= MATCH_SECS) this.timeUp();
+    if (this.ot && !this.over && this.crowns[0] !== this.crowns[1]) return this.finish(this.crowns[0] > this.crowns[1] ? 0 : 1);   // morte subita
+    if (!this.over && !this.ot && this.tick * TICK >= MATCH_SECS) {
+      if (this.crowns[0] === this.crowns[1]) { this.ot = true; this.ev({ k: 'ot' }); } else this.timeUp();
+    } else if (!this.over && this.ot && this.tick * TICK >= MATCH_SECS + OT_SECS) this.timeUp();
   }
   timeUp() {
     if (this.crowns[0] !== this.crowns[1]) return this.finish(this.crowns[0] > this.crowns[1] ? 0 : 1);
@@ -250,12 +257,12 @@ export class Duel {
       this.ev({ k: 'shoot', x: u.x, y: u.y, shot: u.shot, team: u.team, card: u.card });
     } else {
       this.ev({ k: 'swing', x: u.x, y: u.y, tx: t.x, ty: t.y, id: u.id, card: u.card, team: u.team });
-      this.hurt(t, u.dmg, u.team);
+      this.hurt(t, u.dmg, u.team, MELEE_KIND[u.card] || 'phys');
       if (u.splash) this.splashAt(t.x, t.y, u.splash, u.dmg * 0.6, u.team, t);
     }
   }
-  splashAt(x, y, rad, dmg, team, skip) {
-    for (const e of this.units) if (!e.dead && e.team !== team && e !== skip && Math.abs(e.x - x) < rad + e.r && Math.abs(e.y - y) < rad + e.r && dist({ x, y }, e) <= rad + e.r) this.hurt(e, dmg, team);
+  splashAt(x, y, rad, dmg, team, skip, kind = 'phys') {
+    for (const e of this.units) if (!e.dead && e.team !== team && e !== skip && Math.abs(e.x - x) < rad + e.r && Math.abs(e.y - y) < rad + e.r && dist({ x, y }, e) <= rad + e.r) this.hurt(e, dmg, team, kind);
   }
 
   updateTowers(dt) {
@@ -280,8 +287,8 @@ export class Duel {
       if (p.spell) {
         p.delay -= dt; if (p.delay > 0) continue;
         p.done = true;
-        for (const e of this.units) if (!e.dead && e.team !== p.team && dist(p, e) <= p.rad + e.r * 0.6) this.hurt(e, p.dmg, p.team);
-        for (const t of this.towers) if (!t.dead && t.team !== p.team && dist(p, t) <= p.rad + t.r * 0.6) this.hurt(t, p.dmg * p.tower, p.team);
+        for (const e of this.units) if (!e.dead && e.team !== p.team && dist(p, e) <= p.rad + e.r * 0.6) this.hurt(e, p.dmg, p.team, SPELL_KIND[p.spell]);
+        for (const t of this.towers) if (!t.dead && t.team !== p.team && dist(p, t) <= p.rad + t.r * 0.6) this.hurt(t, p.dmg * p.tower, p.team, SPELL_KIND[p.spell]);
         this.ev({ k: 'boom', x: p.x, y: p.y, rad: p.rad, card: p.spell, team: p.team });
         continue;
       }
@@ -289,8 +296,8 @@ export class Duel {
       if (!t || t.dead) { p.done = true; continue; }
       const dx = t.x - p.x, dy = t.y - p.y, d = Math.sqrt(dx * dx + dy * dy), s = p.spd * dt;
       if (d <= s + (t.r || 0.3) * 0.6) {
-        p.done = true; this.hurt(t, p.dmg, p.team);
-        if (p.splash) { this.splashAt(t.x, t.y, p.splash, p.dmg * 0.55, p.team, t); this.ev({ k: 'splash', x: t.x, y: t.y, rad: p.splash, shot: p.shot }); }
+        p.done = true; this.hurt(t, p.dmg, p.team, SHOT_KIND[p.shot] || 'phys');
+        if (p.splash) { this.splashAt(t.x, t.y, p.splash, p.dmg * 0.55, p.team, t, SHOT_KIND[p.shot] || 'phys'); this.ev({ k: 'splash', x: t.x, y: t.y, rad: p.splash, shot: p.shot }); }
       } else { p.x += dx / d * s; p.y += dy / d * s; p.ang = dx / d; p.angy = dy / d; }
     }
   }
@@ -329,7 +336,7 @@ export function simulate({ seed, level, deck, plays }) {
   const g = makeDuel(seed, level, deck);
   let i = 0;
   const list = [...plays].sort((a, b) => a.t - b.t);
-  const max = (MATCH_SECS / TICK) + 5;
+  const max = ((MATCH_SECS + OT_SECS) / TICK) + 5;
   while (!g.over && g.tick < max) {
     while (i < list.length && list[i].t <= g.tick) { const p = list[i++]; g.play(0, p.s, p.x, p.y); }
     g.step(); g.events.length = 0;

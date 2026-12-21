@@ -1116,6 +1116,8 @@ $app.addEventListener('click', (e) => {
   else if (a === 'usermenu') { S.menu = !S.menu; render(); }
   else if (a === 'dl-level') { dlSetLevel(el.dataset.l); render(); }
   else if (a === 'dl-swap') { swapPrompt(S, el.dataset.c, render); }
+  else if (a === 'dl-info') { S.dlInfo = el.dataset.c; render(); }
+  else if (a === 'dl-infox') { if (e.target === el) { S.dlInfo = null; render(); } }
   else if (a === 'dl-swapx') { if (e.target === el) { S.dlSwap = null; render(); } }
   else if (a === 'dl-swapdo') { doSwap(S.dlSwap, el.dataset.c); S.dlSwap = null; sfx.chip(); render(); }
   else if (a === 'dl-play') { dlPlay(); }
