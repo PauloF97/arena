@@ -2,6 +2,7 @@
 // Pagamentos: nao ha processador ligado. Em modo "pre-visualizacao" (por omissao) os itens ativam-se sem cobrar;
 // com a pre-visualizacao desligada, comprar devolve E_PAY_OFF ate existir um processador de pagamentos.
 import { AVATARS } from './profile.js';
+import { BOX_ITEMS } from './boxitems.js';
 
 const L = (pt, en, es) => ({ pt, en, es });
 // slots: frame (moldura), avatar (emoji extra), deck (costas das cartas), table (feltro), pieces (damas)
@@ -93,6 +94,7 @@ export const CATALOG = [
   { id: 'ti-col-gold', type: 'title', r: 'epi', pass: true, n: L('Mão de Ouro', 'Golden hand', 'Mano de oro'), d: L('Coleção Ouro completa', 'Gold collection complete', 'Colección Oro completa') },
   { id: 'ti-col-fire', type: 'title', r: 'epi', pass: true, n: L('Incendiário', 'Firestarter', 'Incendiario'), d: L('Coleção Fogo completa', 'Fire collection complete', 'Colección Fuego completa') },
 ];
+CATALOG.push(...BOX_ITEMS);
 // raridade dos itens que ja existiam
 const RAR0 = { 'fr-gold': 'epi', 'fr-flame': 'rar', 'fr-emerald': 'com', 'fr-ice': 'com', 'fr-royal': 'epi', 'av-dragon': 'epi', 'av-ninja': 'com', 'av-wizard': 'rar', 'av-robot': 'com', 'dk-blue': 'com',
   'dk-gold': 'rar', 'dk-red': 'com', 'dk-night': 'epi', 'tb-green': 'com', 'tb-blue': 'rar', 'tb-red': 'com', 'tb-night': 'epi', 'fr-aurora': 'len', 'dk-aurora': 'len', 'tb-aurora': 'len', 'pc-classic': 'com', 'pc-gold': 'rar', 'pc-blue': 'com' };
@@ -116,7 +118,7 @@ const own = (u, id) => { const it = BY_ID[id]; return !!it && (it.def || (u.inv 
 export const ownedEmotes = (u, now = Date.now()) => CATALOG.filter((i) => i.type === 'emote' && usable(u, i.id, now)).map((i) => ({ id: i.id, emojis: i.emojis }));
 
 // loja rotativa: todos os dias 6 itens + 1 destaque lendario (determinista, igual para todos). UTC.
-const buyable = (i) => i.price && !i.club && !i.def && !i.ach && !i.pass;
+const buyable = (i) => i.price && !i.club && !i.def && !i.ach && !i.pass && !i.box;
 const rngOf = (seed) => { let a = seed >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 export function todaySet(now = Date.now()) {
   const d = Math.floor(now / 86400000), pool = CATALOG.filter(buyable), len = pool.filter((i) => i.r === 'len'), rest = pool.filter((i) => i.r !== 'len');
@@ -139,8 +141,8 @@ export const fxOf = (u, now = Date.now()) => { const q = equipped(u, now); retur
 
 export function shopView(u, S, now = Date.now(), C = null) {
   const club = isClub(u, now);
-  return { on: S.on, preview: S.preview, balance: !!S.balance, items: CATALOG.filter((i) => !i.month || i.month <= new Date(now).toISOString().slice(0, 7)).map(({ id, type, price, club: c, isNew, def, emoji, emojis, n, d, month, r, ach, pass }) => ({ pass: !!pass, id, type, r, month: month ?? null, price: price ?? 0, club: !!c, isNew: !!isNew, def: !!def, emoji: emoji ?? null, emojis: emojis ?? null, n, d, owned: own(u, id), usable: usable(u, id, now),
-      ach: ach ? { ...ach, ...progress(u, ach) } : null, sale: !ach && !pass && !c && !def && !!price && onSale(S, id, now) })),
+  return { on: S.on, preview: S.preview, balance: !!S.balance, items: CATALOG.filter((i) => !i.month || i.month <= new Date(now).toISOString().slice(0, 7)).map(({ id, type, price, club: c, isNew, def, emoji, emojis, n, d, month, r, ach, pass, box }) => ({ pass: !!pass, box: !!box, spare: u.stash?.[id] ?? 0, id, type, r, month: month ?? null, price: price ?? 0, club: !!c, isNew: !!isNew, def: !!def, emoji: emoji ?? null, emojis: emojis ?? null, n, d, owned: own(u, id), usable: usable(u, id, now),
+      ach: ach ? { ...ach, ...progress(u, ach) } : null, sale: !ach && !pass && !box && !c && !def && !!price && onSale(S, id, now) })),
     today: { ...todaySet(now), on: S.rotate !== false },
     eq: equipped(u, now), club: { active: club, managed: !!u.club?.stripe?.customer, until: u.club?.until ?? 0, on: C ? C.on : true, plans: { month: { days: 30, price: C?.priceMonth ?? PLANS.month.price }, year: { days: 365, price: C?.priceYear ?? PLANS.year.price } } } };
 }
@@ -151,7 +153,7 @@ export function buy(u, id, S, now = Date.now(), store = null) {
   if (!it || it.def) return { ok: false, error: 'E_BAD_CONFIG' };
   if (it.club) return { ok: false, error: 'E_CLUB_ONLY' };
   if (own(u, id)) return { ok: false, error: 'E_OWNED' };
-  if (it.ach || it.pass) return { ok: false, error: 'E_LOCKED' };
+  if (it.ach || it.pass || it.box) return { ok: false, error: 'E_LOCKED' };
   if (!onSale(S, id, now)) return { ok: false, error: 'E_NOT_TODAY' };
   if (S.balance && store) {                       // compra com o saldo de demonstração (€ virtual, sem valor real)
     if (u.balance < it.price) return { ok: false, error: 'E_INSUFFICIENT' };

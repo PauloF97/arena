@@ -551,6 +551,7 @@ export class Room {
       const ids = recordGame(u, { game: this.preset.game, name: this.preset.name, fee, payout: amount, players: this.preset.seats, proof: this.result.proof, multi: this.multi, log: this.moves, names: this.seats.map((x) => x?.name ?? ''), seat: this.seats.findIndex((x) => x && x.userId === u.id) });
       leagueRecord(store.house, u, this.games, amount > fee); noteGame(u, fee > 0);
       if (ids.length) this.mgr.ctx.sendUser(u.id, { t: 'ach', ids });
+      if (ids.boxes?.length) this.mgr.ctx.sendUser(u.id, { t: 'boxnew', tiers: ids.boxes });
       this.mgr.ctx.sendUser(u.id, { t: 'profile', profile: publicProfile(u) });
     }
     this.pushAll();

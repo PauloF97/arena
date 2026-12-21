@@ -1,6 +1,7 @@
 import { t, eur, num, setLang, getLang, LANGS, storage } from './i18n.js';
 import { esc, hash, cardFace, cardBack, avatar, chipHtml, ballHtml } from './cards-ui.js';
 import { shopView, clubView, leaguesView, showcasePanel, preview as shopPreview } from './shop-ui.js';
+import { boxModal, makeReel, reelLoop, DUR as BOX_DUR } from './box-ui.js';
 import { orderModal, initChat, syncChat, chatIn } from './club-ui.js';
 import { sfx, isMuted, setMuted } from './sfx.js';
 import { confetti, countUp } from './fx.js';
@@ -60,6 +61,9 @@ function onMsg(m) {
     case 'profile':
       S.profile = m.profile; if (m.ads) S.ads = m.ads; if (S.user && m.profile.name) S.user.name = m.profile.name; S.pAt = Date.now(); if (m.board) S.board = m.board;
       if (S.room || S.create) return; break;
+    case 'boxes': S.boxes = m.b; break;
+    case 'boxnew': for (const k of m.tiers) toast(t('box.got', { t: t('box.t.' + k) }), true); sfx.win(); return;
+    case 'boxopen': if (S.boxOpen && S.boxes && S.shop) { const o = S.boxOpen; o.res = m.res; o.reel = makeReel(S.boxes, o.tier, m.res); o.t1 = performance.now(); o.stage = 'spin'; clearTimeout(o.timer); o.timer = setTimeout(() => boxFinish(), BOX_DUR + 150); render(); reelLoop(S, sfx); } return;
     case 'ach': for (const id of m.ids) toast('🏅 ' + t('ach.' + id), true); sfx.win(); return;
     case 'proof': runVerify('h' + m.i, m.proof, null); return;
     case 'session': // login noutra conta: guarda o novo token e volta a ligar
@@ -87,11 +91,12 @@ function onMsg(m) {
     case 'admin': adminOnMsg(S, m); break;
     case 'redirect': if (/^https:\/\/[a-z0-9.-]*stripe\.com\//.test(m.url)) location.href = m.url; return;
     case 'club-paid': toast(t('club.paid'), true); send({ t: 'shop' }); send({ t: 'wallet' }); send({ t: 'profile' }); return;
-    case 'error': document.querySelectorAll('.hand-card.sent').forEach((x) => x.classList.remove('sent')); toast(t('err.' + m.code)); return;
+    case 'error': document.querySelectorAll('.hand-card.sent').forEach((x) => x.classList.remove('sent')); toast(t('err.' + m.code)); if (S.boxOpen && !S.boxOpen.res) { S.boxOpen = null; render(); } return;
   }
   render();
 }
 
+const boxFinish = () => { const o = S.boxOpen; if (!o || o.stage === 'reveal' || !o.res) return; clearTimeout(o.timer); o.stage = 'reveal'; sfx.win(); if (['epi', 'len'].includes(o.res.r)) confetti(2800, o.res.r === 'len' ? 'wn-jackpot' : 'wn-fireworks'); render(); };
 const ctxUI = () => ({ t, esc, eur, getLang, gameLabel });
 const loggedIn = () => !!S.profile?.email;
 function toast(msg, ok) {
@@ -922,6 +927,7 @@ function renderInner() {
   { const q = S.profile?.eq ?? {}, d = document.documentElement.dataset; d.deck = q.deck ?? 'dk-blue'; d.table = q.table ?? 'tb-green'; d.pieces = q.pieces ?? 'pc-classic'; if (S.room?.room.theme) d.table = S.room.room.theme; }
   $app.classList.toggle('in-room', !!S.room);
   $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '') + (S.order && !S.room ? orderModal(S, { t, esc }) : '') + (S.friends && !S.room ? friendsModal() : '') + pubView() + replayView() + tutView(S, { esc, getLang, gameLabel, gameArt });
+  if (S.boxOpen && !S.room) $app.insertAdjacentHTML('beforeend', boxModal(S, ctxUI()));
   const w = $app.querySelector('[data-wallet]');
   if (w && S.shown != null && S.shown !== S.balance) { countUp(w, S.shown, S.balance, eur, 800); if (S.balance < S.shown) sfx.chip(); }
   S.shown = S.balance;
@@ -1033,7 +1039,11 @@ $app.addEventListener('click', (e) => {
   else if (a === 'shopuse') { const id = el.dataset.id || null, slot = el.dataset.slot; sfx.card(); if (slot === 'avatar') { const it = S.shop?.items.find((x) => x.id === id); send({ t: 'avatar', e: it?.emoji ?? null, c: S.profile?.av?.c ?? 0 }); } else send({ t: 'equip', slot, id }); }
   else if (a === 'clubplan') { S.clubPlan = el.dataset.plan; render(); }
   else if (a === 'clubjoin') { sfx.win(); send({ t: 'club', plan: S.clubPlan === 'month' ? 'month' : 'year' }); }
-  else if (a === 'shopmode') { S.shopMode = el.dataset.m; if (S.shopMode === 'merch' || S.shopMode === 'mis') { send({ t: 'wallet' }); send({ t: 'merch' }); } if (S.shopMode === 'pass' || S.shopMode === 'col') send({ t: 'pass' }); if (S.shopMode === 'packs') send({ t: 'packs' }); render(); }
+  else if (a === 'boxopen') { const k = el.dataset.tier; if (!S.boxes || S.boxes.n[k] < 1 || S.boxOpenBusy) return; S.boxOpen = { tier: k, stage: 'shake', res: null, t0: Date.now() }; sfx.chip(); send({ t: 'openbox', tier: k }); render(); }
+  else if (a === 'boxequip') { const slot = el.dataset.slot, id = el.dataset.id; sfx.card(); if (S.boxOpen) S.boxOpen.eq = true; if (slot === 'avatar') { const it = S.shop?.items.find((x) => x.id === id); send({ t: 'avatar', e: it?.emoji ?? null, c: S.profile?.av?.c ?? 0 }); } else send({ t: 'equip', slot, id }); }
+  else if (a === 'boxskip') { if (S.boxOpen) { S.boxOpen.t1 = performance.now() - BOX_DUR; boxFinish(); } }
+  else if (a === 'boxclose') { clearTimeout(S.boxOpen?.timer); S.boxOpen = null; render(); }
+  else if (a === 'shopmode') { S.shopMode = el.dataset.m; if (S.shopMode === 'box') { send({ t: 'boxes' }); send({ t: 'shop' }); } if (S.shopMode === 'merch' || S.shopMode === 'mis') { send({ t: 'wallet' }); send({ t: 'merch' }); } if (S.shopMode === 'pass' || S.shopMode === 'col') send({ t: 'pass' }); if (S.shopMode === 'packs') send({ t: 'packs' }); render(); }
   else if (a === 'fr-open') { S.friends = { games: [FR_GAMES.includes(el.dataset.g) ? el.dataset.g : 'sueca'], target: 1, mode: 'duo' }; render(); }
   else if (a === 'fr-ren') { S.friends.renounce = !S.friends.renounce; sfx.chip(); render(); }
   else if (a === 'ren-open') { S.ren = true; render(); }

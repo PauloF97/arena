@@ -99,7 +99,7 @@ const perIp = new Map();
 const seoCache = new Map();
 const LOCAL = /^(127\.|::1$|::ffff:127\.|$)/; // ligacoes locais (testes) nao sofrem limites por IP
 const regs = new Map(); // registos por IP/hora
-const GATED = new Set(['packbuy', 'giftbuy', 'redeem', 'packs', 'refill', 'join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'clubpay', 'clubportal', 'shop', 'buy', 'equip', 'club', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
+const GATED = new Set(['packbuy', 'giftbuy', 'redeem', 'packs', 'refill', 'join', 'create', 'code', 'again', 'practice', 'bonus', 'adstart', 'adclaim', 'clubpay', 'clubportal', 'shop', 'buy', 'equip', 'club', 'boxes', 'openbox', 'leagues', 'leagueJoin', 'wallet', 'daily', 'monthly', 'mission', 'merch', 'order', 'chat', 'report', 'support', 'friends', 'sit', 'fstart']); // so jogam contas registadas
 const MAX_PER_IP = Number(process.env.MAX_PER_IP) || 60; // muitos telemoveis partilham o mesmo IP (rede movel, wifi de grupo)
 
 wss.on('connection', (ws, req) => {

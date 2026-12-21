@@ -7,6 +7,7 @@ import { packsView, redeemGift, addLead } from './packs.js';
 import { logError, touch } from './ops.js';
 import { passView, claimPass, claimCollection, setShowcase } from './pass.js';
 import { merchView, placeOrder } from './merch.js';
+import { view as boxView, open as boxOpen } from './boxes.js';
 import { effShop, shopView, buy, equip, joinClub, avatarAllowed, leaguesView, leagueJoin } from './shop.js';
 
 export function handle(env, u, m, reply) {
@@ -58,6 +59,14 @@ export function handle(env, u, m, reply) {
       const r = m.t === 'daily' ? claimDaily(u, store) : m.t === 'monthly' ? claimMonthly(u, clubCfg(store.house)) : claimMission(u, String(m.id), clubCfg(store.house));
       if (!r.ok) return r;
       store.save(); env.lobbyChanged(); reply({ t: 'wallet', w: walletView(u, clubCfg(store.house)), stats: statsView(u), got: { coins: r.coins, balance: r.balance ?? 0 } }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
+    }
+    case 'boxes': reply({ t: 'boxes', b: boxView(u) }); return null;
+    case 'openbox': {
+      if (mgr.userRoom.has(u.id)) return { ok: false, error: 'E_LEAVE_FIRST' };
+      const r = boxOpen(u, String(m.tier)); if (!r.ok) return r;
+      store.save(); env.lobbyChanged();
+      reply({ t: 'boxopen', res: { id: r.id, r: r.r, tier: r.tier, dup: r.dup, forced: r.forced } }); reply({ t: 'boxes', b: boxView(u) });
+      reply({ t: 'shop', shop: shopView(u, effShop(store.house.settings.shop), Date.now(), clubCfg(store.house)) }); reply({ t: 'profile', profile: publicProfile(ensure(u)) }); return { ok: true };
     }
     case 'pass': reply({ t: 'pass', pass: passView(u) }); return null;
     case 'passclaim': case 'colclaim': case 'showcase': {

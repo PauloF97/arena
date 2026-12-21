@@ -1,4 +1,5 @@
 import { equipped, isClub, ownedEmotes } from './shop.js';
+import { earn as boxEarn, total as boxTotal } from './boxes.js';
 import { passXp, showcaseOf, XP_PLAY as XPPLAY, XP_WIN as XPWIN } from './pass.js';
 import { HIST_FREE, HIST_CLUB } from './club.js';
 // Perfil do jogador: nivel/XP, conquistas, bonus diario, limites de jogo responsavel e historico.
@@ -67,6 +68,7 @@ export function claimBonus(u, now = Date.now()) {
 export function recordGame(u, { game, name, fee, payout, players, proof, multi, log, names, seat, now = Date.now() }) {
   ensure(u);
   const win = payout > fee, net = payout - fee;
+  const xp0 = u.xp;
   u.xp += 10 + (win ? 20 : 0) + Math.floor(fee / 10);
   passXp(u, XPPLAY + (win ? XPWIN : 0), now);
   u.net += net; u.streak = win ? u.streak + 1 : 0; u.bestStreak = Math.max(u.bestStreak ?? 0, u.streak);
@@ -85,13 +87,14 @@ export function recordGame(u, { game, name, fee, payout, players, proof, multi, 
   if (payout >= 1000) give('big_win');
   if (u.streak >= 3) give('streak3');
   u.ach = [...has];
+  got.boxes = boxEarn(u, { win, fee, xpBefore: xp0, xpAfter: u.xp, streak: u.streak }, now);
   return got;
 }
 
 export function publicProfile(u, now = Date.now()) {
   tick(u, now);
   return {
-    name: u.name, email: u.email ?? null, av: u.av ?? null, eq: equipped(u, now), replays: (u.replays ?? []).map((r, i) => ({ i, at: r.at, game: r.game })), emotes: ownedEmotes(u, now), showcase: showcaseOf(u, now), club: { active: isClub(u, now), until: u.club?.until ?? 0 }, admin: !!u.admin, banned: !!u.banned, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
+    name: u.name, email: u.email ?? null, av: u.av ?? null, eq: equipped(u, now), replays: (u.replays ?? []).map((r, i) => ({ i, at: r.at, game: r.game })), emotes: ownedEmotes(u, now), showcase: showcaseOf(u, now), club: { active: isClub(u, now), until: u.club?.until ?? 0 }, boxes: boxTotal(u), admin: !!u.admin, banned: !!u.banned, ...levelInfo(u.xp), xp: u.xp, played: u.played, won: u.won, net: u.net, streak: u.streak, ach: u.ach,
     bonusIn: Math.max(0, BONUS_EVERY - (now - u.bonusAt)), bonus: BONUS,
     refill: { low: u.balance < REFILL_MIN, ready: u.balance < REFILL_MIN && u.refillDay !== dayKey(now), amount: REFILL_AMOUNT, min: REFILL_MIN },
     limit: u.limit, limitNext: u.limitNext, spent: u.day.spent, pauseUntil: u.pauseUntil, limits: LIMITS, pauses: PAUSES,

@@ -639,3 +639,14 @@ test('stop: treino com bots termina e nao mexe no saldo', async () => {
   await p.until(() => p.room?.room.status === 'finished', 90000);
   assert.equal(p.balance, bal);
 });
+
+test('caixas: sem caixas nao abre; itens exclusivos nao se compram nem se equipam', async () => {
+  const p = await player('Caixeiro');
+  p.send({ t: 'boxes' }); await p.until(() => p.last.boxes);
+  assert.deepEqual(p.last.boxes.b.n, { bronze: 0, silver: 0, gold: 0 });
+  assert.ok(p.last.boxes.b.items.length >= 30 && p.last.boxes.b.items.every((i) => !i.own));
+  for (const tier of ['bronze', 'silver', 'gold']) { p.send({ t: 'openbox', tier }); await p.until(() => p.errors.filter((e) => e === 'E_NO_BOX').length >= 1); }
+  p.send({ t: 'openbox', tier: 'diamante' }); await p.until(() => p.errors.includes('E_BAD_CONFIG'));
+  p.send({ t: 'buy', id: 'fr-galaxy' }); await p.until(() => p.errors.includes('E_LOCKED'));
+  p.send({ t: 'equip', slot: 'frame', id: 'fr-galaxy' }); await p.until(() => p.errors.includes('E_NOT_OWNED'));
+});

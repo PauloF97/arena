@@ -1,9 +1,10 @@
+import { boxTab } from './box-ui.js';
 import { missionsView, merchView, benefits, statsPanel, supportBox } from './club-ui.js';
 // Loja, Clube e Ligas (ecras). So aparencia: nada aqui da saldo, premios ou vantagem nos jogos.
 const SLOTS = ['frame', 'avatar', 'deck', 'table', 'pieces', 'title', 'win', 'fx', 'emote'];
 const SLOT_ICON = { frame: '🖼', avatar: '🙂', deck: '🂠', table: '🟩', pieces: '⛀', title: '🏅', win: '🎆', fx: '✨', emote: '💬' };
-const WIN_E = { 'wn-season': '🏆', 'wn-hearts': '💖', 'wn-stars': '⭐', 'wn-snow': '❄️', 'wn-gold': '🪙', 'wn-fire': '🔥', 'wn-neon': '🌈', 'wn-royal': '👑' };
-const FX_E = { 'fx-season': '🏆', 'fx-smoke': '💨', 'fx-hearts': '💖', 'fx-spark': '✨', 'fx-gold': '🪙', 'fx-neon': '⚡', 'fx-flame': '🔥' };
+const WIN_E = { 'wn-meteor': '☄️', 'wn-fireworks': '🎆', 'wn-cosmos': '🪐', 'wn-jackpot': '💰', 'wn-season': '🏆', 'wn-hearts': '💖', 'wn-stars': '⭐', 'wn-snow': '❄️', 'wn-gold': '🪙', 'wn-fire': '🔥', 'wn-neon': '🌈', 'wn-royal': '👑' };
+const FX_E = { 'fx-comet': '☄️', 'fx-bolt': '⚡', 'fx-dragon': '🐉', 'fx-season': '🏆', 'fx-smoke': '💨', 'fx-hearts': '💖', 'fx-spark': '✨', 'fx-gold': '🪙', 'fx-neon': '⚡', 'fx-flame': '🔥' };
 const RAR = ['com', 'rar', 'epi', 'len'];
 
 const name = (it, lang) => it.n[lang] ?? it.n.pt;
@@ -30,6 +31,7 @@ function action(S, it, { t }) {
     if (using) return `<div class="sp-btn own">✓ ${t('shop.using')}</div>`;
     return `<button class="sp-btn use" data-act="shopuse" data-slot="${slot}" data-id="${it.id}">${t('shop.use')}</button>`;
   }
+  if (it.box) return `<div class="sp-btn soon">📦 ${t('box.only')}</div>`;
   if (it.pass) return `<div class="sp-btn soon">🎖 ${t('shop.passonly')}</div>`;
   if (it.club) return `<button class="sp-btn clubb" data-act="nav" data-v="club">${t('shop.club.incl')}</button>`;
   if (it.ach) return `<div class="sp-btn soon">🔒 ${t('shop.locked')}</div>`;
@@ -42,7 +44,7 @@ function action(S, it, { t }) {
 const card = (S, it, ctx, extra = '') => {
   const { t, esc, getLang } = ctx, lang = getLang(), rc = it.r && it.r !== 'com' ? ` r-${it.r}` : '';
   const tryBtn = ['avatar', 'emote'].includes(it.type) && false ? '' : `<button class="tryb" data-act="shoptry" data-id="${it.id}">👁 ${t('shop.try')}</button>`;
-  return `<div class="sitem${rc} ${it.club ? 'isclub' : ''} ${it.ach && !it.owned ? 'locked' : ''}">
+  return `<div class="sitem${rc} ${it.box ? 'boxonly' : ''} ${it.club ? 'isclub' : ''} ${it.ach && !it.owned ? 'locked' : ''}">
     <span class="rtag">${t('rar.' + (it.r ?? 'com'))}</span>${it.isNew ? `<em class="stag n">${t('shop.new')}</em>` : it.club ? `<em class="stag c">${t('shop.club')}</em>` : ''}
     <div class="spv">${preview(it, lang)}</div><b>${esc(name(it, lang))}</b><small>${esc(dsc(it, lang))}</small>${extra}${action(S, it, ctx)}${tryBtn}</div>`;
 };
@@ -65,10 +67,11 @@ export function shopView(S, ctx) {
   const { t, esc, getLang } = ctx, lang = getLang(), sh = S.shop;
   if (!sh) return `<div class="panel">${t('connecting')}</div>`;
   if (!sh.on) return `<div class="panel"><h2>${t('shop.title')}</h2><p class="tag">${t('shop.off')}</p></div>`;
-  const modes = [['today', '🔥'], ['pass', '🎖'], ['col', '📚'], ['ach', '🏆'], ['mine', '🎒'], ['packs', '💎'], ['merch', '🛍'], ['mis', '🪙']];
+  const modes = [['today', '🔥'], ['box', '📦'], ['pass', '🎖'], ['col', '📚'], ['ach', '🏆'], ['mine', '🎒'], ['packs', '💎'], ['merch', '🛍'], ['mis', '🪙']];
   const mode = modes.some(([k]) => k === S.shopMode) ? S.shopMode : 'today';
-  const seg = `<div class="seg sub-tabs">${modes.map(([k, ic]) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ic} ${t('shop.mode.' + k)}</button>`).join('')}</div>`;
+  const seg = `<div class="seg sub-tabs">${modes.map(([k, ic]) => `<button class="${mode === k ? 'on' : ''}" data-act="shopmode" data-m="${k}">${ic} ${t('shop.mode.' + k)}${k === 'box' && S.profile?.boxes ? `<em class="bxbadge">${S.profile.boxes}</em>` : ''}</button>`).join('')}</div>`;
   const head = `<h1>${t('shop.title')}</h1>${seg}`;
+  if (mode === 'box') return `<section class="shop"><h1>${t('box.title')}</h1>${seg}${boxTab(S, ctx)}</section>`;
   if (mode === 'merch') return `<section class="shop">${head}${merchView(S, ctx)}</section>`;
   if (mode === 'mis') return `<section class="shop">${head}${missionsView(S, ctx)}</section>`;
   if (mode === 'packs') return `<section class="shop">${head}${packsTab(S, ctx)}</section>`;

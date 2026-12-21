@@ -472,3 +472,39 @@ test('stop: jogo completo com bots termina e a vista nao revela respostas durant
   assert.ok(st.done); assert.equal(st.history.length, stop.ROUNDS);
   assert.ok(stop.result(st).winners.length >= 1);
 });
+
+import * as boxes from '../src/boxes.js';
+import { BOX_ITEMS } from '../src/boxitems.js';
+import { CATALOG, buy, usable } from '../src/shop.js';
+test('caixas: itens exclusivos nao se compram e raridades existem', () => {
+  assert.ok(BOX_ITEMS.length >= 30);
+  for (const r of ['com', 'rar', 'epi', 'len']) assert.ok(BOX_ITEMS.some((i) => i.r === r), 'falta ' + r);
+  assert.equal(new Set(CATALOG.map((i) => i.id)).size, CATALOG.length, 'ids repetidos');
+  for (const k of Object.keys(boxes.ODDS)) assert.ok(Math.abs(Object.values(boxes.ODDS[k]).reduce((a, b) => a + b, 0) - 100) < 1e-9, 'odds de ' + k);
+  const u = { balance: 1e6, inv: [] };
+  for (const it of BOX_ITEMS) { assert.equal(buy(u, it.id, { on: true, balance: true, rotate: false }, Date.now(), { adjust() {}, house: {} }).ok, false, it.id); assert.equal(usable(u, it.id), false); }
+});
+test('caixas: ganham-se so com entrada, com limite diario; abrem uma vez; repetidos vao para o stash', () => {
+  const u = { xp: 0 }, now = Date.UTC(2026, 0, 5, 12);
+  assert.deepEqual(boxes.earn(u, { win: true, fee: 0, xpBefore: 0, xpAfter: 30, streak: 1 }, now), [], 'treino/gratis nao da caixas');
+  let got = [];
+  for (let i = 0; i < 3; i++) got = got.concat(boxes.earn(u, { win: true, fee: 100, xpBefore: 0, xpAfter: 0, streak: 1 }, now));
+  assert.deepEqual(got, ['bronze'], '3 vitorias = 6 pontos = 1 bronze');
+  assert.deepEqual(boxes.earn(u, { win: true, fee: 100, xpBefore: 0, xpAfter: 0, streak: 5 }, now), ['gold'], '5 seguidas = ouro');
+  assert.ok(boxes.earn(u, { win: false, fee: 100, xpBefore: 50, xpAfter: 300, streak: 0 }, now).includes('silver'), 'subir de nivel = prata');
+  for (let i = 0; i < 60; i++) boxes.earn(u, { win: true, fee: 100, xpBefore: 0, xpAfter: 0, streak: 1 }, now);
+  assert.ok(u.box.day.n <= boxes.DAILY_CAP, 'limite diario');
+  const r = boxes.open(u, 'bronze', now, mulberry32(1)); assert.equal(r.ok, true); assert.ok(u.inv.includes(r.id));
+  u.box.n.gold = 40; const seen = new Set();
+  for (let i = 0; i < 40; i++) { const x = boxes.open(u, 'gold', now, mulberry32(i + 7)); assert.equal(x.ok, true); seen.add(x.r); assert.ok(x.r !== 'com', 'ouro nunca da comum'); }
+  assert.ok(seen.has('len'), 'garantia de lendario (10 aberturas)');
+  assert.ok(Object.values(u.stash ?? {}).some((n) => n > 0) || u.inv.length === new Set(u.inv).size, 'sem duplicados em inv');
+  assert.equal(new Set(u.inv).size, u.inv.length);
+  assert.equal(boxes.open(u, 'silver', now).ok, boxes.view(u, now).n.silver > 0, 'sem caixa nao abre');
+  assert.equal(boxes.open({}, 'x').ok, false);
+});
+test('caixas: distribuicao de raridades segue as probabilidades publicadas', () => {
+  const rng = mulberry32(99), c = { com: 0, rar: 0, epi: 0, len: 0 }, N = 4000;
+  for (let i = 0; i < N; i++) { const u = { box: { n: { bronze: 1 }, pity: { bronze: 0 } } }; c[boxes.open(u, 'bronze', Date.now(), rng).r]++; }
+  assert.ok(Math.abs(c.com / N - 0.70) < 0.04 && Math.abs(c.rar / N - 0.25) < 0.04 && c.len / N < 0.03, JSON.stringify(c));
+});

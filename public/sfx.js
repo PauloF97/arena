@@ -43,6 +43,7 @@ export const sfx = {
   sweep() { snap({ t: 0.3, v: 0.28, f: 1200, to: 4200, q: 0.6 }); snap({ t: 0.16, v: 0.2, f: 900, q: 0.8, d: 0.22 }); },
   chip() { tone({ f: 1400, t: 0.07, v: 0.06, type: 'square' }); tone({ f: 1900, t: 0.09, v: 0.05, type: 'square', d: 0.05 }); },
   ball() { tone({ f: 300, to: 120, t: 0.35, v: 0.13, type: 'triangle' }); tone({ f: 520, t: 0.09, v: 0.07, d: 0.3 }); },
+  tick() { snap({ t: 0.03, v: 0.16, f: 2600, to: 1800, q: 1.4 }); },
   stamp() { tone({ f: 140, to: 60, t: 0.1, v: 0.12 }); },
   win() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone({ f, t: 0.28, v: 0.1, type: 'triangle', d: i * 0.1 })); },
   lose() { tone({ f: 330, to: 200, t: 0.5, v: 0.09, type: 'sawtooth' }); },
