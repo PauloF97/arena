@@ -50,7 +50,7 @@ const fr = new Friends(store, { sendUser, isOnline, pvp, mgr });
 const soc = new Social(store, { sendUser, isOnline, fr });
 const trd = new Trades(store, { sendUser, isOnline, fr });
 const env = { mgr, store, pvp, fr, soc, trd, startBalance: START_BALANCE, rake: RAKE, lobbyChanged };
-const config = () => ({ pay: stripeEnabled(), accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), early: store.house.settings.early ?? [], fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
+const config = () => ({ duelo: !store.house.settings.off.includes('duelo'), pay: stripeEnabled(), accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), early: store.house.settings.early ?? [], fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
 const configChanged = () => { for (const set of conns.values()) set.forEach((ws) => send(ws, { t: 'config', config: config() })); };
 const actx = { sendUser, isOnline, onlineCount: () => conns.size, configChanged };
 

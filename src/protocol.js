@@ -17,6 +17,7 @@ import { CARD_IDS, unlockAt } from '../public/duelo-engine.js';
 export function handle(env, u, m, reply) {
   const { mgr, store } = env;
   touch(store, u);
+  if (['dstart', 'dq', 'dmk', 'dcode'].includes(m.t) && store.house.settings.off.includes('duelo')) return { ok: false, error: 'E_GAME_OFF' };   // Duelo desligado pelo admin
   switch (m.t) {
     case 'packs': reply({ t: 'packs', p: packsView(u, store.house) }); return null;
     case 'redeem': {

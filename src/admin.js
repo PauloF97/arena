@@ -103,7 +103,7 @@ export function adminHandle(env, u, m, reply, ctx) {
     }
     case 'admin:game': {
       const g = String(m.game);
-      if (!(g in GAMES)) return { ok: false, error: 'E_BAD_CONFIG' };
+      if (!(g in GAMES) && g !== 'duelo') return { ok: false, error: 'E_BAD_CONFIG' };
       S.off = S.off.filter((x) => x !== g);
       if (!m.on) S.off.push(g);
       store.audit(u.email, `jogo ${g} ${m.on ? 'ativado' : 'desativado'}`);

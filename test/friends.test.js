@@ -239,3 +239,15 @@ test('trocas entre amigos: validação, aceitar troca atómica, cancelar, sem Cl
   c.send({ t: 'trnew', to: ida, give: ['fr-pulse'], want: ['fr-prism'] }); await c.until(() => c.errors.includes('E_CLUB_ONLY'));
   adm.ws.close(); a.ws.close(); b.ws.close(); c.ws.close();
 });
+
+test('admin desliga o Duelo: bloqueia partidas e avisa o cliente; volta a ligar', async () => {
+  const adm = await adminClient(), p = await player('Duelista' + process.pid);
+  adm.send({ t: 'admin:game', game: 'duelo', on: false });
+  await p.until(() => p.last.config?.config.duelo === false);
+  p.send({ t: 'dstart' }); await p.until(() => p.errors.includes('E_GAME_OFF'));
+  p.send({ t: 'dq', deck: [] }); await p.until(() => p.errors.filter((e) => e === 'E_GAME_OFF').length >= 2);
+  adm.send({ t: 'admin:game', game: 'duelo', on: true });
+  await p.until(() => p.last.config?.config.duelo === true);
+  p.send({ t: 'dstart' }); await p.until(() => p.last.dstarted);
+  adm.ws.close(); p.ws.close();
+});

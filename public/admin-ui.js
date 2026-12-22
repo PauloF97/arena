@@ -110,7 +110,7 @@ export function adminView(S, { eur, esc, t }) {
     body = `<div class="panel"><h3>Comissão da casa</h3><p class="tag">Fixa para todos os torneios. Os jogadores não a escolhem. A alteração aplica-se a salas ainda vazias; quem já entrou numa sala mantém a comissão que viu.</p>
       <form data-form="adm-rake" class="adsearch"><input name="pct" type="number" min="0" max="30" step="1" value="${st.rakePct}"><span>%</span><button class="btn sm">Guardar</button></form></div>
       <div class="panel"><h3>Jogos</h3><p class="tag">Desligar um jogo fecha as salas vazias e impede novas entradas. Os jogos em curso terminam normalmente.</p>
-      ${Object.keys(GNAME).map((g) => { const on = !st.off.includes(g); return `<div class="adrow"><div class="adn"><b>${GNAME[g]}</b><small>${on ? 'ativo' : 'desativado'}</small></div><div class="adact"><button class="btn sm ${on ? 'ghost' : ''}" data-act="adm-game" data-game="${g}" data-on="${on ? 0 : 1}">${on ? 'Desativar' : 'Ativar'}</button></div></div>`; }).join('')}
+      ${[...Object.keys(GNAME), 'duelo'].map((g) => { const on = !st.off.includes(g); return `<div class="adrow"><div class="adn"><b>${GNAME[g] ?? '⚔️ Duelo (3D)'}</b><small>${on ? 'ativo' : 'desativado'}</small></div><div class="adact"><button class="btn sm ${on ? 'ghost' : ''}" data-act="adm-game" data-game="${g}" data-on="${on ? 0 : 1}">${on ? 'Desativar' : 'Ativar'}</button></div></div>`; }).join('')}
       <p class="tag">Novos tipos de jogo exigem desenvolvimento: aqui só se ligam ou desligam os que existem.</p></div>`;
   } else if (a.tab === 'ads' && d.settings) {
     const ad = d.settings.ad, f = (n, l, v, extra = '') => `<label class="fld">${l}<input name="${n}" value="${esc(String(v))}" ${extra}></label>`;
