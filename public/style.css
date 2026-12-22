@@ -1518,3 +1518,4 @@ body.in-duel{overflow:hidden;overscroll-behavior:none}
 .trgrid{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .trit{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:inherit;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
 .trit.on{border-color:#ffd36a;background:rgba(255,200,60,.18)}
+.ptbanner{border-color:#c2569a;background:linear-gradient(110deg,#7a2a8f,#d0467a 60%,#f08a3c)}.ptbanner .dlb-t small{color:#ffe9f4}

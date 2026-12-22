@@ -1,4 +1,5 @@
 import { t, eur, fnum, num, setLang, getLang, LANGS, storage } from './i18n.js';
+import { openPintar, pintarOpen } from './pintar-ui.js';
 import { prizeText, prizeChips, prizeModal, tradeView } from './prize-ui.js';
 import { pmView, pmLogHtml, teamView, tmLogHtml, tlHtml } from './social-ui.js';
 import { esc, hash, cardFace, cardBack, avatar, chipHtml, ballHtml } from './cards-ui.js';
@@ -365,7 +366,9 @@ function lobbyView() {
   }
   const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p><button class="btn herocr" data-act="cr-open" ${S.inRoom ? 'disabled' : ''}>➕ ${t('create.btn')}</button></div></section>`;
   const dlBanner = `<button class="dlbanner" data-act="nav" data-v="duelo"><span class="dlb-ico">⚔️</span><span class="dlb-t"><b>${t('dl.banner')}</b><small>${t('dl.banner.s')}</small></span><i>›</i></button>`;
-  return hero + refillBanner() + bonusBanner() + communitySection() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}</div>`;
+  const PTB = { pt: ['Pintar', 'Desenhos para pintar em ecrã inteiro e imprimir'], en: ['Coloring', 'Full-screen drawings to color and print'], es: ['Pintar', 'Dibujos a pantalla completa para pintar e imprimir'] }[getLang()] ?? [];
+  const ptBanner = `<button class="dlbanner ptbanner" data-act="pintar-open"><span class="dlb-ico">🎨</span><span class="dlb-t"><b>${PTB[0]}</b><small>${PTB[1]}</small></span><i>›</i></button>`;
+  return hero + refillBanner() + bonusBanner() + ptBanner + communitySection() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}</div>`;
 }
 
 /* ---------- sala de espera ---------- */
@@ -1219,6 +1222,7 @@ $app.addEventListener('click', (e) => {
   else if (a === 'fl-add') { send({ t: 'fadd', uid: el.dataset.u }); if (S.fsr) { const r = S.fsr.res.find((c) => c.id === el.dataset.u); if (r) r.rel = r.rel === 'in' ? 'friend' : 'out'; const box = document.getElementById('flres'); if (box) box.innerHTML = flResHtml(); } }
   else if (a === 'pub-add') { send({ t: 'fadd', uid: el.dataset.u }); if (S.pub) S.pub.rel = 'out'; render(); }
   else if (a === 'pub-acc') { send({ t: 'facc', uid: el.dataset.u }); if (S.pub) S.pub.rel = 'friend'; render(); }
+  else if (a === 'pintar-open') { if (!pintarOpen()) openPintar({ onExit: () => render() }); }
   else if (a === 'pz-ok') { send({ t: 'prizeseen' }); if (S.profile) S.profile.prizes = []; render(); }
   else if (a === 'tr-open') { S.trOpen = true; S.trc = el.dataset.u ? { uid: el.dataset.u, name: el.dataset.n ?? '', give: [], want: [] } : null; S.trp = null; S.trpErr = null; if (!S.shop) send({ t: 'shop' }); send({ t: 'trview' }); if (el.dataset.u) send({ t: 'trpeek', uid: el.dataset.u }); render(); }
   else if (a === 'tr-close') { S.trOpen = false; S.trc = null; render(); }
