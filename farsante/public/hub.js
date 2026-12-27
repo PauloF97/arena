@@ -5,10 +5,13 @@ import { CATEGORIAS } from './words.js';
 import { criarLoja, figura, nomeTitulo } from './loja.js';
 import { PACKS } from './catalogo.js';
 import { BARALHOS } from './testa-palavras.js';
+import { CARTAS } from './grupo-cartas.js';
 
 export const JOGOS = [
   { id: 'farsante', nome: 'Farsante', lema: 'Descobre o impostor', capa: IMG.jogos.farsante, etiquetas: ['3 a 20 jogadores', '3 modos'] },
   { id: 'testa', nome: 'Na Testa', lema: 'Adivinha a palavra que só os outros veem', capa: IMG.jogos.testa, etiquetas: ['2 ou mais', 'mímica e pistas'] },
+  { id: 'nunca', nome: 'Eu Nunca', lema: 'Confessa… ou perde uma vida', capa: IMG.jogos.nunca, etiquetas: ['2 a 20', 'confissões'] },
+  { id: 'provavel', nome: 'Quem É Mais Provável', lema: 'O grupo vota e ninguém escapa', capa: IMG.jogos.provavel, etiquetas: ['3 a 20', 'votação'] },
 ];
 
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
@@ -42,10 +45,11 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (!c) { premium = []; baralhos = []; guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
-  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${cfg.v}`;
+  // o último número muda quando há jogos novos, para voltar a pedir os baralhos
+  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${cfg.v}|2`;
   async function carregarPalavras() {
     const r = await api('palavras');
-    if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa') ir('testa'); }
+    if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
   }
   const HUB = ['hub', 'perfil', 'caixas', 'loja', 'armario'];
   async function lerConfig() {
@@ -246,9 +250,12 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   atualizar();
   return {
     ECRAS, ACOES, voltar, atualizar, ronda, anunciar, retornoDaCompra, pedirConta,
-    conta: () => conta, sessao: () => sessao, baralhos: () => baralhos, categorias: () => [...CATEGORIAS, ...premium].filter((c) => !cfg.categorias.includes(c.id)),
+    conta: () => conta, sessao: () => sessao, baralhos: (j) => baralhos.filter((b) => (b.jogo ?? 'testa') === j), categorias: () => [...CATEGORIAS, ...premium].filter((c) => !cfg.categorias.includes(c.id)),
     // baralhos grátis como o painel os deixou
-    gratis: () => { const meus = new Map(cfg.baralhos.map((b) => [b.id, b])); return [...BARALHOS.map((b) => meus.get(b.id) ?? b), ...cfg.baralhos.filter((b) => !BARALHOS.some((o) => o.id === b.id))].filter((b) => !cfg.escondidos.includes(b.id)); },
+    gratis: (j = 'testa') => {
+      const base = j === 'testa' ? BARALHOS : CARTAS.filter((b) => b.jogo === j), doPainel = cfg.baralhos.filter((b) => (b.jogo ?? 'testa') === j), meus = new Map(doPainel.map((b) => [b.id, b]));
+      return [...base.map((b) => meus.get(b.id) ?? b), ...doPainel.filter((b) => !base.some((o) => o.id === b.id))].filter((b) => !cfg.escondidos.includes(b.id));
+    },
     escondidos: () => cfg.escondidos,
   };
 }

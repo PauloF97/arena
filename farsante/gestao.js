@@ -3,12 +3,17 @@ import { PACKS } from './public/catalogo.js';
 import { BARALHOS } from './public/testa-palavras.js';
 import { TESTA_PREMIUM } from './testa-premium.js';
 import { TESTA_ADULTOS } from './testa-adultos.js';
+import { CARTAS } from './public/grupo-cartas.js';
+import { GRUPO_PREMIUM } from './grupo-premium.js';
+import { GRUPO_ADULTOS } from './grupo-adultos.js';
 import { CATEGORIAS } from './public/words.js';
 import { PREMIUM } from './premium.js';
 
 export const ACESSOS = ['gratis', 'pago', 'adultos'];
+export const JOGOS_COM_BARALHOS = ['testa', 'nunca', 'provavel'];
 const DEFEITO = { v: 0, loja: true, registos: true, aviso: '', jogos: {}, packs: {}, baralhos: [], escondidos: [], categorias: [] };
-const DE_ORIGEM = [...BARALHOS.map((b) => ({ ...b, acesso: 'gratis' })), ...TESTA_PREMIUM.map((b) => ({ ...b, acesso: 'pago' })), ...TESTA_ADULTOS.map((b) => ({ ...b, acesso: 'adultos' }))];
+const com = (lista, acesso) => lista.map((b) => ({ jogo: 'testa', ...b, acesso }));
+const DE_ORIGEM = [...com([...BARALHOS, ...CARTAS], 'gratis'), ...com([...TESTA_PREMIUM, ...GRUPO_PREMIUM], 'pago'), ...com([...TESTA_ADULTOS, ...GRUPO_ADULTOS], 'adultos')];
 export const todasCategorias = () => [...CATEGORIAS, ...PREMIUM];
 const texto = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -42,7 +47,7 @@ export function criarGestao(armazem) {
   // o que toda a gente pode saber (nada de palavras pagas ou +18)
   async function publica() {
     const c = await ler();
-    const origem = new Set([...BARALHOS, ...TESTA_PREMIUM].map((b) => b.id));
+    const origem = new Set(DE_ORIGEM.filter((b) => b.acesso !== 'adultos').map((b) => b.id));
     return {
       v: c.v, aviso: c.aviso, jogos: c.jogos, categorias: c.categorias,
       packs: Object.fromEntries(packs(c).map((p) => [p.id, { nome: p.nome, preco: p.preco, ativo: p.ativo }])),
@@ -52,14 +57,15 @@ export function criarGestao(armazem) {
   }
 
   // devolve um baralho válido ou uma mensagem de erro
-  function baralho({ id, nome, emoji, lema, cor, acesso, palavras }) {
-    const lista = [...new Set((Array.isArray(palavras) ? palavras : []).map((p) => texto(p, 40)).filter(Boolean))].slice(0, 500);
+  function baralho({ id, nome, emoji, lema, cor, acesso, palavras, jogo = 'testa' }) {
+    if (!JOGOS_COM_BARALHOS.includes(jogo)) return 'Escolhe o jogo.';
+    const lista = [...new Set((Array.isArray(palavras) ? palavras : []).map((p) => texto(p, jogo === 'testa' ? 40 : 140).replace(/\?$/, '')).filter(Boolean))].slice(0, 500);
     if (!texto(nome, 24)) return 'Dá um nome ao baralho.';
     if (lista.length < 5) return 'São precisas pelo menos 5 palavras.';
     if (!ACESSOS.includes(acesso)) return 'Escolhe quem pode ver o baralho.';
     return {
       id: typeof id === 'string' && /^[a-z0-9-]{1,30}$/.test(id) ? id : `a-${Date.now().toString(36)}`,
-      nome: texto(nome, 24), emoji: [...String(emoji ?? '')].slice(0, 4).join('') || '🃏', lema: texto(lema, 40),
+      jogo, nome: texto(nome, 24), emoji: [...String(emoji ?? '')].slice(0, 4).join('') || '🃏', lema: texto(lema, 40),
       cor: Number.isInteger(cor) && cor >= 0 && cor < 8 ? cor : 0, acesso, palavras: lista,
     };
   }

@@ -1,7 +1,8 @@
 // Painel de administração. O servidor confirma em cada pedido que a conta é a do administrador.
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['baralhos', 'Baralhos']];
-const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['sala', 'Salas criadas'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
+const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['sala', 'Salas criadas'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
+const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
 
 export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou }) {
@@ -49,14 +50,14 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       pedir: () => pedir('definicoes'),
       html: (r) => `<div class="linha-admin"><b>Aviso na página principal</b><input class="campo" id="aviso-geral" maxlength="140" placeholder="Ex.: Novos baralhos de Natal!" value="${esc(r.aviso)}">${botao('adminAvisoGeral', 'Guardar aviso', 'ouro')}</div>
         <div class="linha-admin"><b>Criar contas</b><small>${r.registos ? 'Abertas' : 'Fechadas'}</small>${botao('adminRegistos', r.registos ? 'Fechar registos' : 'Abrir registos')}</div>
-        ${[['farsante', 'Farsante'], ['testa', 'Na Testa']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>${botao('adminJogo', r.jogos[id] === false ? 'Ligar' : 'Desligar', '', `data-v="${id}" data-on="${r.jogos[id] === false ? '1' : ''}"`)}</div>`).join('')}
+        ${[['farsante', 'Farsante'], ...Object.entries(JOGO)].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>${botao('adminJogo', r.jogos[id] === false ? 'Ligar' : 'Desligar', '', `data-v="${id}" data-on="${r.jogos[id] === false ? '1' : ''}"`)}</div>`).join('')}
         <b>Categorias do Farsante</b><div class="chips">${r.categorias.map((c) => `<button class="chip ${c.ativa ? 'on' : ''}" data-a="adminCategoria" data-v="${c.id}" data-on="${c.ativa ? '' : '1'}">${esc(c.nome)}</button>`).join('')}</div>`,
     },
     baralhos: {
       pedir: () => pedir('definicoes'),
       html: (r) => `${botao('adminBaralhoNovo', '➕ Novo baralho', 'ouro')}
-        ${r.baralhos.map((b) => `<div class="linha-admin"><b>${esc(b.emoji)} ${esc(b.nome)}</b><small>${ACESSO[b.acesso]} · ${b.palavras} palavras${b.escondido ? ' · escondido' : ''}</small>
-          <div class="linha">${botao('adminBaralho', 'Editar', '', `data-v="${b.id}"`)}${botao('adminEsconder', b.escondido ? 'Mostrar' : 'Esconder', '', `data-v="${b.id}" data-on="${b.escondido ? '' : '1'}"`)}${b.criado ? botao('adminBaralhoApagar', 'Apagar', '', `data-v="${b.id}"`) : ''}</div></div>`).join('')}`,
+        ${Object.entries(JOGO).map(([jogo, titulo]) => `<b>${titulo}</b>` + r.baralhos.filter((b) => b.jogo === jogo).map((b) => `<div class="linha-admin"><b>${esc(b.emoji)} ${esc(b.nome)}</b><small>${ACESSO[b.acesso]} · ${b.palavras} ${b.jogo === 'testa' ? 'palavras' : 'cartas'}${b.escondido ? ' · escondido' : ''}</small>
+          <div class="linha">${botao('adminBaralho', 'Editar', '', `data-v="${b.id}"`)}${botao('adminEsconder', b.escondido ? 'Mostrar' : 'Esconder', '', `data-v="${b.id}" data-on="${b.escondido ? '' : '1'}"`)}${b.criado ? botao('adminBaralhoApagar', 'Apagar', '', `data-v="${b.id}"`) : ''}</div></div>`).join('')).join('')}`,
     },
   };
 
@@ -76,8 +77,9 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     const b = editar;
     moldura(`<input class="campo" id="b-nome" maxlength="24" placeholder="Nome" value="${esc(b.nome)}">
       <div class="linha"><input class="campo curto" id="b-emoji" maxlength="4" placeholder="🃏" value="${esc(b.emoji)}"><input class="campo" id="b-lema" maxlength="40" placeholder="Frase curta" value="${esc(b.lema)}"></div>
+      <b>Jogo</b><select class="campo" id="b-jogo" ${b.id ? 'disabled' : ''}>${Object.entries(JOGO).map(([id, n]) => `<option value="${id}" ${(b.jogo ?? 'testa') === id ? 'selected' : ''}>${n}</option>`).join('')}</select>
       <b>Quem vê</b><select class="campo" id="b-acesso">${Object.entries(ACESSO).map(([id, n]) => `<option value="${id}" ${b.acesso === id ? 'selected' : ''}>${n}</option>`).join('')}</select>
-      <textarea class="campo area" id="b-palavras" rows="12" placeholder="Uma palavra por linha">${esc(b.palavras.join('\n'))}</textarea>
+      <textarea class="campo area" id="b-palavras" rows="12" placeholder="Uma por linha. No Eu Nunca e no Mais Provável, escreve só o fim da frase.">${esc(b.palavras.join('\n'))}</textarea>
       ${botao('adminBaralhoGravar', 'Guardar baralho', 'ouro')}`);
   }
 
@@ -124,7 +126,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminBaralhoNovo: () => { editar = { nome: '', emoji: '', lema: '', acesso: 'gratis', cor: Math.floor(Math.random() * 8), palavras: [] }; mostrarBaralho(); scrollTo(0, 0); },
     adminBaralho: async (d) => { const r = await pedir('baralho', { id: d.v }); if (r) { editar = r.baralho; mostrarBaralho(); scrollTo(0, 0); } },
     adminBaralhoGravar: async () => {
-      const b = { ...editar, nome: $('#b-nome').value, emoji: $('#b-emoji').value, lema: $('#b-lema').value, acesso: $('#b-acesso').value, palavras: $('#b-palavras').value.split(/[\n,;]+/) };
+      const b = { ...editar, nome: $('#b-nome').value, emoji: $('#b-emoji').value, lema: $('#b-lema').value, acesso: $('#b-acesso').value, jogo: $('#b-jogo').value };
+      b.palavras = $('#b-palavras').value.split(b.jogo === 'testa' ? /[\n,;]+/ : /\n+/);
       const r = await pedir('guardarBaralho', { dados: b });
       if (r) { editar = null; dados = { aba, r }; mudou(); aviso('Baralho guardado.'); desenhar(); }
     },

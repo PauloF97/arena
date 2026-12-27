@@ -36,3 +36,7 @@ Se a aplicação for para a Google Play ou App Store, as compras têm de passar 
 ## Administração
 
 `JOGATANA_ADMIN` = email(s) do administrador, separados por vírgulas. A conta com esse email só passa a administradora depois de definir a palavra-passe por «Esqueci a palavra-passe» (prova que lê o email). O painel está no Perfil: resumo e estatísticas, jogadores, loja, jogos e categorias, baralhos do Na Testa. Precisa da migração `jogatana_admin` (tabelas `jogatana_config` e `jogatana_estat`).
+
+## Eu Nunca e Quem É Mais Provável
+
+Código em `public/grupo.js`. Cartas grátis em `public/grupo-cartas.js`; as do Pack Palavras em `grupo-premium.js` e as +18 em `grupo-adultos.js` (só no servidor). Os baralhos destes jogos usam o mesmo sistema do Na Testa (campo `jogo`) e editam-se no painel.

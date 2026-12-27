@@ -58,7 +58,7 @@ export function criarAdministracao({ armazem, gestao, mutar, abertas }) {
       const c = await gestao.ler();
       return {
         loja: c.loja, registos: c.registos, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
-        baralhos: gestao.baralhos(c).map((b) => ({ id: b.id, nome: b.nome, emoji: b.emoji, acesso: b.acesso, palavras: b.palavras.length, escondido: c.escondidos.includes(b.id), criado: c.baralhos.some((x) => x.id === b.id) })),
+        baralhos: gestao.baralhos(c).map((b) => ({ id: b.id, jogo: b.jogo ?? 'testa', nome: b.nome, emoji: b.emoji, acesso: b.acesso, palavras: b.palavras.length, escondido: c.escondidos.includes(b.id), criado: c.baralhos.some((x) => x.id === b.id) })),
         categorias: todasCategorias().map((x) => ({ id: x.id, nome: x.nome, ativa: !c.categorias.includes(x.id) })),
       };
     },
@@ -68,7 +68,7 @@ export function criarAdministracao({ armazem, gestao, mutar, abertas }) {
         if (typeof loja === 'boolean') c.loja = loja;
         if (typeof registos === 'boolean') c.registos = registos;
         if (typeof aviso === 'string') c.aviso = aviso.trim().slice(0, 140);
-        if (['farsante', 'testa'].includes(jogo)) c.jogos = { ...c.jogos, [jogo]: ativo === true };
+        if (['farsante', 'testa', 'nunca', 'provavel'].includes(jogo)) c.jogos = { ...c.jogos, [jogo]: ativo === true };
         if (gestao.packs(c).some((p) => p.id === pack)) {
           const p = { ...c.packs[pack] };
           if (preco !== undefined) p.preco = preco;

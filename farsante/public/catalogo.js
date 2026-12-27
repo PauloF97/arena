@@ -35,6 +35,12 @@ export const ITENS = [
 ];
 export const ITEM = Object.fromEntries(ITENS.map((i) => [i.id, i]));
 
+// baralhos pagos do Eu Nunca e do Quem É Mais Provável, para os mostrar trancados
+export const GRUPO_PAGOS = [
+  { id: 'n-escola', jogo: 'nunca', nome: 'Escola', emoji: '🎒' }, { id: 'n-trabalho', jogo: 'nunca', nome: 'Trabalho', emoji: '💼' }, { id: 'n-festas', jogo: 'nunca', nome: 'Festas', emoji: '🎉' },
+  { id: 'p-casais', jogo: 'provavel', nome: 'Casais', emoji: '💘' }, { id: 'p-trabalho', jogo: 'provavel', nome: 'Trabalho', emoji: '🗂️' }, { id: 'p-viagens', jogo: 'provavel', nome: 'Viagens', emoji: '🧳' },
+];
+
 // categorias de palavras pagas (o conteúdo vive só no servidor)
 export const CATS_PREMIUM = [
   { id: 'musica', nome: 'Música' }, { id: 'viagens', nome: 'Viagens' }, { id: 'anos90', nome: 'Anos 90' },
@@ -45,7 +51,7 @@ export const CATS_PREMIUM = [
 export const PACKS = [
   { id: 'arranque', nome: 'Pack Arranque', preco: 199, lema: '2 bonecos, moldura, cortina e título exclusivos' },
   { id: 'noite', nome: 'Pack Noite', preco: 249, lema: '2 bonecos, moldura, cortina, título e festejo' },
-  { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '6 categorias no Farsante e 6 baralhos no Na Testa', cats: true },
+  { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '6 categorias no Farsante e 12 baralhos nos outros jogos', cats: true },
   { id: 'tudo', nome: 'Pack Tudo', preco: 599, lema: 'Os três packs com desconto', junta: ['arranque', 'noite', 'palavras'] },
 ];
 export const conteudoDoPack = (id) => {

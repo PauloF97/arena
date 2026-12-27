@@ -226,7 +226,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     ronda: ({ sessao, vitoria, jogo: qual }) => jogo(sessao, (d) => {
       if (Date.now() - (d.ultima ?? 0) < eco.INTERVALO_MS) return null;
       d.ultima = Date.now();
-      gestao.contar(qual === 'testa' ? 'ronda_testa' : 'ronda_farsante');
+      gestao.contar(`ronda_${['testa', 'nunca', 'provavel'].includes(qual) ? qual : 'farsante'}`);
       return eco.premiarRonda(d, vitoria === true);
     }, 'Ronda demasiado rápida para dar prémio.'),
     // contas antigas sem data: indica-se uma vez, no perfil, e não se muda
