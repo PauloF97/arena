@@ -22,7 +22,7 @@ async function stripe(caminho, campos, env) {
 export async function criarCompra(contaId, packId, env = process.env) {
   const p = PACKS.find((x) => x.id === packId);
   const s = await stripe('/checkout/sessions', {
-    mode: 'payment', client_reference_id: contaId, 'metadata[app]': 'jogatana', 'metadata[pack]': p.id,
+    mode: 'payment', client_reference_id: contaId, 'payment_intent_data[statement_descriptor_suffix]': 'JOGATANA', 'metadata[app]': 'jogatana', 'metadata[pack]': p.id,
     'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(p.preco),
     'line_items[0][price_data][product_data][name]': `Jogatana · ${p.nome}`,
     success_url: `${base(env)}/?compra={CHECKOUT_SESSION_ID}`, cancel_url: `${base(env)}/?compra=cancelada`,

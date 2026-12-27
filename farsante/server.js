@@ -39,7 +39,7 @@ async function estatico(req, res) {
       f = { dados, etag: `"${createHash('sha1').update(dados).digest('base64url')}"` };
       emMemoriaFicheiros.set(ficheiro, f);
     }
-    const cab = { etag: f.etag, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' };
+    const cab = { etag: f.etag, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', 'strict-transport-security': 'max-age=31536000' };
     if (req.headers['if-none-match']?.replace(/^W\//, '') === f.etag) { res.writeHead(304, cab).end(); return; }
     res.writeHead(200, { ...cab, 'content-type': TIPOS[extname(ficheiro)] ?? 'application/octet-stream' });
     res.end(f.dados);

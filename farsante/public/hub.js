@@ -12,6 +12,13 @@ const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + 
 const guardar = (k, v) => { try { v == null ? localStorage.removeItem('jogatana.' + k) : localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* modo privado */ } };
 
 export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar }) {
+  let vendedor = null; // quem vende, para as condições e a privacidade
+  const quemVende = () => [vendedor?.nome, vendedor?.contacto].filter(Boolean).join(' · ');
+  async function lerVendedor(nomeEcra) {
+    if (vendedor) return;
+    const r = await api('loja');
+    if (r.vendedor) { vendedor = r.vendedor; if (E.ecra === nomeEcra) ECRAS[nomeEcra](); }
+  }
   let pedido = null;   // email para o qual se pediu o código
   let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], instalar = null, aba = 'criar', destino = null;
   if (conta && !conta.caixas) conta = null;   // guardada por uma versão antiga: volta a carregar
@@ -131,21 +138,26 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     },
     privacidade() {
       ecra(null, 'hub texto', `${cabecalho('Privacidade')}
+        <p><b>Responsável pelos dados:</b> ${esc(quemVende())}</p>
         <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a palavra-passe cifrada (nunca em texto), moedas, itens, compras e o número de jogos e vitórias.</p>
         <p>Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
         <p>O email serve para entrar e para recuperar a palavra-passe; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados ficam no Supabase (União Europeia) e o servidor no Render (Frankfurt).</p>
-        <p>Podes apagar a conta no teu perfil, a qualquer momento.</p>
+        <p>Guardamos estes dados enquanto a conta existir. Podes apagar a conta no teu perfil, a qualquer momento.</p>
+        <p>Tens direito a aceder, corrigir, apagar e receber os teus dados, e a opor-te ao seu uso: fala connosco pelo contacto acima. Podes também reclamar na <a href="https://www.cnpd.pt" target="_blank" rel="noopener">CNPD</a>.</p>
         <button class="ligacao" data-a="termos">Condições de compra</button>`);
+      lerVendedor('privacidade');
     },
     termos() {
-      const v = loja.vendedor();
       ecra(null, 'hub texto', `${cabecalho('Condições')}
-        <p><b>Vendedor:</b> ${v?.nome ? `${esc(v.nome)} · ${esc(v.contacto)}` : 'por definir (a loja ainda não está aberta).'}</p>
+        <p><b>Vendedor:</b> ${esc(quemVende())}</p>
         <p>Os packs são conteúdo digital (aparência e categorias de palavras), com preço fixo em euros e IVA incluído. Não dão vantagem no jogo e não são convertíveis em dinheiro.</p>
         <p>São entregues na tua conta logo após o pagamento. Ao comprar pedes essa entrega imediata e reconheces que perdes o direito de livre resolução de 14 dias. Se algo não chegar ou não funcionar, contacta o vendedor.</p>
         <p>As caixas e as moedas ganham-se a jogar e não se vendem.</p>
-        <p>Menores de 18 anos só podem comprar com autorização de quem tem a sua guarda.</p>`);
+        <p>Menores de 18 anos só podem comprar com autorização de quem tem a sua guarda.</p>
+        <p>Cada pessoa usa a sua conta. Não uses o jogo para insultar ou assediar outras pessoas: podemos fechar contas que o façam.</p>
+        <p>Aplica-se a lei portuguesa. Podes reclamar no <a href="https://www.livroreclamacoes.pt" target="_blank" rel="noopener">Livro de Reclamações eletrónico</a> ou recorrer a uma entidade de resolução de litígios de consumo (lista em <a href="https://www.consumidor.gov.pt" target="_blank" rel="noopener">consumidor.gov.pt</a>).</p>`);
+      lerVendedor('termos');
     },
   };
 
