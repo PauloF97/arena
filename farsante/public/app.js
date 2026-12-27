@@ -1,4 +1,5 @@
 import { CATEGORIAS } from './words.js';
+import { sair, entrar, iniciarToque, marcarSentido } from './movimento.js';
 import { IMG } from './images.js';
 import { criarHub } from './hub.js';
 import { criarTesta } from './testa.js';
@@ -109,9 +110,10 @@ function ecra(chave, classe, html) {
   chaveAtual = chave ?? '';
   const mudou = E.ecra + classe !== app.dataset.ecra;
   app.dataset.ecra = E.ecra + classe;
+  if (mudou) sair(app, classe);
   app.className = classe;
   app.innerHTML = html;
-  if (mudou) { void app.offsetWidth; app.classList.add('entra'); }
+  if (mudou) entrar(app);
   window.scrollTo(0, 0);
   return true;
 }
@@ -648,17 +650,22 @@ async function voltar() {
 }
 // o botão "voltar" do Android anda para o ecrã anterior em vez de fechar a aplicação
 history.pushState(null, '');
+iniciarToque();
 addEventListener('popstate', () => {
   // na página principal o "voltar" sai da aplicação, como é normal
   if (E.ecra === 'hub' && !$('#dialogo').innerHTML) return history.back();
-  history.pushState(null, ''); voltar();
+  history.pushState(null, ''); marcarSentido('tras'); voltar();
 });
 // quem chega por um convite entra em ecrã inteiro no primeiro toque
 document.addEventListener('pointerup', () => { if (pedirEcra && E.noJogo) { pedirEcra = false; ecraInteiro(); } });
 
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]');
-  if (el && !el.disabled) ACOES[el.dataset.a]?.(el.dataset, el);
+  if (!el || el.disabled) return;
+  const a = el.dataset.a, abas = ['hub', 'caixas', 'loja', 'perfil'];
+  // voltar, fechar e os separadores à esquerda deslizam ao contrário
+  if (a === 'voltar' || a === 'fechar' || (a === 'nav' && abas.indexOf(el.dataset.v) < abas.indexOf(E.ecra))) marcarSentido('tras');
+  ACOES[a]?.(el.dataset, el);
 });
 document.addEventListener('input', (e) => {
   const i = e.target.dataset.nome;

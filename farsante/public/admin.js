@@ -89,7 +89,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     ligarFormulario();
     const r = await VISTAS[qual].pedir();
     // entretanto a pessoa pode ter mudado de separador ou de ecrã
-    if (!r || meu !== pedido || ficha || editar || !$('.painel-admin')) return;
+    if (!r || meu !== pedido || ficha || editar || !$('#app.painel-admin')) return;
     dados = { aba: qual, r };
     const y = scrollY; moldura(VISTAS[qual].html(r)); ligarFormulario(); scrollTo(0, y);
   }

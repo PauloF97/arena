@@ -93,7 +93,8 @@ video { width: 100%; border-radius: 24px; }
 .cat.on { border: 4px solid var(--ouro); background: #1d1538cc; }
 
 /* folha do tutorial */
-.veu { position: fixed; inset: 0; background: #000a; z-index: 10; }
+.veu { position: fixed; inset: 0; background: #000a; z-index: 10; animation: surgir .2s ease-out; }
+@keyframes surgir { from { opacity: 0; } }
 .folha { position: fixed; z-index: 11; left: 0; right: 0; bottom: 0; max-width: 480px; max-height: 94dvh; overflow-y: auto; margin: 0 auto; background: var(--tinta); border-radius: 44px 44px 0 0; padding: 24px 24px calc(env(safe-area-inset-bottom) + 24px); text-align: center; display: flex; flex-direction: column; gap: 14px; animation: subir .25s ease-out; }
 @keyframes subir { from { transform: translateY(40%); opacity: 0; } }
 .arte-tut { min-height: 270px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 16px; }
@@ -233,8 +234,6 @@ video { width: 100%; border-radius: 24px; }
 @keyframes virar { from { transform: perspective(600px) rotateY(180deg) scale(.6); opacity: 0; } }
 .cronometro { text-shadow: 0 2px 0 #c9bdf5, 0 4px 0 #a896e8, 0 6px 0 #7d69c9, 0 14px 18px #0006; }
 .topo h1, .intro h2, .veredicto { text-shadow: 0 2px 0 #0003, 0 4px 0 #0003, 0 9px 12px #0004; }
-#app.entra:not(.revelar) { animation: aparecer .14s ease-out; }
-@keyframes aparecer { from { opacity: .3; } }
 
 .confetis { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 4; }
 .perdeu .confetis { display: none; }
@@ -447,3 +446,66 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .grafico { display: flex; align-items: flex-end; gap: 4px; height: 90px; padding: 6px; border-radius: 14px; background: #1d153877; }
 .grafico i { flex: 1; min-height: 2px; background: var(--ouro); border-radius: 4px 4px 0 0; }
 .recado { padding: 12px 16px; border-radius: 20px; background: #fff; color: var(--tinta); text-align: center; font-weight: 600; }
+
+/* ---------- movimento ---------- */
+/* o ecrã novo entra peça a peça; usa translate/scale para não estragar os transform de cada peça */
+#app.entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation: chegar .42s cubic-bezier(.2, .85, .25, 1.12) backwards; }
+#app[data-sentido=tras].entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation-name: chegar-tras; }
+#app.entra > :nth-child(2) { animation-delay: .04s; }
+#app.entra > :nth-child(3) { animation-delay: .08s; }
+#app.entra > :nth-child(4) { animation-delay: .12s; }
+#app.entra > :nth-child(5) { animation-delay: .15s; }
+#app.entra > :nth-child(n+6) { animation-delay: .18s; }
+#app.entra > .topo { animation-name: descer; }
+@keyframes chegar { from { opacity: 0; translate: 46px 14px; scale: .94; } }
+@keyframes chegar-tras { from { opacity: 0; translate: -46px 14px; scale: .94; } }
+@keyframes descer { from { opacity: 0; translate: 0 -14px; } }
+/* as grelhas entram carta a carta, a rodar */
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(-n+12) { animation: carta .45s cubic-bezier(.2, .85, .25, 1.2) backwards; }
+@keyframes carta { from { opacity: 0; scale: .7; rotate: x 55deg; translate: 0 22px; } }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(2) { animation-delay: .03s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(3) { animation-delay: .06s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(4) { animation-delay: .09s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(5) { animation-delay: .12s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(6) { animation-delay: .15s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(n+7) { animation-delay: .18s; }
+
+/* o ecrã antigo afasta-se para o fundo */
+.saida { position: fixed; z-index: 2; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; pointer-events: none; animation: partir .24s ease-in forwards; }
+.saida > div { display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 22px); }
+.saida.para-tras { animation-name: partir-tras; }
+/* apaga-se cedo, para os dois ecrãs não se misturarem */
+@keyframes partir { 55% { opacity: 0; } to { opacity: 0; transform: perspective(900px) translateX(-40%) rotateY(18deg) scale(.88); } }
+@keyframes partir-tras { 55% { opacity: 0; } to { opacity: 0; transform: perspective(900px) translateX(40%) rotateY(-18deg) scale(.88); } }
+
+/* formas a flutuar no fundo, por trás de tudo */
+.hub, .grelha { isolation: isolate; }
+#app:is(.hub, .grelha)::before, #app:is(.hub, .grelha)::after { content: ''; position: fixed; z-index: -1; pointer-events: none; }
+#app:is(.hub, .grelha)::before { width: 170px; height: 170px; top: 16%; left: max(-60px, calc(50% - 300px)); border-radius: 50%; background: radial-gradient(circle at 34% 30%, #fff6, #8f6cff55 40%, #2a1a6e22 72%); animation: boiar 11s ease-in-out infinite alternate; }
+#app:is(.hub, .grelha)::after { width: 120px; height: 120px; bottom: 14%; right: max(-34px, calc(50% - 274px)); border-radius: 30px; background: linear-gradient(145deg, #ff9fd055, #ff6fae18 55%, #0000002a); box-shadow: inset 3px 3px 0 #fff3, inset -6px -8px 0 #0002; animation: rodar 14s ease-in-out infinite alternate; }
+@keyframes boiar { to { translate: 46px 70px; scale: 1.15; } }
+@keyframes rodar { from { rotate: -18deg; } to { rotate: 34deg; translate: -40px -80px; } }
+
+/* cartões de jogo: capa a flutuar, profundidade e reflexo */
+.jogo { position: relative; overflow: hidden; flex: none; }
+.jogo .palco { animation: flutuar 4.5s ease-in-out infinite alternate; }
+.jogo .palco img { translate: calc(var(--gx, 0) * 12px) calc(var(--gy, 0) * 8px); scale: 1.03; filter: drop-shadow(0 14px 14px #0006); }
+@keyframes flutuar { to { translate: 0 -8px; } }
+.jogo:not(.breve)::after { content: ''; position: absolute; top: -20%; bottom: -20%; width: 34%; left: 0; background: linear-gradient(90deg, #fff0, #fff3, #fff0); transform: translateX(-160%) skewX(-18deg); animation: reflexo 6s ease-in-out infinite; pointer-events: none; }
+@keyframes reflexo { 0%, 62% { transform: translateX(-160%) skewX(-18deg); } 90%, 100% { transform: translateX(420%) skewX(-18deg); } }
+.jogar, .prenda { animation: pulsar 2.2s ease-in-out infinite; }
+@keyframes pulsar { 50% { scale: 1.035; } }
+.caixa3d:has(.mini.ouro) .bau { animation: abanar 2.4s ease-in-out infinite; }
+@keyframes abanar { 0%, 60%, 100% { rotate: 0deg; } 68% { rotate: -9deg; } 76% { rotate: 8deg; } 84% { rotate: -5deg; } 92% { rotate: 3deg; } }
+
+/* toque */
+:is(.jogo, .pack, .caixa3d, .baralho, .modo, .cartao, .item, .cat, .voto) { transition: transform .22s cubic-bezier(.2, .9, .3, 1.5), box-shadow .2s, border-color .2s; }
+:is(.jogo, .pack, .caixa3d, .baralho, .modo, .cartao, .item, .cat, .voto).inclina { transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) scale(.97); transition-duration: .08s; }
+.abas button, .chip, .filtros button, .barra-nav button { transition: background .2s, color .2s, opacity .2s, scale .15s; }
+.abas button:active, .chip:active, .filtros button:active, .barra-nav button:active, .icb:active, .mini:not(:disabled):active { scale: .9; }
+.barra-nav button span { transition: translate .25s cubic-bezier(.2, .9, .3, 1.8), scale .25s cubic-bezier(.2, .9, .3, 1.8); }
+.barra-nav button.on span { translate: 0 -4px; scale: 1.18; }
+.caixa { animation: saltar .28s cubic-bezier(.2, .9, .3, 1.4); }
+@keyframes saltar { from { opacity: 0; scale: .7; rotate: x 35deg; } }
+.folha { animation: subir .34s cubic-bezier(.2, .9, .3, 1.15); }
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
