@@ -568,3 +568,16 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .conquistas small { font-size: 12px; min-height: 30px; }
 .conquistas .barra { width: 100%; }
 .numero-grande { text-align: center; font-size: clamp(90px, 34vw, 170px); font-weight: 700; line-height: 1.1; }
+/* página principal: os jogos em lista ou em grelha */
+.jogos { display: flex; flex-direction: column; gap: 22px; flex: none; }
+.palco.foto img { object-fit: cover; border-radius: 24px; margin-top: 14px; }
+.jogos.grelha-jogos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; align-items: stretch; }
+.grelha-jogos .jogo { padding: 0 9px 12px; border-radius: 24px; gap: 3px; }
+.grelha-jogos .palco.foto img { border-radius: 16px; margin-top: 9px; }
+.grelha-jogos .jogo b { font-size: 19px; line-height: 1.15; }
+.grelha-jogos .jogo small { font-size: 13px; line-height: 1.25; }
+.grelha-jogos .etiquetas { display: none; }
+.grelha-jogos .jogar { margin-top: auto; padding: 8px; font-size: 18px; box-shadow: 0 4px 0 #b86f00; }
+.grelha-jogos .jogo.breve { justify-content: center; padding: 14px 10px; }
+.grelha-jogos .jogo.breve b { font-size: 17px; }
+.capa-admin { width: 100%; max-width: 260px; aspect-ratio: 900 / 560; object-fit: cover; border-radius: 14px; align-self: center; background: #0004; }

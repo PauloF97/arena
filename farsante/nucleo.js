@@ -15,7 +15,7 @@ export function criarNucleo({ armazem, email, difundir, exigeConta = false, adia
       if (metodo !== 'POST' || (op !== 'sala' && !contas.existe(op))) return resposta(404, erro('Não existe.'));
       // exige JSON: um formulário de outro site não consegue fazer este pedido
       if (!String(tipo).startsWith('application/json')) return resposta(415, erro('Pedido inválido.'));
-      if (texto.length > (op === 'admin' ? 64_000 : 4096)) return resposta(413, erro('Pedido demasiado grande.'));
+      if (texto.length > (op === 'admin' ? 450_000 : 4096)) return resposta(413, erro('Pedido demasiado grande.'));
       let corpo;
       try { corpo = JSON.parse(texto); } catch { return resposta(400, erro('Pedido inválido.')); }
       if (!corpo || typeof corpo !== 'object') return resposta(400, erro('Pedido inválido.'));

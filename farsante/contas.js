@@ -87,6 +87,9 @@ export function emMemoria(ficheiro = null) {
       gravarExtra();
     },
     async estatLer(desde) { return guardado.estat.filter((x) => x.dia >= desde); },
+    // no computador a foto vai dentro do próprio endereço
+    async capaGravar(nome, bytes, tipo) { return `data:${tipo};base64,${bytes.toString('base64')}`; },
+    async capaApagar() {},
     async listar(q, salto) {
       const t = q.toLowerCase(), l = [...contas.values()].filter((c) => c.email.includes(t) || c.nome.toLowerCase().includes(t)).reverse();
       return { total: l.length, contas: l.slice(salto, salto + 20).map((c) => ({ id: c.id, email: c.email, nome: c.nome, jogos: c.jogos, criado: c.criado, visto: c.dados.visto, bloqueado: !!c.dados.bloqueado })) };
@@ -110,7 +113,18 @@ export function noSupabase({ url, chave, segredo }) {
     if (!r.ok) throw new Error(`jogatana_${fn} ${r.status} ${(await r.text()).slice(0, 200)}`);
     return r.status === 204 ? null : r.json().catch(() => null);
   }
+  // fotos de capa dos jogos: balde público do Storage
+  const balde = `${url.replace(/\/$/, '')}/storage/v1/object`;
+  async function ficheiro(caminho, metodo, corpo, tipo) {
+    const r = await fetch(`${balde}/${caminho}`, { method: metodo, headers: { apikey: chave, authorization: `Bearer ${chave}`, ...(tipo ? { 'content-type': tipo, 'cache-control': 'max-age=31536000' } : {}) }, body: corpo, signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error(`storage ${metodo} ${r.status} ${(await r.text()).slice(0, 200)}`);
+  }
   return {
+    async capaGravar(nome, bytes, tipo) { await ficheiro(`jogatana-capas/${nome}`, 'POST', bytes, tipo); return `${balde}/public/jogatana-capas/${nome}`; },
+    async capaApagar(endereco) {
+      const nome = endereco.split('/jogatana-capas/')[1];
+      if (nome) await ficheiro(`jogatana-capas/${nome}`, 'DELETE');
+    },
     criar: ({ email, nome, pass }) => rpc('criar', { p_email: email, p_nome: nome, p_pass: pass }),
     porEmail: (email) => rpc('por_email', { p_email: email }),
     porSessao: (h) => rpc('por_sessao', { p_hash: h }),

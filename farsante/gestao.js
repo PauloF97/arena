@@ -12,7 +12,7 @@ import { PREMIUM } from './premium.js';
 // +18 nunca se vende: a Stripe restringe conteúdo para adultos
 export const ACESSOS = ['gratis', 'pago', 'adultos'];
 export const JOGOS_COM_BARALHOS = ['testa', 'nunca', 'provavel'];
-const DEFEITO = { v: 0, loja: true, registos: true, adultos: false, semFiltros: false, aviso: '', jogos: {}, packs: {}, baralhos: [], escondidos: [], categorias: [] };
+const DEFEITO = { v: 0, loja: true, registos: true, adultos: false, semFiltros: false, aviso: '', jogos: {}, packs: {}, baralhos: [], escondidos: [], categorias: [], disposicao: 'grelha', capas: {} };
 const com = (lista, acesso) => lista.map((b) => ({ jogo: 'testa', ...b, acesso }));
 const DE_ORIGEM = [...com([...BARALHOS, ...CARTAS], 'gratis'), ...com([...TESTA_PREMIUM, ...GRUPO_PREMIUM], 'pago'), ...com([...TESTA_ADULTOS, ...GRUPO_ADULTOS], 'adultos')];
 export const todasCategorias = () => [...CATEGORIAS, ...PREMIUM];
@@ -50,7 +50,7 @@ export function criarGestao(armazem, adiar = (p) => p) {
     const c = await ler();
     const origem = new Set(DE_ORIGEM.filter((b) => b.acesso !== 'adultos').map((b) => b.id));
     return {
-      v: c.v, aviso: c.aviso, jogos: c.jogos, categorias: c.categorias,
+      v: c.v, aviso: c.aviso, jogos: c.jogos, categorias: c.categorias, disposicao: c.disposicao, capas: c.capas,
       packs: Object.fromEntries(packs(c).map((p) => [p.id, { nome: p.nome, preco: p.preco, ativo: p.ativo }])),
       escondidos: c.escondidos.filter((id) => origem.has(id)),
       baralhos: visiveis(c, 'gratis').filter((b) => c.baralhos.some((x) => x.id === b.id)),

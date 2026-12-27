@@ -47,7 +47,7 @@ Deno.serve(async (req: Request) => {
   const responder = (estado: number, corpo: unknown) => new Response(JSON.stringify(corpo), { status: estado, headers: { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' } });
   if (!op) return responder(404, { erro: 'Não existe.' });
   try {
-    if (Number(req.headers.get('content-length') ?? 0) > 200_000) return responder(413, { erro: 'Pedido demasiado grande.' });
+    if (Number(req.headers.get('content-length') ?? 0) > (op === 'admin' ? 450_000 : 200_000)) return responder(413, { erro: 'Pedido demasiado grande.' });
     const texto = await req.text();
     const n = await preparar();
     const r = await n.tratar(op, {

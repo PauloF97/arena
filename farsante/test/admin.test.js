@@ -64,3 +64,21 @@ test('painel: só o dono do email, e o que muda faz efeito', async () => {
   await adm('guardar', { registos: false });
   assert.ok((await registar('outro@exemplo.pt')).erro);
 });
+
+test('painel: grelha ou lista, e a foto de capa de cada jogo', async () => {
+  const chefe = await registar('chefe@exemplo.pt');
+  await api('recuperar', { email: 'chefe@exemplo.pt' });
+  const codigo = enviados.at(-1).texto.match(/\b\d{6}\b/)[0];
+  const { sessao } = await api('redefinir', { email: 'chefe@exemplo.pt', codigo, pass: 'nova-12345' });
+  const adm = (acao, corpo) => api('admin', { sessao: sessao ?? chefe.sessao, acao, ...corpo });
+  assert.equal((await api('config')).disposicao, 'grelha');
+  await adm('guardar', { disposicao: 'lista' });
+  assert.equal((await api('config')).disposicao, 'lista');
+  const jpeg = `data:image/jpeg;base64,${Buffer.from([0xff, 0xd8, 0xff, 0xd9]).toString('base64')}`;
+  assert.equal((await adm('capa', { jogo: 'testa', imagem: jpeg })).capas.testa, jpeg);
+  assert.ok((await adm('capa', { jogo: 'testa', imagem: 'data:image/jpeg;base64,QUJD' })).erro, 'não é uma imagem');
+  assert.ok((await adm('capa', { jogo: 'outro', imagem: jpeg })).erro);
+  assert.equal((await api('config')).capas.testa, jpeg);
+  await adm('capa', { jogo: 'testa', imagem: null });
+  assert.deepEqual((await api('config')).capas, {});
+});

@@ -5,6 +5,18 @@ import { todasCategorias } from './gestao.js';
 import { CATEGORIAS } from './public/words.js';
 
 const erro = (msg) => ({ erro: msg });
+const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero'];
+const MAX_FOTO = 300_000;
+
+// só aceita uma imagem a sério (confirma os primeiros bytes), já ajustada no telemóvel
+function lerFoto(imagem) {
+  const m = /^data:(image\/(webp|jpeg|png));base64,([A-Za-z0-9+/]+=*)$/.exec(typeof imagem === 'string' ? imagem : '');
+  if (!m) return null;
+  const [, tipo, ext, dados] = m, bytes = Buffer.from(dados, 'base64');
+  const boa = ext === 'webp' ? bytes.toString('latin1', 0, 4) === 'RIFF' && bytes.toString('latin1', 8, 12) === 'WEBP'
+    : ext === 'jpeg' ? bytes[0] === 0xff && bytes[1] === 0xd8 : bytes.toString('latin1', 1, 4) === 'PNG';
+  return boa && bytes.length <= MAX_FOTO ? { tipo, ext, bytes } : null;
+}
 const dia = (antes = 0) => new Date(Date.now() - antes * 86_400_000).toISOString().slice(0, 10);
 const inteiro = (x, min, max) => (Number.isInteger(x) && x >= min && x <= max ? x : null);
 
@@ -59,20 +71,21 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
     async definicoes() {
       const c = await gestao.ler();
       return {
-        loja: c.loja, registos: c.registos, adultos: c.adultos, semFiltros: c.semFiltros, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
+        loja: c.loja, disposicao: c.disposicao, capas: c.capas, registos: c.registos, adultos: c.adultos, semFiltros: c.semFiltros, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
         baralhos: gestao.baralhos(c).map((b) => ({ id: b.id, jogo: b.jogo ?? 'testa', nome: b.nome, emoji: b.emoji, acesso: b.acesso, palavras: b.palavras.length, escondido: c.escondidos.includes(b.id), criado: c.baralhos.some((x) => x.id === b.id) })),
         categorias: todasCategorias().map((x) => ({ id: x.id, nome: x.nome, ativa: !c.categorias.includes(x.id) })),
       };
     },
-    async guardar({ adultos, semFiltros, loja, registos, aviso, jogo, ativo, pack, preco, nome, categoria, baralho: id, escondido }) {
+    async guardar({ disposicao, adultos, semFiltros, loja, registos, aviso, jogo, ativo, pack, preco, nome, categoria, baralho: id, escondido }) {
       if (preco !== undefined && inteiro(preco, 50, 100_000) === null) return erro('O preço tem de ser pelo menos 0,50 €.');
       await gestao.gravar((c) => {
+        if (['grelha', 'lista'].includes(disposicao)) c.disposicao = disposicao;
         if (typeof adultos === 'boolean') c.adultos = adultos;
         if (typeof semFiltros === 'boolean') c.semFiltros = semFiltros;
         if (typeof loja === 'boolean') c.loja = loja;
         if (typeof registos === 'boolean') c.registos = registos;
         if (typeof aviso === 'string') c.aviso = aviso.trim().slice(0, 140);
-        if (['farsante', 'testa', 'nunca', 'provavel', 'numero'].includes(jogo)) c.jogos = { ...c.jogos, [jogo]: ativo === true };
+        if (IDS_JOGOS.includes(jogo)) c.jogos = { ...c.jogos, [jogo]: ativo === true };
         if (gestao.packs(c).some((p) => p.id === pack)) {
           const p = { ...c.packs[pack] };
           if (preco !== undefined) p.preco = preco;
@@ -88,6 +101,21 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
         }
         if (typeof id === 'string') c.escondidos = [...c.escondidos.filter((x) => x !== id), ...(escondido === true ? [id] : [])];
       });
+      return ACOES.definicoes();
+    },
+    // foto de capa de um jogo; sem imagem volta à de origem
+    async capa({ jogo, imagem }) {
+      if (!IDS_JOGOS.includes(jogo)) return erro('Esse jogo não existe.');
+      const foto = imagem ? lerFoto(imagem) : null;
+      if (imagem && !foto) return erro('Essa foto não serve. Tenta outra.');
+      const nova = foto ? await armazem.capaGravar(`${jogo}-${Date.now()}.${foto.ext}`, foto.bytes, foto.tipo) : null;
+      let antiga;
+      await gestao.gravar((c) => {
+        antiga = c.capas[jogo];
+        const { [jogo]: _, ...resto } = c.capas;
+        c.capas = nova ? { ...resto, [jogo]: nova } : resto;
+      });
+      if (antiga) await armazem.capaApagar(antiga).catch((e) => console.error('capa antiga:', e.message));
       return ACOES.definicoes();
     },
     async baralho({ id }) {

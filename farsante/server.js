@@ -57,7 +57,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
     const op = req.url.match(/^\/api\/([a-z]+)$/)?.[1];
     if (!op) return estatico(req, res);
     let texto = '';
-    const limite = op === 'stripe' ? 200_000 : op === 'admin' ? 64_000 : 8000;
+    const limite = op === 'stripe' ? 200_000 : op === 'admin' ? 450_000 : 8000;
     for await (const bocado of req) { texto += bocado; if (texto.length > limite) return res.writeHead(413).end(); }
     const r = await nucleo.tratar(op, { metodo: req.method, tipo: req.headers['content-type'], texto, assinatura: req.headers['stripe-signature'],
       ip: String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0].trim() });

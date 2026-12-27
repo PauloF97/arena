@@ -84,7 +84,8 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   const ECRAS = {
     ...loja.ECRAS,
     hub() {
-      const cartoes = JOGOS.filter((j) => cfg.jogos[j.id] !== false).map((j) => `<button class="jogo" data-a="jogar" data-id="${j.id}"><span class="palco"><img src="${j.capa}" alt=""></span><b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span><span class="jogar">${conta ? 'Jogar' : 'Criar conta e jogar'}</span></button>`).join('');
+      const grelha = cfg.disposicao !== 'lista';
+      const cartoes = JOGOS.filter((j) => cfg.jogos[j.id] !== false).map((j) => `<button class="jogo" data-a="jogar" data-id="${j.id}"><span class="palco ${cfg.capas?.[j.id] ? 'foto' : ''}"><img src="${esc(cfg.capas?.[j.id] ?? j.capa)}" alt=""></span><b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span><span class="jogar">${conta || grelha ? 'Jogar' : 'Criar conta e jogar'}</span></button>`).join('');
       const hoje = new Date().toISOString().slice(0, 10);
       const prenda = conta && conta.prenda.dia !== hoje ? '<button class="prenda" data-a="prenda">🎁 <b>Prenda de hoje</b><span>Abrir</span></button>' : '';
       const ios = /iphone|ipad/i.test(navigator.userAgent);
@@ -92,8 +93,8 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       const recado = cfg.aviso ? `<p class="recado">📣 ${esc(cfg.aviso)}</p>` : '';
       ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo"><img src="img/logo.webp" alt="Jogatana"></h1>
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
-        <p class="lema">Jogos para jogar com amigos</p>${recado}${prenda}${cartoes}
-        <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div>
+        <p class="lema">Jogos para jogar com amigos</p>${recado}${prenda}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}
+        <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div></div>
         <footer>${dica}<button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
     },
     conta() {

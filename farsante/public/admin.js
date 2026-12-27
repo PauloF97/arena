@@ -1,9 +1,31 @@
 // Painel de administração. O servidor confirma em cada pedido que a conta é a do administrador.
+import { IMG } from './images.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['baralhos', 'Baralhos']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['sala', 'Salas criadas'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
+
+// corta ao centro para o formato das capas, reduz e comprime, para qualquer foto servir
+export async function ajustarFoto(ficheiro, largura = 900, altura = 560) {
+  const endereco = URL.createObjectURL(ficheiro);
+  try {
+    const img = new Image();
+    img.src = endereco;
+    await img.decode();
+    const escala = Math.max(largura / img.naturalWidth, altura / img.naturalHeight);
+    const w = largura / escala, h = altura / escala;
+    const tela = Object.assign(document.createElement('canvas'), { width: largura, height: altura });
+    tela.getContext('2d').drawImage(img, (img.naturalWidth - w) / 2, (img.naturalHeight - h) / 2, w, h, 0, 0, largura, altura);
+    for (const q of [0.85, 0.7, 0.55, 0.4]) {
+      let dados = tela.toDataURL('image/webp', q);
+      // há telemóveis que não sabem gravar webp
+      if (!dados.startsWith('data:image/webp')) dados = tela.toDataURL('image/jpeg', q);
+      if (dados.length < 350_000) return dados;
+    }
+    throw new Error('foto demasiado pesada');
+  } finally { URL.revokeObjectURL(endereco); }
+}
 
 export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou }) {
   let aba = 'resumo', dados = null, busca = '', salto = 0, ficha = null, editar = null, pedido = 0;
@@ -50,7 +72,11 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       pedir: () => pedir('definicoes'),
       html: (r) => `<div class="linha-admin"><b>Aviso na página principal</b><input class="campo" id="aviso-geral" maxlength="140" placeholder="Ex.: Novos baralhos de Natal!" value="${esc(r.aviso)}">${botao('adminAvisoGeral', 'Guardar aviso', 'ouro')}</div>
         <div class="linha-admin"><b>Criar contas</b><small>${r.registos ? 'Abertas' : 'Fechadas'}</small>${botao('adminRegistos', r.registos ? 'Fechar registos' : 'Abrir registos')}</div>
-        ${[['farsante', 'Farsante'], ...Object.entries(JOGO), ['numero', 'Adivinha o Número']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>${botao('adminJogo', r.jogos[id] === false ? 'Ligar' : 'Desligar', '', `data-v="${id}" data-on="${r.jogos[id] === false ? '1' : ''}"`)}</div>`).join('')}
+        <div class="linha-admin"><b>Página principal</b><div class="linha">${[['grelha', 'Grelha'], ['lista', 'Lista']].map(([v, n]) => botao('adminDisposicao', n, r.disposicao === v ? 'on' : '', `data-v="${v}"`)).join('')}</div></div>
+        <p class="nota">As fotos são cortadas ao centro e ajustadas sozinhas ao tamanho certo (horizontais ficam melhor).</p>
+        ${[['farsante', 'Farsante'], ...Object.entries(JOGO), ['numero', 'Adivinha o Número']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>
+          <img class="capa-admin" src="${esc(r.capas?.[id] ?? IMG.jogos[id])}" alt="">
+          <div class="linha"><label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="${id}" hidden></label>${r.capas?.[id] ? botao('adminCapaOriginal', 'Foto original', '', `data-v="${id}"`) : ''}${botao('adminJogo', r.jogos[id] === false ? 'Ligar' : 'Desligar', '', `data-v="${id}" data-on="${r.jogos[id] === false ? '1' : ''}"`)}</div></div>`).join('')}
         ${[['adultos', '🔞 Só para adultos', 'Picante, mas sem exageros'], ['semFiltros', '🔥 +18 Sem filtros', 'Muito mais atrevido']].map(([id, n, t]) => `<div class="linha-admin"><b>${n}</b><small>${r[id] ? 'Ligado' : 'Desligado'} · ${t}. Grátis, só para maiores de 18.</small>${botao('adminAdulto', r[id] ? 'Desligar' : 'Ligar', '', `data-v="${id}" data-on="${r[id] ? '' : '1'}"`)}</div>`).join('')}
         <b>Categorias do Farsante</b><div class="chips">${r.categorias.map((c) => `<button class="chip ${c.ativa ? 'on' : ''}" data-a="adminCategoria" data-v="${c.id}" data-on="${c.ativa ? '' : '1'}">${esc(c.nome)}</button>`).join('')}</div>`,
     },
@@ -99,7 +125,16 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
   }
   function ligarFormulario() {
     $('#procurar')?.addEventListener('submit', (e) => { e.preventDefault(); busca = e.target.q.value.trim(); salto = 0; desenhar(); });
+    document.querySelectorAll('#app [data-capa]').forEach((campo) => campo.addEventListener('change', async () => {
+      const ficheiro = campo.files[0];
+      if (!ficheiro) return;
+      aviso('A enviar a foto…');
+      let imagem;
+      try { imagem = await ajustarFoto(ficheiro); } catch { return aviso('Não consegui abrir essa foto.'); }
+      await mandarCapa(campo.dataset.capa, imagem);
+    }));
   }
+  const mandarCapa = async (jogo, imagem) => { const r = await pedir('capa', { jogo, imagem }); if (r) { dados = { aba, r }; mudou(); aviso('Guardado.'); desenhar(); } };
   const guardar = async (corpo) => { const r = await pedir('guardar', corpo); if (r) { dados = { aba, r }; mudou(); aviso('Guardado.'); desenhar(); } };
   const comFicha = async (acao, corpo) => { const r = await pedir(acao, { id: ficha.id, ...corpo }); if (r?.ficha) { ficha = r.ficha; aviso('Feito.'); mostrarFicha(); } };
 
@@ -125,6 +160,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       if (d.on && !(await confirmar('Ligar conteúdo para adultos? A Stripe não gosta deste conteúdo e pode limitar a tua conta.'))) return;
       guardar({ [d.v]: !!d.on });
     },
+    adminDisposicao: (d) => guardar({ disposicao: d.v }),
+    adminCapaOriginal: (d) => mandarCapa(d.v, null),
     adminRegistos: () => guardar({ registos: !dados.r.registos }),
     adminJogo: (d) => guardar({ jogo: d.v, ativo: !!d.on }),
     adminCategoria: (d) => guardar({ categoria: d.v, ativo: !!d.on }),
