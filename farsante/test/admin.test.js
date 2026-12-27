@@ -45,15 +45,16 @@ test('painel: só o dono do email, e o que muda faz efeito', async () => {
   await adm('guardar', { categoria: 'natal', ativo: false });
   await adm('guardar', { baralho: 'animais', escondido: true });
   await adm('guardarBaralho', { dados: { nome: 'Do chefe', acesso: 'gratis', palavras: ['um', 'dois', 'três', 'quatro', 'cinco'] } });
-  await adm('guardarBaralho', { dados: { nome: 'Picante', acesso: 'adultos', palavras: ['a', 'b', 'c', 'd', 'e'] } });
+  await adm('guardarBaralho', { dados: { nome: 'Pago', acesso: 'pago', palavras: ['a', 'b', 'c', 'd', 'e'] } });
   const cfg = await api('config');
   assert.equal(cfg.packs.arranque.preco, 149);
   assert.equal(cfg.aviso, 'Olá a todos');
   assert.equal(cfg.jogos.testa, false);
   assert.deepEqual(cfg.categorias, ['natal']);
   assert.deepEqual(cfg.escondidos, ['animais']);
-  assert.deepEqual(cfg.baralhos.map((b) => b.nome), ['Do chefe'], 'os +18 não vão na configuração pública');
-  assert.ok((await api('palavras', { sessao })).testa.some((b) => b.nome === 'Picante'));
+  assert.deepEqual(cfg.baralhos.map((b) => b.nome), ['Do chefe'], 'os pagos não vão na configuração pública');
+  await adm('dar', { id: (await adm('jogadores', { q: 'chefe' })).contas[0].id, pack: 'palavras' });
+  assert.ok((await api('palavras', { sessao })).testa.some((b) => b.nome === 'Pago'));
   assert.ok((await adm('guardar', { pack: 'arranque', preco: 10 })).erro);
 
   await adm('guardar', { registos: false });

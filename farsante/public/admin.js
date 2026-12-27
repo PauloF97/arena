@@ -3,7 +3,7 @@ const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['baralhos', 'Baralhos']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['sala', 'Salas criadas'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
-const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18 grátis' };
+const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras' };
 
 export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou }) {
   let aba = 'resumo', dados = null, busca = '', salto = 0, ficha = null, editar = null, pedido = 0;

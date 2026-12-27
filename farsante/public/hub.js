@@ -46,7 +46,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
-  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${cfg.v}|7`;
+  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${cfg.v}|8`;
   async function carregarPalavras() {
     const r = await api('palavras');
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
@@ -163,7 +163,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     privacidade() {
       ecra(null, 'hub texto', `${cabecalho('Privacidade')}
         <p><b>Responsável pelos dados:</b> ${esc(quemVende())}</p>
-        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para mostrar só o que é adequado à tua idade), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias e o último dia em que usaste a aplicação. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
+        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias e o último dia em que usaste a aplicação. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
         <p>Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
         <p>O email serve para entrar e para recuperar a palavra-passe; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados ficam no Supabase (União Europeia) e o servidor no Render (Frankfurt).</p>

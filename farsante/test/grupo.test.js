@@ -6,7 +6,6 @@ import { conteudoDoPack, PACKS } from '../public/catalogo.js';
 import { entregarPack } from '../economia.js';
 import { CARTAS } from '../public/grupo-cartas.js';
 import { GRUPO_PREMIUM } from '../grupo-premium.js';
-import { GRUPO_ADULTOS } from '../grupo-adultos.js';
 
 const srv = criarServidor();
 await new Promise((r) => srv.listen(0, r));
@@ -21,17 +20,18 @@ test('prémios: quem leva mais votos é a estrela e os empates contam para todos
   assert.equal(r.find((x) => x.nome === 'Eva').titulo, 'Discrição total');
 });
 
-test('baralhos: ids únicos, os trancados batem certo e os +18 só vão para adultos', async () => {
-  const todos = [...CARTAS, ...GRUPO_PREMIUM, ...GRUPO_ADULTOS];
+test('baralhos: ids únicos, os trancados batem certo e não há nada +18', async () => {
+  const todos = [...CARTAS, ...GRUPO_PREMIUM];
   assert.equal(new Set(todos.map((b) => b.id)).size, todos.length);
   for (const b of todos) assert.ok(b.palavras.length >= 20 && b.palavras.every((c) => c && !c.endsWith('?')), b.id);
   const criar = async (email, nasc) => (await api('registar', { nome: 'x', email, pass: 'segredo-123', consentimento: true, nasc })).sessao;
   const adulto = await api('palavras', { sessao: await criar('a@exemplo.pt', '1990-01-01') });
   const menor = await api('palavras', { sessao: await criar('m@exemplo.pt', '2012-01-01') });
-  assert.deepEqual(adulto.testa.map((b) => b.id), ['t-18', 'n-18', 'p-18']);
+  assert.deepEqual(adulto.testa.map((b) => b.id), []);
   assert.deepEqual(menor.testa, []);
   // nada +18 aparece trancado nem à venda
   assert.ok([...adulto.trancados, ...menor.trancados].every((b) => b.pack === 'palavras' && !b.id.includes('18')));
+  assert.equal(adulto.trancados.length, menor.trancados.length);
   assert.ok(menor.trancados.some((b) => b.pack === 'palavras'));
 });
 

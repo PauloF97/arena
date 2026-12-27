@@ -234,10 +234,9 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     async palavras({ sessao }) {
       const c = await utilizador(sessao);
       const cats = c?.dados?.cats ?? [], cfg = await gestao.ler();
-      const adulto = idade(c?.dados?.nasc) >= 18;
       return {
         categorias: PREMIUM.filter((x) => cats.includes(x.id)),
-        testa: [...(adulto ? gestao.visiveis(cfg, 'adultos') : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
+        testa: [...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
         trancados: c ? gestao.trancados(cfg, cats.length > 0) : [],
       };
     },
