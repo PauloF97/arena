@@ -28,6 +28,6 @@ test('baralhos: ids únicos, os trancados batem certo e os +18 só vão para adu
   const criar = async (email, nasc) => (await api('registar', { nome: 'x', email, pass: 'segredo-123', consentimento: true, nasc })).sessao;
   const adulto = await api('palavras', { sessao: await criar('a@exemplo.pt', '1990-01-01') });
   const menor = await api('palavras', { sessao: await criar('m@exemplo.pt', '2012-01-01') });
-  assert.deepEqual(adulto.testa.map((b) => b.id), ['t-18', 'n-18', 'p-18']);
+  assert.deepEqual(adulto.testa.map((b) => b.id), ['t-18', 't-18x', 'n-18', 'p-18', 'n-18x', 'p-18x']);
   assert.deepEqual(menor.testa, []);
 });
