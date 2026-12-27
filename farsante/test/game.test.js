@@ -2,6 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIAS } from '../public/words.js';
 import { distribuir, papel, impostores, contar, apanhados, configurar, maxImpostores, acertou } from '../public/game.js';
+import { PREMIUM } from '../premium.js';
 import { IMG } from '../public/images.js';
 import { existsSync } from 'node:fs';
 
@@ -56,4 +57,14 @@ test('reviravolta: os três tipos, e nunca quando está desligada', () => {
 test('todas as imagens da lista existem', () => {
   const todas = [...IMG.avatares, ...IMG.intro, ...Object.values(IMG.modos), ...Object.values(IMG.categorias), ...Object.values(IMG.jogos), IMG.mao, IMG.icone];
   for (const f of todas) assert.ok(existsSync(new URL('../public/' + f, import.meta.url)), f);
+});
+
+test('dica difícil: todas as palavras têm uma, diferente da normal', () => {
+  for (const cat of [...CATEGORIAS, ...PREMIUM]) assert.ok(cat.palavras.every((x) => x.dd && x.dd !== x.d), cat.id);
+  const todas = [CATEGORIAS[2]];
+  for (const dificil of [false, true]) {
+    const r = distribuir(4, { dificil }, Math.random, new Set(), todas);
+    const x = todas[0].palavras.find((y) => y.p === r.palavra);
+    assert.equal(papel(r, r.imp.indexOf(true)).dica, dificil ? x.dd : x.d);
+  }
 });

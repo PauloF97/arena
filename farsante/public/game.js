@@ -33,6 +33,7 @@ export function configurar(cfg = {}, n = MIN_JOGADORES, todas = CATEGORIAS) {
     impostores: limitar(Math.floor(Number(cfg.impostores)) || 1, 1, maxImpostores(n)),
     duracao: limitar(Math.round((Number(cfg.duracao) || 120) / 30) * 30, 30, 600),
     dicas: cfg.dicas !== false,
+    dificil: cfg.dificil === true,
     misterio: cfg.misterio === true,
     pontos: LIMITES.includes(cfg.pontos) ? cfg.pontos : 10,
   };
@@ -60,8 +61,8 @@ export function distribuir(n, cfg, rng = Math.random, evita = new Set(), todas =
     ronda.chave = grupo; ronda.pergunta = grupo; ronda.perguntaImp = impostor;
   } else {
     const livres = cat.palavras.filter((p) => !evita.has(p.p));
-    const { p, d } = escolher(livres.length ? livres : cat.palavras, rng);
-    ronda.chave = p; ronda.palavra = p; ronda.dica = d;
+    const { p, d, dd } = escolher(livres.length ? livres : cat.palavras, rng);
+    ronda.chave = p; ronda.palavra = p; ronda.dica = (c.dificil && dd) || d;
   }
   if (c.misterio && rng() < PROB_REVIRAVOLTA) virar(ronda, cat, rng);
   return ronda;

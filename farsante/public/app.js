@@ -202,7 +202,7 @@ function controlos(n) {
   return passo('Impostores', 'nimp', c.impostores, c.impostores > 1, c.impostores < maxImpostores(n))
     + passo('Duração', 'dur', relogio(c.duracao), c.duracao > 30, c.duracao < 600)
     + passo('Jogar até', 'limite', c.pontos ? `${c.pontos} pontos` : 'Sem limite', c.pontos !== LIMITES[0], c.pontos !== LIMITES.at(-1))
-    + (c.modo === 'perguntas' ? '' : `<button class="pilula opc" data-a="dicas" role="switch" aria-checked="${c.dicas}"><span>Dicas para Impostores</span><i class="interruptor ${c.dicas ? 'on' : ''}"></i></button>`)
+    + (c.modo === 'perguntas' ? '' : `<button class="pilula opc" data-a="dicas" role="switch" aria-checked="${c.dicas}"><span>Dicas para Impostores</span><i class="interruptor ${c.dicas ? 'on' : ''}"></i></button>${c.dicas ? `<div class="pilula opc"><span>Dica</span><div class="abas">${[['', 'Normal'], ['1', 'Difícil']].map(([v, n]) => `<button class="${c.dificil === !!v ? 'on' : ''}" data-a="dificil" data-v="${v}">${n}</button>`).join('')}</div></div>` : ''}`)
     + `<button class="pilula opc" data-a="misterio" role="switch" aria-checked="${c.misterio}"><span>Reviravolta surpresa</span><i class="interruptor ${c.misterio ? 'on' : ''}"></i></button>`;
 }
 const cabecalhoModo = () => `<div class="cab-modo"><img src="${IMG.modos[E.cfg.modo]}" alt="" class="${E.cfg.modo}"><h2>${MODOS[E.cfg.modo].titulo.replace(' ', '<br>')}</h2></div>`;
@@ -646,6 +646,7 @@ const ACOES = {
   nimp: (d) => { E.cfg.impostores += Number(d.d); atualizarCfg(); },
   dur: (d) => { E.cfg.duracao += 30 * Number(d.d); atualizarCfg(); },
   dicas: () => { E.cfg.dicas = !E.cfg.dicas; atualizarCfg(); },
+  dificil: (d) => { E.cfg.dificil = !!d.v; atualizarCfg(); },
   misterio: () => { E.cfg.misterio = !E.cfg.misterio; atualizarCfg(); },
   comecar: novaRonda,
   aposVer: () => (E.ronda.modo === 'perguntas' ? ir('entrega') : proximoJogador()),

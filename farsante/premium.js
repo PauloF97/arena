@@ -43,3 +43,20 @@ export const PREMIUM = [
     'Pai Natal:barbas,Árvore de Natal:enfeites,Rena:hastes,Presépio:figuras,Bacalhau:água,Rabanadas:pão,Bolo-rei:coroa,Chaminé:fuligem,Trenó:neve,Meia:lareira,Azevinho:folhas,Duende:ajudante,Missa do Galo:meia-noite,Boneco de neve:cenoura,Estrela:topo,Embrulho:fita,Consoada:família,Luzinhas:piscar,Sino:som,Filhós:fritos',
     [['Qual é o melhor doce de Natal?', 'Qual é o pior doce que já provaste?'], ['Quantos presentes recebes no Natal?', 'Quantas pessoas vivem contigo?'], ['Em que dia se monta a árvore?', 'Em que dia fazes compras grandes?'], ['Que filme vês no Natal?', 'Que filme te fez chorar?']]),
 ];
+
+// Modo difícil: dicas mais indiretas, pela mesma ordem das palavras de cada categoria.
+const DIFICEIS = {
+  musica: 'fogueira,vizinhos,escala,aplausos,fila,destino,coleção,isolamento,gesto,queixo,velocidade,acampamento,memória,noite,domingo,viagem,arraial,elegância,escola,garagem',
+  viagens: 'fronteira,peso,nuvens,chave,perder-se,paisagem,porto,frigorífico,caminhada,fila,álbum,liberdade,grupo,validade,escaldão,cansaço,partilha,troco,costa,calor',
+  anos90: 'responsabilidade,auscultadores,limite,urgência,recreio,lápis,espera,truque,coleção,solavanco,apelidos,troco,moda,revelação,conversão,sola,joelhos,cobrinha,brilho,paciência',
+  tecnologia: 'distração,colo,vizinho,zumbido,fábrica,tomada,encravar,distância,horas,passos,arrastar,esquecimento,atualização,sorriso,serão,protótipo,tapetes,recalcular,ansiedade,vizinhos',
+  fantasia: 'colecionar,barba,cerco,desejo,pureza,canto,cebola,ingredientes,limpeza,travessura,passos,arrepio,transformação,três,honra,baile,recomeço,ilha,neblina,franja',
+  portugal: 'sorte,fachada,colina,descoberta,rolha,junho,brinde,Aveiro,saudade,postal,desenhos,vizinhança,balcão,travessia,inverno,tradição,liberdade,traje,serra,surfistas',
+  celebridades: 'disciplina,xaile,luva,génio,ventoinha,Barcelona,ex,heterónimos,costeletas,mudo,cintura,polémica,flores,recorde,bigode,serpente,ilha,palco,domingo,voz',
+  marcas: 'dentada,movimento,Natal,palhaço,domingo,construção,sofá,dúvida,velocidade,ténis,planície,verão,emigrantes,montra,infância,colher,consola,aleatório,indestrutível,noitada',
+  atletas: 'resistência,Los Angeles,tatami,terra batida,água,Pequim,voar,potência,touca,borboleta,domingo,equilíbrio,relva,velocidade,montanha,playoffs,triplo,curvas,perfeição,chuva',
+  halloween: 'recorte,mistura,transparência,pescoço,aula,canto,silêncio,campainha,lentidão,superstição,boato,personagem,maré,cozinha,madeira,cabeça para baixo,ferver,enrolado,varrer,garganta',
+  namoro: 'silêncio,gesto,despedida,cera,acordar,perguntas,promessa,gaveta,reserva,atrevimento,catálogo,futuro,nervos,intimidade,depois,pontaria,ansiedade,bloqueio,vizinhos,esquecimento',
+  natal: 'saco,caixotes,puxar,musgo,demolhar,leite,brinde,limpeza,voo,pendurar,picar,oficina,sono,derreter,guia,laço,mesa,fusível,anúncio,abóbora',
+};
+for (const x of PREMIUM) DIFICEIS[x.id].split(',').forEach((dd, i) => (x.palavras[i].dd = dd));

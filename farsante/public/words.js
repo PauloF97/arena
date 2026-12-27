@@ -44,3 +44,20 @@ export const CATEGORIAS = [
     'Óscar:estatueta,Passadeira vermelha:vestidos,Pipocas:balde,Realizador:ação,Duplo:perigo,Vilão:plano,Banda sonora:música,Legendas:ler,Trailer:antevisão,Sessão da meia-noite:sono,Efeitos especiais:computador,Maquilhagem:pincéis,Bilheteira:fila,Sequela:outra vez,Guião:falas,Câmara:lente,Estreia:primeira,Desenho animado:vozes,Filme de terror:gritos,Final feliz:beijo',
     [['Que filme verias outra vez hoje?', 'Que filme não acabaste de ver?'], ['Quantas vezes por ano vais ao cinema?', 'Quantas vezes por ano vais ao dentista?'], ['Que ator fazia de ti?', 'Que ator achas exagerado?'], ['Qual foi o último filme que viste?', 'Qual foi o último filme que recomendaste?']]),
 ];
+
+// Modo difícil: dicas mais indiretas, pela mesma ordem das palavras de cada categoria.
+const DIFICEIS = {
+  festa: 'leveza,contagem,cabeça,coragem,limpeza,anos setenta,celebração,compromisso,identidade,atraso,pontaria,sapatos,desejo,surpresa,madrugada,saúde,enrolar,último,calendário,bairro',
+  lugares: 'guarda-sol,espera,partidas,campainha,guia,fila,escuro,multa,balcão,multidão,reserva,domingo,rotina,itinerante,famílias,balneário,madrugada,fila,natureza,pressa',
+  comida: 'partilhar,precisão,Porto,cone,escorregar,Belém,rápido,constipação,derreter,frigideira,domingo,verão,cura,discussão,estalar,petisco,colher,forno,conversa,tropical',
+  passatempos: 'silêncio,antecipar,instante,estações,disciplina,maré,avó,botas,horas,museu,receita,capacete,correio,paciência,estrelas,respiração,contar,marcador,confiança,domingo',
+  familia: 'histórias,promessa,noites,cerimónia,exemplo,cumplicidade,padrinhos,nostalgia,companhia,fim do mês,hábito,Páscoa,confusão,balanço,advogado,cansaço,reflexão,trânsito,disputa,sábado',
+  educacao: 'apagar,peso,véspera,autoridade,intervalo,praxe,atalho,arrependimento,manhã,fila,moldura,boleia,discrição,autocarro,raciocínio,vírgula,organização,calor,margem,chamada',
+  futebol: 'pressão,reflexos,polémica,passo,expulsão,quina,fundo,domingo,conferência,vitrine,relva,abraço,muro,bandeiras,repetição,vizinhos,liderança,antes,contrato,bar',
+  natureza: 'outono,cinzas,depois,ruído,fresco,susto,miragem,manhã,ponte,altitude,colmeia,sabedoria,inteligente,resistência,calendário,silêncio,escuridão,mudança,medo,sombra',
+  personagens: 'gruta,espera,mentira,identidade,noite,espelho,canto,tesouro,floresta,avó,laboratório,desejo,máscara,dedução,antiguidade,degraus,honra,transformação,três,silêncio',
+  profissoes: 'urgência,plantão,cedo,fuso,conversa,autoridade,época,rotina,orçamento,treino,cadeira,defesa,estações,paciência,medida,sentença,consulta,quadro,plateia,desenho',
+  animais: 'memória,altura,independência,fidelidade,fraque,realeza,corrida,imitação,salto,vagar,imitação,disfarce,paciência,pasto,madrugada,escuridão,travessia,defesa,passadeira,de lado',
+  cinema: 'discurso,flashes,intervalo,decisão,anonimato,motivo,ambiente,rodapé,expectativa,bocejo,ilusão,transformação,espera,regresso,ensaio,enquadramento,convite,infância,almofada,alívio',
+};
+for (const x of CATEGORIAS) DIFICEIS[x.id].split(',').forEach((dd, i) => (x.palavras[i].dd = dd));
