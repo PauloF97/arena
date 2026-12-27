@@ -24,12 +24,12 @@ export function criarLoja({ fotoCaixa, $, ecra, ir, aviso, confirmar, botao, api
   const mercado = criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa });
 
   // a imagem escolhida no painel, ou o baú desenhado
-  const desenhoCaixa = (id) => (fotoCaixa(id) ? `<img class="bau-foto" src="${fotoCaixa(id).replace(/"/g, '&quot;')}" alt="">` : '<span class="bau"><i></i></span>');
+  const desenhoCaixa = (id) => (fotoCaixa(id) ? `<img class="bau-foto" src="${fotoCaixa(id).replace(/"/g, '&quot;')}" alt="${CAIXAS[id].nome}">` : '<span class="bau"><i></i></span>');
 
   const ECRAS = {
     caixas() {
       const c = conta();
-      const caixas = Object.entries(CAIXAS).map(([id, x]) => `<div class="caixa3d ${id}">${desenhoCaixa(id)}<b>${x.nome.replace('Caixa de ', '')}</b><small>× ${c.caixas[id]}</small><button class="mini ${c.caixas[id] ? 'ouro' : ''}" data-a="abrirCaixa" data-v="${id}" ${c.caixas[id] ? '' : 'disabled'}>Abrir</button></div>`).join('');
+      const caixas = Object.entries(CAIXAS).map(([id, x]) => `<div class="caixa3d ${id}">${desenhoCaixa(id)}${fotoCaixa(id) ? '' : `<b>${x.nome.replace('Caixa de ', '')}</b>`}<small>× ${c.caixas[id]}</small><button class="mini ${c.caixas[id] ? 'ouro' : ''}" data-a="abrirCaixa" data-v="${id}" ${c.caixas[id] ? '' : 'disabled'}>Abrir</button></div>`).join('');
       const missoes = MISSOES.map((m) => {
         const n = Math.min(c.hoje[m.conta], m.meta), feita = c.hoje.feitas.includes(m.id);
         return `<div class="missao"><div><b>${m.nome}</b><span class="barra"><i style="width:${(100 * n) / m.meta}%"></i></span></div><button class="mini ${n >= m.meta && !feita ? 'ouro' : ''}" data-a="missao" data-v="${m.id}" ${n >= m.meta && !feita ? '' : 'disabled'}>${feita ? '✓' : `🪙 ${m.moedas}`}</button></div>`;
@@ -74,7 +74,7 @@ export function criarLoja({ fotoCaixa, $, ecra, ir, aviso, confirmar, botao, api
     const rolo = Array.from({ length: 30 }, () => saco[Math.floor(Math.random() * saco.length)]);
     rolo[26] = ganho;
     const f = $('#folha');
-    f.innerHTML = `<div class="abertura r-${ganho.r}">${fotoCaixa(tipo) ? desenhoCaixa(tipo) : ''}<h2>${CAIXAS[tipo].nome}</h2><div class="janela"><i class="marca"></i><div class="rolo">${rolo.map((i) => `<div class="item r-${i.r}"><div class="pv">${previa(i)}</div></div>`).join('')}</div></div>
+    f.innerHTML = `<div class="abertura r-${ganho.r}">${fotoCaixa(tipo) ? desenhoCaixa(tipo) : `<h2>${CAIXAS[tipo].nome}</h2>`}<div class="janela"><i class="marca"></i><div class="rolo">${rolo.map((i) => `<div class="item r-${i.r}"><div class="pv">${previa(i)}</div></div>`).join('')}</div></div>
       <div class="resultado" hidden><em>${RARIDADES[ganho.r]}</em><h3>${ganho.nome}</h3><p>${r.premio.repetido ? 'Repetido: guardado no inventário, para venderes ou trocares.' : 'Novo no teu inventário!'}</p>
         ${r.premio.repetido ? '' : botao('equiparNovo', 'Usar já', 'ouro', `data-tipo="${ganho.tipo}" data-id="${ganho.id}"`)}${botao('fecharCaixa', 'Fechar', 'claro')}</div></div>`;
     const el = f.querySelector('.rolo');

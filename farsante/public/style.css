@@ -584,7 +584,7 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .grelha-jogos .jogo.breve b { font-size: 17px; }
 .capa-admin { width: 100%; max-width: 260px; aspect-ratio: 900 / 560; object-fit: cover; border-radius: 14px; align-self: center; background: #0004; }
 /* imagem de caixa escolhida no painel */
-.bau-foto { width: 84px; height: 84px; object-fit: contain; flex: none; }
+.bau-foto { width: 100%; max-width: 130px; aspect-ratio: 1; object-fit: contain; flex: none; }
 .caixa3d:has(.mini.ouro) .bau-foto { animation: abanar 2.4s ease-in-out infinite; }
-.abertura .bau-foto { width: 130px; height: 130px; }
+.abertura .bau-foto { width: 180px; max-width: 180px; }
 .amostra-caixa { align-self: center; width: 130px; }
