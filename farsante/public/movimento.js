@@ -52,7 +52,7 @@ export function iniciarToque() {
   }, { passive: true });
   for (const ev of ['pointerup', 'pointercancel']) document.addEventListener(ev, largar, { passive: true });
   document.addEventListener('click', (e) => { if (e.target.closest('[data-a]')) navigator.vibrate?.(8); });
-  // profundidade: as capas dos jogos mexem-se com a inclinação do telemóvel (no iPhone precisa de licença, fica parado)
+  // profundidade: os bonecos e as capas mexem-se com a inclinação do telemóvel (no iPhone precisa de licença, fica parado)
   let pendente = false;
   addEventListener('deviceorientation', (e) => {
     if (pendente || calmo.matches || e.gamma == null) return;
