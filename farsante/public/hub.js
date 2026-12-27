@@ -1,7 +1,7 @@
 import { API, CABECALHOS } from './config.js';
 // Página principal com os jogos, conta, perfil e navegação.
 // Para acrescentar um jogo: junta uma entrada a JOGOS e trata o seu id em abrirJogo (app.js).
-import { IMG } from './images.js';
+import { IMG, trocarBonecos } from './images.js';
 import { CATEGORIAS } from './words.js';
 import { criarLoja, figura, nomeTitulo } from './loja.js';
 import { PACKS } from './catalogo.js';
@@ -29,7 +29,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   }
   let cfg = ler('cfg') ?? { v: 0, jogos: {}, packs: {}, baralhos: [], escondidos: [], categorias: [], aviso: '' };
   let painel = null;
-  const aplicarPacks = () => PACKS.forEach((p) => Object.assign(p, cfg.packs?.[p.id]));
+  const aplicarPacks = () => { PACKS.forEach((p) => Object.assign(p, cfg.packs?.[p.id])); trocarBonecos(cfg.capas); };
   aplicarPacks();
   let pedido = null;   // email para o qual se pediu o código
   let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], baralhos = ler('baralhos') ?? [], trancados = ler('trancados') ?? [], instalar = null, aba = 'criar', destino = null;

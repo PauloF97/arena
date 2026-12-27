@@ -12,3 +12,11 @@ export const IMG = {
   mao: 'img/mao.svg',
   icone: 'img/icon-192.png',
 };
+
+// bonecos trocados no painel: muda as listas no próprio sítio, para valer em toda a aplicação
+export const BONECOS_ORIGEM = Object.fromEntries([...IMG.avatares.map((src, i) => [`boneco-${i + 1}`, src]), ...Object.entries(IMG.extras).map(([id, src]) => [`boneco-${id}`, src])]);
+export function trocarBonecos(capas = {}) {
+  const de = (k) => capas[k] ?? BONECOS_ORIGEM[k];
+  IMG.avatares.forEach((_, i) => (IMG.avatares[i] = de(`boneco-${i + 1}`)));
+  Object.keys(IMG.extras).forEach((id) => (IMG.extras[id] = de(`boneco-${id}`)));
+}

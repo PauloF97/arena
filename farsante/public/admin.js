@@ -1,7 +1,8 @@
 // Painel de administração. O servidor confirma em cada pedido que a conta é a do administrador.
-import { IMG } from './images.js';
+import { IMG, BONECOS_ORIGEM } from './images.js';
+import { ITEM } from './catalogo.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
-const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['baralhos', 'Baralhos']];
+const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['bonecos', 'Bonecos'], ['baralhos', 'Baralhos']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['sala', 'Salas criadas'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
@@ -37,6 +38,37 @@ export async function ajustarFoto(ficheiro, largura = 900, altura = 560, fundo =
       // há telemóveis que não sabem gravar webp
       // (o jpeg não guarda transparência: as caixas vão em png)
       if (!dados.startsWith('data:image/webp')) dados = tela.toDataURL(fundo ? 'image/jpeg' : 'image/png', q);
+      if (dados.length < 350_000) return dados;
+    }
+    throw new Error('foto demasiado pesada');
+  } finally { URL.revokeObjectURL(endereco); }
+}
+
+// boneco: tira as margens vazias e assenta os pés no mesmo sítio dos de origem (400×600, transparente)
+export async function ajustarBoneco(ficheiro) {
+  const endereco = URL.createObjectURL(ficheiro);
+  try {
+    const img = new Image();
+    img.src = endereco;
+    await img.decode();
+    const nova = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+    const k = Math.min(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight));
+    const origem = nova(Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k)), o = origem.getContext('2d', { willReadFrequently: true });
+    o.drawImage(img, 0, 0, origem.width, origem.height);
+    const { data } = o.getImageData(0, 0, origem.width, origem.height);
+    let x0 = origem.width, y0 = origem.height, x1 = -1, y1 = -1;
+    for (let y = 0; y < origem.height; y++) for (let x = 0; x < origem.width; x++) {
+      if (data[(y * origem.width + x) * 4 + 3] > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+    }
+    const canto = (x, y) => data[(y * origem.width + x) * 4 + 3] > 200;
+    if (x1 < 0 || (canto(0, 0) && canto(origem.width - 1, 0) && canto(0, origem.height - 1) && canto(origem.width - 1, origem.height - 1))) throw new Error('fundo');
+    const w = x1 - x0 + 1, h = y1 - y0 + 1, e = Math.min(360 / w, 500 / h);
+    const tela = nova(400, 600), t = tela.getContext('2d');
+    t.imageSmoothingQuality = 'high';
+    t.drawImage(origem, x0, y0, w, h, (400 - w * e) / 2, 550 - h * e, w * e, h * e);
+    for (const q of [0.9, 0.75, 0.6, 0.45]) {
+      let dados = tela.toDataURL('image/webp', q);
+      if (!dados.startsWith('data:image/webp')) dados = tela.toDataURL('image/png');
       if (dados.length < 350_000) return dados;
     }
     throw new Error('foto demasiado pesada');
@@ -102,6 +134,15 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         ${[['adultos', '🔞 Só para adultos', 'Picante, mas sem exageros'], ['semFiltros', '🔥 +18 Sem filtros', 'Muito mais atrevido']].map(([id, n, t]) => `<div class="linha-admin"><b>${n}</b><small>${r[id] ? 'Ligado' : 'Desligado'} · ${t}. Grátis, só para maiores de 18.</small>${botao('adminAdulto', r[id] ? 'Desligar' : 'Ligar', '', `data-v="${id}" data-on="${r[id] ? '' : '1'}"`)}</div>`).join('')}
         <b>Categorias do Farsante</b><div class="chips">${r.categorias.map((c) => `<button class="chip ${c.ativa ? 'on' : ''}" data-a="adminCategoria" data-v="${c.id}" data-on="${c.ativa ? '' : '1'}">${esc(c.nome)}</button>`).join('')}</div>`,
     },
+    bonecos: {
+      pedir: () => pedir('definicoes'),
+      html: (r) => `<p class="nota">Usa imagens com <b>fundo transparente</b> e o boneco de corpo inteiro. O tamanho é ajustado sozinho.</p>
+        <div class="bonecos-admin">${Object.keys(BONECOS_ORIGEM).map((k) => {
+          const foto = r.capas?.[k], id = k.slice(7), nome = ITEM[id]?.nome ?? `Boneco ${id}`;
+          return `<div class="linha-admin"><b>${esc(nome)}</b><img src="${esc(foto ?? BONECOS_ORIGEM[k])}" alt="">
+            <label class="mini ouro">📷 Trocar<input type="file" accept="image/*" data-capa="${k}" hidden></label>${foto ? botao('adminCapaOriginal', 'Original', '', `data-v="${k}"`) : ''}</div>`;
+        }).join('')}</div>`,
+    },
     baralhos: {
       pedir: () => pedir('definicoes'),
       html: (r) => `${botao('adminBaralhoNovo', '➕ Novo baralho', 'ouro')}
@@ -153,7 +194,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       aviso('A enviar a foto…');
       let imagem;
       const caixa = campo.dataset.capa.startsWith('caixa-');
-      try { imagem = await (caixa ? ajustarFoto(ficheiro, 400, 400, false) : ajustarFoto(ficheiro)); } catch { return aviso('Não consegui abrir essa foto.'); }
+      const boneco = campo.dataset.capa.startsWith('boneco-');
+      try { imagem = await (boneco ? ajustarBoneco(ficheiro) : caixa ? ajustarFoto(ficheiro, 400, 400, false) : ajustarFoto(ficheiro)); } catch (e) { return aviso(e.message === 'fundo' ? 'Essa imagem tem fundo. Pede ao ChatGPT fundo transparente (PNG).' : 'Não consegui abrir essa foto.'); }
       await mandarCapa(campo.dataset.capa, imagem);
     }));
   }

@@ -1,14 +1,16 @@
 // Ações do painel de administração. Quem chama já confirmou que é o administrador.
 import { Buffer } from 'node:buffer';
 import * as eco from './economia.js';
-import { conteudoDoPack, CAIXAS } from './public/catalogo.js';
+import { conteudoDoPack, CAIXAS, ITENS } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
 import { CATEGORIAS } from './public/words.js';
 
 const erro = (msg) => ({ erro: msg });
 const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero'];
 // o que pode ter uma imagem escolhida no painel
-const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}`)];
+const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
+  // os 8 bonecos de origem e os que saem em caixas e packs
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `boneco-${n}`), ...ITENS.filter((i) => i.tipo === 'boneco').map((i) => `boneco-${i.id}`)];
 const MAX_FOTO = 300_000;
 
 // só aceita uma imagem a sério (confirma os primeiros bytes), já ajustada no telemóvel
@@ -106,7 +108,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
       });
       return ACOES.definicoes();
     },
-    // capa de um jogo ou imagem de uma caixa; sem imagem volta à de origem
+    // capa de um jogo, imagem de uma caixa ou boneco; sem imagem volta à de origem
     async capa({ jogo, imagem }) {
       if (!IDS_FOTOS.includes(jogo)) return erro('Isso não existe.');
       const foto = imagem ? lerFoto(imagem) : null;

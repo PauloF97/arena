@@ -594,3 +594,6 @@ button.jogo.com-foto:active { box-shadow: none; }
 .jogo.com-foto .jogar { margin-top: auto; }
 .caixa3d.com-foto { padding: 0; background: none; box-shadow: none; }
 .caixa3d.com-foto .bau-foto { max-width: 170px; }
+.bonecos-admin { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.bonecos-admin .linha-admin { align-items: center; text-align: center; }
+.bonecos-admin img { width: 100%; max-width: 110px; aspect-ratio: 2 / 3; object-fit: contain; }
