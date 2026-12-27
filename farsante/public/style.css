@@ -602,16 +602,3 @@ button.jogo.com-foto:active { box-shadow: none; }
 .itens-admin .pv-moldura { position: relative; }
 .itens-admin .pv-moldura .aro { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
 .festa-img { width: 1.4em; height: 1.4em; object-fit: contain; }
-/* bonecos com profundidade: balançam sozinhos e viram-se quando o telemóvel se inclina */
-.boneco, .retrato img, .revelados img {
-  transform: perspective(520px) rotateY(calc(var(--gx, 0) * 26deg)) rotateX(calc(var(--gy, 0) * -14deg));
-  filter: drop-shadow(calc(var(--gx, 0) * -16px) 14px 9px #0007);
-  animation: vivo 3.6s ease-in-out infinite alternate;
-  transform-origin: 50% 85%;
-}
-.revelados img { filter: drop-shadow(calc(var(--gx, 0) * -10px) 8px 6px #0006); }
-.escolha img, .pv img, .chip img, .voto img, .eu img {
-  transform: perspective(240px) rotateY(calc(var(--gx, 0) * 24deg)) rotateX(calc(var(--gy, 0) * -10deg));
-}
-.escolha button.on img { animation: vivo 3.6s ease-in-out infinite alternate; }
-@keyframes vivo { from { translate: 0 0; rotate: y -16deg; scale: 1; } to { translate: 0 -10px; rotate: y 16deg; scale: 1.04; } }
