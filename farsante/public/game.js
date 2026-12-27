@@ -11,6 +11,8 @@ export const MAX_JOGADORES = 20;
 export const MAX_IMPOSTORES = 6;
 export const SEGUNDOS_DESENHO = 20;
 export const CORES_TRACO = ['#241b3a', '#e4573d', '#2f7fd6', '#35a36b', '#f2a11f', '#8b3fd1', '#d92f7e', '#0b8a96', '#8a5a2b', '#7a8290'];
+// limite do placar; 0 = sem limite
+export const LIMITES = [0, 3, 5, 7, 10, 15, 20, 30, 50, 100];
 export const maxImpostores = (n) => Math.max(1, Math.min(MAX_IMPOSTORES, Math.floor((n - 1) / 2)));
 // reviravolta: com a opção ligada, 1 em cada 4 rondas (em média) é diferente
 const PROB_REVIRAVOLTA = 0.25;
@@ -32,6 +34,7 @@ export function configurar(cfg = {}, n = MIN_JOGADORES, todas = CATEGORIAS) {
     duracao: limitar(Math.round((Number(cfg.duracao) || 120) / 30) * 30, 30, 600),
     dicas: cfg.dicas !== false,
     misterio: cfg.misterio === true,
+    pontos: LIMITES.includes(cfg.pontos) ? cfg.pontos : 10,
   };
 }
 
@@ -105,6 +108,28 @@ export function contar(ronda, votos) {
 }
 
 export const apanhados = (ronda, acusados) => acusados.length === ronda.impostores && acusados.every((i) => ronda.imp[i]);
+
+// impostores em quem pelo menos um jogador (não impostor) votou
+export const descobertos = (ronda, votos) => impostores(ronda).filter((k) => votos.some((v, i) => !ronda.imp[i] && v?.includes(k)));
+// um impostor descoberto ainda pode tentar adivinhar a palavra
+export const temUltima = (ronda, votos) => !ronda.reviravolta && !!ronda.palavra && descobertos(ronda, votos).length > 0;
+
+// pontos ganhos na ronda por cada jogador. palpite = arriscou antes da votação; ultima = depois de descoberto
+export function pontosDaRonda(ronda, votos = [], { palpite, ultima } = {}) {
+  const p = Array(ronda.n).fill(0);
+  if (ronda.reviravolta) return p;
+  if (palpite) return p.map((_, i) => (ronda.imp[i] === palpite.certo ? 1 : 0));
+  const vistos = descobertos(ronda, votos);
+  return p.map((_, i) => {
+    if (ronda.imp[i]) return !vistos.includes(i) || ultima?.certo ? 1 : 0;
+    return (votos[i] ?? []).filter((v) => ronda.imp[v]).length;
+  });
+}
+// quem ganhou o jogo: só quando alguém chega ao limite (empates ganham juntos)
+export function campeoes(totais, limite) {
+  const max = Math.max(0, ...totais);
+  return limite && max >= limite ? totais.flatMap((t, i) => (t === max ? [i] : [])) : [];
+}
 
 export function limparEscolhas(escolhas, n, k, eu = -1) {
   if (!Array.isArray(escolhas)) return null;

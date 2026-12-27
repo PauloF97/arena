@@ -1,3 +1,4 @@
+import { botaoRegras } from './regras.js';
 // Na Testa: o telemóvel vai à testa, os outros dão pistas. Inclinar o ecrã para o teto = acertou, para o chão = passar.
 const DURACOES = [30, 60, 90, 120];
 const EQUIPAS = ['Laranjas', 'Azuis', 'Rosas', 'Roxos'];
@@ -63,7 +64,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     testa() {
       const n = escolhidos().length;
       ecra(null, 'grelha', `${cabecalho('Na Testa', botaoSom())}
-        <button class="btn fantasma" data-a="testaComo">Como se joga?</button>
+        ${botaoRegras('testa')}
         <p class="centro">Escolham um ou vários baralhos</p>
         <div class="baralhos">
           <button class="baralho novo" data-a="testaNovo"><span>➕</span><b>Criar baralho</b><small>Com as vossas palavras</small></button>
@@ -80,7 +81,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         <p class="centro">Equipas</p>
         <div class="abas">${[0, 2, 3, 4].map((n) => `<button class="${n === nEquipas ? 'on' : ''}" data-a="testaEquipas" data-v="${n}">${n || 'Sem'}</button>`).join('')}</div>
         <p class="centro nota">${nEquipas ? 'Jogam à vez. Ganha quem acertar mais ao fim das voltas que quiserem.' : 'Cada um joga a sua ronda e tenta bater o recorde.'}</p>
-        <footer>${botao('testaPartida', 'Jogar', 'claro')}</footer>`);
+        <footer>${botaoRegras('testa')}${botao('testaPartida', 'Jogar', 'claro')}</footer>`);
     },
     testaPronto() {
       const eq = partida.equipas;
@@ -90,7 +91,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         <p class="centro grande">Põe o telemóvel na testa, deitado, com o ecrã virado para os outros.</p>
         <p class="centro"><b class="ok">⬆ para o teto: acertei</b><br><b class="nao">⬇ para o chão: passo</b></p>
         ${marcador}
-        <footer>${botao('testaComecar', 'Começar', 'claro')}${eq && eq.some((p) => p > 0) ? botao('testaTerminar', 'Terminar jogo', 'fantasma') : ''}</footer>`);
+        <footer>${botao('testaComecar', 'Começar', 'claro')}${eq && eq.some((p) => p > 0) ? botao('testaTerminar', 'Terminar jogo', 'fantasma') : ''}<button class="ligacao" data-a="regras" data-v="testa">Como se joga?</button></footer>`);
     },
     testaJogo() {
       ecra('testa-jogo', 'testa-jogo', `<div class="palco-testa" id="palco"><b id="tempo"></b><p id="palavra"></p><small id="pontos"></small>
@@ -122,16 +123,6 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         <textarea class="campo area" id="palavrasBaralho" rows="10" placeholder="Uma palavra por linha, ou separadas por vírgulas">${esc(b.palavras.join('\n'))}</textarea>
         <p class="centro nota">Pelo menos ${MIN_PROPRIAS} palavras. Ficam guardadas neste telemóvel.</p>
         <footer>${botao('testaGravar', 'Guardar', 'claro')}${b.id ? botao('testaApagar', 'Apagar baralho', 'fantasma') : ''}</footer>`);
-    },
-    testaComo() {
-      ecra(null, 'grelha texto', `${cabecalho('Como se joga')}
-        <p>1. Escolham um ou vários baralhos.</p>
-        <p>2. Quem adivinha põe o telemóvel na testa, com o ecrã virado para os outros.</p>
-        <p>3. Os outros dão pistas, fazem mímica ou imitam, sem dizer a palavra.</p>
-        <p>4. Acertou? Inclina o ecrã para o teto. Não sabe? Inclina para o chão. Depois volta à testa.</p>
-        <p>5. Vence quem acertar mais palavras antes de o tempo acabar.</p>
-        <p class="nota">Se o telemóvel não tiver sensores, aparecem os botões "Passar" e "Acertou".</p>
-        <footer>${botao('testaBaralhos', 'Percebi', 'claro')}</footer>`);
     },
   };
 
@@ -228,7 +219,6 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
 
   const ACOES = {
     testaSom: () => { mudo = !mudo; guardar('mudo', mudo); $('.som').textContent = mudo ? '🔇' : '🔊'; },
-    testaComo: () => ir('testaComo'),
     testaBaralho: (d, el) => {
       esc0 = esc0.includes(d.v) ? esc0.filter((x) => x !== d.v) : [...esc0, d.v];
       guardar('escolha', esc0);

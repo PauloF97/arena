@@ -6,7 +6,8 @@ import { criarHub } from './hub.js';
 import { criarTesta } from './testa.js';
 import { figura, nomeTitulo } from './loja.js';
 import { ITEM, CATS_PREMIUM } from './catalogo.js';
-import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, maxImpostores, configurar, distribuir, papel, impostores, apanhados, acertou } from './game.js';
+import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, LIMITES, descobertos, temUltima, pontosDaRonda, campeoes, maxImpostores, configurar, distribuir, papel, impostores, acertou } from './game.js';
+import { corpoRegras, botaoAjuda, botaoRegras } from './regras.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
@@ -92,7 +93,7 @@ function abrirJogo(id) {
   ir(ler('intro', false) ? 'jogadores' : 'intro', { passo: 0 });
 }
 async function fecharJogo() {
-  const aMeio = (E.ecra === 'sala' && E.sala && !['sala', 'fim'].includes(E.sala.fase)) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto', 'testaJogo'].includes(E.ecra) || grupo.aMeio();
+  const aMeio = (E.ecra === 'sala' && E.sala && !['sala', 'fim'].includes(E.sala.fase)) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto', 'ultima', 'testaJogo'].includes(E.ecra) || grupo.aMeio();
   if (aMeio && !(await confirmar('Sair do jogo? A ronda perde-se.'))) return;
   clearTimeout(religar);
   if (ws) { enviar({ t: 'sair' }); E.sala = null; ws.close(); ws = null; }
@@ -144,7 +145,7 @@ function ecraJogadores() {
   ecra(null, 'grelha', `<header class="topo">${E.temHome ? `<button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>` : '<span class="icb"></span>'}<h1>Jogadores</h1><span class="icb"></span></header>
     <div class="abas"><button class="${um ? 'on' : ''}" data-a="aba" data-v="um">${icone('telefone')} Um dispositivo</button><button class="${um ? '' : 'on'}" data-a="aba" data-v="multi">${icone('telefones')} Multidispositivo</button></div>
     ${um ? `<div class="lista">${lista}${E.nomes.length < MAX_JOGADORES ? '<button class="pilula mais" data-a="juntar"><span>＋</span> Adicionar jogador</button>' : ''}</div>
-      <footer>${botao('continuarNomes', 'Continuar', 'claro', preenchidos < MIN_JOGADORES ? 'disabled' : '')}<small>Mínimo ${MIN_JOGADORES} jogadores para começar</small></footer>`
+      <footer>${botaoRegras('farsante')}${botao('continuarNomes', 'Continuar', 'claro', preenchidos < MIN_JOGADORES ? 'disabled' : '')}<small>Mínimo ${MIN_JOGADORES} jogadores para começar</small></footer>`
     : `<button class="cartao" data-a="criar"><img src="${avatar(2)}" alt=""><span><b>Criar uma sala</b><small>Sê o anfitrião e convida amigos</small></span><i>${icone('seta')}</i></button>
       <button class="cartao" data-a="irEntrar"><span class="qrmini">▦<em>7248</em></span><span><b>Entrar na sala</b><small>Escreve um código ou lê o QR</small></span><i>${icone('seta')}</i></button>`}`);
 }
@@ -161,6 +162,7 @@ function ecraInicio() {
     + CATS_PREMIUM.filter((p) => !minhas.some((c) => c.id === p.id)).map((c) => `<button class="cat fechada" data-a="verLoja">${imagemCat(c.id)}<b>${c.nome}</b><u>🔒</u></button>`).join('');
   const rolagem = $('.modos')?.scrollLeft ?? 0, y = window.scrollY;
   ecra(null, 'grelha inicio', `<header class="topo"><button class="icb" data-a="jogadores" aria-label="Jogadores">${icone('grupo')}</button><h1 class="logo">Farsante</h1><button class="icb" data-a="ajuda" aria-label="Como se joga">${icone('info')}</button></header>
+    ${botaoRegras('farsante')}
     <div class="modos">${modos}</div>
     <div class="titcat"><h2>Categorias</h2><span><b>${sel.length}</b> Selecionado${sel.length === 1 ? '' : 's'}</span></div>
     <div class="cats">${cats}</div>
@@ -181,12 +183,19 @@ function folha(n, visto = true) {
   f.innerHTML = `<div class="veu" data-a="fecharFolha"></div><div class="folha"><div class="arte-tut">${arte()}</div><h2>${t}</h2><p>${txt}</p><div class="pontos">${TUTORIAL.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>${botao('tutorial', n === TUTORIAL.length - 1 ? 'Percebi!' : 'Seguinte', 'claro', `data-n="${n + 1}"`)}</div>`;
 }
 
+// a folha fica por cima do jogo, sem o interromper nem perder nada
+function abrirRegras(id) {
+  document.body.classList.add('preso');
+  $('#folha').innerHTML = `<div class="veu" data-a="fecharRegras"></div><div class="folha regras">${corpoRegras(id)}${botao('fecharRegras', 'Percebi!', 'claro')}</div>`;
+}
+
 /* ---------- opções ---------- */
 function controlos(n) {
   const c = E.cfg = configurar(E.cfg, n, hub.categorias());
   const passo = (rot, a, valor, menos, mais) => `<div class="pilula opc"><span>${rot}</span><button data-a="${a}" data-d="-1" ${menos ? '' : 'disabled'} aria-label="Menos">−</button><b>${valor}</b><button data-a="${a}" data-d="1" ${mais ? '' : 'disabled'} aria-label="Mais">＋</button></div>`;
   return passo('Impostores', 'nimp', c.impostores, c.impostores > 1, c.impostores < maxImpostores(n))
     + passo('Duração', 'dur', relogio(c.duracao), c.duracao > 30, c.duracao < 600)
+    + passo('Jogar até', 'limite', c.pontos ? `${c.pontos} pontos` : 'Sem limite', c.pontos !== LIMITES[0], c.pontos !== LIMITES.at(-1))
     + (c.modo === 'perguntas' ? '' : `<button class="pilula opc" data-a="dicas" role="switch" aria-checked="${c.dicas}"><span>Dicas para Impostores</span><i class="interruptor ${c.dicas ? 'on' : ''}"></i></button>`)
     + `<button class="pilula opc" data-a="misterio" role="switch" aria-checked="${c.misterio}"><span>Reviravolta surpresa</span><i class="interruptor ${c.misterio ? 'on' : ''}"></i></button>`;
 }
@@ -235,10 +244,25 @@ function ecraSegredo(chave, i, nome, p, modo, depois) {
 }
 
 /* ---------- um dispositivo ---------- */
+E.placar = ler('placar', {});
+const zerarPlacar = () => { E.placar = {}; guardar('placar', E.placar); };
+const comecarVotacao = () => ir('voto', { vez: 0, votos: [], escolhas: [], aVotar: false });
+// fecha a ronda: soma os pontos uma única vez e mostra o resultado
+function fechar({ palpite = null, ultima = null } = {}) {
+  const r = E.ronda, votos = palpite ? [] : E.votos;
+  const ganhos = pontosDaRonda(r, votos, { palpite, ultima }), vistos = descobertos(r, votos);
+  nomes().slice(0, r.n).forEach((n, i) => (E.placar[n] = (E.placar[n] ?? 0) + ganhos[i]));
+  guardar('placar', E.placar);
+  E.res = { impostores: impostores(r), palavra: r.palavra, perguntaImp: r.perguntaImp, reviravolta: r.reviravolta, porJogador: r.porJogador,
+    votos, ganhos, descobertos: vistos, palpite, ultima, apanhados: palpite ? !palpite.certo : vistos.length === impostores(r).length && !ultima?.certo };
+  vibrar(80); ir('fim');
+}
 function novaRonda() {
   E.ronda = distribuir(E.nomes.length, E.cfg, Math.random, E.usadas, hub.categorias());
   E.usadas.add(E.ronda.chave);
-  E.entregas = []; E.resultado = null; E.escolhas = []; E.riscos = []; E.palpite = null;
+  E.entregas = []; E.res = null; E.escolhas = []; E.riscos = [];
+  // jogo ganho: começa um placar novo
+  if (campeoes(Object.values(E.placar), E.cfg.pontos).length) zerarPlacar();
   ir('passar', { i: 0 });
 }
 function ecraPassar() {
@@ -355,33 +379,65 @@ function correr(fim, aoAcabar) {
 }
 function ecraConversa() {
   const r = E.ronda, palpite = r.modo === 'perguntas' ? '' : botao('irAdivinhar', 'Sou o impostor e sei a palavra', 'fantasma');
-  if (ecra('conversa', 'grelha', `${topo(MODOS[r.modo].nome)}${corpoConversa(r.modo, nomes(), r.comeca, r.pergunta, E.entregas)}<footer>${botao('votar', 'Votar agora', 'claro')}${palpite}</footer>`)) {
+  if (ecra('conversa', 'grelha', `${topo(MODOS[r.modo].nome, botaoAjuda('farsante'))}${corpoConversa(r.modo, nomes(), r.comeca, r.pergunta, E.entregas)}<footer>${botao('votar', 'Votar agora', 'claro')}${palpite}</footer>`)) {
     pintarTela(E.riscos);
-    correr(E.fim, () => ir('voto', { escolhas: [] }));
+    correr(E.fim, comecarVotacao);
   }
 }
 
 function grelhaVoto(nomesL, k, eu = -1) {
   return `<p class="centro grande">${k > 1 ? `Escolhe os ${k} impostores` : 'Quem é o impostor?'}</p><div class="votos">${nomesL.map((n, i) => (i === eu ? '' : `<button class="voto ${moldura(i)} ${E.escolhas.includes(i) ? 'on' : ''}" data-a="escolher" data-i="${i}" data-k="${k}"><img src="${avatar(i)}" alt=""><b>${esc(n)}</b></button>`)).join('')}</div>`;
 }
+// cada um vota em segredo, um de cada vez (o impostor também, para disfarçar)
 function ecraVoto() {
-  const r = E.ronda;
-  ecra(null, 'grelha', `${topo('Votação')}${grelhaVoto(nomes(), r.impostores)}<footer>${botao('confirmarVoto', 'Revelar', 'claro', E.escolhas.length === r.impostores ? '' : 'disabled')}<small>Decidam em grupo e escolham aqui</small></footer>`);
+  const r = E.ronda, n = nomes(), quem = n[E.vez], passo = `<small>Voto ${E.vez + 1} de ${r.n}</small>`;
+  if (!E.aVotar) {
+    ecra(null, 'grelha', `${topo('Votação', botaoAjuda('farsante'))}<img class="boneco medio" src="${avatar(E.vez)}" alt="">
+      <p class="centro grande"><b>${esc(quem)}</b>, é a tua vez de votar</p><p class="centro">Os outros não espreitam.</p>
+      <footer>${botao('souEu', `Sou ${esc(quem)}, votar`, 'claro')}${passo}</footer>`);
+    return;
+  }
+  ecra(null, 'grelha', `${topo(esc(quem), botaoAjuda('farsante'))}${grelhaVoto(n, r.impostores, E.vez)}${mural(r.modo, n, r.pergunta, E.entregas)}
+    <footer class="fixo">${botao('confirmarVoto', 'Confirmar voto', 'claro', E.escolhas.length === r.impostores ? '' : 'disabled')}${passo}</footer>`);
+  pintarTela(E.riscos);
 }
 
-// res: { impostores, apanhados, palavra, perguntaImp, total, palpite, reviravolta, porJogador }
+const formUltima = (nomesL, quem, acao, desistir) => `<div class="revelados">${quem.map((i) => `<figure class="${moldura(i)}"><img src="${avatar(i)}" alt=""><figcaption>${esc(nomesL[i])}<b>DESCOBERTO</b></figcaption></figure>`).join('')}</div>
+  <p class="centro grande">Última hipótese: qual é a palavra secreta?</p><p class="centro">Se acertares, ainda ganhas 1 ponto.</p>
+  <input class="campo" id="palpite" maxlength="40" autocomplete="off" placeholder="Escreve a palavra"><footer>${botao(acao, 'Arriscar', 'claro')}${botao(desistir, 'Não sei', 'fantasma')}</footer>`;
+function ecraUltima() {
+  ecra('ultima', 'grelha', `${topo('Apanhado!')}${formUltima(nomes(), descobertos(E.ronda, E.votos), 'ultimaArriscar', 'ultimaDesistir')}`);
+}
+
+// res: { impostores, descobertos, apanhados, votos, ganhos, palpite, ultima, palavra, perguntaImp, reviravolta, porJogador }
 const CONFETIS = `<div class="confetis" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="--x:${(i * 37) % 100};--d:${((i * 13) % 20) / 10}s;--c:${['#ffc21c', '#ff6fae', '#35e0a0', '#4aa8ff', '#fff'][i % 5]}"></i>`).join('')}</div>`;
-function corpoFim(nomesL, res) {
-  const { impostores: imps, total, palpite, reviravolta, porJogador } = res;
-  const titulo = reviravolta ? 'Reviravolta!' : res.apanhados ? 'Os jogadores<br>vencem!' : imps.length > 1 ? 'Os impostores<br>vencem!' : 'O impostor<br>vence!';
+// totais: pontos acumulados de cada um, pela ordem de nomesL
+function corpoPlacar(nomesL, totais, ganhos, limite) {
+  const ganhou = campeoes(totais, limite);
+  const ordem = totais.map((t, i) => ({ t, i })).sort((a, b) => b.t - a.t);
+  return `${ganhou.length ? `<p class="centro trofeu">🏆</p><p class="centro grande">${ganhou.map((i) => esc(nomesL[i])).join(' e ')} ${ganhou.length > 1 ? 'ganharam' : 'ganhou'} o jogo!</p>` : ''}
+    <h2 class="centro">Placar</h2><p class="centro nota">${limite ? `Até ${limite} pontos` : 'Sem limite'}</p>
+    <ul class="respostas">${ordem.map(({ t, i }) => `<li class="${t && t === ordem[0].t ? 'lider' : ''}"><b>${esc(nomesL[i])}</b><span>${ganhos[i] ? `<small>+${ganhos[i]}</small> ` : ''}${t} ${t === 1 ? 'ponto' : 'pontos'}</span></li>`).join('')}</ul>`;
+}
+function corpoFim(nomesL, res, totais, limite) {
+  const { impostores: imps, votos, ganhos, palpite, ultima, reviravolta, porJogador } = res, vistos = res.descobertos;
+  const plural = imps.length > 1;
+  const titulo = reviravolta ? 'Reviravolta!'
+    : palpite ? (palpite.certo ? 'O impostor<br>adivinhou!' : 'Os jogadores<br>vencem!')
+    : !vistos.length ? (plural ? 'Ninguém os<br>descobriu!' : 'Ninguém o<br>descobriu!')
+    : ultima?.certo ? 'Apanhado, mas<br>marcou!' : plural && vistos.length < imps.length ? 'Falta um<br>impostor!' : plural ? 'Impostores<br>descobertos!' : 'Impostor<br>descoberto!';
+  const certos = votos.filter((v, i) => !imps.includes(i) && v?.some((x) => imps.includes(x))).length;
+  const hipotese = palpite ?? ultima;
   return `${CONFETIS}<h2 class="veredicto">${titulo}</h2>
+    ${!reviravolta && !palpite && vistos.length ? `<p class="centro">${certos} de ${nomesL.slice(0, votos.length).length - imps.length} acertaram</p>` : ''}
     ${reviravolta ? `<p class="centro grande">${REVIRAVOLTAS[reviravolta]}</p>` : ''}
-    ${palpite ? `<p class="centro">Palpite do impostor: <b>${esc(palpite.texto)}</b> ${palpite.certo ? '✓ certo' : '✗ errado'}</p>` : ''}
+    ${hipotese ? `<p class="centro">Palpite do impostor: <b>${esc(hipotese.texto)}</b> ${hipotese.certo ? '✓ certo' : '✗ errado'}</p>` : ''}
     ${reviravolta ? '' : `<div class="revelados">${imps.map((i) => `<figure class="${moldura(i)}"><img src="${avatar(i)}" alt=""><figcaption>${esc(nomesL[i])}<b>IMPOSTOR</b></figcaption></figure>`).join('')}</div>`}
     ${porJogador ? `<ul class="respostas">${porJogador.map((p, i) => `<li><b>${esc(nomesL[i])}</b><span>${esc(p)}</span></li>`).join('')}</ul>`
     : res.palavra ? `<div class="tut-palavra">Palavra secreta: <b>${esc(res.palavra)}</b></div>`
     : `<p class="centro">A pergunta do impostor era:<br><b>${esc(res.perguntaImp)}</b></p>`}
-    ${total ? `<ul class="respostas">${nomesL.slice(0, total.length).map((n, i) => `<li><b>${esc(n)}</b><span>${total[i]} voto${total[i] === 1 ? '' : 's'}</span></li>`).join('')}</ul>` : ''}`;
+    ${votos.length ? `<h2 class="centro">Quem votou em quem</h2><ul class="respostas">${votos.map((v, i) => `<li class="${!imps.includes(i) && v?.some((x) => imps.includes(x)) ? 'certo' : ''}"><b>${esc(nomesL[i])}${imps.includes(i) ? ' 🎭' : ''}</b><span>${v?.length ? '→ ' + v.map((x) => esc(nomesL[x])).join(', ') : 'não votou'}</span></li>`).join('')}</ul>` : ''}
+    ${corpoPlacar(nomesL, totais, ganhos, limite)}`;
 }
 // num só telemóvel: a conta conta como vencedora se o seu nome está no lado que ganhou
 function premioLocal() {
@@ -389,16 +445,16 @@ function premioLocal() {
   if (!c || r.premiada) return;
   r.premiada = true;
   const i = nomes().findIndex((n) => n.toLowerCase() === c.nome.toLowerCase());
-  hub.ronda(i >= 0 && !r.reviravolta && r.imp[i] !== E.resultado);
+  hub.ronda(E.res.ganhos[i] > 0);
 }
 function festejar() {
   const f = ITEM[hub.conta()?.eq.festa];
   if (f) app.querySelectorAll('.confetis i').forEach((i) => { i.textContent = f.emoji; i.classList.add('emo'); });
 }
 function ecraFim() {
-  const r = E.ronda;
-  const res = { impostores: impostores(r), apanhados: E.resultado, palavra: r.palavra, perguntaImp: r.perguntaImp, palpite: E.palpite, reviravolta: r.reviravolta, porJogador: r.porJogador };
-  ecra(null, `grelha ${r.reviravolta ? '' : E.resultado ? 'ganhou' : 'perdeu'}`, `${topo()}${corpoFim(nomes(), res)}<footer>${botao('comecar', 'Jogar outra vez', 'claro')}${botao('inicio', 'Início', 'fantasma')}</footer>`);
+  const r = E.ronda, res = E.res, n = nomes(), totais = n.map((x) => E.placar[x] ?? 0);
+  const ganhou = campeoes(totais, E.cfg.pontos).length;
+  ecra(null, `grelha ${r.reviravolta ? '' : res.apanhados ? 'ganhou' : 'perdeu'}`, `${topo('', botaoAjuda('farsante'))}${corpoFim(n, res, totais, E.cfg.pontos)}<footer>${botao('comecar', ganhou ? 'Novo jogo' : 'Próxima ronda', 'claro')}${botao('inicio', 'Início', 'fantasma')}${botao('zerar', 'Zerar placar', 'fantasma')}</footer>`);
   festejar(); premioLocal();
 }
 
@@ -476,7 +532,7 @@ function qrSvg(texto) {
 function ecraSala() {
   const s = E.sala, manda = s.eu === s.anfitriao, n = s.jogadores.map((j) => j.nome);
   const sair = `<button class="icb" data-a="sairSala" aria-label="Sair">${icone('voltar')}</button>`;
-  const cab = (t) => `<header class="topo">${sair}<h1>${t}</h1><span class="icb"></span></header>`;
+  const cab = (t) => `<header class="topo">${sair}<h1>${t}</h1>${botaoAjuda('farsante')}</header>`;
   const forcar = (t) => (manda ? botao('forcar', t, 'fantasma') : '');
 
   if (s.fase === 'sala') {
@@ -539,9 +595,15 @@ function ecraSala() {
     pintarTela(s.riscos ?? []);
     return;
   }
-  const r = s.resultado;
-  if (ecra(`fim${s.ronda}-${s.anfitriao}`, `grelha ${r.reviravolta ? '' : r.apanhados ? 'ganhou' : 'perdeu'}`, `${cab('Sala ' + s.codigo)}${corpoFim(n, r)}
-    <footer>${manda ? botao('iniciarSala', 'Jogar outra vez', 'claro') + botao('voltarSala', 'Voltar à sala', 'fantasma') : '<small>À espera do anfitrião…</small>'}</footer>`)) festejar();
+  if (s.fase === 'ultima') {
+    const meu = s.descobertos.includes(s.eu);
+    ecra(`ult${s.ronda}-${s.anfitriao}`, 'grelha', meu ? `${cab('Apanhado!')}${formUltima(n, s.descobertos, 'salaUltima', 'salaDesistir')}`
+      : `${cab('Apanhado!')}<p class="centro grande">${s.descobertos.map((i) => esc(n[i])).join(' e ')} ${s.descobertos.length > 1 ? 'foram descobertos' : 'foi descoberto'}!</p><p class="centro">Última hipótese de adivinhar a palavra…</p><footer>${forcar('Mostrar o resultado')}</footer>`);
+    return;
+  }
+  const r = s.resultado, totais = s.jogadores.map((j) => j.pontos), ganhou = campeoes(totais, s.cfg.pontos).length;
+  if (ecra(`fim${s.ronda}-${s.anfitriao}-${totais.join('.')}`, `grelha ${r.reviravolta ? '' : r.apanhados ? 'ganhou' : 'perdeu'}`, `${cab('Sala ' + s.codigo)}${corpoFim(n, r, totais, s.cfg.pontos)}
+    <footer>${manda ? botao('iniciarSala', ganhou ? 'Novo jogo' : 'Próxima ronda', 'claro') + botao('voltarSala', 'Voltar à sala', 'fantasma') + botao('salaZerar', 'Zerar placar', 'fantasma') : '<small>À espera do anfitrião…</small>'}</footer>`)) festejar();
 }
 
 /* ---------- ações ---------- */
@@ -554,10 +616,26 @@ const ACOES = {
   aba: (d) => ir('jogadores', { separador: d.v }),
   juntar: () => { E.nomes.push(''); desenhar(); },
   tirar: (d) => { E.nomes.splice(Number(d.i), 1); guardar('nomes', E.nomes); desenhar(); },
-  continuarNomes: () => { E.nomes = E.nomes.filter((n) => n.trim()); guardar('nomes', E.nomes); ir('inicio'); if (!ler('tutorial', false)) folha(0); },
+  continuarNomes: () => { E.nomes = E.nomes.filter((n) => n.trim());
+    if (new Set(E.nomes.map((n) => n.trim().toLowerCase())).size < E.nomes.length) return aviso('Há nomes repetidos.');
+    guardar('nomes', E.nomes); ir('inicio'); if (!ler('tutorial', false)) folha(0); },
   jogadores: () => ir('jogadores'),
   inicio: () => ir('inicio'),
-  ajuda: () => folha(0),
+  ajuda: () => abrirRegras('farsante'),
+  regras: (d) => abrirRegras(d.v),
+  fecharRegras: () => folha(null, false),
+  limite: (d) => { E.cfg.pontos = LIMITES[LIMITES.indexOf(E.cfg.pontos) + Number(d.d)] ?? E.cfg.pontos; atualizarCfg(); },
+  souEu: () => { E.aVotar = true; E.escolhas = []; desenhar(); window.scrollTo(0, 0); },
+  zerar: async () => { if (await confirmar('Zerar o placar?')) { zerarPlacar(); E.res.ganhos = E.res.ganhos.map(() => 0); desenhar(); } },
+  salaZerar: async () => { if (await confirmar('Zerar o placar?')) enviar({ t: 'zerar' }); },
+  ultimaArriscar: () => {
+    const texto = $('#palpite').value.trim();
+    if (!texto) return aviso('Escreve a palavra.');
+    fechar({ ultima: { texto, certo: acertou(E.ronda, texto) } });
+  },
+  ultimaDesistir: () => fechar(),
+  salaUltima: () => { const texto = $('#palpite').value.trim(); if (texto) enviar({ t: 'adivinhar', texto }); else aviso('Escreve a palavra.'); },
+  salaDesistir: () => enviar({ t: 'desistir' }),
   tutorial: (d) => folha(Number(d.n) < TUTORIAL.length ? Number(d.n) : null),
   fecharFolha: () => folha(null),
   modo: (d) => { E.cfg.modo = d.v; guardarCfg(); desenhar(); },
@@ -577,15 +655,21 @@ const ACOES = {
     const texto = $('#palpite').value.trim();
     if (!texto) return aviso('Escreve a palavra.');
     const certo = acertou(E.ronda, texto);
-    E.palpite = { texto, certo }; E.resultado = !certo; vibrar(80); ir('fim');
+    fechar({ palpite: { texto, certo } });
   },
-  votar: () => ir('voto', { escolhas: [] }),
+  votar: comecarVotacao,
   escolher: (d) => {
     const i = Number(d.i), k = Number(d.k);
     E.escolhas = E.escolhas.includes(i) ? E.escolhas.filter((x) => x !== i) : [...E.escolhas, i].slice(-k);
     const y = window.scrollY; chaveAtual = ''; desenhar(); window.scrollTo(0, y);
   },
-  confirmarVoto: () => { E.resultado = apanhados(E.ronda, E.escolhas); vibrar(80); ir('fim'); },
+  confirmarVoto: () => {
+    if (E.escolhas.length !== E.ronda.impostores) return;
+    E.votos[E.vez] = [...E.escolhas]; E.escolhas = []; E.aVotar = false; vibrar(30);
+    if (E.vez < E.ronda.n - 1) { E.vez++; return desenhar(); }
+    if (temUltima(E.ronda, E.votos)) return ir('ultima');
+    fechar();
+  },
   voltar: () => voltar(),
   fechar: () => fecharJogo(),
   sim: () => fecharDialogo(true),
@@ -635,7 +719,7 @@ function entrarNaSala(tipo) {
 /* ---------- navegação ---------- */
 async function voltar() {
   if ($('#dialogo').innerHTML) return fecharDialogo(false);
-  if ($('#folha').innerHTML) return folha(null);
+  if ($('#folha').innerHTML) return folha(null, !$('.folha.regras'));
   if (!E.noJogo) return hub.voltar();
   const e = E.ecra;
   if (e.startsWith('testa')) { if (!(await testa.voltar())) fecharJogo(); return; }
@@ -646,7 +730,7 @@ async function voltar() {
     return;
   }
   if (e === 'adivinhar') return ir('conversa');
-  if (e === 'passar' || e === 'desenhar' || e === 'entrega' || e === 'conversa' || e === 'voto') { if (await confirmar('Abandonar esta ronda?')) ir('opcoes'); return; }
+  if (e === 'passar' || e === 'desenhar' || e === 'entrega' || e === 'conversa' || e === 'voto' || e === 'ultima') { if (await confirmar('Abandonar esta ronda?')) ir('opcoes'); return; }
   const destino = { jogadores: E.temHome ? 'inicio' : null, opcoes: 'inicio', fim: 'inicio', criar: 'jogadores', entrar: 'jogadores' }[e];
   if (destino) ir(destino);
   else fecharJogo();
@@ -689,7 +773,7 @@ testa = criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis
 Object.assign(ACOES, testa.ACOES);
 grupo = criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis: (j) => hub.gratis(j), premiados: (j) => hub.baralhos(j), trancados: (j) => hub.trancados(j), guardarNomes: () => guardar('nomes', E.nomes), ganhar: () => hub.ronda(false, E.jogo) });
 Object.assign(ACOES, grupo.ACOES);
-const ECRAS = { ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
+const ECRAS = { ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 
 const busca = new URLSearchParams(location.search);
 const convite = busca.get('sala'), compra = busca.get('compra');

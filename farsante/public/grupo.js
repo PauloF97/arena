@@ -1,4 +1,5 @@
 // Eu Nunca e Quem É Mais Provável: um só telemóvel, com os nomes do grupo.
+import { botaoRegras, botaoAjuda } from './regras.js';
 import { IMG } from './images.js';
 import { baralhar, fila } from './testa.js';
 
@@ -9,11 +10,9 @@ const guardar = (k, v) => { try { localStorage.setItem('jogatana.grupo.' + k, JS
 export const JOGOS_GRUPO = {
   nunca: {
     nome: 'Eu Nunca', inicio: 'Eu nunca…', minimo: 2, defeito: 'n-leve', exemplo: 'adormeci no cinema',
-    como: ['Todos começam com o mesmo número de vidas.', 'Alguém lê a frase em voz alta.', 'Quem já fez aquilo toca no seu nome e perde uma vida. Enganaste-te? Toca outra vez.', 'Ganha o último com vidas: é o mais santo do grupo.'],
   },
   provavel: {
     nome: 'Quem É Mais Provável', inicio: 'Quem é mais provável…', minimo: 3, defeito: 'p-amigos', exemplo: 'ficar rico',
-    como: ['Aparece uma pergunta sobre o grupo.', 'Em segredo: passam o telemóvel e cada um vota. Ao mesmo tempo: contam até três, apontam todos e tocam no mais apontado.', 'O pódio mostra quem ganhou a pergunta.', 'No fim, cada um recebe o seu prémio.'],
   },
 };
 
@@ -50,7 +49,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   const frase = (nova) => `<div class="frase cor${p.cor} ${nova ? 'nova' : ''}"><small>${jogo().inicio}</small><p class="${p.atual.length > 60 ? 'longa' : ''}">${esc(p.atual)}${E.jogo === 'nunca' ? '' : '?'}</p></div>`;
 
   function escolherNomes() {
-    ecra(null, 'grelha', `${cabecalho('Quem joga?')}
+    ecra(null, 'grelha', `${cabecalho('Quem joga?', botaoAjuda(E.jogo))}
       <div class="lista">${E.nomes.map((n, i) => `<div class="pilula nome"><span class="num">${i + 1}</span><input data-gnome="${i}" value="${esc(n)}" maxlength="14" autocomplete="off" placeholder="Nome do jogador ${i + 1}">${E.nomes.length > jogo().minimo ? `<button class="x" data-a="grupoTirar" data-i="${i}" aria-label="Remover">✕</button>` : ''}</div>`).join('')}
         ${E.nomes.length < MAX ? '<button class="pilula mais" data-a="grupoJuntar"><span>＋</span> Adicionar jogador</button>' : ''}</div>
       <footer>${botao('grupoOpcoes', 'Continuar', 'claro')}<small>Mínimo ${jogo().minimo} jogadores</small></footer>`);
@@ -61,7 +60,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     grupo() {
       const n = escolhidos().length;
       ecra(null, 'grelha', `${cabecalho(jogo().nome)}
-        ${botao('grupoComo', 'Como se joga?', 'fantasma')}
+        ${botaoRegras(E.jogo)}
         <p class="centro">Escolham um ou vários baralhos</p>
         <div class="baralhos">
           <button class="baralho novo" data-a="grupoNovo"><span>➕</span><b>Criar baralho</b><small>Com as vossas cartas</small></button>
@@ -72,7 +71,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     grupoNomes: escolherNomes,
     grupoOpcoes() {
       const nunca = E.jogo === 'nunca';
-      ecra(null, 'grelha', `${cabecalho('Preparar')}
+      ecra(null, 'grelha', `${cabecalho('Preparar', botaoAjuda(E.jogo))}
         <p class="centro grande">${escolhidos().map((b) => `${esc(b.emoji)} ${esc(b.nome)}`).join(' · ')}</p>
         ${nunca ? `<p class="centro">Vidas de cada um</p>${abas([[3, '3 ❤️'], [5, '5 ❤️'], [10, '10 ❤️']], vidas, 'grupoVidas')}`
     : `<p class="centro">Perguntas</p>${abas([[5, '5'], [10, '10'], [15, '15'], [20, '20']], rondas, 'grupoRondas')}
@@ -82,7 +81,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     },
     grupoCarta() {
       const vivos = p.vidas.filter((v) => v > 0).length;
-      ecra(null, 'grelha', `${cabecalho(`Frase ${p.n}`)}
+      ecra(null, 'grelha', `${cabecalho(`Frase ${p.n}`, botaoAjuda(E.jogo))}
         ${frase(p.virar)}
         <p class="centro">Já fizeste? Toca no teu nome.</p>
         <div class="votos">${p.nomes.map((nome, i) => `<button class="voto ${p.marcados.has(i) ? 'on' : ''} ${p.vidas[i] || p.marcados.has(i) ? '' : 'fora'}" data-a="grupoFiz" data-v="${i}" ${p.vidas[i] || p.marcados.has(i) ? '' : 'disabled'} aria-pressed="${p.marcados.has(i)}">${retrato(i)}<b>${esc(nome)}</b><span class="vidas">${p.vidas[i] ? (p.vidas[i] > 5 ? `❤️ ${p.vidas[i]}` : '❤️'.repeat(p.vidas[i])) : '💀 Fora'}</span></button>`).join('')}</div>
@@ -90,7 +89,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       p.virar = false;
     },
     grupoPassar() {
-      ecra(null, 'grelha', `${cabecalho(`Pergunta ${p.n} de ${p.total}`)}
+      ecra(null, 'grelha', `${cabecalho(`Pergunta ${p.n} de ${p.total}`, botaoAjuda(E.jogo))}
         ${frase(p.virar)}
         <span class="retrato">${retrato(p.quem)}</span>
         <p class="centro grande">Passa o telemóvel a <b>${esc(p.nomes[p.quem])}</b></p>
@@ -98,7 +97,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       p.virar = false;
     },
     grupoVoto() {
-      ecra(null, 'grelha', `${cabecalho(secreto ? esc(p.nomes[p.quem]) : `Pergunta ${p.n} de ${p.total}`)}
+      ecra(null, 'grelha', `${cabecalho(secreto ? esc(p.nomes[p.quem]) : `Pergunta ${p.n} de ${p.total}`, botaoAjuda(E.jogo))}
         ${frase(p.virar)}
         ${secreto ? '' : '<p class="centro">Um, dois, três… apontem! Toquem em quem levou mais dedos.</p>'}
         <div class="votos">${p.nomes.map((nome, i) => `<button class="voto" data-a="grupoVotei" data-v="${i}">${retrato(i)}<b>${esc(nome)}</b></button>`).join('')}</div>
@@ -111,7 +110,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       const max = ordem[0].v, lugares = ordem.slice(0, 3);
       // o primeiro fica ao meio
       const podio = [lugares[1], lugares[0], lugares[2]].filter(Boolean);
-      ecra(null, 'grelha ganhou', `${cabecalho('O grupo decidiu')}
+      ecra(null, 'grelha ganhou', `${cabecalho('O grupo decidiu', botaoAjuda(E.jogo))}
         ${frase(false)}
         <div class="podio">${podio.map((x) => `<figure class="l${ordem.findIndex((o) => o.v === x.v) + 1}">${x.v === max ? '<i>👑</i>' : ''}${retrato(x.i)}<figcaption><b>${esc(p.nomes[x.i])}</b><span style="height:${Math.round(40 + (80 * x.v) / max)}px">${secreto ? `${x.v} ${x.v === 1 ? 'voto' : 'votos'}` : '★'}</span></figcaption></figure>`).join('')}</div>
         ${ordem.length > 3 ? `<p class="centro nota">${ordem.slice(3).map((x) => `${esc(p.nomes[x.i])} (${x.v})`).join(' · ')}</p>` : ''}
@@ -141,9 +140,6 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         <textarea class="campo area" id="palavrasBaralho" rows="10" placeholder="${jogo().exemplo}">${esc(b.palavras.join('\n'))}</textarea>
         <p class="centro nota">Pelo menos ${MIN_CARTAS}. Ficam guardadas neste telemóvel.</p>
         <footer>${botao('grupoGravar', 'Guardar', 'claro')}${b.id ? botao('grupoApagar', 'Apagar baralho', 'fantasma') : ''}</footer>`);
-    },
-    grupoComo() {
-      ecra(null, 'grelha texto', `${cabecalho('Como se joga')}${jogo().como.map((t, i) => `<p>${i + 1}. ${t}</p>`).join('')}<footer>${botao('grupoBaralhos', 'Percebi', 'claro')}</footer>`);
     },
   };
 
@@ -182,7 +178,6 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
 
   const redesenhar = (nome) => { const y = scrollY; ir(nome); scrollTo(0, y); };
   const ACOES = {
-    grupoComo: () => ir('grupoComo'),
     grupoBaralhos: () => ir('grupo'),
     grupoBaralho: (d, el) => {
       const antes = escolha(), agora = antes.includes(d.v) ? antes.filter((x) => x !== d.v) : [...antes, d.v];

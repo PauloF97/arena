@@ -51,9 +51,20 @@ test('ronda completa em três telemóveis', async () => {
   await ate(() => todos.every((x) => x.sala.fase === 'voto'));
   const alvo = imps[0].sala.eu;
   todos.forEach((x) => x.enviar({ t: 'voto', escolhas: [x === imps[0] ? (alvo + 1) % 3 : alvo] }));
-  await ate(() => a.sala.fase === 'fim');
-  assert.equal(a.sala.resultado.apanhados, true);
+  // descoberto: última hipótese antes de revelar, sem a palavra à vista
+  await ate(() => todos.every((x) => x.sala.fase === 'ultima'));
+  assert.deepEqual(a.sala.descobertos, [alvo]);
+  assert.equal(imps[0].sala.resultado, undefined);
+  const inocente = todos.find((x) => x !== imps[0]);
+  imps[0].enviar({ t: 'adivinhar', texto: inocente.sala.papel.palavra });
+  await ate(() => todos.every((x) => x.sala.fase === 'fim'));
+  assert.equal(a.sala.resultado.ultima.certo, true);
   assert.deepEqual(a.sala.resultado.impostores, [alvo]);
+  assert.deepEqual(a.sala.jogadores.map((j) => j.pontos), [1, 1, 1]);
+  assert.equal(a.sala.resultado.votos.length, 3);
+  // o placar soma e o anfitrião pode zerá-lo
+  a.enviar({ t: 'zerar' });
+  await ate(() => a.sala.jogadores.every((j) => j.pontos === 0));
 });
 
 test('respostas ficam escondidas até todos entregarem, e quem cai pode voltar', async () => {

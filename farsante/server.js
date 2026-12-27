@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { randomInt, createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { WebSocketServer } from 'ws';
-import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, acertou } from './public/game.js';
+import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, acertou, descobertos, temUltima, pontosDaRonda, campeoes } from './public/game.js';
 import { criarContas, armazemDoAmbiente, emMemoria } from './contas.js';
 import { CATEGORIAS } from './public/words.js';
 import { PREMIUM } from './premium.js';
@@ -48,6 +48,8 @@ async function estatico(req, res) {
   } catch { res.writeHead(404).end('Não encontrado'); }
 }
 
+const SEGUNDOS_ULTIMA = 45;
+
 export function criarServidor({ armazem = emMemoria(), exigeConta = false, email } = {}) {
   const salas = new Map();
   const contas = criarContas(armazem, email);
@@ -74,7 +76,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
     const r = s.ronda;
     const v = {
       codigo: s.codigo, eu: i, anfitriao: s.jogadores.findIndex((j) => j.id === s.anfitriao), fase: s.fase, cfg: s.cfg,
-      jogadores: s.jogadores.map((j) => ({ nome: j.nome, avatar: j.avatar, eq: j.eq, ligado: !!j.ws, pronto: j.pronto })),
+      jogadores: s.jogadores.map((j) => ({ pontos: s.placar.get(j.id) ?? 0, nome: j.nome, avatar: j.avatar, eq: j.eq, ligado: !!j.ws, pronto: j.pronto })),
     };
     if (!r || s.fase === 'sala') return v;
     v.ronda = s.numero;
@@ -83,7 +85,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
     // quem entrou a meio não tem papel nesta ronda
     if (i >= r.n) return { ...v, espera: true };
     v.papel = papel(r, i);
-    if (s.fase === 'conversa' || s.fase === 'voto' || s.fase === 'fim') {
+    if (['conversa', 'voto', 'ultima', 'fim'].includes(s.fase)) {
       v.comeca = r.comeca;
       if (r.modo === 'perguntas') { v.pergunta = r.pergunta; v.respostas = s.jogadores.slice(0, r.n).map((j) => j.entrega ?? ''); }
     }
@@ -91,6 +93,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
     if (s.fase === 'desenho') { v.vez = s.vez; v.turno = s.turno; v.falta = Math.max(0, s.fim - Date.now()); }
     if (s.fase === 'conversa') v.falta = Math.max(0, s.fim - Date.now());
     if (s.fase === 'voto') v.votou = s.jogadores.map((j) => !!j.voto);
+    if (s.fase === 'ultima') v.descobertos = descobertos(r, votosDe(s));
     if (s.fase === 'fim') v.resultado = { ...s.resultado, impostores: impostores(r), palavra: r.palavra ?? null, perguntaImp: r.perguntaImp ?? null, reviravolta: r.reviravolta ?? null, porJogador: r.porJogador ?? null };
     return v;
   }
@@ -104,7 +107,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
     s.jogadores.slice(0, r.n).forEach((j, i) => {
       if (!j.conta || vistas.has(j.conta)) return;
       vistas.add(j.conta);
-      const vitoria = !r.reviravolta && r.imp[i] !== s.resultado.apanhados;
+      const vitoria = s.resultado.ganhos[i] > 0;
       contas.somar(j.conta, { vitoria, impostor: r.imp[i] });
       if (haPremio) contas.premiar(j.conta, vitoria).then((p) => p && enviar(j.ws, { t: 'premio', ...p })).catch((e) => console.error('prémio:', e.message));
     });
@@ -119,11 +122,23 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
       s.relogio = setTimeout(() => { mudar(s, 'voto'); difundir(s); }, s.ronda.duracao * 1000);
     }
     if (fase === 'voto') s.jogadores.forEach((j) => (j.voto = null));
-    if (fase === 'fim') {
-      const { total, acusados } = contar(s.ronda, s.jogadores.slice(0, s.ronda.n).map((j) => j.voto));
-      s.resultado = { total, acusados, apanhados: apanhados(s.ronda, acusados) };
-      pontuar(s);
-    }
+    if (fase === 'ultima') s.relogio = setTimeout(() => { mudar(s, 'fim'); difundir(s); }, SEGUNDOS_ULTIMA * 1000);
+    if (fase === 'fim') terminar(s);
+  }
+  const votosDe = (s) => s.jogadores.slice(0, s.ronda.n).map((j) => j.voto);
+  function terminar(s) {
+    const r = s.ronda, { palpite, ultima } = s;
+    // quem arriscou antes da votação acaba a ronda sem votos
+    const votos = palpite ? [] : votosDe(s), ganhos = pontosDaRonda(r, votos, { palpite, ultima }), vistos = descobertos(r, votos);
+    ganhos.forEach((g, i) => { const id = s.jogadores[i]?.id; if (id) s.placar.set(id, (s.placar.get(id) ?? 0) + g); });
+    s.resultado = { votos, ganhos, descobertos: vistos, palpite, ultima, total: palpite ? null : contar(r, votos).total,
+      apanhados: palpite ? !palpite.certo : vistos.length === impostores(r).length && !ultima?.certo };
+    pontuar(s);
+  }
+  // antes de revelar, o impostor descoberto (e ligado) tem uma última hipótese
+  function fecharVotacao(s) {
+    const votos = votosDe(s);
+    mudar(s, temUltima(s.ronda, votos) && descobertos(s.ronda, votos).some((k) => s.jogadores[k]?.ws) ? 'ultima' : 'fim');
   }
 
   // desenho: um de cada vez, na mesma tela
@@ -146,7 +161,8 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
     if (!ativos.length) return;
     if (s.fase === 'papel' && ativos.every((j) => j.pronto)) comecarRonda(s);
     else if (s.fase === 'desenho' && !s.jogadores[s.vez]?.ws) vezDe(s, s.turno + 1);
-    else if (s.fase === 'voto' && ativos.every((j) => j.voto)) mudar(s, 'fim');
+    else if (s.fase === 'voto' && ativos.every((j) => j.voto)) fecharVotacao(s);
+    else if (s.fase === 'ultima' && !descobertos(s.ronda, votosDe(s)).some((k) => s.jogadores[k]?.ws)) mudar(s, 'fim');
   }
 
   // as categorias compradas pelo anfitrião valem para toda a sala
@@ -157,6 +173,9 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
 
   function iniciar(s) {
     s.jogadores = s.jogadores.filter((j) => j.ws);
+    // jogo ganho: a ronda seguinte começa um placar novo
+    if (campeoes([...s.placar.values()], s.cfg.pontos).length) s.placar.clear();
+    s.palpite = s.ultima = null;
     const todas = categoriasDe(s);
     s.cfg = configurar(s.cfg, s.jogadores.length, todas);
     s.ronda = distribuir(s.jogadores.length, s.cfg, Math.random, s.usadas, todas);
@@ -214,7 +233,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
       if (cfgAtual.jogos.farsante === false) return enviar(ws, { t: 'erro', msg: 'O Farsante está em manutenção.' });
       if (m.t === 'criar') {
         contas.gestao.contar('sala');
-        const s = { codigo: novoCodigo(), jogadores: [], anfitriao: id, fase: 'sala', cfg: configurar(m.cfg, MAX_JOGADORES, ligadas([...CATEGORIAS, ...PREMIUM.filter((c) => conta?.dados?.cats?.includes(c.id))])), ronda: null, numero: 0, usadas: new Set() };
+        const s = { codigo: novoCodigo(), jogadores: [], anfitriao: id, fase: 'sala', cfg: configurar(m.cfg, MAX_JOGADORES, ligadas([...CATEGORIAS, ...PREMIUM.filter((c) => conta?.dados?.cats?.includes(c.id))])), ronda: null, numero: 0, usadas: new Set(), placar: new Map() };
         salas.set(s.codigo, s);
         return entrar(ws, s, id, nome, conta);
       }
@@ -257,10 +276,15 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
     else if (m.t === 'adivinhar' && (s.fase === 'conversa' || s.fase === 'desenho') && naRonda && s.ronda.imp[i] && s.ronda.palavra) {
       const texto = String(m.texto ?? '').trim().slice(0, 40);
       if (!texto) return;
-      clearTimeout(s.relogio);
-      s.fase = 'fim';
-      s.resultado = { apanhados: !acertou(s.ronda, texto), palpite: { texto, quem: i, certo: acertou(s.ronda, texto) } };
-      pontuar(s);
+      s.palpite = { texto, quem: i, certo: acertou(s.ronda, texto) };
+      mudar(s, 'fim');
+    } else if ((m.t === 'adivinhar' || m.t === 'desistir') && s.fase === 'ultima' && naRonda && descobertos(s.ronda, votosDe(s)).includes(i)) {
+      const texto = m.t === 'adivinhar' ? String(m.texto ?? '').trim().slice(0, 40) : '';
+      if (m.t === 'adivinhar' && !texto) return;
+      s.ultima = texto ? { texto, quem: i, certo: acertou(s.ronda, texto) } : null;
+      mudar(s, 'fim');
+    } else if (m.t === 'zerar' && manda && (s.fase === 'fim' || s.fase === 'sala')) {
+      s.placar.clear();
     } else if (m.t === 'voto' && s.fase === 'voto' && naRonda) {
       const e = limparEscolhas(m.escolhas, s.ronda.n, s.ronda.impostores, i);
       if (!e) return;
@@ -270,7 +294,8 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
       if (s.fase === 'papel') comecarRonda(s);
       else if (s.fase === 'desenho') vezDe(s, s.turno + 1);
       else if (s.fase === 'conversa') mudar(s, 'voto');
-      else if (s.fase === 'voto') mudar(s, 'fim');
+      else if (s.fase === 'voto') fecharVotacao(s);
+      else if (s.fase === 'ultima') mudar(s, 'fim');
     } else if (m.t === 'sala' && manda && s.fase === 'fim') {
       mudar(s, 'sala');
       s.jogadores = s.jogadores.filter((x) => x.ws);

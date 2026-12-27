@@ -541,3 +541,14 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .guia li b { white-space: nowrap; } .guia li span { text-align: right; }
 .guia > b { display: block; margin-top: 10px; color: var(--ouro); }
 .hub .lema { text-align: center; }
+/* como se joga e placar */
+.icb.ajuda { width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff8; background: #0004; font-size: 20px; font-weight: 700; }
+.folha.regras { text-align: left; }
+.folha.regras > h2, .folha.regras > p { text-align: center; }
+.regras section h3 { color: var(--ouro); font-size: 20px; margin-bottom: 4px; }
+.regras section p, .regras section li { font-size: 16px; line-height: 1.45; }
+.regras ul { padding-left: 20px; }
+.regras .btn { flex: none; position: sticky; bottom: 0; }
+.respostas li.certo { background: #17825c; }
+.respostas li.lider { border: 3px solid var(--ouro); }
+.respostas small { opacity: .75; font-size: 14px; margin-left: 6px; }
