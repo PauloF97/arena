@@ -75,13 +75,6 @@ function confirmar(texto) {
 function fecharDialogo(v) { $('#dialogo').innerHTML = ''; const r = responder; responder = null; r?.(v); }
 
 /* ---------- abrir e fechar um jogo ---------- */
-// em ecrã inteiro o telemóvel deixava o jogo rodar: fica preso na vertical (o Na Testa deita-o só na ronda)
-const prenderVertical = () => screen.orientation?.lock?.('portrait')?.catch(() => {});
-const ecraInteiro = () => {
-  if (document.fullscreenElement) prenderVertical();
-  else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.then(prenderVertical).catch(() => {});
-};
-let pedirEcra = false;
 function entrarNoJogo() {
   E.noJogo = true;
   document.body.classList.add('a-jogar');
@@ -90,7 +83,6 @@ function entrarNoJogo() {
 function abrirJogo(id) {
   if (!['farsante', 'testa', 'nunca', 'provavel'].includes(id)) return;
   entrarNoJogo();
-  ecraInteiro();
   E.jogo = id;
   if (id === 'testa') return ir('testa');
   if (id !== 'farsante') return ir('grupo');
@@ -106,7 +98,6 @@ async function fecharJogo() {
   E.noJogo = false;
   document.body.classList.remove('a-jogar');
   $('#fechar').hidden = true;
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   ir('hub');
   hub.atualizar();
 }
@@ -744,8 +735,6 @@ addEventListener('popstate', () => {
   if (E.ecra === 'hub' && !$('#dialogo').innerHTML) return history.back();
   history.pushState(null, ''); marcarSentido('tras'); voltar();
 });
-// quem chega por um convite entra em ecrã inteiro no primeiro toque
-document.addEventListener('pointerup', () => { if (pedirEcra && E.noJogo) { pedirEcra = false; ecraInteiro(); } });
 
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]');
@@ -765,7 +754,7 @@ document.addEventListener('input', (e) => {
 
 // depois de criar conta, continua para onde a pessoa ia
 function retomar(para) {
-  if (para.sala) { history.pushState(null, ''); entrarNoJogo(); ecraInteiro(); ir('entrar', { codigoEntrar: para.sala, separador: 'multi' }); }
+  if (para.sala) { history.pushState(null, ''); entrarNoJogo(); ir('entrar', { codigoEntrar: para.sala, separador: 'multi' }); }
   else abrirJogo(para);
 }
 const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, juntar: (a) => Object.assign(ACOES, a) });
@@ -781,7 +770,7 @@ const convite = busca.get('sala'), compra = busca.get('compra');
 if (location.search) history.replaceState(null, '', location.pathname);
 if (/^\d{4}$/.test(convite ?? '')) {
   if (!hub.conta()) hub.pedirConta({ sala: convite });
-  else { history.pushState(null, ''); entrarNoJogo(); pedirEcra = true; ir('entrar', { codigoEntrar: convite, separador: 'multi' }); }
+  else { history.pushState(null, ''); entrarNoJogo(); ir('entrar', { codigoEntrar: convite, separador: 'multi' }); }
 } else {
   ir('hub');
   if (compra) hub.retornoDaCompra(compra);
