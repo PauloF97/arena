@@ -75,7 +75,12 @@ function confirmar(texto) {
 function fecharDialogo(v) { $('#dialogo').innerHTML = ''; const r = responder; responder = null; r?.(v); }
 
 /* ---------- abrir e fechar um jogo ---------- */
-const ecraInteiro = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); };
+// em ecrã inteiro o telemóvel deixava o jogo rodar: fica preso na vertical (o Na Testa deita-o só na ronda)
+const prenderVertical = () => screen.orientation?.lock?.('portrait')?.catch(() => {});
+const ecraInteiro = () => {
+  if (document.fullscreenElement) prenderVertical();
+  else document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.then(prenderVertical).catch(() => {});
+};
 let pedirEcra = false;
 function entrarNoJogo() {
   E.noJogo = true;
