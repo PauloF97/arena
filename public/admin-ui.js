@@ -5,7 +5,7 @@ export const AV_COLORS = 12;
 const TABS = [['overview', 'Resumo'], ['stats', 'Gráficos'], ['system', 'Sistema'], ['users', 'Utilizadores'], ['rooms', 'Salas e torneios'], ['ads', 'Anúncios'], ['shop', 'Loja e Clube'], ['leagues', 'Ligas'], ['merch', 'Merchandising'], ['leads', 'Pedidos'], ['support', 'Suporte'], ['settings', 'Definições'], ['audit', 'Registo']];
 const ITEMS = 'fr-gold fr-flame fr-emerald fr-ice av-ninja av-wizard av-robot dk-gold dk-red tb-blue tb-red pc-gold pc-blue';
 const ymd = (ts) => new Date(ts).toISOString().slice(0, 10);
-const GNAME = { sueca: 'Sueca', bisca: 'Bisca', copas: 'Copas', domino: 'Dominó', damas: 'Damas', galo: 'Galo', stop: 'Stop', moinho: 'Moinho', subedesce: 'Sobe e Desce', bingo: 'Bingo' };
+const GNAME = { sueca: 'Sueca', bisca: 'Bisca', copas: 'Copas', domino: 'Dominó', damas: 'Damas', galo: 'Galo', stop: 'Stop', impostor: 'Fakeit (impostor)', moinho: 'Moinho', subedesce: 'Sobe e Desce', bingo: 'Bingo' };
 
 const load = (tab, send, S) => {
   if (tab === 'overview' || tab === 'settings' || tab === 'ads' || tab === 'shop') send({ t: 'admin:overview' });
@@ -45,7 +45,7 @@ function giftModal(S, esc) {
   if (g.tour) {
     return `<div class="overlay"><form class="crbox" data-form="adm-tour" data-stop="1"><h3>🏆 Novo torneio oficial</h3>
       <label class="fld">Nome<input name="name" value="Taça Arena" maxlength="28" required></label>
-      <div class="fld"><span>Jogos (por ordem)</span><div class="agrid">${Object.keys(GNAME).filter((x) => x !== 'stop').map((x) => `<label class="chk"><input type="checkbox" name="g_${x}" ${x === 'sueca' ? 'checked' : ''}><span>${GNAME[x]}</span></label>`).join('')}</div></div>
+      <div class="fld"><span>Jogos (por ordem)</span><div class="agrid">${Object.keys(GNAME).filter((x) => x !== 'stop' && x !== 'impostor').map((x) => `<label class="chk"><input type="checkbox" name="g_${x}" ${x === 'sueca' ? 'checked' : ''}><span>${GNAME[x]}</span></label>`).join('')}</div></div>
       <label class="fld">Entrada (fichas, 0 = grátis)<input type="number" name="fee" min="0" value="0"></label>
       ${[1, 2, 3].map((n) => `<details ${n === 1 ? 'open' : ''}><summary>Prémio do ${n}º lugar</summary>${boxFields(S, esc, 'p' + n)}</details>`).join('')}
       <label class="chk"><input type="checkbox" name="repeat" checked><span>Abrir outro igual quando este começar</span></label>

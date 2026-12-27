@@ -15,6 +15,7 @@ import { damasBot } from './damas.js';
 import * as Galo from './galo.js';
 import * as Moinho from './moinho.js';
 import * as Stop from './stop.js';
+import * as Imp from './impostor.js';
 import { note } from './ops.js';
 import { randomSeed, sha256hex, stageSeed, seededRng } from './fair.js';
 import { ensure, canSpend, noteSpend, recordGame, publicProfile } from './profile.js';
@@ -29,10 +30,10 @@ export const T = {
   TRICK: t(1900), ROUND: t(3200), BINGO: t(2200), CLEANUP: t(180000),
 };
 
-export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, damas: {}, galo: {}, moinho: {}, stop: {}, subedesce: {}, bingo: {} };
+export const GAMES = { sueca: {}, bisca: {}, copas: {}, domino: {}, damas: {}, galo: {}, moinho: {}, stop: {}, impostor: {}, subedesce: {}, bingo: {} };
 const TWO = ['damas', 'galo', 'moinho'];
-const SOLO = ['stop'];                     // so treino e mesa de amigos (gratis): precisam de validacao humana das palavras
-const isSolo = (g) => g === 'copas' || g === 'stop';   // jogos em que cada um joga por si (sem duplas)   // jogos de 2 jogadores, so em salas fixas e treino
+const SOLO = ['stop', 'impostor'];                     // so treino e mesa de amigos (gratis): precisam de validacao humana das palavras
+const isSolo = (g) => g === 'copas' || g === 'stop' || g === 'impostor';   // jogos em que cada um joga por si (sem duplas)   // jogos de 2 jogadores, so em salas fixas e treino
 
 // Torneios criados por jogadores
 export const FEES = [50, 100, 200, 300, 500, 1000, 1500, 2000, 5000];          // cêntimos
@@ -231,6 +232,22 @@ function makeAdapter(game, n, rng, opts = {}) {
       },
     };
   }
+  if (game === 'impostor') {
+    const st = Imp.newImpostor(n, rng, { impostors: opts.impostors, hints: opts.hints, talk: opts.talk, level: opts.level, isBot: opts.isBot });
+    Imp.start(st);
+    return {
+      game, tick: true, simul: true, tickMs: T.TICK, st,
+      draw: () => Imp.tick(st),
+      act: (seat, a) => Imp.act(st, seat, a || {}),
+      done: () => st.done,
+      log: () => ({}),
+      view: (seat) => Imp.view(st, seat),
+      settle() {
+        const r = Imp.result(st), payouts = Array(n).fill(0);
+        return { payouts, winners: r.winners, summary: { k: 'sum.imp.' + r.reason, word: r.word, imps: r.imps } };
+      },
+    };
+  }
   if (game === 'galo') {
     const st = Galo.newGalo();
     return {
@@ -350,7 +367,7 @@ export class Room {
       id: this.id, game: this.curGame, fee, seats,
       practice: !!this.preset.practice, level: this.preset.practice ? (this.preset.level ?? 'normal') : null, custom: !!this.preset.custom, name: this.preset.name ?? null, host: this.preset.host ?? null, games: this.games, payout: this.preset.payout ?? null,
       theme: this.preset.theme ?? null, chat: this.preset.chat ?? 'on',
-      official: !!this.preset.official, prizes: this.preset.prizes ?? null, friends: !!this.preset.friends, renounce: !!this.preset.renounce, mode: this.preset.mode ?? null, hostMine: this.preset.hostId === forUserId,
+      official: !!this.preset.official, prizes: this.preset.prizes ?? null, friends: !!this.preset.friends, renounce: !!this.preset.renounce, mode: this.preset.mode ?? null, imp: this.preset.game === 'impostor' ? { k: this.preset.impostors, hints: this.preset.hints, talk: this.preset.talk } : null, hostMine: this.preset.hostId === forUserId,
       commit: noShuffle(this.games) ? null : this.commit, rakePct: Math.round(this.rake * 100), isPrivate: !!this.preset.private, code: mine && this.preset.private ? this.preset.code : null,
       series: this.series ? { target: this.series.target, games: this.series.games, round: this.stage, score: this.score, teams: !isSolo(this.preset.game), inter: this.inter } : null,
       tour: this.multi ? { stage: this.stage, total: this.games.length, totals: this.totals, inter: this.inter } : null, filled: this.filled, status: this.status, pool: this.pool, prize: this.net, rake: this.pool - this.net,
@@ -426,7 +443,7 @@ export class Room {
   }
   startStage() {
     this.inter = null;
-    this.ad = makeAdapter(this.curGame, this.preset.seats, seededRng(stageSeed(this.seed, this.stage)), { renounce: !!this.preset.renounce, level: this.preset.level, isBot: (x) => !!this.seats[x]?.bot });
+    this.ad = makeAdapter(this.curGame, this.preset.seats, seededRng(stageSeed(this.seed, this.stage)), { renounce: !!this.preset.renounce, level: this.preset.level, impostors: this.preset.impostors, hints: this.preset.hints, talk: this.preset.talk, isBot: (x) => !!this.seats[x]?.bot });
     if (this.ad.tick) {
       this.interval = setInterval(() => {
         this.ad.draw();
@@ -600,7 +617,7 @@ Room.prototype.destroy = function () {
   this.mgr.rooms.delete(this.id);
 };
 
-const FRIEND_GAMES = ['sueca', 'bisca', 'copas', 'domino', 'stop'];
+const FRIEND_GAMES = ['sueca', 'bisca', 'copas', 'domino', 'stop', 'impostor'];
 export class Manager {
   constructor(store, ctx) {
     this.store = store; this.ctx = ctx;
@@ -730,7 +747,7 @@ export class Manager {
   again(user) {
     const p = this.lastRoom.get(user.id);
     if (!p) return { ok: false, error: 'E_NO_GAME' };
-    if (p.friends) return this.friends(user, { games: p.series?.games ?? [p.game], target: p.series?.target ?? 1, mode: p.mode });
+    if (p.friends) return this.friends(user, { games: p.series?.games ?? [p.game], target: p.series?.target ?? 1, mode: p.mode, level: p.level, seats: p.seats, impostors: p.impostors, hints: p.hints, talk: p.talk });
     if (p.practice) return this.practice(user, p.game, p.level);
     if (p.custom) return this.create(user, { prizes: null, name: p.name, games: p.games, seats: p.seats, fee: p.fee, rake: Math.round(p.rake * 100), payout: p.payout, private: p.private, theme: p.theme, chat: p.chat });
     const r = [...this.rooms.values()].find((x) => x.preset.key === p.key && x.status === 'open');
@@ -789,8 +806,8 @@ export class Manager {
     if (!this.gameOn(game)) return { ok: false, error: 'E_GAME_OFF' };
     const early = this.earlyBlock(user, [game]); if (early) return early;
     const id = `r${++this.seq}`;
-    const seats = game === 'bingo' ? 5 : TWO.includes(game) ? 2 : 4;
-    const preset = { key: `practice:${id}`, practice: true, game, games: [game], fee: 0, seats, rake: 0, payout: 'winner', private: true, name: null, level: LEVELS.includes(level) ? level : 'normal' };
+    const seats = game === 'bingo' || game === 'impostor' ? 5 : TWO.includes(game) ? 2 : 4;
+    const preset = { key: `practice:${id}`, practice: true, game, games: [game], fee: 0, seats, ...(game === 'impostor' ? Imp.config({}) : {}), rake: 0, payout: 'winner', private: true, name: null, level: LEVELS.includes(level) ? level : 'normal' };
     const r = new Room(id, preset, this);
     this.rooms.set(id, r);
     r.addHuman(user);
@@ -806,8 +823,8 @@ export class Manager {
     const list = (Array.isArray(cfg?.games) && cfg.games.length ? cfg.games : [cfg?.game]).map(String);
     const game = list[0];
     if (list.length > 8 || list.some((g) => !FRIEND_GAMES.includes(g) || !this.gameOn(g))) return { ok: false, error: 'E_BAD_CONFIG' };
-    for (const sg of ['copas', 'stop']) if (list.includes(sg) && list.some((g) => g !== sg)) return { ok: false, error: 'E_BAD_CONFIG' };
-    const target = Math.max(1, Math.min(20, Math.floor(Number(cfg?.target)) || 1));
+    for (const sg of ['copas', 'stop', 'impostor']) if (list.includes(sg) && list.some((g) => g !== sg)) return { ok: false, error: 'E_BAD_CONFIG' };
+    const imp = game === 'impostor', target = imp ? 1 : Math.max(1, Math.min(20, Math.floor(Number(cfg?.target)) || 1));
     const early = this.earlyBlock(user, [...new Set(list)]); if (early) return early;
     const series = list.length > 1 || target > 1 ? { games: list, target } : null;
     const mode = !isSolo(game) && ['duo', 'duel'].includes(cfg?.mode) ? cfg.mode : 'full';
@@ -815,7 +832,7 @@ export class Manager {
     let code;
     do { code = Array.from({ length: 5 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join(''); }
     while ([...this.rooms.values()].some((x) => x.preset.code === code));
-    const preset = { key: `friends:${id}`, practice: true, friends: true, game, games: series ? list : [game], series, fee: 0, seats: 4, rake: 0, payout: 'winner', private: true, name: null, code, host: user.name, hostId: user.id, mode, level: LEVELS.includes(cfg?.level) ? cfg.level : 'normal', chat: 'on', renounce: !!cfg?.renounce && list.some((g) => g === 'sueca' || g === 'bisca') };
+    const preset = { key: `friends:${id}`, practice: true, friends: true, game, games: series ? list : [game], series, fee: 0, seats: imp ? Imp.config(cfg).seats : 4, rake: 0, payout: 'winner', private: true, name: null, code, host: user.name, hostId: user.id, mode, level: LEVELS.includes(cfg?.level) ? cfg.level : 'normal', ...(imp ? Imp.config(cfg) : {}), chat: 'on', renounce: !!cfg?.renounce && list.some((g) => g === 'sueca' || g === 'bisca') };
     const r = new Room(id, preset, this);
     this.rooms.set(id, r);
     r.addHuman(user, 0);
