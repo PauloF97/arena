@@ -1,6 +1,5 @@
 // Eu Nunca e Quem É Mais Provável: um só telemóvel, com os nomes do grupo.
 import { IMG } from './images.js';
-import { GRUPO_PAGOS } from './catalogo.js';
 import { baralhar, fila } from './testa.js';
 
 const MAX = 20, MIN_CARTAS = 5;
@@ -33,7 +32,7 @@ export function premios(nomes, respostas) {
   })).sort((a, b) => b.ganhas.length - a.ganhas.length || b.votos - a.votos);
 }
 
-export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis, premiados, escondidos, guardarNomes, ganhar }) {
+export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis, premiados, trancados, guardarNomes, ganhar }) {
   let vidas = ler('vidas', 5), rondas = ler('rondas', 10), secreto = ler('secreto', true);
   let editar = null, p = null;
   const jogo = () => JOGOS_GRUPO[E.jogo];
@@ -61,9 +60,6 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   const ECRAS = {
     grupo() {
       const n = escolhidos().length;
-      const tenho = new Set(premiados(E.jogo).map((b) => b.id));
-      const trancados = GRUPO_PAGOS.filter((b) => b.jogo === E.jogo && !tenho.has(b.id) && !escondidos().includes(b.id))
-        .map((b) => `<button class="baralho trancado" data-a="verLoja"><span>${b.emoji}</span><b>${b.nome}</b><small>🔒 Pack Palavras</small></button>`).join('');
       ecra(null, 'grelha', `${cabecalho(jogo().nome)}
         ${botao('grupoComo', 'Como se joga?', 'fantasma')}
         <p class="centro">Escolham um ou vários baralhos</p>

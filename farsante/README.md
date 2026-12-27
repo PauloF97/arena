@@ -40,3 +40,16 @@ Se a aplicação for para a Google Play ou App Store, as compras têm de passar 
 ## Eu Nunca e Quem É Mais Provável
 
 Código em `public/grupo.js`. Cartas grátis em `public/grupo-cartas.js`; as do Pack Palavras em `grupo-premium.js` e as +18 em `grupo-adultos.js` (só no servidor). Os baralhos destes jogos usam o mesmo sistema do Na Testa (campo `jogo`) e editam-se no painel.
+
+## O que é grátis e o que é pago
+
+Regra: os jogos são todos grátis, com conteúdo para várias noites; paga-se por mais temas, pelo «Sem filtros» e pelo aspeto.
+
+| | Grátis | Pack Palavras | Pack +18 (só maiores) |
+|---|---|---|---|
+| Farsante | 12 categorias | +12 | – |
+| Na Testa | 12 baralhos (+ +18) | +12 | +1 |
+| Eu Nunca | 3 (+ +18) | +3 | +1 |
+| Mais Provável | 2 (+ +18) | +3 | +1 |
+
+Arranque e Noite são só aspeto; o Tudo junta os quatro.

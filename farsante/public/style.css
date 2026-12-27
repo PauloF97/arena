@@ -534,3 +534,8 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .premio em { font-style: normal; font-weight: 700; color: var(--ouro); }
 .premio small { font-size: 13px; opacity: .85; line-height: 1.3; }
 .linha.duas .btn { flex: 1; width: auto; }
+.pack.picante { background: linear-gradient(165deg, #d92f6a, #4a0f30); }
+.guia ul { list-style: none; margin: 6px 0 10px; }
+.guia li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid #fff2; font-size: 14px; }
+.guia li b { white-space: nowrap; } .guia li span { text-align: right; }
+.guia > b { display: block; margin-top: 10px; color: var(--ouro); }

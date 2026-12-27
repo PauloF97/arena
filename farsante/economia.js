@@ -89,5 +89,6 @@ export function entregarPack(d, { sessao, pack, valor }, agora = Date.now()) {
   d.compras.push({ sessao, pack, valor, quando: agora });
   for (const id of c.itens) if (!d.inv.includes(id)) d.inv.push(id);
   for (const id of c.cats) if (!d.cats.includes(id)) d.cats.push(id);
+  if (c.picante) d.picante = true;
   return true;
 }

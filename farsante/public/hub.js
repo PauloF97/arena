@@ -30,7 +30,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   const aplicarPacks = () => PACKS.forEach((p) => Object.assign(p, cfg.packs?.[p.id]));
   aplicarPacks();
   let pedido = null;   // email para o qual se pediu o código
-  let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], baralhos = ler('baralhos') ?? [], instalar = null, aba = 'criar', destino = null;
+  let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], baralhos = ler('baralhos') ?? [], trancados = ler('trancados') ?? [], instalar = null, aba = 'criar', destino = null;
   if (conta && !conta.caixas) conta = null;   // guardada por uma versão antiga: volta a carregar
 
   async function api(op, corpo) {
@@ -42,14 +42,14 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function definir(c, s = sessao) {
     conta = c; sessao = c ? s : null;
     guardar('conta', conta); guardar('sessao', sessao);
-    if (!c) { premium = []; baralhos = []; guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
+    if (!c) { premium = []; baralhos = []; trancados = []; guardar('trancados', null); guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
-  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${cfg.v}|4`;
+  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${!!c.picante}|${cfg.v}|5`;
   async function carregarPalavras() {
     const r = await api('palavras');
-    if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
+    if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
   }
   const HUB = ['hub', 'perfil', 'caixas', 'loja', 'armario'];
   async function lerConfig() {
@@ -175,7 +175,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     termos() {
       ecra(null, 'hub texto', `${cabecalho('Condições')}
         <p><b>Vendedor:</b> ${esc(quemVende())}</p>
-        <p>Os packs são conteúdo digital (aparência e categorias de palavras), com preço fixo em euros e IVA incluído. Não dão vantagem no jogo e não são convertíveis em dinheiro.</p>
+        <p>Os packs são conteúdo digital (aparência e categorias de palavras), com preço fixo em euros e IVA incluído. Não dão vantagem no jogo e não são convertíveis em dinheiro. Os packs com conteúdo para adultos só se vendem a maiores de 18 anos.</p>
         <p>São entregues na tua conta logo após o pagamento. Ao comprar pedes essa entrega imediata e reconheces que perdes o direito de livre resolução de 14 dias. Se algo não chegar ou não funcionar, contacta o vendedor.</p>
         <p>As caixas e as moedas ganham-se a jogar e não se vendem.</p>
         <p>Menores de 18 anos só podem comprar com autorização de quem tem a sua guarda.</p>
@@ -250,7 +250,12 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   atualizar();
   return {
     ECRAS, ACOES, voltar, atualizar, ronda, anunciar, retornoDaCompra, pedirConta,
-    conta: () => conta, sessao: () => sessao, baralhos: (j) => baralhos.filter((b) => (b.jogo ?? 'testa') === j), categorias: () => [...CATEGORIAS, ...premium].filter((c) => !cfg.categorias.includes(c.id)),
+    conta: () => conta, sessao: () => sessao, baralhos: (j) => baralhos.filter((b) => (b.jogo ?? 'testa') === j),
+    // cartas com cadeado, com o preço do pack que as abre
+    trancados: (j) => trancados.filter((b) => b.jogo === j).map((b) => {
+      const p = PACKS.find((x) => x.id === b.pack);
+      return `<button class="baralho trancado" data-a="verLoja"><span>${esc(b.emoji)}</span><b>${esc(b.nome)}</b><small>🔒 ${p.ativo === false ? 'Em breve' : `${(p.preco / 100).toFixed(2).replace('.', ',')} €`}</small></button>`;
+    }).join(''), categorias: () => [...CATEGORIAS, ...premium].filter((c) => !cfg.categorias.includes(c.id)),
     // baralhos grátis como o painel os deixou
     gratis: (j = 'testa') => {
       const base = j === 'testa' ? BARALHOS : CARTAS.filter((b) => b.jogo === j), doPainel = cfg.baralhos.filter((b) => (b.jogo ?? 'testa') === j), meus = new Map(doPainel.map((b) => [b.id, b]));

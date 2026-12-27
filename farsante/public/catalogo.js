@@ -35,30 +35,28 @@ export const ITENS = [
 ];
 export const ITEM = Object.fromEntries(ITENS.map((i) => [i.id, i]));
 
-// baralhos pagos do Eu Nunca e do Quem É Mais Provável, para os mostrar trancados
-export const GRUPO_PAGOS = [
-  { id: 'n-escola', jogo: 'nunca', nome: 'Escola', emoji: '🎒' }, { id: 'n-trabalho', jogo: 'nunca', nome: 'Trabalho', emoji: '💼' }, { id: 'n-festas', jogo: 'nunca', nome: 'Festas', emoji: '🎉' },
-  { id: 'p-casais', jogo: 'provavel', nome: 'Casais', emoji: '💘' }, { id: 'p-trabalho', jogo: 'provavel', nome: 'Trabalho', emoji: '🗂️' }, { id: 'p-viagens', jogo: 'provavel', nome: 'Viagens', emoji: '🧳' },
-];
-
 // categorias de palavras pagas (o conteúdo vive só no servidor)
 export const CATS_PREMIUM = [
   { id: 'musica', nome: 'Música' }, { id: 'viagens', nome: 'Viagens' }, { id: 'anos90', nome: 'Anos 90' },
   { id: 'tecnologia', nome: 'Tecnologia' }, { id: 'fantasia', nome: 'Fantasia' }, { id: 'portugal', nome: 'Portugal' },
+  { id: 'celebridades', nome: 'Celebridades' }, { id: 'marcas', nome: 'Marcas' }, { id: 'atletas', nome: 'Atletas' },
+  { id: 'halloween', nome: 'Halloween' }, { id: 'namoro', nome: 'Namoro' }, { id: 'natal', nome: 'Natal' },
 ];
 
 // pagos com dinheiro, conteúdo fixo (sem sorte). preco em cêntimos, IVA incluído.
 export const PACKS = [
   { id: 'arranque', nome: 'Pack Arranque', preco: 199, lema: '2 bonecos, moldura, cortina e título exclusivos' },
   { id: 'noite', nome: 'Pack Noite', preco: 249, lema: '2 bonecos, moldura, cortina, título e festejo' },
-  { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '6 categorias no Farsante e 12 baralhos nos outros jogos', cats: true },
-  { id: 'tudo', nome: 'Pack Tudo', preco: 599, lema: 'Os três packs com desconto', junta: ['arranque', 'noite', 'palavras'] },
+  { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '12 categorias no Farsante e 18 baralhos nos outros jogos', cats: true },
+  // só se mostra e só se vende a maiores de 18
+  { id: 'picante', nome: 'Pack +18 Sem filtros', preco: 199, lema: 'Os baralhos mais atrevidos em 3 jogos', adulto: true },
+  { id: 'tudo', nome: 'Pack Tudo', preco: 599, lema: 'Todos os packs, com desconto', junta: ['arranque', 'noite', 'palavras', 'picante'] },
 ];
 export const conteudoDoPack = (id) => {
   const p = PACKS.find((x) => x.id === id);
   if (!p) return null;
   const ids = p.junta ?? [id];
-  return { itens: ITENS.filter((i) => ids.includes(i.pack)).map((i) => i.id), cats: ids.includes('palavras') ? CATS_PREMIUM.map((c) => c.id) : [] };
+  return { itens: ITENS.filter((i) => ids.includes(i.pack)).map((i) => i.id), cats: ids.includes('palavras') ? CATS_PREMIUM.map((c) => c.id) : [], picante: ids.includes('picante') };
 };
 
 export const CAIXAS = {

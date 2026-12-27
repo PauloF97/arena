@@ -685,9 +685,9 @@ function retomar(para) {
 }
 const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, juntar: (a) => Object.assign(ACOES, a) });
 Object.assign(ACOES, hub.ACOES);
-testa = criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis: () => hub.gratis(), premiados: () => hub.baralhos('testa'), escondidos: () => hub.escondidos(), ganhar: (v) => hub.ronda(v, 'testa') });
+testa = criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis: () => hub.gratis(), premiados: () => hub.baralhos('testa'), trancados: () => hub.trancados('testa'), ganhar: (v) => hub.ronda(v, 'testa') });
 Object.assign(ACOES, testa.ACOES);
-grupo = criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis: (j) => hub.gratis(j), premiados: (j) => hub.baralhos(j), escondidos: () => hub.escondidos(), guardarNomes: () => guardar('nomes', E.nomes), ganhar: () => hub.ronda(false, E.jogo) });
+grupo = criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis: (j) => hub.gratis(j), premiados: (j) => hub.baralhos(j), trancados: (j) => hub.trancados(j), guardarNomes: () => guardar('nomes', E.nomes), ganhar: () => hub.ronda(false, E.jogo) });
 Object.assign(ACOES, grupo.ACOES);
 const ECRAS = { ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 

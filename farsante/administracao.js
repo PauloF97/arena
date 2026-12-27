@@ -2,6 +2,7 @@
 import * as eco from './economia.js';
 import { conteudoDoPack } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
+import { CATEGORIAS } from './public/words.js';
 
 const erro = (msg) => ({ erro: msg });
 const dia = (antes = 0) => new Date(Date.now() - antes * 86_400_000).toISOString().slice(0, 10);
@@ -13,7 +14,7 @@ export function criarAdministracao({ armazem, gestao, mutar, abertas }) {
     if (!c) return erro('Essa conta já não existe.');
     const d = eco.estado(structuredClone(c.dados ?? {}));
     return { ficha: {
-      id: c.id, email: c.email, nome: c.nome, jogos: c.jogos, vitorias: c.vitorias, moedas: d.moedas, caixas: d.caixas, itens: d.inv.length, packsPalavras: d.cats.length > 0,
+      id: c.id, email: c.email, nome: c.nome, jogos: c.jogos, vitorias: c.vitorias, moedas: d.moedas, caixas: d.caixas, itens: d.inv.length, packsPalavras: d.cats.length > 0, picante: !!d.picante,
       compras: d.compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })), nascimento: d.nasc ?? '', visto: d.visto ?? '', bloqueado: !!d.bloqueado,
     } };
   }
@@ -80,7 +81,7 @@ export function criarAdministracao({ armazem, gestao, mutar, abertas }) {
           c.categorias = c.categorias.filter((x) => x !== categoria);
           // fica sempre pelo menos uma categoria grátis ligada
           if (ativo === false) c.categorias.push(categoria);
-          if (todasCategorias().slice(0, -6).every((x) => c.categorias.includes(x.id))) c.categorias = c.categorias.filter((x) => x !== categoria);
+          if (CATEGORIAS.every((x) => c.categorias.includes(x.id))) c.categorias = c.categorias.filter((x) => x !== categoria);
         }
         if (typeof id === 'string') c.escondidos = [...c.escondidos.filter((x) => x !== id), ...(escondido === true ? [id] : [])];
       });

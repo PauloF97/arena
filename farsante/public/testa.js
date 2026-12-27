@@ -13,7 +13,7 @@ export function fila(palavras, usadas, mistura = baralhar) {
   return [...mistura(novas), ...mistura(palavras.filter((p) => usadas.includes(p)))];
 }
 
-export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis, premiados, escondidos, ganhar }) {
+export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis, premiados, trancados, ganhar }) {
   let esc0 = ler('escolha', ['animais']), dur = ler('duracao', 60), nEquipas = ler('equipas', 0);
   let proprias = ler('proprias', []);
   let editar = null, partida = null, ronda = null;
@@ -62,18 +62,13 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   const ECRAS = {
     testa() {
       const n = escolhidos().length;
-      const tenho = new Set(premiados().map((b) => b.id));
-      const trancados = ['📼 Anos 90 e 2000', '🎤 Canta e adivinha', '🇵🇹 Só em Portugal', '🎮 Videojogos', '🐉 Fantasia e terror', '📱 Internet']
-        .map((t, i) => [['t-anos90', 't-musica', 't-portugal', 't-jogos', 't-fantasia', 't-internet'][i], t])
-        .filter(([id]) => !tenho.has(id) && !escondidos().includes(id))
-        .map(([, t]) => { const [e, ...r] = t.split(' '); return `<button class="baralho trancado" data-a="verLoja"><span>${e}</span><b>${r.join(' ')}</b><small>🔒 Pack Palavras</small></button>`; }).join('');
       ecra(null, 'grelha', `${cabecalho('Na Testa', botaoSom())}
         <button class="btn fantasma" data-a="testaComo">Como se joga?</button>
         <p class="centro">Escolham um ou vários baralhos</p>
         <div class="baralhos">
           <button class="baralho novo" data-a="testaNovo"><span>➕</span><b>Criar baralho</b><small>Com as vossas palavras</small></button>
           ${meus().map((b) => `<div class="meu">${carta(b)}<button class="lapis" data-a="testaEditar" data-v="${b.id}" aria-label="Editar ${esc(b.nome)}">✏️</button></div>`).join('')}
-          ${[...gratis(), ...premiados()].map(carta).join('')}${trancados}
+          ${[...gratis(), ...premiados()].map(carta).join('')}${trancados()}
         </div>
         <footer class="fixo">${botao('testaOpcoes', n ? `Continuar (${n})` : 'Escolhe um baralho', 'claro', n ? '' : 'disabled')}</footer>`);
     },
