@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import * as eco from '../economia.js';
 import { paga, verificarAviso, ligados } from '../pagamentos.js';
-import { ITENS, CAIXAS, PACKS, conteudoDoPack, CATS_PREMIUM } from '../public/catalogo.js';
+import { ITENS, ITEM, VENDA, CAIXAS, PACKS, conteudoDoPack, CATS_PREMIUM } from '../public/catalogo.js';
 import { PREMIUM } from '../premium.js';
 import { criarServidor } from '../server.js';
 import { emMemoria } from '../contas.js';
@@ -13,7 +13,8 @@ import { WebSocket } from 'ws';
 test('catálogo coerente: probabilidades, sacos das caixas, packs e palavras pagas', () => {
   for (const c of Object.values(CAIXAS)) assert.equal(Object.values(c.odds).reduce((a, b) => a + b), 100);
   for (const r of ['com', 'rar', 'epi', 'len']) assert.ok(ITENS.some((i) => i.caixa && i.r === r), r);
-  assert.ok(ITENS.filter((i) => i.pack).every((i) => !i.caixa && !i.preco), 'o que é de pack só se obtém no pack');
+  assert.ok(ITENS.filter((i) => i.pack).every((i) => !i.caixa), 'o que é de pack só se obtém no pack');
+  assert.ok(ITENS.every((i) => !i.preco), 'nenhum item se compra com moedas na loja');
   assert.ok(ITENS.filter((i) => i.tipo === 'boneco').every((i) => IMG.extras[i.id]));
   assert.equal(new Set(ITENS.map((i) => i.id)).size, ITENS.length);
   assert.deepEqual(PREMIUM.map((c) => c.id), CATS_PREMIUM.map((c) => c.id));
@@ -21,12 +22,13 @@ test('catálogo coerente: probabilidades, sacos das caixas, packs e palavras pag
   assert.equal(conteudoDoPack('tudo').itens.length, ITENS.length, 'o Tudo desbloqueia 100%');
 });
 
-test('rondas, limite diário, prenda, missões, caixas e loja', () => {
+test('rondas, limites diários, prenda, missões e caixas: as moedas são difíceis de juntar', () => {
   const d = {};
   let caixas = [];
   for (let i = 0; i < 25; i++) caixas.push(...eco.premiarRonda(d, false).caixas);
-  assert.equal(d.moedas, 10 * eco.RONDAS_DIA);
+  assert.equal(d.moedas, 2 * eco.RONDAS_MOEDAS);
   assert.equal(caixas.length, Math.floor(eco.RONDAS_DIA / eco.PONTOS_CAIXA));
+  assert.equal(d.tot.rondas, 25);
   assert.ok(eco.prenda(d));
   assert.equal(eco.prenda(d), null);
   assert.ok(eco.missao(d, 'jogar3'));
@@ -36,15 +38,28 @@ test('rondas, limite diário, prenda, missões, caixas e loja', () => {
   const r = eco.abrirCaixa(d, 'bronze', () => 0);
   assert.equal(d.caixas.bronze, antes - 1);
   assert.ok(d.inv.includes(r.id));
+  // o repetido fica guardado: vende-se um de cada vez
+  const moedas = d.moedas;
   assert.equal(eco.abrirCaixa(d, 'bronze', () => 0).repetido, true);
+  assert.equal(d.moedas, moedas);
+  assert.equal(d.troc[r.id], 2);
   assert.equal(eco.abrirCaixa(d, 'ouro'), null);
-  d.moedas = 100;
-  assert.equal(eco.comprar(d, 'b-pirata'), false);
-  assert.equal(eco.comprar(d, 'm-menta'), true);
-  assert.equal(eco.comprar(d, 'm-menta'), false);
-  assert.equal(eco.equipar(d, 'moldura', 'm-menta'), true);
-  assert.equal(eco.equipar(d, 'boneco', 'm-menta'), false);
-  assert.equal(eco.equipar(d, 'moldura', 'm-coral'), false);
+  assert.equal(eco.equipar(d, ITEM[r.id].tipo, r.id), true);
+  assert.equal(eco.vender(d, r.id).moedas, VENDA.com);
+  assert.ok(d.inv.includes(r.id));
+  assert.ok(eco.vender(d, r.id));
+  assert.equal(eco.vender(d, r.id), null);
+  assert.ok(!d.inv.includes(r.id));
+  assert.equal(d.eq[ITEM[r.id].tipo], undefined, 'o que se vende deixa de estar em uso');
+});
+
+test('o que é de pack, ou já existia antes, não se vende', () => {
+  const d = { inv: ['m-menta'] };
+  eco.estado(d);
+  assert.equal(eco.vender(d, 'm-menta'), null);
+  eco.entregarPack(d, { sessao: 's1', pack: 'tudo', valor: 999 });
+  for (const i of ITENS) assert.equal(eco.vender(d, i.id), null, i.id);
+  assert.equal(d.moedas, 0);
 });
 
 test('um pagamento só entrega uma vez e o aviso da Stripe tem de estar assinado', () => {

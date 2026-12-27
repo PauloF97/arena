@@ -445,7 +445,7 @@ function premioLocal() {
   if (!c || r.premiada) return;
   r.premiada = true;
   const i = nomes().findIndex((n) => n.toLowerCase() === c.nome.toLowerCase());
-  hub.ronda(E.res.ganhos[i] > 0);
+  hub.ronda(E.res.ganhos[i] > 0, 'farsante', !!r.imp[i]);
 }
 function festejar() {
   const f = ITEM[hub.conta()?.eq.festa];

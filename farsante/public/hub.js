@@ -42,7 +42,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function definir(c, s = sessao) {
     conta = c; sessao = c ? s : null;
     guardar('conta', conta); guardar('sessao', sessao);
-    if (!c) { premium = []; baralhos = []; trancados = []; guardar('trancados', null); guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
+    if (!c) { loja?.esquecer(); premium = []; baralhos = []; trancados = []; guardar('trancados', null); guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
@@ -51,7 +51,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     const r = await api('palavras');
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
   }
-  const HUB = ['hub', 'perfil', 'caixas', 'loja', 'armario'];
+  const HUB = ['hub', 'perfil', 'caixas', 'loja', 'armario', 'mercado', 'trocas'];
   async function lerConfig() {
     const r = await api('config');
     if (r.erro || r.v === cfg.v) return;
@@ -144,15 +144,13 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     },
     perfil() {
       if (!conta) return ECRAS.conta();
-      const n = (v, t) => `<div><b>${v}</b><small>${t}</small></div>`;
       ecra(null, 'hub com-nav', `${cabecalho('O meu perfil', moedas())}
         <span class="retrato moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>
         ${nomeTitulo(conta.eq) ? `<p class="centro titulo">${nomeTitulo(conta.eq)}</p>` : ''}
-        ${botao('armario', 'Personalizar', 'ouro')}
         <div class="escolha">${IMG.avatares.map((src, i) => `<button class="${!conta.eq.boneco && i === conta.avatar ? 'on' : ''}" data-a="boneco" data-v="${i}" aria-label="Boneco ${i + 1}"><img src="${src}" alt=""></button>`).join('')}</div>
         <div class="pilula nome"><input id="nomePerfil" maxlength="14" value="${esc(conta.nome)}" aria-label="Nome de jogador"><button class="ligacao" data-a="gravarNome">Guardar</button></div>
         ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}
-        <div class="numeros">${n(conta.jogos, 'jogos')}${n(conta.vitorias, 'vitórias')}${n(conta.impostor, 'vezes impostor')}</div>
+        ${loja.resumoPerfil(conta)}
         <p class="centro nota">${esc(conta.email)}</p>
         ${conta.admin ? botao('admin', 'Painel de administração', 'ouro') : ''}
         ${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button>${nav('perfil')}`);
@@ -164,8 +162,8 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     privacidade() {
       ecra(null, 'hub texto', `${cabecalho('Privacidade')}
         <p><b>Responsável pelos dados:</b> ${esc(quemVende())}</p>
-        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais e só mostrar conteúdo para adultos a maiores de 18), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias e o último dia em que usaste a aplicação. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
-        <p>Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
+        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais e só mostrar conteúdo para adultos a maiores de 18), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias, nível e conquistas, os anúncios e propostas de troca, e o último dia em que usaste a aplicação. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
+        <p>No mercado e nas trocas, os outros jogadores veem o teu nome de jogador e o item. Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
         <p>O email serve para entrar, ativar a conta, recuperar a palavra-passe e enviar avisos sobre a conta e as compras; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados ficam no Supabase (União Europeia) e o servidor no Render (Frankfurt).</p>
         <p>Guardamos estes dados enquanto a conta existir. Podes apagar a conta no teu perfil, a qualquer momento.</p>
@@ -178,7 +176,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <p><b>Vendedor:</b> ${esc(quemVende())}</p>
         <p>Os packs são conteúdo digital (aparência e categorias de palavras), com preço fixo em euros e IVA incluído. Não dão vantagem no jogo e não são convertíveis em dinheiro.</p>
         <p>São entregues na tua conta logo após o pagamento. Ao comprar pedes essa entrega imediata e reconheces que perdes o direito de livre resolução de 14 dias. Se algo não chegar ou não funcionar, contacta o vendedor.</p>
-        <p>As caixas e as moedas ganham-se a jogar e não se vendem.</p>
+        <p>As caixas e as moedas ganham-se a jogar. Não se compram, não se vendem e não valem dinheiro. No mercado e nas trocas só se usam moedas e itens saídos das caixas; é proibido vendê-los por dinheiro, e podemos fechar contas que o façam ou que usem contas falsas para acumular itens.</p>
         <p>Menores de 18 anos só podem comprar com autorização de quem tem a sua guarda.</p>
         <p>Cada pessoa usa a sua conta. Não uses o jogo para insultar ou assediar outras pessoas: podemos fechar contas que o façam.</p>
         <p>Aplica-se a lei portuguesa. Podes reclamar no <a href="https://www.livroreclamacoes.pt" target="_blank" rel="noopener">Livro de Reclamações eletrónico</a> ou recorrer a uma entidade de resolução de litígios de consumo (lista em <a href="https://www.consumidor.gov.pt" target="_blank" rel="noopener">consumidor.gov.pt</a>).</p>`);
@@ -248,14 +246,15 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   const voltar = () => {
     if (E.ecra === 'admin') { if (!painel?.voltar()) ir('perfil'); return; }
     if (E.ecra === 'apagar' || E.ecra === 'armario') ir('perfil');
+    else if (E.ecra === 'propor') ir('armario');
     else if (E.ecra === 'recuperar') { aba = 'entrar'; ir('conta'); }
     else if (E.ecra === 'privacidade' || E.ecra === 'termos') ir(E.antes && E.antes !== E.ecra && !['privacidade', 'termos'].includes(E.antes) ? E.antes : 'hub');
     else { destino = null; ir('hub'); }
   };
 
   // prémio de uma ronda jogada num só telemóvel
-  async function ronda(vitoria, jogo = 'farsante') {
-    const r = await api('ronda', { vitoria, jogo });
+  async function ronda(vitoria, jogo = 'farsante', impostor = false) {
+    const r = await api('ronda', { vitoria, jogo, impostor });
     if (r.erro) return;
     definir(r.conta);
     anunciar(r.premio);

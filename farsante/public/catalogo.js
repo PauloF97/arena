@@ -4,32 +4,31 @@
 export const RARIDADES = { com: 'Comum', rar: 'Raro', epi: 'Épico', len: 'Lendário' };
 export const TIPOS = { boneco: 'Bonecos', moldura: 'Molduras', cortina: 'Cortinas', titulo: 'Títulos', festa: 'Festejos' };
 
-// preco = moedas na loja · caixa = sai nas caixas · pack = só num pack
+// caixa = só sai nas caixas (pode vender-se e trocar-se) · pack = só num pack (nunca muda de dono)
 const it = (tipo, id, nome, r, extra) => ({ tipo, id, nome, r, ...extra });
-const loja = (preco) => ({ preco, caixa: true });
 const caixa = { caixa: true };
 const pack = (p) => ({ pack: p });
 
 export const ITENS = [
   ...[
-    ['b-chef', 'Cozinheiro', 'com', loja(200)], ['b-natal', 'Pai Natal', 'rar', loja(500)], ['b-pirata', 'Pirata', 'rar', loja(500)],
+    ['b-chef', 'Cozinheiro', 'com', caixa], ['b-natal', 'Pai Natal', 'rar', caixa], ['b-pirata', 'Pirata', 'rar', caixa],
     ['b-bruxa', 'Bruxa', 'epi', caixa], ['b-astro', 'Astronauta', 'epi', caixa], ['b-rei', 'Rei Dourado', 'len', caixa],
     ['b-palhaco', 'Palhaço', 'rar', pack('arranque')], ['b-ninja', 'Ninja', 'epi', pack('arranque')], ['b-vampiro', 'Vampiro', 'epi', pack('noite')], ['b-robo', 'Robô', 'len', pack('noite')],
   ].map(([id, nome, r, e]) => it('boneco', id, nome, r, e)),
   ...[
-    ['m-menta', 'Menta', 'com', loja(100)], ['m-coral', 'Coral', 'com', loja(100)], ['m-ouro', 'Ouro', 'rar', loja(400)], ['m-neon', 'Néon', 'rar', caixa],
+    ['m-menta', 'Menta', 'com', caixa], ['m-coral', 'Coral', 'com', caixa], ['m-ouro', 'Ouro', 'rar', caixa], ['m-neon', 'Néon', 'rar', caixa],
     ['m-arco', 'Arco-íris', 'epi', caixa], ['m-fogo', 'Chamas', 'len', caixa], ['m-gelo', 'Gelo', 'epi', pack('arranque')], ['m-toxico', 'Tóxico', 'epi', pack('noite')],
   ].map(([id, nome, r, e]) => it('moldura', id, nome, r, e)),
   ...[
-    ['c-bolas', 'Bolinhas', 'com', loja(150)], ['c-riscas', 'Riscas', 'com', loja(150)], ['c-oceano', 'Oceano', 'rar', loja(400)], ['c-selva', 'Selva', 'rar', caixa],
+    ['c-bolas', 'Bolinhas', 'com', caixa], ['c-riscas', 'Riscas', 'com', caixa], ['c-oceano', 'Oceano', 'rar', caixa], ['c-selva', 'Selva', 'rar', caixa],
     ['c-galaxia', 'Galáxia', 'len', caixa], ['c-lava', 'Lava', 'epi', caixa], ['c-doce', 'Algodão doce', 'epi', pack('arranque')], ['c-sombra', 'Meia-noite', 'epi', pack('noite')],
   ].map(([id, nome, r, e]) => it('cortina', id, nome, r, e)),
   ...[
-    ['t-novato', 'Novato', 'com', loja(50)], ['t-detetive', 'Detetive', 'com', loja(150)], ['t-mentiroso', 'Mentiroso nato', 'rar', caixa], ['t-raposa', 'Raposa', 'rar', caixa],
+    ['t-novato', 'Novato', 'com', caixa], ['t-detetive', 'Detetive', 'com', caixa], ['t-mentiroso', 'Mentiroso nato', 'rar', caixa], ['t-raposa', 'Raposa', 'rar', caixa],
     ['t-mestre', 'Mestre do bluff', 'epi', caixa], ['t-lenda', 'Lenda', 'len', caixa], ['t-anfitriao', 'Anfitrião de luxo', 'epi', pack('arranque')], ['t-fantasma', 'Fantasma', 'epi', pack('noite')],
   ].map(([id, nome, r, e]) => it('titulo', id, nome, r, e)),
   ...[
-    ['f-coracoes', 'Corações', 'com', loja(200), '❤️'], ['f-estrelas', 'Estrelas', 'rar', caixa, '⭐'], ['f-bananas', 'Bananas', 'rar', loja(500), '🍌'],
+    ['f-coracoes', 'Corações', 'com', caixa, '❤️'], ['f-estrelas', 'Estrelas', 'rar', caixa, '⭐'], ['f-bananas', 'Bananas', 'rar', caixa, '🍌'],
     ['f-dinheiro', 'Chuva de notas', 'epi', caixa, '💸'], ['f-coroas', 'Coroas', 'len', caixa, '👑'], ['f-abobora', 'Abóboras', 'epi', pack('noite'), '🎃'],
   ].map(([id, nome, r, e, emoji]) => it('festa', id, nome, r, { ...e, emoji })),
 ];
@@ -63,10 +62,32 @@ export const CAIXAS = {
   prata: { nome: 'Caixa de prata', odds: { com: 30, rar: 48, epi: 18, len: 4 } },
   ouro: { nome: 'Caixa de ouro', odds: { com: 0, rar: 50, epi: 38, len: 12 } },
 };
-export const REPETIDO = { com: 25, rar: 75, epi: 200, len: 600 };   // moedas em vez de um item repetido
+// moedas: só se ganham a jogar, e devagar. Nunca se compram nem se vendem por dinheiro.
+export const VENDA = { com: 5, rar: 15, epi: 50, len: 200 };   // o que a loja paga por um item
+export const PRECOS = { com: [10, 100], rar: [30, 300], epi: [100, 800], len: [300, 3000] };   // limites no mercado
+export const TAXA = 0.1;              // parte de cada venda no mercado que desaparece
+export const RONDAS_MERCADO = 10;     // rondas jogadas antes de poder usar o mercado e as trocas
+export const MAX_ANUNCIOS = 5;
+export const MAX_FAVORITOS = 3;
+
+export const nivel = (xp = 0) => Math.floor(Math.sqrt(xp / 50)) + 1;
+export const xpDoNivel = (n) => 50 * (n - 1) ** 2;
+
+const colecao = (c) => c.inv.filter((i) => ITEM[i]).length;
+export const CONQUISTAS = [
+  ['estreia', '🎲', 'Estreia', 'Joga a primeira ronda', 1, (c) => c.tot.rondas],
+  ['habitue', '🔥', 'Habitué', 'Joga 100 rondas', 100, (c) => c.tot.rondas],
+  ['vencedor', '🏆', 'Vencedor', 'Ganha 25 rondas', 25, (c) => c.tot.vitorias],
+  ['farsante', '🎭', 'Grande farsante', 'Sê o impostor 10 vezes', 10, (c) => c.tot.impostor],
+  ['todos', '🧭', 'Explorador', 'Joga os 4 jogos', 4, (c) => Object.keys(c.stats).length],
+  ['caixas', '📦', 'Caça-caixas', 'Abre 25 caixas', 25, (c) => c.tot.caixas],
+  ['colecionador', '🧺', 'Colecionador', 'Junta 20 itens', 20, colecao],
+  ['completo', '👑', 'Coleção completa', 'Junta todos os itens', ITENS.length, colecao],
+  ['negociante', '🤝', 'Negociante', 'Faz 5 vendas ou trocas', 5, (c) => c.tot.vendas + c.tot.trocas],
+].map(([id, emoji, nome, texto, meta, conta]) => ({ id, emoji, nome, texto, meta, conta }));
 
 export const MISSOES = [
-  { id: 'jogar3', nome: 'Joga 3 rondas', meta: 3, conta: 'rondas', moedas: 60 },
-  { id: 'ganhar1', nome: 'Ganha uma ronda', meta: 1, conta: 'vitorias', moedas: 40 },
-  { id: 'caixa1', nome: 'Abre uma caixa', meta: 1, conta: 'caixas', moedas: 30 },
+  { id: 'jogar3', nome: 'Joga 3 rondas', meta: 3, conta: 'rondas', moedas: 15 },
+  { id: 'ganhar1', nome: 'Ganha uma ronda', meta: 1, conta: 'vitorias', moedas: 10 },
+  { id: 'caixa1', nome: 'Abre uma caixa', meta: 1, conta: 'caixas', moedas: 5 },
 ];

@@ -8,7 +8,7 @@ const erro = (msg) => ({ erro: msg });
 const dia = (antes = 0) => new Date(Date.now() - antes * 86_400_000).toISOString().slice(0, 10);
 const inteiro = (x, min, max) => (Number.isInteger(x) && x >= min && x <= max ? x : null);
 
-export function criarAdministracao({ armazem, gestao, mutar, abertas }) {
+export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }) {
   async function ficha(id) {
     const c = await armazem.porId(id);
     if (!c) return erro('Essa conta já não existe.');
@@ -51,6 +51,7 @@ export function criarAdministracao({ armazem, gestao, mutar, abertas }) {
     },
     async apagarJogador({ id }, eu) {
       if (id === eu.id) return erro('A tua conta apaga-se no perfil, não aqui.');
+      await esquecer({ id: String(id) });
       await armazem.apagar(String(id));
       return { ok: true };
     },

@@ -1,9 +1,10 @@
 // Regras de moedas, caixas, missões e compras. Funções puras sobre os "dados" de uma conta.
 import { randomInt } from 'node:crypto';
-import { ITENS, ITEM, TIPOS, CAIXAS, REPETIDO, MISSOES, CATS_PREMIUM, conteudoDoPack } from './public/catalogo.js';
+import { ITENS, ITEM, TIPOS, CAIXAS, VENDA, MISSOES, CATS_PREMIUM, conteudoDoPack } from './public/catalogo.js';
 
 export const PONTOS_CAIXA = 6;       // ronda = 1 ponto, vitória = 2
-export const RONDAS_DIA = 20;        // rondas por dia que dão prémio
+export const RONDAS_DIA = 20;        // rondas por dia que contam para as caixas
+export const RONDAS_MOEDAS = 10;     // e que dão moedas
 export const INTERVALO_MS = 45_000;  // mínimo entre rondas premiadas num só telemóvel
 const dia = (agora) => new Date(agora).toISOString().slice(0, 10);
 const ontem = (agora) => dia(agora - 86_400_000);
@@ -13,20 +14,61 @@ export function estado(d = {}, agora = Date.now()) {
   d.caixas ??= { bronze: 0, prata: 0, ouro: 0 };
   d.pontos ??= 0; d.seguidas ??= 0; d.prenda ??= { dia: '', serie: 0 };
   if (d.hoje?.dia !== dia(agora)) d.hoje = { dia: dia(agora), rondas: 0, vitorias: 0, caixas: 0, feitas: [] };
+  // inv = o que se tem. fixo = não muda de dono (packs e o que já existia); troc = cópias de caixas/mercado
+  if (!d.troc) { d.troc = {}; d.fixo = [...d.inv]; }
+  d.xp ??= 0; d.stats ??= {}; d.favoritos ??= [];
+  d.tot ??= { rondas: 0, vitorias: 0, caixas: 0, vendas: 0, trocas: 0, impostor: 0 };
   // quem tem o Pack Tudo recebe também o que for acrescentado depois
   if (d.tudo) {
-    for (const i of ITENS) if (!d.inv.includes(i.id)) d.inv.push(i.id);
+    for (const i of ITENS) fixar(d, i.id);
     for (const c of CATS_PREMIUM) if (!d.cats.includes(c.id)) d.cats.push(c.id);
   }
   return d;
 }
 
-export function premiarRonda(d, vitoria, agora = Date.now()) {
+export function fixar(d, id) {
+  if (!d.fixo.includes(id)) d.fixo.push(id);
+  if (!d.inv.includes(id)) d.inv.push(id);
+}
+export function dar(d, id) {
+  d.troc[id] = (d.troc[id] ?? 0) + 1;
+  if (!d.inv.includes(id)) d.inv.push(id);
+}
+// tira uma cópia que possa mudar de dono; sem mais nenhuma, deixa de a ter (e de a usar)
+export function tirar(d, id) {
+  if (!Object.hasOwn(ITEM, id) || !ITEM[id].caixa || !(d.troc[id] > 0)) return false;
+  if (--d.troc[id] === 0) delete d.troc[id];
+  if (!d.troc[id] && !d.fixo.includes(id)) {
+    d.inv = d.inv.filter((x) => x !== id);
+    d.favoritos = d.favoritos.filter((x) => x !== id);
+    if (d.eq[ITEM[id].tipo] === id) delete d.eq[ITEM[id].tipo];
+  }
+  return true;
+}
+export function vender(d, id) {
+  estado(d);
+  if (!tirar(d, id)) return null;
+  const moedas = VENDA[ITEM[id].r];
+  d.moedas += moedas; d.tot.vendas++;
+  return { id, moedas };
+}
+export function favorito(d, id, max) {
+  estado(d);
+  if (d.favoritos.includes(id)) d.favoritos = d.favoritos.filter((x) => x !== id);
+  else if (d.inv.includes(id) && d.favoritos.length < max) d.favoritos.push(id);
+  else return false;
+  return true;
+}
+
+export function premiarRonda(d, vitoria, agora = Date.now(), { jogo = 'farsante', impostor = false } = {}) {
   estado(d, agora);
+  d.tot.rondas++; if (vitoria) d.tot.vitorias++; if (impostor) d.tot.impostor++;
+  const s = (d.stats[jogo] ??= { rondas: 0, vitorias: 0 }); s.rondas++; if (vitoria) s.vitorias++;
+  if (d.hoje.rondas < RONDAS_DIA) d.xp += vitoria ? 20 : 10;
   d.hoje.rondas++; if (vitoria) d.hoje.vitorias++;
   d.seguidas = vitoria ? d.seguidas + 1 : 0;
   if (d.hoje.rondas > RONDAS_DIA) return { moedas: 0, caixas: [] };
-  const moedas = vitoria ? 20 : 10, caixas = [];
+  const moedas = d.hoje.rondas > RONDAS_MOEDAS ? 0 : vitoria ? 5 : 2, caixas = [];
   d.moedas += moedas;
   d.pontos += vitoria ? 2 : 1;
   if (d.pontos >= PONTOS_CAIXA) { d.pontos -= PONTOS_CAIXA; caixas.push('bronze'); }
@@ -41,7 +83,7 @@ export function prenda(d, agora = Date.now()) {
   if (d.prenda.dia === dia(agora)) return null;
   const serie = d.prenda.dia === ontem(agora) ? d.prenda.serie + 1 : 1;
   d.prenda = { dia: dia(agora), serie };
-  const moedas = 30 + 10 * Math.min(serie - 1, 6);
+  const moedas = 5 + 2 * Math.min(serie - 1, 6);
   const caixa = serie % 7 === 0 ? 'ouro' : serie % 3 === 0 ? 'prata' : 'bronze';
   d.moedas += moedas; d.caixas[caixa]++;
   return { moedas, caixas: [caixa], serie };
@@ -63,18 +105,11 @@ export function abrirCaixa(d, tipo, rng = acaso) {
   for (const [r, p] of Object.entries(CAIXAS[tipo].odds)) { if (p <= 0) continue; raridade = r; if (x < p) break; x -= p; }
   const saco = ITENS.filter((i) => i.caixa && i.r === raridade);
   const item = saco[Math.floor(rng() * saco.length)];
-  d.caixas[tipo]--; d.hoje.caixas++;
+  d.caixas[tipo]--; d.hoje.caixas++; d.tot.caixas++;
+  // os repetidos ficam guardados, para vender ou trocar
   const repetido = d.inv.includes(item.id);
-  if (repetido) d.moedas += REPETIDO[item.r]; else d.inv.push(item.id);
-  return { id: item.id, repetido, moedas: repetido ? REPETIDO[item.r] : 0 };
-}
-
-export function comprar(d, id) {
-  estado(d);
-  const i = ITEM[id];
-  if (!i?.preco || d.inv.includes(id) || d.moedas < i.preco) return false;
-  d.moedas -= i.preco; d.inv.push(id);
-  return true;
+  dar(d, item.id);
+  return { id: item.id, repetido };
 }
 
 export function equipar(d, tipo, id) {
@@ -92,7 +127,7 @@ export function entregarPack(d, { sessao, pack, valor }, agora = Date.now()) {
   const c = conteudoDoPack(pack);
   if (!c || d.compras.some((x) => x.sessao === sessao)) return false;
   d.compras.push({ sessao, pack, valor, quando: agora });
-  for (const id of c.itens) if (!d.inv.includes(id)) d.inv.push(id);
+  for (const id of c.itens) fixar(d, id);
   for (const id of c.cats) if (!d.cats.includes(id)) d.cats.push(id);
   if (c.tudo) d.tudo = true;
   return true;

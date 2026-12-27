@@ -7,7 +7,8 @@ import { dirname } from 'node:path';
 import * as eco from './economia.js';
 import * as pag from './pagamentos.js';
 import * as correio from './correio.js';
-import { PACKS, conteudoDoPack } from './public/catalogo.js';
+import { PACKS, conteudoDoPack, MAX_FAVORITOS } from './public/catalogo.js';
+import * as mercado from './mercado.js';
 import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
 import { idade } from './idade.js';
@@ -25,7 +26,7 @@ export function emMemoria(ficheiro = null) {
   const porEmail = (email) => [...contas.values()].find((c) => c.email === email);
   // definições e contadores: ao lado do ficheiro das contas
   const extra = ficheiro ? ficheiro.replace(/\.json$/, '-extra.json') : null;
-  let guardado = { config: {}, estat: [] };
+  let guardado = { config: {}, estat: [], mercado: { valor: {}, versao: 0 } };
   if (extra) try { guardado = JSON.parse(readFileSync(extra, 'utf8')); } catch { /* primeiro arranque */ }
   const gravarExtra = () => { if (!extra) return; mkdirSync(dirname(extra), { recursive: true }); writeFileSync(extra, JSON.stringify(guardado)); };
   const hoje = () => new Date().toISOString().slice(0, 10);
@@ -47,6 +48,14 @@ export function emMemoria(ficheiro = null) {
     async gravar(id, { nome, avatar, sessoes }) { const c = contas.get(id); if (c) Object.assign(c, { nome, avatar, sessoes }); gravarTudo(); },
     async somar(id, { vitoria, impostor }) { const c = contas.get(id); if (c) { c.jogos++; c.vitorias += vitoria ? 1 : 0; c.impostor += impostor ? 1 : 0; } gravarTudo(); },
     async apagar(id) { contas.delete(id); gravarTudo(); },
+    async mercadoLer() { return structuredClone(guardado.mercado ??= { valor: {}, versao: 0 }); },
+    // grava o mercado e as contas de uma vez; se alguma coisa mudou entretanto, não grava nada
+    async mercadoGravar(valor, versao, lista) {
+      if ((guardado.mercado?.versao ?? 0) !== versao || lista.some((x) => (contas.get(x.id)?.versao ?? 0) !== x.versao || !contas.has(x.id))) return false;
+      for (const x of lista) Object.assign(contas.get(x.id), { dados: structuredClone(x.dados), versao: x.versao + 1 });
+      guardado.mercado = { valor: structuredClone(valor), versao: versao + 1 };
+      gravarTudo(); gravarExtra(); return true;
+    },
     async configLer() { return structuredClone(guardado.config); },
     async configGravar(valor) { guardado.config = structuredClone(valor); gravarExtra(); },
     async contar(chave, n) {
@@ -89,6 +98,8 @@ export function noSupabase({ url, chave, segredo }) {
     somar: (id, { vitoria, impostor }) => rpc('somar', { p_id: id, p_vitoria: vitoria, p_impostor: impostor }),
     apagar: (id) => rpc('apagar', { p_id: id }),
     configLer: () => rpc('config_ler', {}),
+    mercadoLer: () => rpc('mercado_ler', {}),
+    mercadoGravar: (valor, versao, lista) => rpc('mercado_gravar', { p_valor: valor, p_versao: versao, p_contas: lista }),
     configGravar: (valor) => rpc('config_gravar', { p_valor: valor }),
     contar: (chave, n) => rpc('contar', { p_chave: chave, p_n: n }),
     estatLer: (desde) => rpc('estat_ler', { p_desde: desde }),
@@ -120,8 +131,8 @@ const admins = () => String(process.env.JOGATANA_ADMIN ?? '').toLowerCase().spli
 const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 
 function publico(c) {
-  const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras } = eco.estado(structuredClone(c.dados ?? {}));
-  return { porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
+  const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras, fixo, troc, xp, stats, tot, favoritos } = eco.estado(structuredClone(c.dados ?? {}));
+  return { fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
     moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
 }
 const erro = (msg) => ({ erro: msg });
@@ -195,7 +206,37 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     return m;
   };
   let salasAbertas = () => 0;
-  const administracao = criarAdministracao({ armazem, gestao, mutar, abertas: () => salasAbertas() });
+  // lê o mercado, aplica a operação e grava tudo junto; se alguém mexeu entretanto, repete
+  async function negociar(fn, eu, args) {
+    for (let i = 0; i < 8; i++) {
+      const guardado = await armazem.mercadoLer(), m = mercado.vazio(guardado.valor), lidas = new Map();
+      const pegar = async (id) => {
+        if (!lidas.has(id)) {
+          const c = await armazem.porId(id);
+          lidas.set(id, c ? { id, versao: c.versao ?? 0, dados: eco.estado(c.dados ?? {}) } : null);
+        }
+        return lidas.get(id)?.dados ?? null;
+      };
+      const r = await fn(m, pegar, eu, args);
+      if (r.erro) return r;
+      if (await armazem.mercadoGravar(m, guardado.versao, [...lidas.values()].filter(Boolean))) return r;
+    }
+    return erro('O mercado está muito concorrido. Tenta outra vez.');
+  }
+  const verMercado = async (c) => {
+    const [g, atual] = [await armazem.mercadoLer(), await armazem.porId(c.id)];
+    return { conta: publico(atual), ...mercado.vista(mercado.vazio(g.valor), c) };
+  };
+  const noMercado = (fn) => async (args) => {
+    const c = await utilizador(args.sessao);
+    if (!c) return erro('Volta a entrar na tua conta.');
+    if (demais('merc|' + c.id, 60, 60_000)) return MUITAS;
+    const r = await negociar(fn, c, args);
+    return r.erro ? r : verMercado(c);
+  };
+  const esquecer = (c) => negociar(mercado.esquecer, c, {});
+
+  const administracao = criarAdministracao({ armazem, gestao, mutar, esquecer, abertas: () => salasAbertas() });
 
   const OPS = {
     // responde sempre o mesmo, exista a conta ou não
@@ -263,14 +304,25 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     prenda: ({ sessao }) => jogo(sessao, (d) => eco.prenda(d), 'Já recebeste a prenda de hoje.'),
     missao: ({ sessao, id }) => jogo(sessao, (d) => eco.missao(d, id), 'Essa missão ainda não está feita.'),
     abrir: ({ sessao, tipo }) => jogo(sessao, (d) => eco.abrirCaixa(d, tipo), 'Não tens caixas desse tipo.'),
-    comprar: ({ sessao, id }) => jogo(sessao, (d) => eco.comprar(d, id) || null, 'Não tens moedas suficientes.'),
+    async mercado({ sessao }) {
+      const c = await utilizador(sessao);
+      return c ? verMercado(c) : erro('Volta a entrar na tua conta.');
+    },
+    anunciar: noMercado(mercado.anunciar),
+    retirar: noMercado(mercado.retirar),
+    comprar: noMercado(mercado.comprar),
+    propor: noMercado(mercado.propor),
+    aceitar: noMercado(mercado.aceitar),
+    recusar: noMercado(mercado.recusar),
+    vender: ({ sessao, id }) => jogo(sessao, (d) => eco.vender(d, id), 'Não tens nenhuma cópia que possas vender.'),
+    favorito: ({ sessao, id }) => jogo(sessao, (d) => eco.favorito(d, id, MAX_FAVORITOS) || null, `Só podes ter ${MAX_FAVORITOS} favoritos.`),
     equipar: ({ sessao, tipo, id }) => jogo(sessao, (d) => eco.equipar(d, tipo, id) || null, 'Ainda não tens esse item.'),
     // ronda jogada num só telemóvel (o servidor não a vê, por isso há intervalo mínimo e limite diário)
-    ronda: ({ sessao, vitoria, jogo: qual }) => jogo(sessao, (d) => {
+    ronda: ({ sessao, vitoria, jogo: qual, impostor }) => jogo(sessao, (d) => {
       if (Date.now() - (d.ultima ?? 0) < eco.INTERVALO_MS) return null;
       d.ultima = Date.now();
       gestao.contar(`ronda_${['testa', 'nunca', 'provavel'].includes(qual) ? qual : 'farsante'}`);
-      return eco.premiarRonda(d, vitoria === true);
+      return eco.premiarRonda(d, vitoria === true, Date.now(), { jogo: ['testa', 'nunca', 'provavel'].includes(qual) ? qual : 'farsante', impostor: impostor === true });
     }, 'Ronda demasiado rápida para dar prémio.'),
     // contas antigas sem data: indica-se uma vez, no perfil, e não se muda
     nascimento: ({ sessao, nasc }) => jogo(sessao, (d) => (d.nasc || idade(nasc) === null ? null : (d.nasc = nasc)), 'Essa data não é válida.'),
@@ -367,6 +419,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       if (!c) return erro('Volta a entrar na tua conta.');
       if (demais(`apagar|${ip}|${c.id}`, 5)) return MUITAS;
       if (!(await confere(String(pass ?? '').slice(0, 72), c.pass))) return erro('Palavra-passe errada.');
+      await esquecer(c);
       await armazem.apagar(c.id);
       // só a quem confirmou que o email é seu
       if (!c.dados?.ativar) mandar(c.email, modelos.contaApagada, { nome: c.nome });
@@ -378,7 +431,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     utilizador,
     gestao,
     contarSalas: (f) => (salasAbertas = f),
-    premiar: async (id, vitoria) => (await mutar(id, (d) => eco.premiarRonda(d, vitoria)))?.r,
+    premiar: async (id, vitoria, extra) => (await mutar(id, (d) => eco.premiarRonda(d, vitoria, Date.now(), extra)))?.r,
     async aviso(req, res) {
       let corpo = '';
       for await (const b of req) { corpo += b; if (corpo.length > 200_000) return res.writeHead(413).end(); }

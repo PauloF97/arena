@@ -109,7 +109,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
       vistas.add(j.conta);
       const vitoria = s.resultado.ganhos[i] > 0;
       contas.somar(j.conta, { vitoria, impostor: r.imp[i] });
-      if (haPremio) contas.premiar(j.conta, vitoria).then((p) => p && enviar(j.ws, { t: 'premio', ...p })).catch((e) => console.error('prémio:', e.message));
+      if (haPremio) contas.premiar(j.conta, vitoria, { jogo: 'farsante', impostor: r.imp[i] }).then((p) => p && enviar(j.ws, { t: 'premio', ...p })).catch((e) => console.error('prémio:', e.message));
     });
   }
 

@@ -552,3 +552,18 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .respostas li.certo { background: #17825c; }
 .respostas li.lider { border: 3px solid var(--ouro); }
 .respostas small { opacity: .75; font-size: 14px; margin-left: 6px; }
+/* inventário, mercado, trocas e perfil */
+.item { position: relative; }
+.item .qtd { position: absolute; top: 6px; right: 8px; font-size: 13px; font-weight: 700; background: #fff; color: var(--tinta); border-radius: 12px; padding: 0 7px; }
+.item.tenho { opacity: .8; }
+.item.grande { width: 150px; margin: 0 auto; flex: none; content-visibility: visible; }
+.codigo { display: block; font-size: 30px; letter-spacing: 4px; margin: 4px 0 8px; }
+.troca .lados { display: flex; align-items: center; justify-content: space-around; gap: 8px; margin: 10px 0; }
+.troca figure { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; text-align: center; }
+.troca figure img { max-height: 80px; }
+.conquistas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.conquistas > div { background: var(--tinta); border-radius: 20px; padding: 10px; text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center; border: 3px solid transparent; opacity: .7; }
+.conquistas > div.feita { opacity: 1; border-color: var(--ouro); }
+.conquistas i { font-style: normal; font-size: 30px; }
+.conquistas small { font-size: 12px; min-height: 30px; }
+.conquistas .barra { width: 100%; }
