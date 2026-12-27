@@ -1,4 +1,5 @@
 import { test, after } from 'node:test';
+import { readFileSync, readdirSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { criarServidor } from '../server.js';
 
@@ -81,4 +82,13 @@ test('painel: grelha ou lista, e a foto de capa de cada jogo', async () => {
   assert.equal((await api('config')).capas.testa, jpeg);
   await adm('capa', { jogo: 'testa', imagem: null });
   assert.deepEqual((await api('config')).capas, {});
+});
+
+// o Supabase (Deno) não tem Buffer sem o importar; no computador o erro não aparece
+test('o código do servidor importa o Buffer que usa', () => {
+  const raiz = new URL('..', import.meta.url);
+  for (const f of readdirSync(raiz).filter((n) => n.endsWith('.js') && n !== 'server.js')) {
+    const s = readFileSync(new URL(f, raiz), 'utf8');
+    if (/\bBuffer\./.test(s)) assert.match(s, /from 'node:buffer'/, f);
+  }
 });

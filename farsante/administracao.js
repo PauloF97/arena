@@ -1,4 +1,5 @@
 // Ações do painel de administração. Quem chama já confirmou que é o administrador.
+import { Buffer } from 'node:buffer';
 import * as eco from './economia.js';
 import { conteudoDoPack } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
