@@ -163,7 +163,9 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     itens: {
       pedir: () => pedir('definicoes'),
       html: (r) => {
-        const carta = (k, nome, amostra) => `<div class="linha-admin"><b>${esc(nome)}</b>${amostra}
+        // o número é o mesmo do texto que se cola no ChatGPT (bonecos, molduras, cortinas, festejos)
+        let n = 0;
+        const carta = (k, nome, amostra) => `<div class="linha-admin"><b>${++n} · ${esc(nome)}</b>${amostra}
           <label class="mini ouro">📷 Trocar<input type="file" accept="image/*" data-capa="${k}" hidden></label>${r.capas?.[k] ? botao('adminCapaOriginal', 'Original', '', `data-v="${k}"`) : ''}</div>`;
         const img = (src, cls = '') => `<img class="${cls}" src="${esc(src)}" alt="">`;
         const grupo = (titulo, nota, cartas) => `<b>${titulo}</b><p class="nota">${nota}</p><div class="itens-admin">${cartas}</div>`;
