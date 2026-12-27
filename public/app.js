@@ -15,6 +15,7 @@ import { tutView, TUT } from './tutorial.js';
 import { dueloView, swapModal, swapPrompt, doSwap, setLevel as dlSetLevel, startDuel, endGame as dlEnd, duelResult, newSeed, inDuel, getDeck as dlDeck, pvpTick, pvpEnd, pvpResume, pvpActive } from './duelo-ui.js';
 import { stopViews, okWord } from './stop-ui.js';
 import { impViews, TALKS as IMP_TALKS } from './impostor-ui.js';
+import { charSvg } from './impostor-art.js';
 const tutSeen = () => { try { return JSON.parse(storage.get('arena_tut') || '[]'); } catch { return []; } };
 const tutOpen = (g, auto) => { if (!TUT[g]) return; S.tut = { game: g, step: 0, auto }; render(); };
 const tutClose = () => { if (S.tut) { const seen = tutSeen(); if (!seen.includes(S.tut.game)) storage.set('arena_tut', JSON.stringify([...seen, S.tut.game])); } S.tut = null; render(); };
@@ -226,7 +227,7 @@ function gameArt(g) {
   if (g === 'bingo') return `<div class="gart bingo">${[12, 47, 81].map((n, i) => `<span style="--i:${i}">${ballHtml(n, 'sm')}</span>`).join('')}</div>`;
   const cards = g === 'sueca' ? ['7S', 'AH', 'KD'] : g === 'bisca' ? ['AC', '7H', 'JD'] : g === 'copas' ? ['QS', '5H', 'AH'] : g === 'domino' || g === 'damas' || g === 'galo' || g === 'moinho' || g === 'stop' || g === 'impostor' ? null : ['3C', '5H', 'JS'];
   if (!cards && g === 'stop') return `<div class="gart stp"><b>A</b></div>`;
-  if (!cards && g === 'impostor') return `<div class="gart impa"><b>🕵️</b><b>?</b><b>🎭</b></div>`;
+  if (!cards && g === 'impostor') return `<div class="gart impa">${[0, 3, 1].map((i) => `<span class="imp-ch sm">${charSvg(i, { mask: i === 3 })}</span>`).join('')}</div>`;
   if (!cards && g === 'galo') return `<div class="gart gal"><b>✕</b><b>○</b><b>✕</b></div>`;
   if (!cards && g === 'moinho') return `<div class="gart moi"><svg viewBox="0 0 100 100"><rect x="10" y="10" width="80" height="80"/><rect x="32" y="32" width="36" height="36"/><path d="M50 10V32M50 68V90M10 50H32M68 50H90"/><circle cx="10" cy="10" r="7" class="a"/><circle cx="50" cy="10" r="7" class="a"/><circle cx="90" cy="10" r="7" class="a"/><circle cx="50" cy="68" r="7" class="b"/></svg></div>`;
   if (!cards && g === 'damas') return `<div class="gart dam"><span class="pc w"></span><span class="pc r"></span><span class="pc w k"></span></div>`;
