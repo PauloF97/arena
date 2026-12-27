@@ -79,7 +79,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     return `<button class="${id === atual ? 'on' : ''}" data-a="nav" data-v="${id}"><span>${ic}${marca}</span>${n}</button>`;
   }).join('')}</nav>`;
   const instalada = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-  const loja = criarLoja({ $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
+  const loja = criarLoja({ fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
 
   const ECRAS = {
     ...loja.ECRAS,

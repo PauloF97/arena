@@ -6,25 +6,28 @@ const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsa
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
 
-// põe a foto inteira no formato das capas (sem cortar nada), reduz e comprime
-export async function ajustarFoto(ficheiro, largura = 900, altura = 560) {
+// põe a foto inteira no formato pedido (sem cortar nada), reduz e comprime.
+// As capas levam fundo; as caixas ficam com o fundo transparente.
+export async function ajustarFoto(ficheiro, largura = 900, altura = 560, fundo = true) {
   const endereco = URL.createObjectURL(ficheiro);
   try {
     const img = new Image();
     img.src = endereco;
     await img.decode();
     const nova = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-    // fundo: a própria foto desfocada (encolhida e voltada a esticar, que todos os telemóveis sabem fazer)
-    const encher = Math.max(largura / img.naturalWidth, altura / img.naturalHeight);
-    const mini = nova(24, 15), meio = nova(96, 60);
-    const fw = largura / encher, fh = altura / encher;
-    mini.getContext('2d').drawImage(img, (img.naturalWidth - fw) / 2, (img.naturalHeight - fh) / 2, fw, fh, 0, 0, mini.width, mini.height);
-    meio.getContext('2d').drawImage(mini, 0, 0, meio.width, meio.height);
     const tela = nova(largura, altura), x = tela.getContext('2d');
     x.imageSmoothingQuality = 'high';
-    x.drawImage(meio, 0, 0, largura, altura);
-    x.fillStyle = '#1d153866';
-    x.fillRect(0, 0, largura, altura);
+    if (fundo) {
+      // fundo: a própria foto desfocada (encolhida e voltada a esticar, que todos os telemóveis sabem fazer)
+      const encher = Math.max(largura / img.naturalWidth, altura / img.naturalHeight);
+      const mini = nova(24, 15), meio = nova(96, 60);
+      const fw = largura / encher, fh = altura / encher;
+      mini.getContext('2d').drawImage(img, (img.naturalWidth - fw) / 2, (img.naturalHeight - fh) / 2, fw, fh, 0, 0, mini.width, mini.height);
+      meio.getContext('2d').drawImage(mini, 0, 0, meio.width, meio.height);
+      x.drawImage(meio, 0, 0, largura, altura);
+      x.fillStyle = '#1d153866';
+      x.fillRect(0, 0, largura, altura);
+    }
     // por cima, a foto toda
     const caber = Math.min(largura / img.naturalWidth, altura / img.naturalHeight);
     const w = img.naturalWidth * caber, h = img.naturalHeight * caber;
@@ -32,7 +35,8 @@ export async function ajustarFoto(ficheiro, largura = 900, altura = 560) {
     for (const q of [0.85, 0.7, 0.55, 0.4]) {
       let dados = tela.toDataURL('image/webp', q);
       // há telemóveis que não sabem gravar webp
-      if (!dados.startsWith('data:image/webp')) dados = tela.toDataURL('image/jpeg', q);
+      // (o jpeg não guarda transparência: as caixas vão em png)
+      if (!dados.startsWith('data:image/webp')) dados = tela.toDataURL(fundo ? 'image/jpeg' : 'image/png', q);
       if (dados.length < 350_000) return dados;
     }
     throw new Error('foto demasiado pesada');
@@ -78,7 +82,13 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         ${r.packs.map((p) => `<div class="linha-admin"><b>${esc(p.nome)}</b><small>${p.ativo ? 'À venda' : 'Escondido'} · ${euros(p.preco)}</small>
           <div class="linha"><input class="campo" id="nome-${p.id}" value="${esc(p.nome)}" maxlength="30" aria-label="Nome"><input class="campo curto" id="preco-${p.id}" inputmode="decimal" value="${(p.preco / 100).toFixed(2)}" aria-label="Preço em euros"></div>
           <div class="linha">${botao('adminPack', 'Guardar', 'ouro', `data-v="${p.id}"`)}${botao('adminPackAtivo', p.ativo ? 'Esconder' : 'Pôr à venda', '', `data-v="${p.id}" data-on="${p.ativo ? '' : '1'}"`)}</div></div>`).join('')}
-        <p class="nota">Os preços incluem IVA. Quem já comprou não é afetado.</p>`,
+        <p class="nota">Os preços incluem IVA. Quem já comprou não é afetado.</p>
+        <b>Imagem das caixas</b><p class="nota">Ficam melhor imagens quadradas e com fundo transparente.</p>
+        ${[['bronze', 'Caixa de bronze'], ['prata', 'Caixa de prata'], ['ouro', 'Caixa de ouro']].map(([id, n]) => {
+          const foto = r.capas?.[`caixa-${id}`];
+          return `<div class="linha-admin"><b>${n}</b><div class="caixa3d ${id} amostra-caixa">${foto ? `<img class="bau-foto" src="${esc(foto)}" alt="">` : '<span class="bau"><i></i></span>'}</div>
+            <div class="linha"><label class="mini ouro">📷 Escolher imagem<input type="file" accept="image/*" data-capa="caixa-${id}" hidden></label>${foto ? botao('adminCapaOriginal', 'Imagem original', '', `data-v="caixa-${id}"`) : ''}</div></div>`;
+        }).join('')}`,
     },
     jogos: {
       pedir: () => pedir('definicoes'),
@@ -142,7 +152,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       if (!ficheiro) return;
       aviso('A enviar a foto…');
       let imagem;
-      try { imagem = await ajustarFoto(ficheiro); } catch { return aviso('Não consegui abrir essa foto.'); }
+      const caixa = campo.dataset.capa.startsWith('caixa-');
+      try { imagem = await (caixa ? ajustarFoto(ficheiro, 400, 400, false) : ajustarFoto(ficheiro)); } catch { return aviso('Não consegui abrir essa foto.'); }
       await mandarCapa(campo.dataset.capa, imagem);
     }));
   }
