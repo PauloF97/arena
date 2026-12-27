@@ -11,6 +11,7 @@ com fundo transparente e muda o nome em `../images.js`.
 | `modo-classico`, `modo-desenho`, `modo-perguntas` | cartões dos modos | 720 × 660 |
 | `cat-festa` … `cat-namoro` | grelha de categorias | 390 × 330 |
 | `jogo-farsante` | capa do jogo na página principal | 1350 × 840 |
+| `b-chef` … `b-robo` | bonecos da loja, das caixas e dos packs | 800 × 1200 |
 | `mao` | mão do "desliza para cima" | 300 × 330 |
 | `icon-192.png`, `icon-512.png` | ícone no telemóvel (mantém os nomes) | 192 × 192 e 512 × 512 |
 

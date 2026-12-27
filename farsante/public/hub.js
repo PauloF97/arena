@@ -1,6 +1,8 @@
-// Página principal com os jogos, conta e perfil.
+// Página principal com os jogos, conta, perfil e navegação.
 // Para acrescentar um jogo: junta uma entrada a JOGOS e trata o seu id em abrirJogo (app.js).
 import { IMG } from './images.js';
+import { CATEGORIAS } from './words.js';
+import { criarLoja, figura, nomeTitulo } from './loja.js';
 
 export const JOGOS = [
   { id: 'farsante', nome: 'Farsante', lema: 'Descobre o impostor', capa: IMG.jogos.farsante, etiquetas: ['3 a 20 jogadores', '3 modos'] },
@@ -9,8 +11,9 @@ export const JOGOS = [
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const guardar = (k, v) => { try { v == null ? localStorage.removeItem('jogatana.' + k) : localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* modo privado */ } };
 
-export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo }) {
-  let sessao = ler('sessao'), conta = ler('conta'), instalar = null, aba = 'entrar';
+export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar }) {
+  let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], instalar = null, aba = 'criar', destino = null;
+  if (conta && !conta.caixas) conta = null;   // guardada por uma versão antiga: volta a carregar
 
   async function api(op, corpo) {
     try {
@@ -18,99 +21,161 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       return await r.json();
     } catch { return { erro: 'Sem ligação à internet.' }; }
   }
-  const definir = (c, s = sessao) => { conta = c; sessao = c ? s : null; guardar('conta', conta); guardar('sessao', sessao); };
+  function definir(c, s = sessao) {
+    conta = c; sessao = c ? s : null;
+    guardar('conta', conta); guardar('sessao', sessao);
+    if (!c) { premium = []; guardar('premium', null); }
+    else if (c.cats.length !== premium.length) carregarPalavras();
+  }
+  async function carregarPalavras() {
+    const r = await api('palavras');
+    if (r.categorias) { premium = r.categorias; guardar('premium', premium); }
+  }
+  const HUB = ['hub', 'perfil', 'caixas', 'loja', 'armario'];
   async function atualizar() {
     if (!sessao) return;
     const r = await api('eu');
     if (r.erro) return;
     definir(r.conta);
-    if (E.ecra === 'hub' || E.ecra === 'perfil') ir(E.ecra);
+    if (HUB.includes(E.ecra) && !$('#folha').innerHTML) { const y = scrollY; ir(E.ecra); scrollTo(0, y); }
   }
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; if (E.ecra === 'hub') ir('hub'); });
 
-  const boneco = (i) => `<img src="${IMG.avatares[i]}" alt="">`;
-  const cabecalho = (t) => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1><span class="icb"></span></header>`;
+  const cabecalho = (t, direita = '<span class="icb"></span>') => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1>${direita}</header>`;
+  const moedas = () => `<span class="moedas">🪙 ${conta?.moedas ?? 0}</span>`;
+  const NAV = [['hub', '🎮', 'Jogos'], ['caixas', '🎁', 'Caixas'], ['loja', '🛍️', 'Loja'], ['perfil', '🙂', 'Perfil']];
+  const nav = (atual) => `<nav class="barra-nav">${NAV.map(([id, ic, n]) => {
+    const marca = id === 'caixas' && conta && Object.values(conta.caixas).some(Boolean) ? '<u></u>' : '';
+    return `<button class="${id === atual ? 'on' : ''}" data-a="nav" data-v="${id}"><span>${ic}${marca}</span>${n}</button>`;
+  }).join('')}</nav>`;
   const instalada = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
+  const loja = criarLoja({ $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
 
   const ECRAS = {
+    ...loja.ECRAS,
     hub() {
-      const cartoes = JOGOS.map((j) => `<button class="jogo" data-a="jogar" data-id="${j.id}"><span class="palco"><img src="${j.capa}" alt=""></span><b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span><span class="jogar">Jogar</span></button>`).join('');
+      const cartoes = JOGOS.map((j) => `<button class="jogo" data-a="jogar" data-id="${j.id}"><span class="palco"><img src="${j.capa}" alt=""></span><b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span><span class="jogar">${conta ? 'Jogar' : 'Criar conta e jogar'}</span></button>`).join('');
+      const hoje = new Date().toISOString().slice(0, 10);
+      const prenda = conta && conta.prenda.dia !== hoje ? '<button class="prenda" data-a="prenda">🎁 <b>Prenda de hoje</b><span>Abrir</span></button>' : '';
       const ios = /iphone|ipad/i.test(navigator.userAgent);
       const dica = instalada() ? '' : instalar ? botao('instalar', 'Instalar no telemóvel', 'fantasma') : ios ? '<p class="centro nota">Para ficar em ecrã inteiro: Partilhar → "Adicionar ao ecrã principal".</p>' : '';
-      ecra(null, 'hub', `<header class="topo hub-topo"><h1 class="logo">Jogatana</h1>
-          <button class="eu" data-a="conta" aria-label="A minha conta">${conta ? `<span>${boneco(conta.avatar)}</span>${esc(conta.nome)}` : 'Entrar'}</button></header>
-        <p class="lema">Jogos para jogar com amigos</p>${cartoes}
+      ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo">Jogatana</h1>
+          ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
+        <p class="lema">Jogos para jogar com amigos</p>${prenda}${cartoes}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div>
-        <footer>${dica}<button class="ligacao" data-a="privacidade">Privacidade</button></footer>`);
+        <footer>${dica}<button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
     },
     conta() {
       if (conta) return ECRAS.perfil();
       const novo = aba === 'criar';
-      ecra(null, 'hub', `${cabecalho('A tua conta')}
-        <div class="abas"><button class="${novo ? '' : 'on'}" data-a="abaConta" data-v="entrar">Entrar</button><button class="${novo ? 'on' : ''}" data-a="abaConta" data-v="criar">Criar conta</button></div>
+      ecra(null, 'hub', `${cabecalho(novo ? 'Criar conta' : 'Entrar')}
+        <div class="abas"><button class="${novo ? 'on' : ''}" data-a="abaConta" data-v="criar">Criar conta</button><button class="${novo ? '' : 'on'}" data-a="abaConta" data-v="entrar">Já tenho conta</button></div>
+        ${destino ? '<p class="centro">Para jogar precisas de uma conta. É grátis.</p>' : ''}
         <form class="lista" id="form">
           ${novo ? '<input class="campo" name="nome" maxlength="14" autocomplete="nickname" placeholder="Nome de jogador">' : ''}
           <input class="campo" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Email">
           <input class="campo" name="pass" type="password" maxlength="72" autocomplete="${novo ? 'new-password' : 'current-password'}" placeholder="Palavra-passe${novo ? ' (8 ou mais)' : ''}">
-          ${novo ? '<label class="aceito"><input type="checkbox" name="consentimento"><span>Aceito a <button type="button" class="ligacao" data-a="privacidade">política de privacidade</button></span></label>' : ''}
+          ${novo ? '<label class="aceito"><input type="checkbox" name="consentimento"><span>Tenho 13 anos ou mais e aceito a <button type="button" class="ligacao" data-a="privacidade">política de privacidade</button></span></label>' : ''}
           <button class="btn claro" type="submit">${novo ? 'Criar conta' : 'Entrar'}</button>
         </form>
-        <p class="centro nota">Podes jogar sem conta. Com conta guardas o teu boneco e as tuas vitórias.</p>`);
+        ${novo ? '<p class="centro nota">Ganhas moedas e caixas a jogar, e uma prenda todos os dias.</p>' : ''}`);
       $('#form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const f = e.target, b = f.querySelector('[type=submit]');
-        b.disabled = true;
+        b.disabled = true; b.textContent = 'Um momento…';
         const r = await api(novo ? 'registar' : 'entrar', { nome: f.nome?.value, email: f.email.value, pass: f.pass.value, consentimento: f.consentimento?.checked });
-        b.disabled = false;
+        b.disabled = false; b.textContent = novo ? 'Criar conta' : 'Entrar';
         if (r.erro) return aviso(r.erro);
         definir(r.conta, r.sessao);
-        ir('perfil');
+        const d = destino; destino = null;
+        if (d) retomar(d); else ir('hub');
       });
     },
     perfil() {
       if (!conta) return ECRAS.conta();
       const n = (v, t) => `<div><b>${v}</b><small>${t}</small></div>`;
-      ecra(null, 'hub', `${cabecalho('O meu perfil')}
-        <img class="boneco medio vivo" src="${IMG.avatares[conta.avatar]}" alt="">
-        <div class="escolha">${IMG.avatares.map((_, i) => `<button class="${i === conta.avatar ? 'on' : ''}" data-a="boneco" data-v="${i}" aria-label="Boneco ${i + 1}">${boneco(i)}</button>`).join('')}</div>
+      ecra(null, 'hub com-nav', `${cabecalho('O meu perfil', moedas())}
+        <span class="retrato moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>
+        ${nomeTitulo(conta.eq) ? `<p class="centro titulo">${nomeTitulo(conta.eq)}</p>` : ''}
+        ${botao('armario', 'Personalizar', 'ouro')}
+        <div class="escolha">${IMG.avatares.map((src, i) => `<button class="${!conta.eq.boneco && i === conta.avatar ? 'on' : ''}" data-a="boneco" data-v="${i}" aria-label="Boneco ${i + 1}"><img src="${src}" alt=""></button>`).join('')}</div>
         <div class="pilula nome"><input id="nomePerfil" maxlength="14" value="${esc(conta.nome)}" aria-label="Nome de jogador"><button class="ligacao" data-a="gravarNome">Guardar</button></div>
         <div class="numeros">${n(conta.jogos, 'jogos')}${n(conta.vitorias, 'vitórias')}${n(conta.impostor, 'vezes impostor')}</div>
-        <p class="centro nota">As estatísticas contam os jogos em vários telemóveis.<br>${esc(conta.email)}</p>
-        <footer>${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button></footer>`);
+        <p class="centro nota">${esc(conta.email)}</p>
+        ${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button>${nav('perfil')}`);
     },
     apagar() {
-      ecra(null, 'hub', `${cabecalho('Apagar conta')}<p class="centro">A conta e as estatísticas são apagadas de vez. Escreve a tua palavra-passe para confirmar.</p>
+      ecra(null, 'hub', `${cabecalho('Apagar conta')}<p class="centro">A conta, as moedas, os itens e as compras são apagados de vez. Escreve a tua palavra-passe para confirmar.</p>
         <input class="campo" id="passApagar" type="password" autocomplete="current-password" placeholder="Palavra-passe"><footer>${botao('confirmarApagar', 'Apagar de vez', 'claro')}</footer>`);
     },
     privacidade() {
       ecra(null, 'hub texto', `${cabecalho('Privacidade')}
-        <p>Podes jogar sem conta. Os nomes que escreves para jogar num só telemóvel ficam apenas nesse telemóvel.</p>
+        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a palavra-passe cifrada (nunca em texto), moedas, itens, compras e o número de jogos e vitórias.</p>
         <p>Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
-        <p>Se criares conta, guardamos o teu email, o nome de jogador, o boneco escolhido, a palavra-passe cifrada (nunca em texto) e o número de jogos e vitórias. Não vendemos nem partilhamos estes dados e não há publicidade.</p>
+        <p>Não vendemos nem partilhamos estes dados e não há publicidade. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados ficam no Supabase (União Europeia) e o servidor no Render (Frankfurt).</p>
-        <p>Podes apagar a conta e tudo o que lá está no teu perfil, a qualquer momento.</p>`);
+        <p>Podes apagar a conta no teu perfil, a qualquer momento.</p>
+        <button class="ligacao" data-a="termos">Condições de compra</button>`);
+    },
+    termos() {
+      const v = loja.vendedor();
+      ecra(null, 'hub texto', `${cabecalho('Condições')}
+        <p><b>Vendedor:</b> ${v?.nome ? `${esc(v.nome)} · ${esc(v.contacto)}` : 'por definir (a loja ainda não está aberta).'}</p>
+        <p>Os packs são conteúdo digital (aparência e categorias de palavras), com preço fixo em euros e IVA incluído. Não dão vantagem no jogo e não são convertíveis em dinheiro.</p>
+        <p>São entregues na tua conta logo após o pagamento. Ao comprar pedes essa entrega imediata e reconheces que perdes o direito de livre resolução de 14 dias. Se algo não chegar ou não funcionar, contacta o vendedor.</p>
+        <p>As caixas e as moedas ganham-se a jogar e não se vendem.</p>
+        <p>Menores de 18 anos só podem comprar com autorização de quem tem a sua guarda.</p>`);
     },
   };
 
   const ACOES = {
-    jogar: (d) => abrirJogo(d.id),
-    conta: () => ir(conta ? 'perfil' : 'conta'),
+    ...loja.ACOES,
+    jogar: (d) => (conta ? abrirJogo(d.id) : pedirConta(d.id)),
+    nav: (d) => { ir(d.v); if (d.v !== 'hub') atualizar(); },
+    armario: () => ir('armario'),
+    entrarConta: () => { aba = 'entrar'; ir('conta'); },
     abaConta: (d) => { aba = d.v; ir('conta'); },
     privacidade: () => ir('privacidade', { antes: E.ecra }),
+    termos: () => ir('termos', { antes: E.ecra }),
     instalar: async () => { instalar?.prompt(); instalar = null; ir('hub'); },
-    boneco: async (d) => { const r = await api('perfil', { avatar: Number(d.v) }); if (r.erro) return aviso(r.erro); definir(r.conta); ir('perfil'); },
-    gravarNome: async () => { const r = await api('perfil', { nome: $('#nomePerfil').value }); if (r.erro) return aviso(r.erro); definir(r.conta); aviso('Nome guardado.'); ir('perfil'); },
+    boneco: async (d) => {
+      if (conta.eq.boneco && !loja.aplicar(await api('equipar', { tipo: 'boneco', id: null }))) return;
+      if (loja.aplicar(await api('perfil', { avatar: Number(d.v) }))) ir('perfil');
+    },
+    gravarNome: async () => { if (loja.aplicar(await api('perfil', { nome: $('#nomePerfil').value }))) { aviso('Nome guardado.'); ir('perfil'); } },
     terminarSessao: async () => { if (!(await confirmar('Terminar a sessão?'))) return; await api('sair'); definir(null); ir('hub'); },
     apagarConta: () => ir('apagar'),
     confirmarApagar: async () => { const r = await api('apagar', { pass: $('#passApagar').value }); if (r.erro) return aviso(r.erro); definir(null); aviso('Conta apagada.'); ir('hub'); },
   };
 
+  function pedirConta(para) { destino = para; aba = 'criar'; ir('conta'); }
   const voltar = () => {
-    if (E.ecra === 'apagar') ir('perfil');
-    else if (E.ecra === 'privacidade') ir(E.antes === 'conta' ? 'conta' : 'hub');
-    else ir('hub');
+    if (E.ecra === 'apagar' || E.ecra === 'armario') ir('perfil');
+    else if (E.ecra === 'privacidade' || E.ecra === 'termos') ir(E.antes && E.antes !== E.ecra && !['privacidade', 'termos'].includes(E.antes) ? E.antes : 'hub');
+    else { destino = null; ir('hub'); }
   };
 
+  // prémio de uma ronda jogada num só telemóvel
+  async function ronda(vitoria) {
+    const r = await api('ronda', { vitoria });
+    if (r.erro) return;
+    definir(r.conta);
+    anunciar(r.premio);
+  }
+  function anunciar(p) {
+    if (p.moedas) aviso(`+${p.moedas} moedas${p.caixas.length ? ` e caixa de ${p.caixas.join(' e ')}` : ''}`);
+  }
+  // voltou da página de pagamento
+  async function retornoDaCompra(compra) {
+    if (compra === 'cancelada') return aviso('Compra cancelada.');
+    const r = await api('confirmar', { compra });
+    if (r.erro) return aviso(r.erro);
+    definir(r.conta); aviso('Obrigado! O pack já é teu.'); ir('armario');
+  }
+
   atualizar();
-  return { ECRAS, ACOES, voltar, atualizar, conta: () => conta, sessao: () => sessao };
+  return {
+    ECRAS, ACOES, voltar, atualizar, ronda, anunciar, retornoDaCompra, pedirConta,
+    conta: () => conta, sessao: () => sessao, categorias: () => [...CATEGORIAS, ...premium],
+  };
 }

@@ -3,6 +3,10 @@ import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHash } from 'no
 import { promisify } from 'node:util';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
+import * as eco from './economia.js';
+import * as pag from './pagamentos.js';
+import { PACKS, conteudoDoPack } from './public/catalogo.js';
+import { PREMIUM } from './premium.js';
 
 const scryptP = promisify(scrypt);
 const resumo = (t) => createHash('sha256').update(t).digest('hex');
@@ -17,10 +21,16 @@ export function emMemoria(ficheiro = null) {
   return {
     async criar({ email, nome, pass }) {
       if (porEmail(email)) return null;
-      const c = { id: randomUUID(), email, nome, pass, avatar: 0, sessoes: [], jogos: 0, vitorias: 0, impostor: 0 };
+      const c = { id: randomUUID(), email, nome, pass, avatar: 0, sessoes: [], jogos: 0, vitorias: 0, impostor: 0, dados: {}, versao: 0 };
       contas.set(c.id, c); gravarTudo(); return copia(c);
     },
     async porEmail(email) { return copia(porEmail(email)); },
+    async porId(id) { return copia(contas.get(id)); },
+    async gravarDados(id, dados, versao) {
+      const c = contas.get(id);
+      if (!c || (c.versao ?? 0) !== versao) return false;
+      Object.assign(c, { dados: structuredClone(dados), versao: versao + 1 }); gravarTudo(); return true;
+    },
     async porSessao(h) { return copia([...contas.values()].find((c) => c.sessoes.includes(h))); },
     async gravar(id, { nome, avatar, sessoes }) { const c = contas.get(id); if (c) Object.assign(c, { nome, avatar, sessoes }); gravarTudo(); },
     async somar(id, { vitoria, impostor }) { const c = contas.get(id); if (c) { c.jogos++; c.vitorias += vitoria ? 1 : 0; c.impostor += impostor ? 1 : 0; } gravarTudo(); },
@@ -41,6 +51,8 @@ export function noSupabase({ url, chave, segredo }) {
     criar: ({ email, nome, pass }) => rpc('criar', { p_email: email, p_nome: nome, p_pass: pass }),
     porEmail: (email) => rpc('por_email', { p_email: email }),
     porSessao: (h) => rpc('por_sessao', { p_hash: h }),
+    porId: (id) => rpc('por_id', { p_id: id }),
+    gravarDados: (id, dados, versao) => rpc('gravar_dados', { p_id: id, p_dados: dados, p_versao: versao }),
     gravar: (id, { nome, avatar, sessoes }) => rpc('gravar', { p_id: id, p_nome: nome, p_avatar: avatar, p_sessoes: sessoes }),
     somar: (id, { vitoria, impostor }) => rpc('somar', { p_id: id, p_vitoria: vitoria, p_impostor: impostor }),
     apagar: (id) => rpc('apagar', { p_id: id }),
@@ -64,7 +76,12 @@ async function confere(pass, guardada) {
   return a.length === b.length && timingSafeEqual(a, b);
 }
 const FALSA = `s1$${'00'.repeat(16)}$${'00'.repeat(32)}`;
-const publico = (c) => ({ nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor });
+// o que o próprio dono da conta vê
+function publico(c) {
+  const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras } = eco.estado(structuredClone(c.dados ?? {}));
+  return { nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
+    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
+}
 const erro = (msg) => ({ erro: msg });
 
 export function criarContas(armazem = emMemoria()) {
@@ -86,7 +103,63 @@ export function criarContas(armazem = emMemoria()) {
   }
   const utilizador = async (sessao) => (typeof sessao === 'string' && /^[0-9a-f]{64}$/.test(sessao) ? armazem.porSessao(resumo(sessao)) : null);
 
+  // lê, altera e grava os dados; se alguém gravou entretanto, repete
+  async function mutar(id, fn) {
+    for (let i = 0; i < 6; i++) {
+      const c = await armazem.porId(id);
+      if (!c) return null;
+      const d = eco.estado(c.dados ?? {});
+      const r = fn(d);
+      if (r === null || r === false) return { r: null, c };
+      if (await armazem.gravarDados(id, d, c.versao ?? 0)) return { r, c: { ...c, dados: d } };
+    }
+    throw new Error('demasiadas gravações ao mesmo tempo');
+  }
+  async function jogo(sessao, fn, msg) {
+    const c = await utilizador(sessao);
+    if (!c) return erro('Volta a entrar na tua conta.');
+    const m = await mutar(c.id, fn);
+    return m?.r == null ? erro(msg) : { conta: publico(m.c), premio: m.r };
+  }
+  const entregar = async (p) => (p ? mutar(p.conta, (d) => eco.entregarPack(d, p)) : null);
+
   const OPS = {
+    prenda: ({ sessao }) => jogo(sessao, (d) => eco.prenda(d), 'Já recebeste a prenda de hoje.'),
+    missao: ({ sessao, id }) => jogo(sessao, (d) => eco.missao(d, id), 'Essa missão ainda não está feita.'),
+    abrir: ({ sessao, tipo }) => jogo(sessao, (d) => eco.abrirCaixa(d, tipo), 'Não tens caixas desse tipo.'),
+    comprar: ({ sessao, id }) => jogo(sessao, (d) => eco.comprar(d, id) || null, 'Não tens moedas suficientes.'),
+    equipar: ({ sessao, tipo, id }) => jogo(sessao, (d) => eco.equipar(d, tipo, id) || null, 'Ainda não tens esse item.'),
+    // ronda jogada num só telemóvel (o servidor não a vê, por isso há intervalo mínimo e limite diário)
+    ronda: ({ sessao, vitoria }) => jogo(sessao, (d) => {
+      if (Date.now() - (d.ultima ?? 0) < eco.INTERVALO_MS) return null;
+      d.ultima = Date.now();
+      return eco.premiarRonda(d, vitoria === true);
+    }, 'Ronda demasiado rápida para dar prémio.'),
+    async palavras({ sessao }) {
+      const c = await utilizador(sessao);
+      return { categorias: c ? PREMIUM.filter((x) => c.dados?.cats?.includes(x.id)) : [] };
+    },
+    async loja() { return { aberta: pag.ligados(), vendedor: pag.vendedor() }; },
+    async checkout({ sessao, pack, aceito }, ip) {
+      const c = await utilizador(sessao);
+      if (!c) return erro('Volta a entrar na tua conta.');
+      if (!pag.ligados()) return erro('Os pagamentos ainda não estão ligados.');
+      if (!PACKS.some((x) => x.id === pack)) return erro('Esse pack não existe.');
+      if (aceito !== true) return erro('Confirma que aceitas as condições de compra.');
+      const q = conteudoDoPack(pack), d = eco.estado(structuredClone(c.dados ?? {}));
+      if (q.itens.every((i) => d.inv.includes(i)) && q.cats.every((i) => d.cats.includes(i))) return erro('Já tens este pack.');
+      if (demais('compra|' + c.id, 10, 60 * 60_000)) return MUITAS;
+      return { url: await pag.criarCompra(c.id, pack) };
+    },
+    async confirmar({ sessao, compra }) {
+      const c = await utilizador(sessao);
+      if (!c || !pag.ligados()) return erro('Volta a entrar na tua conta.');
+      if (demais('conf|' + c.id, 20)) return MUITAS;
+      const p = pag.paga(await pag.procurarSessao(String(compra)));
+      if (!p || p.conta !== c.id) return erro('O pagamento ainda não está confirmado.');
+      await entregar(p);
+      return { conta: publico(await armazem.porId(c.id)) };
+    },
     async registar({ nome, email, pass, consentimento }, ip) {
       nome = limparNome(nome); email = String(email ?? '').trim().toLowerCase();
       if (!nome) return erro('Escreve o teu nome.');
@@ -136,6 +209,17 @@ export function criarContas(armazem = emMemoria()) {
 
   return {
     utilizador,
+    premiar: async (id, vitoria) => (await mutar(id, (d) => eco.premiarRonda(d, vitoria)))?.r,
+    async aviso(req, res) {
+      let corpo = '';
+      for await (const b of req) { corpo += b; if (corpo.length > 200_000) return res.writeHead(413).end(); }
+      const ev = pag.verificarAviso(corpo, req.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET);
+      if (!ev) return res.writeHead(400).end();
+      try {
+        if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') await entregar(pag.paga(ev.data.object));
+        res.writeHead(200).end();
+      } catch (e) { console.error('stripe:', e.message); res.writeHead(500).end(); }
+    },
     somar: (id, r) => armazem.somar(id, r).catch((e) => console.error('estatísticas:', e.message)),
     // pedidos POST /api/<op> com JSON
     async pedido(req, res, op) {

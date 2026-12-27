@@ -1,6 +1,8 @@
 import { CATEGORIAS } from './words.js';
 import { IMG } from './images.js';
 import { criarHub } from './hub.js';
+import { figura, nomeTitulo } from './loja.js';
+import { ITEM, CATS_PREMIUM } from './catalogo.js';
 import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, maxImpostores, configurar, distribuir, papel, impostores, apanhados, acertou } from './game.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -8,13 +10,18 @@ const app = $('#app');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ler = (k, v) => { try { return JSON.parse(localStorage.getItem('farsante.' + k)) ?? v; } catch { return v; } };
 const guardar = (k, v) => { try { localStorage.setItem('farsante.' + k, JSON.stringify(v)); } catch { /* modo privado */ } };
-// boneco do jogador i: o escolhido no perfil, se tiver conta
-function avatar(i) {
-  let a = null;
-  if (E.ecra === 'sala') a = E.sala?.jogadores[i]?.avatar;
-  else if (hub?.conta() && E.nomes[i]?.trim() === hub.conta().nome) a = hub.conta().avatar;
-  return IMG.avatares[a ?? i % IMG.avatares.length];
+// quem tem conta mostra o boneco, a moldura, a cortina e o título que escolheu
+function cosmeticos(i) {
+  if (E.ecra === 'sala') { const j = E.sala?.jogadores[i]; return j ? { avatar: j.avatar, eq: j.eq ?? {} } : { eq: {} }; }
+  const c = hub?.conta();
+  return c && E.nomes[i]?.trim().toLowerCase() === c.nome.toLowerCase() ? { avatar: c.avatar, eq: c.eq } : { eq: {} };
 }
+function avatar(i) {
+  const { avatar: a, eq } = cosmeticos(i);
+  return figura(a ?? i % IMG.avatares.length, eq);
+}
+const moldura = (i) => cosmeticos(i).eq.moldura ?? '';
+const titulo = (i) => nomeTitulo(cosmeticos(i).eq);
 const relogio = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const vibrar = (ms) => navigator.vibrate?.(ms);
 
@@ -33,7 +40,7 @@ const icone = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="cu
 const E = {
   ecra: 'hub', passo: 0, noJogo: false,
   nomes: ler('nomes', ['', '', '']),
-  cfg: configurar(ler('cfg', {}), MAX_JOGADORES),
+  cfg: { ...configurar(ler('cfg', {}), MAX_JOGADORES), cats: ler('cfg', {}).cats ?? [] },
   separador: 'um',
   ronda: null, i: 0, entregas: [], escolhas: [], resultado: null, fim: 0, usadas: new Set(),
   sala: null, codigoEntrar: '', ultimaRonda: 0,
@@ -74,10 +81,11 @@ function abrirJogo(id) {
   entrarNoJogo();
   ecraInteiro();
   E.temHome = false;
+  if (!E.nomes[0]?.trim()) E.nomes[0] = hub.conta().nome;
   ir(ler('intro', false) ? 'jogadores' : 'intro', { passo: 0 });
 }
 async function fecharJogo() {
-  const aMeio = (E.ecra === 'sala' && E.sala) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto'].includes(E.ecra);
+  const aMeio = (E.ecra === 'sala' && E.sala && !['sala', 'fim'].includes(E.sala.fase)) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto'].includes(E.ecra);
   if (aMeio && !(await confirmar('Sair do jogo? A ronda perde-se.'))) return;
   clearTimeout(religar);
   if (ws) { enviar({ t: 'sair' }); E.sala = null; ws.close(); ws = null; }
@@ -134,11 +142,15 @@ function ecraJogadores() {
 }
 
 /* ---------- início ---------- */
+const EMOJI_CAT = { musica: '🎸', viagens: '✈️', anos90: '📼', tecnologia: '🤖', fantasia: '🐉', portugal: '🇵🇹' };
+const imagemCat = (id) => (IMG.categorias[id] ? `<img src="${IMG.categorias[id]}" alt="">` : `<span class="emoji">${EMOJI_CAT[id]}</span>`);
 function ecraInicio() {
   E.temHome = true;
   const sel = E.cfg.cats;
   const modos = Object.entries(MODOS).map(([id, m]) => `<button class="modo ${id} ${E.cfg.modo === id ? 'on' : ''}" data-a="modo" data-v="${id}">${id === 'perguntas' ? '<em>Novo</em>' : ''}<img src="${IMG.modos[id]}" alt=""><b>${m.nome}</b><small>${m.lema}</small></button>`).join('');
-  const cats = CATEGORIAS.map((c) => `<button class="cat ${sel.includes(c.id) ? 'on' : ''}" data-a="cat" data-v="${c.id}" aria-pressed="${sel.includes(c.id)}"><img src="${IMG.categorias[c.id]}" alt=""><b>${c.nome}</b></button>`).join('');
+  const minhas = hub.categorias();
+  const cats = minhas.map((c) => `<button class="cat ${sel.includes(c.id) ? 'on' : ''}" data-a="cat" data-v="${c.id}" aria-pressed="${sel.includes(c.id)}">${imagemCat(c.id)}<b>${c.nome}</b></button>`).join('')
+    + CATS_PREMIUM.filter((p) => !minhas.some((c) => c.id === p.id)).map((c) => `<button class="cat fechada" data-a="verLoja">${imagemCat(c.id)}<b>${c.nome}</b><u>🔒</u></button>`).join('');
   const rolagem = $('.modos')?.scrollLeft ?? 0, y = window.scrollY;
   ecra(null, 'grelha inicio', `<header class="topo"><button class="icb" data-a="jogadores" aria-label="Jogadores">${icone('grupo')}</button><h1 class="logo">Farsante</h1><button class="icb" data-a="ajuda" aria-label="Como se joga">${icone('info')}</button></header>
     <div class="modos">${modos}</div>
@@ -163,7 +175,7 @@ function folha(n, visto = true) {
 
 /* ---------- opções ---------- */
 function controlos(n) {
-  const c = E.cfg = configurar(E.cfg, n);
+  const c = E.cfg = configurar(E.cfg, n, hub.categorias());
   const passo = (rot, a, valor, menos, mais) => `<div class="pilula opc"><span>${rot}</span><button data-a="${a}" data-d="-1" ${menos ? '' : 'disabled'} aria-label="Menos">−</button><b>${valor}</b><button data-a="${a}" data-d="1" ${mais ? '' : 'disabled'} aria-label="Mais">＋</button></div>`;
   return passo('Impostores', 'nimp', c.impostores, c.impostores > 1, c.impostores < maxImpostores(n))
     + passo('Duração', 'dur', relogio(c.duracao), c.duracao > 30, c.duracao < 600)
@@ -186,10 +198,10 @@ const COMO_REVELAR = { classico: 'para revelar a palavra secreta', desenho: 'par
 // ecrã "desliza para cima": a cortina colorida sobe e mostra o segredo; ao largar, volta a tapar
 function ecraSegredo(chave, i, nome, p, modo, depois) {
   if (!ecra(chave, 'revelar', `<div class="fundo-seg">${segredo(p)}</div>
-    <div class="cortina cor${i % 8}">
+    <div class="cortina cor${i % 8} ${cosmeticos(i).eq.cortina ?? ''}">
       <button class="icb voltar" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
       <img class="boneco" src="${avatar(i)}" alt="">
-      <div class="placa">${esc(nome)}</div>
+      <div class="placa">${esc(nome)}${titulo(i) ? `<small>${titulo(i)}</small>` : ''}</div>
       <div class="antes"><div class="gesto"><span></span><img src="${IMG.mao}" alt=""></div><div class="dica-gesto">Desliza para cima<br>${COMO_REVELAR[modo]}</div></div>
       <div class="depois">${depois}</div>
     </div>`)) return;
@@ -216,7 +228,7 @@ function ecraSegredo(chave, i, nome, p, modo, depois) {
 
 /* ---------- um dispositivo ---------- */
 function novaRonda() {
-  E.ronda = distribuir(E.nomes.length, E.cfg, Math.random, E.usadas);
+  E.ronda = distribuir(E.nomes.length, E.cfg, Math.random, E.usadas, hub.categorias());
   E.usadas.add(E.ronda.chave);
   E.entregas = []; E.resultado = null; E.escolhas = []; E.riscos = []; E.palpite = null;
   ir('passar', { i: 0 });
@@ -342,7 +354,7 @@ function ecraConversa() {
 }
 
 function grelhaVoto(nomesL, k, eu = -1) {
-  return `<p class="centro grande">${k > 1 ? `Escolhe os ${k} impostores` : 'Quem é o impostor?'}</p><div class="votos">${nomesL.map((n, i) => (i === eu ? '' : `<button class="voto ${E.escolhas.includes(i) ? 'on' : ''}" data-a="escolher" data-i="${i}" data-k="${k}"><img src="${avatar(i)}" alt=""><b>${esc(n)}</b></button>`)).join('')}</div>`;
+  return `<p class="centro grande">${k > 1 ? `Escolhe os ${k} impostores` : 'Quem é o impostor?'}</p><div class="votos">${nomesL.map((n, i) => (i === eu ? '' : `<button class="voto ${moldura(i)} ${E.escolhas.includes(i) ? 'on' : ''}" data-a="escolher" data-i="${i}" data-k="${k}"><img src="${avatar(i)}" alt=""><b>${esc(n)}</b></button>`)).join('')}</div>`;
 }
 function ecraVoto() {
   const r = E.ronda;
@@ -357,23 +369,36 @@ function corpoFim(nomesL, res) {
   return `${CONFETIS}<h2 class="veredicto">${titulo}</h2>
     ${reviravolta ? `<p class="centro grande">${REVIRAVOLTAS[reviravolta]}</p>` : ''}
     ${palpite ? `<p class="centro">Palpite do impostor: <b>${esc(palpite.texto)}</b> ${palpite.certo ? '✓ certo' : '✗ errado'}</p>` : ''}
-    ${reviravolta ? '' : `<div class="revelados">${imps.map((i) => `<figure><img src="${avatar(i)}" alt=""><figcaption>${esc(nomesL[i])}<b>IMPOSTOR</b></figcaption></figure>`).join('')}</div>`}
+    ${reviravolta ? '' : `<div class="revelados">${imps.map((i) => `<figure class="${moldura(i)}"><img src="${avatar(i)}" alt=""><figcaption>${esc(nomesL[i])}<b>IMPOSTOR</b></figcaption></figure>`).join('')}</div>`}
     ${porJogador ? `<ul class="respostas">${porJogador.map((p, i) => `<li><b>${esc(nomesL[i])}</b><span>${esc(p)}</span></li>`).join('')}</ul>`
     : res.palavra ? `<div class="tut-palavra">Palavra secreta: <b>${esc(res.palavra)}</b></div>`
     : `<p class="centro">A pergunta do impostor era:<br><b>${esc(res.perguntaImp)}</b></p>`}
     ${total ? `<ul class="respostas">${nomesL.slice(0, total.length).map((n, i) => `<li><b>${esc(n)}</b><span>${total[i]} voto${total[i] === 1 ? '' : 's'}</span></li>`).join('')}</ul>` : ''}`;
 }
+// num só telemóvel: a conta conta como vencedora se o seu nome está no lado que ganhou
+function premioLocal() {
+  const r = E.ronda, c = hub.conta();
+  if (!c || r.premiada) return;
+  r.premiada = true;
+  const i = nomes().findIndex((n) => n.toLowerCase() === c.nome.toLowerCase());
+  hub.ronda(i >= 0 && !r.reviravolta && r.imp[i] !== E.resultado);
+}
+function festejar() {
+  const f = ITEM[hub.conta()?.eq.festa];
+  if (f) app.querySelectorAll('.confetis i').forEach((i) => { i.textContent = f.emoji; i.classList.add('emo'); });
+}
 function ecraFim() {
   const r = E.ronda;
   const res = { impostores: impostores(r), apanhados: E.resultado, palavra: r.palavra, perguntaImp: r.perguntaImp, palpite: E.palpite, reviravolta: r.reviravolta, porJogador: r.porJogador };
   ecra(null, `grelha ${r.reviravolta ? '' : E.resultado ? 'ganhou' : 'perdeu'}`, `${topo()}${corpoFim(nomes(), res)}<footer>${botao('comecar', 'Jogar outra vez', 'claro')}${botao('inicio', 'Início', 'fantasma')}</footer>`);
+  festejar(); premioLocal();
 }
 
 /* ---------- multidispositivo ---------- */
 let ws = null, religar = null;
 const meuId = ler('id', null) ?? (() => { const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`; guardar('id', id); return id; })();
 const enviar = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
-const meuNome = () => ler('meuNome', '') || hub.conta()?.nome || E.nomes[0] || '';
+const meuNome = () => hub.conta()?.nome || ler('meuNome', '') || E.nomes[0] || '';
 
 function ligar(primeira) {
   ws?.close();
@@ -392,6 +417,7 @@ function ligar(primeira) {
       return;
     }
     if (m.t === 'erro') return aviso(m.msg);
+    if (m.t === 'premio') { hub.anunciar(m); hub.atualizar(); return; }
     const antes = E.sala;
     E.sala = m.sala;
     if (antes?.ronda !== m.sala.ronda || antes?.fase !== m.sala.fase) E.escolhas = [];
@@ -446,11 +472,12 @@ function ecraSala() {
   const forcar = (t) => (manda ? botao('forcar', t, 'fantasma') : '');
 
   if (s.fase === 'sala') {
-    E.cfg = configurar(s.cfg, MAX_JOGADORES);
+    const catsSala = s.eu === s.anfitriao ? hub.categorias() : [...CATEGORIAS, ...CATS_PREMIUM];
+    E.cfg = configurar(s.cfg, MAX_JOGADORES, catsSala);
     const url = `${location.origin}${location.pathname}?sala=${s.codigo}`;
-    const chips = n.map((x, i) => `<span class="chip ${s.jogadores[i].ligado ? '' : 'off'}"><img src="${avatar(i)}" alt="">${esc(x)}${i === s.anfitriao ? ' ★' : ''}</span>`).join('');
+    const chips = n.map((x, i) => `<span class="chip ${moldura(i)} ${s.jogadores[i].ligado ? '' : 'off'}"><img src="${avatar(i)}" alt="">${esc(x)}${i === s.anfitriao ? ' ★' : ''}</span>`).join('');
     const opcoes = manda ? `<div class="abas tres">${Object.entries(MODOS).map(([id, m]) => `<button class="${s.cfg.modo === id ? 'on' : ''}" data-a="modoSala" data-v="${id}">${m.nome}</button>`).join('')}</div>
-      <div class="chips">${CATEGORIAS.map((c) => `<button class="chip ${s.cfg.cats.includes(c.id) ? 'on' : ''}" data-a="catSala" data-v="${c.id}">${c.nome}</button>`).join('')}</div><p class="centro">${s.cfg.cats.length ? '' : 'Sem escolha = todas as categorias'}</p>
+      <div class="chips">${hub.categorias().map((c) => `<button class="chip ${s.cfg.cats.includes(c.id) ? 'on' : ''}" data-a="catSala" data-v="${c.id}">${c.nome}</button>`).join('')}</div><p class="centro">${s.cfg.cats.length ? '' : 'Sem escolha = todas as categorias'}</p>
       <div class="lista">${controlos(Math.max(MIN_JOGADORES, n.length))}</div>` : `<p class="centro grande">${MODOS[s.cfg.modo].titulo}</p>`;
     const y = window.scrollY;
     ecra(null, 'grelha', `${cab('Sala ' + s.codigo)}<div class="qr">${qrSvg(url)}<b>${s.codigo}</b>${botao('convidar', 'Partilhar convite', 'fantasma', `data-url="${esc(url)}"`)}</div>
@@ -505,8 +532,8 @@ function ecraSala() {
     return;
   }
   const r = s.resultado;
-  ecra(`fim${s.ronda}-${s.anfitriao}`, `grelha ${r.reviravolta ? '' : r.apanhados ? 'ganhou' : 'perdeu'}`, `${cab('Sala ' + s.codigo)}${corpoFim(n, r)}
-    <footer>${manda ? botao('iniciarSala', 'Jogar outra vez', 'claro') + botao('voltarSala', 'Voltar à sala', 'fantasma') : '<small>À espera do anfitrião…</small>'}</footer>`);
+  if (ecra(`fim${s.ronda}-${s.anfitriao}`, `grelha ${r.reviravolta ? '' : r.apanhados ? 'ganhou' : 'perdeu'}`, `${cab('Sala ' + s.codigo)}${corpoFim(n, r)}
+    <footer>${manda ? botao('iniciarSala', 'Jogar outra vez', 'claro') + botao('voltarSala', 'Voltar à sala', 'fantasma') : '<small>À espera do anfitrião…</small>'}</footer>`)) festejar();
 }
 
 /* ---------- ações ---------- */
@@ -514,6 +541,7 @@ const trocarCat = (lista, id) => (lista.includes(id) ? lista.filter((x) => x !==
 const atualizarCfg = () => { guardarCfg(); if (E.sala) enviar({ t: 'config', cfg: E.cfg }); else desenhar(); };
 
 const ACOES = {
+  verLoja: async () => { if (await confirmar('Essa categoria é do Pack Palavras. Ver na loja?')) { await fecharJogo(); if (!E.noJogo) ir('loja'); } },
   intro: () => { if (E.passo < 2) return ir('intro', { passo: E.passo + 1 }); guardar('intro', true); ir('jogadores'); },
   aba: (d) => ir('jogadores', { separador: d.v }),
   juntar: () => { E.nomes.push(''); desenhar(); },
@@ -635,12 +663,31 @@ document.addEventListener('input', (e) => {
   $('[data-a=continuarNomes]').disabled = E.nomes.filter((n) => n.trim()).length < MIN_JOGADORES;
 });
 
-const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo });
+// depois de criar conta, continua para onde a pessoa ia
+function retomar(para) {
+  if (para.sala) { history.pushState(null, ''); entrarNoJogo(); ecraInteiro(); ir('entrar', { codigoEntrar: para.sala, separador: 'multi' }); }
+  else abrirJogo(para);
+}
+const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar });
 Object.assign(ACOES, hub.ACOES);
 const ECRAS = { ...hub.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 
-const convite = new URLSearchParams(location.search).get('sala');
-if (/^\d{4}$/.test(convite ?? '')) { history.replaceState(null, '', location.pathname); history.pushState(null, ''); entrarNoJogo(); pedirEcra = true; ir('entrar', { codigoEntrar: convite, separador: 'multi' }); }
-else ir('hub');
+const busca = new URLSearchParams(location.search);
+const convite = busca.get('sala'), compra = busca.get('compra');
+if (location.search) history.replaceState(null, '', location.pathname);
+if (/^\d{4}$/.test(convite ?? '')) {
+  if (!hub.conta()) hub.pedirConta({ sala: convite });
+  else { history.pushState(null, ''); entrarNoJogo(); pedirEcra = true; ir('entrar', { codigoEntrar: convite, separador: 'multi' }); }
+} else {
+  ir('hub');
+  if (compra) hub.retornoDaCompra(compra);
+}
+// descodifica as imagens com o telemóvel parado, para os ecrãs abrirem sem atraso
+(window.requestIdleCallback ?? setTimeout)(() => [...IMG.avatares, ...IMG.intro, ...Object.values(IMG.modos), ...Object.values(IMG.categorias)].forEach((src) => { const i = new Image(); i.src = src; i.decode?.().catch(() => {}); }));
 
-if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
+  // quando chega uma versão nova, recarrega se a pessoa estiver na página principal
+  const havia = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (havia && E.ecra === 'hub') location.reload(); });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+}

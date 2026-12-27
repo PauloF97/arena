@@ -3,15 +3,27 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { randomInt } from 'node:crypto';
+import { randomInt, createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import { WebSocketServer } from 'ws';
 import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, acertou } from './public/game.js';
 import { criarContas, armazemDoAmbiente, emMemoria } from './contas.js';
+import { CATEGORIAS } from './public/words.js';
+import { PREMIUM } from './premium.js';
 
 const RAIZ = fileURLToPath(new URL('./public', import.meta.url));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
 const MAX_PONTOS = 8000;
 const SALA_PARADA_MS = 2 * 60 * 60 * 1000;
+
+// muda sempre que algum ficheiro muda: é o que faz o telemóvel ir buscar a versão nova
+function versaoDosFicheiros() {
+  const h = createHash('sha256');
+  for (const f of readdirSync(RAIZ, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name)).sort()) h.update(f).update(readFileSync(f));
+  return h.digest('hex').slice(0, 12);
+}
+const VERSAO = versaoDosFicheiros();
+const emMemoriaFicheiros = new Map();
 
 async function estatico(req, res) {
   let caminho;
@@ -20,18 +32,27 @@ async function estatico(req, res) {
   const ficheiro = normalize(join(RAIZ, caminho));
   if (!ficheiro.startsWith(RAIZ + sep)) { res.writeHead(403).end(); return; }
   try {
-    const dados = await readFile(ficheiro);
-    res.writeHead(200, { 'content-type': TIPOS[extname(ficheiro)] ?? 'application/octet-stream', 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' });
-    res.end(dados);
+    let f = emMemoriaFicheiros.get(ficheiro);
+    if (!f) {
+      let dados = await readFile(ficheiro);
+      if (ficheiro === join(RAIZ, 'sw.js')) dados = Buffer.from(dados.toString().replace('__VERSAO__', VERSAO));
+      f = { dados, etag: `"${createHash('sha1').update(dados).digest('base64url')}"` };
+      emMemoriaFicheiros.set(ficheiro, f);
+    }
+    const cab = { etag: f.etag, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff' };
+    if (req.headers['if-none-match']?.replace(/^W\//, '') === f.etag) { res.writeHead(304, cab).end(); return; }
+    res.writeHead(200, { ...cab, 'content-type': TIPOS[extname(ficheiro)] ?? 'application/octet-stream' });
+    res.end(f.dados);
   } catch { res.writeHead(404).end('Não encontrado'); }
 }
 
-export function criarServidor({ armazem = emMemoria() } = {}) {
+export function criarServidor({ armazem = emMemoria(), exigeConta = false } = {}) {
   const salas = new Map();
   const contas = criarContas(armazem);
   const http = createServer((req, res) => {
     const op = req.url.match(/^\/api\/([a-z]+)$/)?.[1];
-    if (op) contas.pedido(req, res, op);
+    if (req.url === '/api/stripe' && req.method === 'POST') contas.aviso(req, res);
+    else if (op) contas.pedido(req, res, op);
     else estatico(req, res);
   });
   const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 8000 });
@@ -44,7 +65,7 @@ export function criarServidor({ armazem = emMemoria() } = {}) {
     const r = s.ronda;
     const v = {
       codigo: s.codigo, eu: i, anfitriao: s.jogadores.findIndex((j) => j.id === s.anfitriao), fase: s.fase, cfg: s.cfg,
-      jogadores: s.jogadores.map((j) => ({ nome: j.nome, avatar: j.avatar, ligado: !!j.ws, pronto: j.pronto })),
+      jogadores: s.jogadores.map((j) => ({ nome: j.nome, avatar: j.avatar, eq: j.eq, ligado: !!j.ws, pronto: j.pronto })),
     };
     if (!r || s.fase === 'sala') return v;
     v.ronda = s.numero;
@@ -69,10 +90,14 @@ export function criarServidor({ armazem = emMemoria() } = {}) {
   // estatísticas de quem tem conta (cada conta conta uma vez por ronda)
   function pontuar(s) {
     const r = s.ronda, vistas = new Set();
+    // só há moedas e caixas com pelo menos 3 contas diferentes na sala
+    const haPremio = new Set(s.jogadores.slice(0, r.n).map((j) => j.conta).filter(Boolean)).size >= MIN_JOGADORES;
     s.jogadores.slice(0, r.n).forEach((j, i) => {
       if (!j.conta || vistas.has(j.conta)) return;
       vistas.add(j.conta);
-      contas.somar(j.conta, { vitoria: !r.reviravolta && r.imp[i] !== s.resultado.apanhados, impostor: r.imp[i] });
+      const vitoria = !r.reviravolta && r.imp[i] !== s.resultado.apanhados;
+      contas.somar(j.conta, { vitoria, impostor: r.imp[i] });
+      if (haPremio) contas.premiar(j.conta, vitoria).then((p) => p && enviar(j.ws, { t: 'premio', ...p })).catch((e) => console.error('prémio:', e.message));
     });
   }
 
@@ -115,10 +140,17 @@ export function criarServidor({ armazem = emMemoria() } = {}) {
     else if (s.fase === 'voto' && ativos.every((j) => j.voto)) mudar(s, 'fim');
   }
 
+  // as categorias compradas pelo anfitrião valem para toda a sala
+  function categoriasDe(s) {
+    const dono = s.jogadores.find((j) => j.id === s.anfitriao);
+    return [...CATEGORIAS, ...PREMIUM.filter((c) => dono?.cats?.includes(c.id))];
+  }
+
   function iniciar(s) {
     s.jogadores = s.jogadores.filter((j) => j.ws);
-    s.cfg = configurar(s.cfg, s.jogadores.length);
-    s.ronda = distribuir(s.jogadores.length, s.cfg, Math.random, s.usadas);
+    const todas = categoriasDe(s);
+    s.cfg = configurar(s.cfg, s.jogadores.length, todas);
+    s.ronda = distribuir(s.jogadores.length, s.cfg, Math.random, s.usadas, todas);
     s.usadas.add(s.ronda.chave);
     s.numero++;
     s.riscos = [];
@@ -152,7 +184,7 @@ export function criarServidor({ armazem = emMemoria() } = {}) {
     if (!j) {
       if (s.jogadores.length >= MAX_JOGADORES) return enviar(ws, { t: 'erro', msg: 'A sala está cheia.' });
       if (s.jogadores.some((x) => x.nome.toLowerCase() === nome.toLowerCase())) return enviar(ws, { t: 'erro', msg: 'Já há alguém com esse nome.' });
-      j = { id, nome, ws: null, pronto: false, avatar: conta?.avatar ?? null, conta: conta?.id ?? null };
+      j = { id, nome, ws: null, pronto: false, avatar: conta?.avatar ?? null, eq: conta?.dados?.eq ?? {}, cats: conta?.dados?.cats ?? [], conta: conta?.id ?? null };
       s.jogadores.push(j);
     } else if (j.ws && j.ws !== ws) { j.ws.sala = null; j.ws.close(); }
     j.ws = ws;
@@ -167,9 +199,10 @@ export function criarServidor({ armazem = emMemoria() } = {}) {
     const id = typeof m.id === 'string' && m.id.length >= 8 && m.id.length <= 64 ? m.id : null;
     if (m.t === 'criar' || m.t === 'entrar') {
       if (!nome || !id) return enviar(ws, { t: 'erro', msg: 'Escreve o teu nome.' });
+      if (exigeConta && !conta) return enviar(ws, { t: 'erro', msg: 'Entra na tua conta para jogar.' });
       sair(ws, true);
       if (m.t === 'criar') {
-        const s = { codigo: novoCodigo(), jogadores: [], anfitriao: id, fase: 'sala', cfg: configurar(m.cfg, MAX_JOGADORES), ronda: null, numero: 0, usadas: new Set() };
+        const s = { codigo: novoCodigo(), jogadores: [], anfitriao: id, fase: 'sala', cfg: configurar(m.cfg, MAX_JOGADORES, [...CATEGORIAS, ...PREMIUM.filter((c) => conta?.dados?.cats?.includes(c.id))]), ronda: null, numero: 0, usadas: new Set() };
         salas.set(s.codigo, s);
         return entrar(ws, s, id, nome, conta);
       }
@@ -186,7 +219,7 @@ export function criarServidor({ armazem = emMemoria() } = {}) {
     const naRonda = s.ronda && i < s.ronda.n;
 
     if (m.t === 'sair') { sair(ws, true); return; }
-    if (m.t === 'config' && manda && s.fase === 'sala') s.cfg = configurar(m.cfg, MAX_JOGADORES);
+    if (m.t === 'config' && manda && s.fase === 'sala') s.cfg = configurar(m.cfg, MAX_JOGADORES, categoriasDe(s));
     else if (m.t === 'comecar' && manda && (s.fase === 'sala' || s.fase === 'fim')) {
       if (ligados(s).length < MIN_JOGADORES) return enviar(ws, { t: 'erro', msg: `São precisos pelo menos ${MIN_JOGADORES} jogadores.` });
       iniciar(s);
@@ -259,5 +292,5 @@ export function criarServidor({ armazem = emMemoria() } = {}) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const porta = Number(process.env.PORT) || 3000;
-  criarServidor({ armazem: armazemDoAmbiente() }).listen(porta, () => console.log(`Jogatana em http://localhost:${porta}`));
+  criarServidor({ armazem: armazemDoAmbiente(), exigeConta: true }).listen(porta, () => console.log(`Jogatana em http://localhost:${porta}`));
 }

@@ -52,6 +52,15 @@ const CHAPEUS = {
   cacto: () => grupo(cilindro(0.34, 0.26, 0.34, '#d9772f', 0, 0.95, 0), capsula(0.17, 0.42, '#3f9d52', 0, 1.34, 0), capsula(0.08, 0.14, '#3f9d52', 0.24, 1.38, 0, { rot: [0, 0, -0.9] }), capsula(0.08, 0.1, '#3f9d52', -0.22, 1.3, 0, { rot: [0, 0, 0.9] })),
   coroa: (c) => grupo(cilindro(0.55, 0.5, 0.24, c, 0, 0.86, 0, { r: 0.3 }), ...[0, 1, 2, 3, 4, 5].map((i) => { const a = (i * Math.PI) / 3; return cone(0.13, 0.36, c, Math.sin(a) * 0.45, 1.13, Math.cos(a) * 0.45, { r: 0.3 }); })),
   antenas: (c) => grupo(membro([[-0.3, 0.7, 0], [-0.55, 1.1, 0], [-0.75, 1.2, 0]], 0.05, c), esfera(0.15, c, -0.75, 1.22, 0), membro([[0.3, 0.7, 0], [0.55, 1.1, 0], [0.75, 1.2, 0]], 0.05, c), esfera(0.15, c, 0.75, 1.22, 0)),
+  chef: () => grupo(cilindro(0.55, 0.55, 0.3, '#ffffff', 0, 0.82, 0), esfera(0.42, '#ffffff', -0.32, 1.18, 0), esfera(0.42, '#ffffff', 0.32, 1.18, 0), esfera(0.48, '#ffffff', 0, 1.34, -0.05)),
+  natal: () => grupo(toro(0.62, 0.16, '#ffffff', 0, 0.66, 0, { rot: [Math.PI / 2 - 0.1, 0, 0] }), cone(0.6, 1, '#d8323c', 0.12, 1.14, -0.05, { rot: [0, 0, -0.35] }), esfera(0.2, '#ffffff', 0.45, 1.58, -0.05)),
+  pirata: () => grupo(toro(0.68, 0.1, '#d8323c', 0, 0.55, 0, { rot: [Math.PI / 2 - 0.15, 0, 0] }), esfera(0.72, '#241b3a', 0, 0.68, -0.05, { e: [1.3, 0.65, 0.8] }), esfera(0.17, '#ffffff', 0, 0.82, 0.54, { e: [1, 1, 0.5] })),
+  bruxa: () => grupo(cilindro(1.15, 1.15, 0.08, '#3b2a5e', 0, 0.62, 0), cone(0.62, 1.25, '#3b2a5e', 0, 1.28, 0), cilindro(0.55, 0.6, 0.16, '#f27b1f', 0, 0.78, 0)),
+  astro: () => grupo(toro(0.9, 0.14, '#e8ecf5', 0, 0.05, -0.05), esfera(0.93, '#cfd6e8', 0, 0.12, -0.2, { e: [1.05, 1.05, 0.85] }), membro([[0.45, 0.85, 0], [0.7, 1.25, 0]], 0.04, '#cfd6e8'), esfera(0.12, '#e4573d', 0.72, 1.3, 0)),
+  palhaco: () => grupo(...[[-0.75, 0.35], [-0.6, 0.65], [-0.3, 0.85], [0.3, 0.85], [0.6, 0.65], [0.75, 0.35]].map(([x, y], i) => esfera(0.28, ['#e4573d', '#ffd23c', '#35a36b', '#2f7fd6', '#e05a9a', '#8b3fd1'][i], x, y, -0.05)), esfera(0.21, '#e4252f', 0, -0.17, 0.95)),
+  ninja: () => grupo(esfera(0.86, '#1d1930', 0, 0.16, -0.14), toro(0.66, 0.11, '#e4573d', 0, 0.55, 0.02, { rot: [Math.PI / 2 - 0.2, 0, 0] })),
+  vampiro: () => grupo(CHAPEUS.cabelo('#1d1930'), ...[-1, 1].map((l) => cone(0.06, 0.2, '#ffffff', 0.12 * l, -0.52, 0.72, { rot: [Math.PI, 0, 0] })), ...[-1, 1].map((l) => cone(0.55, 1.1, '#a8192e', 0.62 * l, -0.6, -0.6, { rot: [0, 0, -0.5 * l] }))),
+  robo: () => grupo(caixa(1.75, 0.5, 1.5, '#b9c3d8', 0, 0.62, -0.05, { canto: 0.2 }), ...[-1, 1].map((l) => cilindro(0.22, 0.22, 0.3, '#2aa5c8', 0.95 * l, 0, 0, { rot: [0, 0, Math.PI / 2] })), cilindro(0.04, 0.04, 0.4, '#7a8290', 0, 1.05, 0), esfera(0.16, '#35e0a0', 0, 1.3, 0)),
   fones: (c) => grupo(toro(0.86, 0.09, c, 0, 0.05, 0, {}, Math.PI), esfera(0.27, c, -0.84, 0, 0, { e: [0.65, 1, 1] }), esfera(0.27, c, 0.84, 0, 0, { e: [0.65, 1, 1] })),
 };
 
@@ -100,6 +109,18 @@ export const AVATARES = [
   { camisola: '#f27b35', calcas: '#3f5fb8', chapeu: 'gorro', corChapeu: '#2f8f6b', boca: 'matreiro', olhar: 4 },
   { camisola: '#2aa5a0', calcas: '#8c3b6b', chapeu: 'antenas', corChapeu: '#e4573d', pele: '#c9805a' },
 ];
+export const EXTRAS = {
+  'b-chef': { camisola: '#f4f0e8', calcas: '#2b2740', chapeu: 'chef', bigode: '#4a2a1a' },
+  'b-natal': { camisola: '#d8323c', calcas: '#d8323c', sapatos: '#241b3a', chapeu: 'natal', bigode: '#ffffff', braco: 'cima' },
+  'b-pirata': { camisola: '#8a2f2f', calcas: '#2b2740', sapatos: '#4a2a1a', chapeu: 'pirata', boca: 'matreiro', bigode: '#241b3a' },
+  'b-bruxa': { camisola: '#4a2f7a', calcas: '#2b2740', chapeu: 'bruxa', pele: '#9ccf7a', boca: 'matreiro', olhar: 4 },
+  'b-astro': { camisola: '#e8ecf5', calcas: '#e8ecf5', sapatos: '#9aa6c0', chapeu: 'astro', braco: 'cima' },
+  'b-rei': { camisola: '#e9b32a', calcas: '#a8192e', sapatos: '#a8192e', chapeu: 'coroa', corChapeu: '#ffd23c', pele: '#ffd97a', bigode: '#fff1b8' },
+  'b-palhaco': { camisola: '#ffd23c', calcas: '#2f7fd6', sapatos: '#e4573d', chapeu: 'palhaco', pele: '#fbe3d0' },
+  'b-ninja': { camisola: '#1d1930', calcas: '#1d1930', sapatos: '#1d1930', chapeu: 'ninja', mascara: true, braco: 'cima', boca: 'matreiro' },
+  'b-vampiro': { camisola: '#241b3a', calcas: '#241b3a', sapatos: '#1d1930', chapeu: 'vampiro', pele: '#e3dcf0', boca: 'matreiro', olhar: -4 },
+  'b-robo': { camisola: '#8f9cb8', calcas: '#5d6880', sapatos: '#2aa5c8', chapeu: 'robo', pele: '#c4cde0', boca: 'o' },
+};
 export const MASCOTE = { camisola: '#2b2740', calcas: '#2b2740', sapatos: '#1d1930', chapeu: 'gorro', corChapeu: '#3b3560', mascara: true, boca: 'matreiro', olhar: 4 };
 
 /* ---------- objetos ---------- */
@@ -140,6 +161,7 @@ export const ICONES = {
 export function cenas() {
   const l = [];
   AVATARES.forEach((p, i) => l.push({ nome: `avatar${i + 1}`, w: 400, h: 600, obj: () => em(boneco(p), 0, 0, 0, 1, -0.16), chao: true }));
+  for (const [id, p] of Object.entries(EXTRAS)) l.push({ nome: id, w: 400, h: 600, obj: () => em(boneco(p), 0, 0, 0, 1, -0.16), chao: true });
   l.push({ nome: 'intro1', w: 900, h: 660, chao: true, obj: () => grupo(em(boneco({ camisola: '#2b2740', calcas: '#2b2740', sapatos: '#2b2740', braco: 'cima' }), -1.9, 0, -0.3, 1, 0.3), em(boneco(AVATARES[2]), 0, 0, 0.3), em(boneco({ camisola: '#1f8f8a', calcas: '#1f8f8a', chapeu: 'gorro', corChapeu: '#1f8f8a', boca: 'matreiro', olhar: -4 }), 1.9, 0, -0.3, 1, -0.3)) });
   l.push({ nome: 'intro2', w: 900, h: 660, chao: true, obj: () => grupo(em(boneco({ camisola: '#f4f0e8', chapeu: 'cartola', corChapeu: '#f4f0e8', bigode: '#4a2a1a', olhar: 5, boca: 'o' }), -1.95, 0, -0.2, 1, 0.45), em(boneco({ camisola: '#f27b35', calcas: '#2b2740', chapeu: 'antenas', corChapeu: '#3f9d52', pele: '#f27b35', boca: 'o' }), 0, 0, 0.2, 1.08), em(boneco({ camisola: '#2f7fd6', calcas: '#b8915c', boca: 'matreiro', olhar: -5 }), 1.95, 0, -0.2, 1, -0.45)) });
   l.push({ nome: 'intro3', w: 700, h: 740, chao: true, obj: () => grupo(boneco({ camisola: '#7a3f2a', chapeu: 'cacto', bigode: '#f1ebdf', oculos: true, braco: 'cima' }), em(interrogacao('#ffd23c'), -1.35, 3.2, 0, 0.9, 0.3)) });

@@ -4,6 +4,7 @@ const webp = (n) => `img/${n}.webp`;
 const CATS = ['festa', 'natal', 'lugares', 'comida', 'celebridades', 'passatempos', 'familia', 'educacao', 'futebol', 'natureza', 'personagens', 'profissoes', 'animais', 'cinema', 'marcas', 'atletas', 'halloween', 'namoro'];
 export const IMG = {
   avatares: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => webp(`avatar${n}`)),
+  extras: Object.fromEntries(['chef', 'natal', 'pirata', 'bruxa', 'astro', 'rei', 'palhaco', 'ninja', 'vampiro', 'robo'].map((n) => [`b-${n}`, webp(`b-${n}`)])),
   intro: ['intro1', 'intro2', 'intro3'].map(webp),
   modos: { classico: webp('modo-classico'), desenho: webp('modo-desenho'), perguntas: webp('modo-perguntas') },
   categorias: Object.fromEntries(CATS.map((id) => [id, webp(`cat-${id}`)])),

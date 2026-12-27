@@ -1,0 +1,49 @@
+// Compra de packs com Stripe Checkout (sem SDK). Só fica ligado com as variáveis todas:
+// STRIPE_SECRET_KEY, JOGATANA_VENDEDOR (nome e NIF) e JOGATANA_CONTACTO (email).
+// STRIPE_WEBHOOK_SECRET garante a entrega mesmo que a pessoa feche o browser depois de pagar.
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { PACKS } from './public/catalogo.js';
+
+export const vendedor = (env = process.env) => ({ nome: env.JOGATANA_VENDEDOR ?? '', contacto: env.JOGATANA_CONTACTO ?? '' });
+export const ligados = (env = process.env) => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && env.JOGATANA_VENDEDOR && env.JOGATANA_CONTACTO);
+const base = (env) => (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/$/, '');
+
+async function stripe(caminho, campos, env) {
+  const r = await fetch(`https://api.stripe.com/v1${caminho}`, {
+    method: campos ? 'POST' : 'GET',
+    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, ...(campos && { 'content-type': 'application/x-www-form-urlencoded' }) },
+    body: campos ? new URLSearchParams(campos).toString() : undefined, signal: AbortSignal.timeout(15000),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j?.error?.message || `stripe ${r.status}`);
+  return j;
+}
+
+export async function criarCompra(contaId, packId, env = process.env) {
+  const p = PACKS.find((x) => x.id === packId);
+  const s = await stripe('/checkout/sessions', {
+    mode: 'payment', client_reference_id: contaId, 'metadata[pack]': p.id,
+    'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(p.preco),
+    'line_items[0][price_data][product_data][name]': `Jogatana · ${p.nome}`,
+    success_url: `${base(env)}/?compra={CHECKOUT_SESSION_ID}`, cancel_url: `${base(env)}/?compra=cancelada`,
+    'custom_text[submit][message]': 'Ao pagar pedes a entrega imediata do conteúdo digital e perdes o direito de livre resolução de 14 dias.',
+  }, env);
+  return s.url;
+}
+
+// devolve { conta, sessao, pack, valor } se a sessão está paga, senão null
+export function paga(s) {
+  if (s?.mode !== 'payment' || s.payment_status !== 'paid' || !s.client_reference_id || !s.metadata?.pack) return null;
+  return { conta: s.client_reference_id, sessao: s.id, pack: s.metadata.pack, valor: s.amount_total };
+}
+export const procurarSessao = async (id, env = process.env) => (/^cs_[A-Za-z0-9_]{8,200}$/.test(id) ? stripe(`/checkout/sessions/${id}`, null, env) : null);
+
+export function verificarAviso(corpo, cabecalho, segredo, agora = Date.now()) {
+  const partes = String(cabecalho ?? '').split(',').map((x) => x.split('='));
+  const t = Number(partes.find(([k]) => k === 't')?.[1]);
+  if (!segredo || !t || Math.abs(agora / 1000 - t) > 300) return null;
+  const certo = Buffer.from(createHmac('sha256', segredo).update(`${t}.${corpo}`).digest('hex'));
+  const ok = partes.some(([k, v]) => k === 'v1' && v?.length === certo.length && timingSafeEqual(Buffer.from(v), certo));
+  if (!ok) return null;
+  try { return JSON.parse(corpo); } catch { return null; }
+}

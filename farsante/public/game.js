@@ -22,8 +22,9 @@ export const REVIRAVOLTAS = {
 
 const limitar = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export function configurar(cfg = {}, n = MIN_JOGADORES) {
-  const ids = CATEGORIAS.map((c) => c.id);
+// todas = categorias disponíveis para quem joga (as grátis mais as que comprou)
+export function configurar(cfg = {}, n = MIN_JOGADORES, todas = CATEGORIAS) {
+  const ids = todas.map((c) => c.id);
   return {
     modo: Object.hasOwn(MODOS, cfg.modo) ? cfg.modo : 'classico',
     cats: Array.isArray(cfg.cats) ? cfg.cats.filter((c) => ids.includes(c)) : [],
@@ -44,9 +45,9 @@ function baralhar(lista, rng) {
 }
 
 // evita: palavras/perguntas já usadas nesta sessão
-export function distribuir(n, cfg, rng = Math.random, evita = new Set()) {
-  const c = configurar(cfg, n);
-  const cats = c.cats.length ? CATEGORIAS.filter((x) => c.cats.includes(x.id)) : CATEGORIAS;
+export function distribuir(n, cfg, rng = Math.random, evita = new Set(), todas = CATEGORIAS) {
+  const c = configurar(cfg, n, todas);
+  const cats = c.cats.length ? todas.filter((x) => c.cats.includes(x.id)) : todas;
   const cat = escolher(cats, rng);
   const escolhidos = new Set(baralhar([...Array(n).keys()], rng).slice(0, c.impostores));
   const ronda = { ...c, n, cat: cat.id, catNome: cat.nome, imp: [...Array(n).keys()].map((i) => escolhidos.has(i)), comeca: Math.floor(rng() * n) };
