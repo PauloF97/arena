@@ -54,6 +54,6 @@ test('reviravolta: os três tipos, e nunca quando está desligada', () => {
 });
 
 test('todas as imagens da lista existem', () => {
-  const todas = [...IMG.avatares, ...IMG.intro, ...Object.values(IMG.modos), ...Object.values(IMG.categorias), IMG.mao];
+  const todas = [...IMG.avatares, ...IMG.intro, ...Object.values(IMG.modos), ...Object.values(IMG.categorias), ...Object.values(IMG.jogos), IMG.mao, IMG.icone];
   for (const f of todas) assert.ok(existsSync(new URL('../public/' + f, import.meta.url)), f);
 });

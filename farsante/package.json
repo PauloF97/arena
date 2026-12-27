@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test test/*.test.js",
-    "imagens": "node tools/gerar-imagens.mjs"
+    "imagens": "node tools/render3d.mjs"
   },
   "engines": {
     "node": ">=20"

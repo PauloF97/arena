@@ -1,0 +1,157 @@
+// Contas (email + palavra-passe) e estatísticas. No Render guardam-se no Supabase; no computador, num ficheiro.
+import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
+import { promisify } from 'node:util';
+import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
+import { dirname } from 'node:path';
+
+const scryptP = promisify(scrypt);
+const resumo = (t) => createHash('sha256').update(t).digest('hex');
+
+/* ---------- armazenamento ---------- */
+export function emMemoria(ficheiro = null) {
+  const contas = new Map();
+  if (ficheiro) try { for (const c of JSON.parse(readFileSync(ficheiro, 'utf8'))) contas.set(c.id, c); } catch { /* primeiro arranque */ }
+  const gravarTudo = () => { if (!ficheiro) return; mkdirSync(dirname(ficheiro), { recursive: true }); writeFileSync(ficheiro, JSON.stringify([...contas.values()])); };
+  const copia = (c) => (c ? structuredClone(c) : null);
+  const porEmail = (email) => [...contas.values()].find((c) => c.email === email);
+  return {
+    async criar({ email, nome, pass }) {
+      if (porEmail(email)) return null;
+      const c = { id: randomUUID(), email, nome, pass, avatar: 0, sessoes: [], jogos: 0, vitorias: 0, impostor: 0 };
+      contas.set(c.id, c); gravarTudo(); return copia(c);
+    },
+    async porEmail(email) { return copia(porEmail(email)); },
+    async porSessao(h) { return copia([...contas.values()].find((c) => c.sessoes.includes(h))); },
+    async gravar(id, { nome, avatar, sessoes }) { const c = contas.get(id); if (c) Object.assign(c, { nome, avatar, sessoes }); gravarTudo(); },
+    async somar(id, { vitoria, impostor }) { const c = contas.get(id); if (c) { c.jogos++; c.vitorias += vitoria ? 1 : 0; c.impostor += impostor ? 1 : 0; } gravarTudo(); },
+    async apagar(id) { contas.delete(id); gravarTudo(); },
+  };
+}
+
+export function noSupabase({ url, chave, segredo }) {
+  async function rpc(fn, corpo) {
+    const r = await fetch(`${url.replace(/\/$/, '')}/rest/v1/rpc/jogatana_${fn}`, {
+      method: 'POST', headers: { apikey: chave, authorization: `Bearer ${chave}`, 'content-type': 'application/json' },
+      body: JSON.stringify({ p_secret: segredo, ...corpo }), signal: AbortSignal.timeout(15000),
+    });
+    if (!r.ok) throw new Error(`jogatana_${fn} ${r.status} ${(await r.text()).slice(0, 200)}`);
+    return r.status === 204 ? null : r.json().catch(() => null);
+  }
+  return {
+    criar: ({ email, nome, pass }) => rpc('criar', { p_email: email, p_nome: nome, p_pass: pass }),
+    porEmail: (email) => rpc('por_email', { p_email: email }),
+    porSessao: (h) => rpc('por_sessao', { p_hash: h }),
+    gravar: (id, { nome, avatar, sessoes }) => rpc('gravar', { p_id: id, p_nome: nome, p_avatar: avatar, p_sessoes: sessoes }),
+    somar: (id, { vitoria, impostor }) => rpc('somar', { p_id: id, p_vitoria: vitoria, p_impostor: impostor }),
+    apagar: (id) => rpc('apagar', { p_id: id }),
+  };
+}
+
+export function armazemDoAmbiente(env = process.env) {
+  const { JOGATANA_SUPABASE_URL: url, JOGATANA_SUPABASE_KEY: chave, JOGATANA_DB_SECRET: segredo } = env;
+  if (url && chave && segredo) return noSupabase({ url, chave, segredo });
+  return emMemoria(new URL('./data/contas.json', import.meta.url).pathname);
+}
+
+/* ---------- regras ---------- */
+const EMAIL = /^[^\s@<>"']{1,64}@[^\s@<>"']{1,255}\.[^\s@<>"']{2,}$/;
+const limparNome = (n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 14);
+const passValida = (p) => typeof p === 'string' && p.length >= 8 && p.length <= 72;
+async function cifrar(pass, sal = randomBytes(16)) { return `s1$${sal.toString('hex')}$${(await scryptP(pass, sal, 32)).toString('hex')}`; }
+async function confere(pass, guardada) {
+  const [, sal, h] = guardada.split('$');
+  const a = await scryptP(String(pass), Buffer.from(sal, 'hex'), 32), b = Buffer.from(h, 'hex');
+  return a.length === b.length && timingSafeEqual(a, b);
+}
+const FALSA = `s1$${'00'.repeat(16)}$${'00'.repeat(32)}`;
+const publico = (c) => ({ nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor });
+const erro = (msg) => ({ erro: msg });
+
+export function criarContas(armazem = emMemoria()) {
+  const tentativas = new Map();
+  // conta a tentativa e diz se já passou do limite
+  function demais(chave, max, janela = 15 * 60_000) {
+    const agora = Date.now();
+    if (tentativas.size > 10_000) tentativas.clear();
+    const l = (tentativas.get(chave) ?? []).filter((t) => agora - t < janela);
+    l.push(agora); tentativas.set(chave, l);
+    return l.length > max;
+  }
+  const MUITAS = erro('Muitas tentativas. Espera um pouco.');
+
+  async function abrirSessao(c) {
+    const sessao = randomBytes(32).toString('hex');
+    await armazem.gravar(c.id, { nome: c.nome, avatar: c.avatar, sessoes: [...c.sessoes, resumo(sessao)].slice(-5) });
+    return { sessao, conta: publico(c) };
+  }
+  const utilizador = async (sessao) => (typeof sessao === 'string' && /^[0-9a-f]{64}$/.test(sessao) ? armazem.porSessao(resumo(sessao)) : null);
+
+  const OPS = {
+    async registar({ nome, email, pass, consentimento }, ip) {
+      nome = limparNome(nome); email = String(email ?? '').trim().toLowerCase();
+      if (!nome) return erro('Escreve o teu nome.');
+      if (email.length > 120 || !EMAIL.test(email)) return erro('Esse email não parece válido.');
+      if (!passValida(pass)) return erro('A palavra-passe tem de ter entre 8 e 72 caracteres.');
+      if (consentimento !== true) return erro('Tens de aceitar a política de privacidade.');
+      if (demais('reg|' + ip, 5, 60 * 60_000) || demais('reg', 200, 60 * 60_000)) return MUITAS;
+      const c = await armazem.criar({ email, nome, pass: await cifrar(pass) });
+      return c ? abrirSessao(c) : erro('Já existe uma conta com esse email.');
+    },
+    async entrar({ email, pass }, ip) {
+      email = String(email ?? '').trim().toLowerCase().slice(0, 120);
+      if (demais(`${ip}|${email}`, 5) || demais('email|' + email, 25)) return MUITAS;
+      const c = await armazem.porEmail(email);
+      // calcula sempre, para o tempo de resposta não revelar se o email existe
+      const certa = await confere(String(pass ?? '').slice(0, 72), c?.pass ?? FALSA);
+      if (!c || !certa) return erro('Email ou palavra-passe errados.');
+      tentativas.delete(`${ip}|${email}`);
+      return abrirSessao(c);
+    },
+    async eu({ sessao }) {
+      const c = await utilizador(sessao);
+      return c ? { conta: publico(c) } : { conta: null };
+    },
+    async perfil({ sessao, nome, avatar }) {
+      const c = await utilizador(sessao);
+      if (!c) return erro('Volta a entrar na tua conta.');
+      c.nome = limparNome(nome) || c.nome;
+      if (Number.isInteger(avatar) && avatar >= 0 && avatar < 8) c.avatar = avatar;
+      await armazem.gravar(c.id, c);
+      return { conta: publico(c) };
+    },
+    async sair({ sessao }) {
+      const c = await utilizador(sessao);
+      if (c) await armazem.gravar(c.id, { ...c, sessoes: c.sessoes.filter((h) => h !== resumo(sessao)) });
+      return { ok: true };
+    },
+    async apagar({ sessao, pass }, ip) {
+      const c = await utilizador(sessao);
+      if (!c) return erro('Volta a entrar na tua conta.');
+      if (demais(`apagar|${ip}|${c.id}`, 5)) return MUITAS;
+      if (!(await confere(String(pass ?? '').slice(0, 72), c.pass))) return erro('Palavra-passe errada.');
+      await armazem.apagar(c.id);
+      return { ok: true };
+    },
+  };
+
+  return {
+    utilizador,
+    somar: (id, r) => armazem.somar(id, r).catch((e) => console.error('estatísticas:', e.message)),
+    // pedidos POST /api/<op> com JSON
+    async pedido(req, res, op) {
+      const responder = (estado, corpo) => res.writeHead(estado, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(corpo));
+      if (req.method !== 'POST' || !Object.hasOwn(OPS, op)) return responder(404, erro('Não existe.'));
+      // exige JSON: um formulário de outro site não consegue fazer este pedido
+      if (!String(req.headers['content-type']).startsWith('application/json')) return responder(415, erro('Pedido inválido.'));
+      let texto = '';
+      for await (const bocado of req) { texto += bocado; if (texto.length > 4096) return responder(413, erro('Pedido demasiado grande.')); }
+      let corpo;
+      try { corpo = JSON.parse(texto); } catch { return responder(400, erro('Pedido inválido.')); }
+      const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0].trim();
+      try {
+        const r = await OPS[op](corpo ?? {}, ip);
+        responder(r.erro ? 400 : 200, r);
+      } catch (e) { console.error(op, e.message); responder(503, erro('As contas estão indisponíveis. Tenta daqui a pouco.')); }
+    },
+  };
+}

@@ -1,10 +1,10 @@
 {
-  "name": "Farsante",
-  "short_name": "Farsante",
+  "name": "Jogatana",
+  "short_name": "Jogatana",
   "description": "Jogos para jogar com amigos",
   "lang": "pt-PT",
   "start_url": "./",
-  "display": "standalone",
+  "display": "fullscreen",
   "orientation": "portrait",
   "background_color": "#241b3a",
   "theme_color": "#5b3fd1",

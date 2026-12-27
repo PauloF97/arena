@@ -1,5 +1,6 @@
 import { CATEGORIAS } from './words.js';
 import { IMG } from './images.js';
+import { criarHub } from './hub.js';
 import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, maxImpostores, configurar, distribuir, papel, impostores, apanhados, acertou } from './game.js';
 
 const $ = (s, el = document) => el.querySelector(s);
@@ -7,7 +8,13 @@ const app = $('#app');
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ler = (k, v) => { try { return JSON.parse(localStorage.getItem('farsante.' + k)) ?? v; } catch { return v; } };
 const guardar = (k, v) => { try { localStorage.setItem('farsante.' + k, JSON.stringify(v)); } catch { /* modo privado */ } };
-const avatar = (i) => IMG.avatares[i % IMG.avatares.length];
+// boneco do jogador i: o escolhido no perfil, se tiver conta
+function avatar(i) {
+  let a = null;
+  if (E.ecra === 'sala') a = E.sala?.jogadores[i]?.avatar;
+  else if (hub?.conta() && E.nomes[i]?.trim() === hub.conta().nome) a = hub.conta().avatar;
+  return IMG.avatares[a ?? i % IMG.avatares.length];
+}
 const relogio = (s) => `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 const vibrar = (ms) => navigator.vibrate?.(ms);
 
@@ -24,7 +31,7 @@ const icone = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="cu
 
 /* ---------- estado ---------- */
 const E = {
-  ecra: 'intro', passo: 0,
+  ecra: 'hub', passo: 0, noJogo: false,
   nomes: ler('nomes', ['', '', '']),
   cfg: configurar(ler('cfg', {}), MAX_JOGADORES),
   separador: 'um',
@@ -46,13 +53,53 @@ function aviso(msg) {
   clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 2600);
 }
 
+let responder = null;
+function confirmar(texto) {
+  responder?.(false);
+  $('#dialogo').innerHTML = `<div class="veu"></div><div class="caixa" role="alertdialog"><p>${esc(texto)}</p><div><button class="btn fantasma" data-a="nao">Não</button><button class="btn claro" data-a="sim">Sim</button></div></div>`;
+  return new Promise((r) => (responder = r));
+}
+function fecharDialogo(v) { $('#dialogo').innerHTML = ''; const r = responder; responder = null; r?.(v); }
+
+/* ---------- abrir e fechar um jogo ---------- */
+const ecraInteiro = () => { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {}); };
+let pedirEcra = false;
+function entrarNoJogo() {
+  E.noJogo = true;
+  document.body.classList.add('a-jogar');
+  $('#fechar').hidden = false;
+}
+function abrirJogo(id) {
+  if (id !== 'farsante') return;
+  entrarNoJogo();
+  ecraInteiro();
+  E.temHome = false;
+  ir(ler('intro', false) ? 'jogadores' : 'intro', { passo: 0 });
+}
+async function fecharJogo() {
+  const aMeio = (E.ecra === 'sala' && E.sala) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto'].includes(E.ecra);
+  if (aMeio && !(await confirmar('Sair do jogo? A ronda perde-se.'))) return;
+  clearTimeout(religar);
+  if (ws) { enviar({ t: 'sair' }); E.sala = null; ws.close(); ws = null; }
+  folha(null, false);
+  E.noJogo = false;
+  document.body.classList.remove('a-jogar');
+  $('#fechar').hidden = true;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  ir('hub');
+  hub.atualizar();
+}
+
 // monta um ecrã; chave igual = não mexe (para não apagar o que a pessoa está a escrever/desenhar)
 function ecra(chave, classe, html) {
   if (chave && chave === chaveAtual) return false;
   parar();
   chaveAtual = chave ?? '';
+  const mudou = E.ecra + classe !== app.dataset.ecra;
+  app.dataset.ecra = E.ecra + classe;
   app.className = classe;
   app.innerHTML = html;
+  if (mudou) { void app.offsetWidth; app.classList.add('entra'); }
   window.scrollTo(0, 0);
   return true;
 }
@@ -106,9 +153,9 @@ const TUTORIAL = [
   ['Dá uma <mark>pista</mark>', 'No Clássico, diz a tua pista.<br>No Desenho, desenha-a.', () => `<div class="tut-palavra">Palavra secreta: <b>Banana</b></div><div class="tut-cartas peq"><span class="c3"><img src="${IMG.modos.classico}" alt="">CLÁSSICO</span><span class="c2"><img src="${IMG.modos.desenho}" alt="">DESENHO</span></div>`],
   ['Encontra o <mark>impostor</mark>', 'Quem está a fingir?<br>Vota para venceres!', () => `<div class="tut-palavra">Palavra secreta: <b>Banana</b></div><div class="tut-imp"><span><img src="${avatar(1)}" alt=""><i>Beto<b>IMPOSTOR</b></i></span><p>Os jogadores<br><b>vencem!</b></p></div>`],
 ];
-function folha(n) {
+function folha(n, visto = true) {
   const f = $('#folha');
-  if (n == null) { f.innerHTML = ''; document.body.classList.remove('preso'); guardar('tutorial', true); return; }
+  if (n == null) { f.innerHTML = ''; document.body.classList.remove('preso'); if (visto) guardar('tutorial', true); return; }
   const [t, txt, arte] = TUTORIAL[n];
   document.body.classList.add('preso');
   f.innerHTML = `<div class="veu" data-a="fecharFolha"></div><div class="folha"><div class="arte-tut">${arte()}</div><h2>${t}</h2><p>${txt}</p><div class="pontos">${TUTORIAL.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>${botao('tutorial', n === TUTORIAL.length - 1 ? 'Percebi!' : 'Seguinte', 'claro', `data-n="${n + 1}"`)}</div>`;
@@ -303,10 +350,11 @@ function ecraVoto() {
 }
 
 // res: { impostores, apanhados, palavra, perguntaImp, total, palpite, reviravolta, porJogador }
+const CONFETIS = `<div class="confetis" aria-hidden="true">${Array.from({ length: 36 }, (_, i) => `<i style="--x:${(i * 37) % 100};--d:${((i * 13) % 20) / 10}s;--c:${['#ffc21c', '#ff6fae', '#35e0a0', '#4aa8ff', '#fff'][i % 5]}"></i>`).join('')}</div>`;
 function corpoFim(nomesL, res) {
   const { impostores: imps, total, palpite, reviravolta, porJogador } = res;
   const titulo = reviravolta ? 'Reviravolta!' : res.apanhados ? 'Os jogadores<br>vencem!' : imps.length > 1 ? 'Os impostores<br>vencem!' : 'O impostor<br>vence!';
-  return `<h2 class="veredicto">${titulo}</h2>
+  return `${CONFETIS}<h2 class="veredicto">${titulo}</h2>
     ${reviravolta ? `<p class="centro grande">${REVIRAVOLTAS[reviravolta]}</p>` : ''}
     ${palpite ? `<p class="centro">Palpite do impostor: <b>${esc(palpite.texto)}</b> ${palpite.certo ? '✓ certo' : '✗ errado'}</p>` : ''}
     ${reviravolta ? '' : `<div class="revelados">${imps.map((i) => `<figure><img src="${avatar(i)}" alt=""><figcaption>${esc(nomesL[i])}<b>IMPOSTOR</b></figcaption></figure>`).join('')}</div>`}
@@ -325,13 +373,13 @@ function ecraFim() {
 let ws = null, religar = null;
 const meuId = ler('id', null) ?? (() => { const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`; guardar('id', id); return id; })();
 const enviar = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
-const meuNome = () => ler('meuNome', '') || E.nomes[0] || '';
+const meuNome = () => ler('meuNome', '') || hub.conta()?.nome || E.nomes[0] || '';
 
 function ligar(primeira) {
   ws?.close();
   const s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
   ws = s;
-  s.onopen = () => s.send(JSON.stringify(primeira));
+  s.onopen = () => s.send(JSON.stringify({ ...primeira, sessao: hub.sessao() }));
   s.onerror = () => aviso('Sem ligação ao servidor.');
   s.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
@@ -503,6 +551,9 @@ const ACOES = {
   },
   confirmarVoto: () => { E.resultado = apanhados(E.ronda, E.escolhas); vibrar(80); ir('fim'); },
   voltar: () => voltar(),
+  fechar: () => fecharJogo(),
+  sim: () => fecharDialogo(true),
+  nao: () => fecharDialogo(false),
 
   criar: () => ir('criar'),
   irEntrar: () => ir('entrar'),
@@ -512,7 +563,7 @@ const ACOES = {
   sairSala,
   convidar: async (d) => {
     try {
-      if (navigator.share) await navigator.share({ title: 'Farsante', text: 'Entra no meu jogo!', url: d.url });
+      if (navigator.share) await navigator.share({ title: 'Jogatana', text: 'Entra no meu jogo!', url: d.url });
       else { await navigator.clipboard.writeText(d.url); aviso('Ligação copiada.'); }
     } catch { /* partilha cancelada */ }
   },
@@ -546,19 +597,31 @@ function entrarNaSala(tipo) {
 }
 
 /* ---------- navegação ---------- */
-function voltar() {
+async function voltar() {
+  if ($('#dialogo').innerHTML) return fecharDialogo(false);
   if ($('#folha').innerHTML) return folha(null);
+  if (!E.noJogo) return hub.voltar();
   const e = E.ecra;
-  if (e === 'sala' && E.aAdivinhar === E.sala.ronda && E.sala.fase !== 'fim') { E.aAdivinhar = null; return desenhar(); }
-  if (e === 'sala') { if (E.sala.fase === 'sala' || confirm('Sair da sala?')) sairSala(); return; }
+  if (e === 'sala') {
+    if (E.aAdivinhar === E.sala.ronda && E.sala.fase !== 'fim') { E.aAdivinhar = null; return desenhar(); }
+    if (E.sala.fase === 'sala' || (await confirmar('Sair da sala?'))) sairSala();
+    return;
+  }
   if (e === 'adivinhar') return ir('conversa');
-  if (e === 'passar' || e === 'desenhar' || e === 'entrega' || e === 'conversa' || e === 'voto') { if (confirm('Abandonar esta ronda?')) ir('opcoes'); return; }
+  if (e === 'passar' || e === 'desenhar' || e === 'entrega' || e === 'conversa' || e === 'voto') { if (await confirmar('Abandonar esta ronda?')) ir('opcoes'); return; }
   const destino = { jogadores: E.temHome ? 'inicio' : null, opcoes: 'inicio', fim: 'inicio', criar: 'jogadores', entrar: 'jogadores' }[e];
   if (destino) ir(destino);
+  else fecharJogo();
 }
 // o botão "voltar" do Android anda para o ecrã anterior em vez de fechar a aplicação
 history.pushState(null, '');
-addEventListener('popstate', () => { history.pushState(null, ''); voltar(); });
+addEventListener('popstate', () => {
+  // na página principal o "voltar" sai da aplicação, como é normal
+  if (E.ecra === 'hub' && !$('#dialogo').innerHTML) return history.back();
+  history.pushState(null, ''); voltar();
+});
+// quem chega por um convite entra em ecrã inteiro no primeiro toque
+document.addEventListener('pointerup', () => { if (pedirEcra && E.noJogo) { pedirEcra = false; ecraInteiro(); } });
 
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]');
@@ -572,10 +635,12 @@ document.addEventListener('input', (e) => {
   $('[data-a=continuarNomes]').disabled = E.nomes.filter((n) => n.trim()).length < MIN_JOGADORES;
 });
 
-const ECRAS = { intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
+const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo });
+Object.assign(ACOES, hub.ACOES);
+const ECRAS = { ...hub.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 
 const convite = new URLSearchParams(location.search).get('sala');
-if (/^\d{4}$/.test(convite ?? '')) { history.replaceState(null, '', location.pathname); history.pushState(null, ''); ir('entrar', { codigoEntrar: convite, separador: 'multi' }); }
-else ir(ler('intro', false) ? 'jogadores' : 'intro');
+if (/^\d{4}$/.test(convite ?? '')) { history.replaceState(null, '', location.pathname); history.pushState(null, ''); entrarNoJogo(); pedirEcra = true; ir('entrar', { codigoEntrar: convite, separador: 'multi' }); }
+else ir('hub');
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') navigator.serviceWorker.register('sw.js');
