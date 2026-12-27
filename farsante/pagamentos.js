@@ -22,7 +22,7 @@ async function stripe(caminho, campos, env) {
 export async function criarCompra(contaId, packId, env = process.env) {
   const p = PACKS.find((x) => x.id === packId);
   const s = await stripe('/checkout/sessions', {
-    mode: 'payment', client_reference_id: contaId, 'metadata[pack]': p.id,
+    mode: 'payment', client_reference_id: contaId, 'metadata[app]': 'jogatana', 'metadata[pack]': p.id,
     'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(p.preco),
     'line_items[0][price_data][product_data][name]': `Jogatana · ${p.nome}`,
     success_url: `${base(env)}/?compra={CHECKOUT_SESSION_ID}`, cancel_url: `${base(env)}/?compra=cancelada`,
@@ -33,7 +33,8 @@ export async function criarCompra(contaId, packId, env = process.env) {
 
 // devolve { conta, sessao, pack, valor } se a sessão está paga, senão null
 export function paga(s) {
-  if (s?.mode !== 'payment' || s.payment_status !== 'paid' || !s.client_reference_id || !s.metadata?.pack) return null;
+  // a conta Stripe é partilhada com o Arena: só aceita os pagamentos da Jogatana
+  if (s?.metadata?.app !== 'jogatana' || s.mode !== 'payment' || s.payment_status !== 'paid' || !s.client_reference_id || !s.metadata?.pack) return null;
   return { conta: s.client_reference_id, sessao: s.id, pack: s.metadata.pack, valor: s.amount_total };
 }
 export const procurarSessao = async (id, env = process.env) => (/^cs_[A-Za-z0-9_]{8,200}$/.test(id) ? stripe(`/checkout/sessions/${id}`, null, env) : null);

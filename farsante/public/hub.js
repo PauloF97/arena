@@ -12,6 +12,7 @@ const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + 
 const guardar = (k, v) => { try { v == null ? localStorage.removeItem('jogatana.' + k) : localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* modo privado */ } };
 
 export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar }) {
+  let pedido = null;   // email para o qual se pediu o código
   let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], instalar = null, aba = 'criar', destino = null;
   if (conta && !conta.caixas) conta = null;   // guardada por uma versão antiga: volta a carregar
 
@@ -78,7 +79,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
           ${novo ? '<label class="aceito"><input type="checkbox" name="consentimento"><span>Tenho 13 anos ou mais e aceito a <button type="button" class="ligacao" data-a="privacidade">política de privacidade</button></span></label>' : ''}
           <button class="btn claro" type="submit">${novo ? 'Criar conta' : 'Entrar'}</button>
         </form>
-        ${novo ? '<p class="centro nota">Ganhas moedas e caixas a jogar, e uma prenda todos os dias.</p>' : ''}`);
+        ${novo ? '<p class="centro nota">Ganhas moedas e caixas a jogar, e uma prenda todos os dias.</p>' : '<button class="ligacao" data-a="esqueci">Esqueci-me da palavra-passe</button>'}`);
       $('#form').addEventListener('submit', async (e) => {
         e.preventDefault();
         const f = e.target, b = f.querySelector('[type=submit]');
@@ -89,6 +90,26 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         definir(r.conta, r.sessao);
         const d = destino; destino = null;
         if (d) retomar(d); else ir('hub');
+      });
+    },
+    recuperar() {
+      ecra(null, 'hub', `${cabecalho('Recuperar')}
+        <p class="centro">${pedido ? `Se existir uma conta com <b>${esc(pedido)}</b>, enviámos um código de 6 números. Vê também o lixo do email.` : 'Escreve o email da tua conta e enviamos um código.'}</p>
+        <form class="lista" id="form">${pedido
+    ? '<input class="campo" name="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Código"><input class="campo" name="pass" type="password" maxlength="72" autocomplete="new-password" placeholder="Palavra-passe nova (8 ou mais)">'
+    : '<input class="campo" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Email">'}
+          <button class="btn claro" type="submit">${pedido ? 'Mudar palavra-passe' : 'Enviar código'}</button></form>
+        ${pedido ? '<button class="ligacao" data-a="esqueci">Pedir outro código</button>' : ''}`);
+      $('#form').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const f = e.target, b = f.querySelector('[type=submit]');
+        b.disabled = true;
+        const email = pedido ?? f.email.value.trim();
+        const r = await api(pedido ? 'redefinir' : 'recuperar', { email, codigo: f.codigo?.value, pass: f.pass?.value });
+        b.disabled = false;
+        if (r.erro) return aviso(r.erro);
+        if (!pedido) { pedido = email; return ir('recuperar'); }
+        pedido = null; definir(r.conta, r.sessao); aviso('Palavra-passe mudada.'); ir('hub');
       });
     },
     perfil() {
@@ -112,7 +133,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       ecra(null, 'hub texto', `${cabecalho('Privacidade')}
         <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a palavra-passe cifrada (nunca em texto), moedas, itens, compras e o número de jogos e vitórias.</p>
         <p>Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
-        <p>Não vendemos nem partilhamos estes dados e não há publicidade. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
+        <p>O email serve para entrar e para recuperar a palavra-passe; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados ficam no Supabase (União Europeia) e o servidor no Render (Frankfurt).</p>
         <p>Podes apagar a conta no teu perfil, a qualquer momento.</p>
         <button class="ligacao" data-a="termos">Condições de compra</button>`);
@@ -134,6 +155,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     nav: (d) => { ir(d.v); if (d.v !== 'hub') atualizar(); },
     armario: () => ir('armario'),
     entrarConta: () => { aba = 'entrar'; ir('conta'); },
+    esqueci: () => { pedido = null; ir('recuperar'); },
     abaConta: (d) => { aba = d.v; ir('conta'); },
     privacidade: () => ir('privacidade', { antes: E.ecra }),
     termos: () => ir('termos', { antes: E.ecra }),
@@ -151,6 +173,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function pedirConta(para) { destino = para; aba = 'criar'; ir('conta'); }
   const voltar = () => {
     if (E.ecra === 'apagar' || E.ecra === 'armario') ir('perfil');
+    else if (E.ecra === 'recuperar') { aba = 'entrar'; ir('conta'); }
     else if (E.ecra === 'privacidade' || E.ecra === 'termos') ir(E.antes && E.antes !== E.ecra && !['privacidade', 'termos'].includes(E.antes) ? E.antes : 'hub');
     else { destino = null; ir('hub'); }
   };

@@ -46,9 +46,9 @@ async function estatico(req, res) {
   } catch { res.writeHead(404).end('Não encontrado'); }
 }
 
-export function criarServidor({ armazem = emMemoria(), exigeConta = false } = {}) {
+export function criarServidor({ armazem = emMemoria(), exigeConta = false, email } = {}) {
   const salas = new Map();
-  const contas = criarContas(armazem);
+  const contas = criarContas(armazem, email);
   const http = createServer((req, res) => {
     const op = req.url.match(/^\/api\/([a-z]+)$/)?.[1];
     if (req.url === '/api/stripe' && req.method === 'POST') contas.aviso(req, res);

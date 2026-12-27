@@ -1,10 +1,11 @@
 // Contas (email + palavra-passe) e estatísticas. No Render guardam-se no Supabase; no computador, num ficheiro.
-import { scrypt, randomBytes, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
+import { scrypt, randomBytes, randomInt, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import * as eco from './economia.js';
 import * as pag from './pagamentos.js';
+import * as correio from './correio.js';
 import { PACKS, conteudoDoPack } from './public/catalogo.js';
 import { PREMIUM } from './premium.js';
 
@@ -31,6 +32,7 @@ export function emMemoria(ficheiro = null) {
       if (!c || (c.versao ?? 0) !== versao) return false;
       Object.assign(c, { dados: structuredClone(dados), versao: versao + 1 }); gravarTudo(); return true;
     },
+    async gravarPass(id, pass) { const c = contas.get(id); if (c) Object.assign(c, { pass, sessoes: [] }); gravarTudo(); },
     async porSessao(h) { return copia([...contas.values()].find((c) => c.sessoes.includes(h))); },
     async gravar(id, { nome, avatar, sessoes }) { const c = contas.get(id); if (c) Object.assign(c, { nome, avatar, sessoes }); gravarTudo(); },
     async somar(id, { vitoria, impostor }) { const c = contas.get(id); if (c) { c.jogos++; c.vitorias += vitoria ? 1 : 0; c.impostor += impostor ? 1 : 0; } gravarTudo(); },
@@ -51,6 +53,7 @@ export function noSupabase({ url, chave, segredo }) {
     criar: ({ email, nome, pass }) => rpc('criar', { p_email: email, p_nome: nome, p_pass: pass }),
     porEmail: (email) => rpc('por_email', { p_email: email }),
     porSessao: (h) => rpc('por_sessao', { p_hash: h }),
+    gravarPass: (id, pass) => rpc('gravar_pass', { p_id: id, p_pass: pass }),
     porId: (id) => rpc('por_id', { p_id: id }),
     gravarDados: (id, dados, versao) => rpc('gravar_dados', { p_id: id, p_dados: dados, p_versao: versao }),
     gravar: (id, { nome, avatar, sessoes }) => rpc('gravar', { p_id: id, p_nome: nome, p_avatar: avatar, p_sessoes: sessoes }),
@@ -84,7 +87,10 @@ function publico(c) {
 }
 const erro = (msg) => ({ erro: msg });
 
-export function criarContas(armazem = emMemoria()) {
+const CODIGO_MS = 15 * 60_000;
+
+// email: { ligado(), enviar({ para, assunto, texto }) }
+export function criarContas(armazem = emMemoria(), email = correio) {
   const tentativas = new Map();
   // conta a tentativa e diz se já passou do limite
   function demais(chave, max, janela = 15 * 60_000) {
@@ -124,6 +130,43 @@ export function criarContas(armazem = emMemoria()) {
   const entregar = async (p) => (p ? mutar(p.conta, (d) => eco.entregarPack(d, p)) : null);
 
   const OPS = {
+    // responde sempre o mesmo, exista a conta ou não
+    async recuperar({ email: para }, ip) {
+      if (!email.ligado()) return erro('A recuperação por email ainda não está ligada.');
+      para = String(para ?? '').trim().toLowerCase().slice(0, 120);
+      if (!EMAIL.test(para)) return erro('Esse email não parece válido.');
+      if (demais('rec|' + ip, 10, 60 * 60_000) || demais('rec|' + para, 3, 60 * 60_000) || demais('rec', 200, 24 * 60 * 60_000)) return MUITAS;
+      const c = await armazem.porEmail(para);
+      if (c) {
+        const codigo = String(randomInt(0, 1_000_000)).padStart(6, '0');
+        await mutar(c.id, (d) => (d.recup = { h: resumo(c.id + codigo), ate: Date.now() + CODIGO_MS, n: 0 }));
+        // sem esperar, para o tempo de resposta não revelar se a conta existe
+        email.enviar({ para, assunto: `${codigo} é o teu código da Jogatana`, texto: `Olá ${c.nome},\n\nO teu código para definir uma palavra-passe nova é: ${codigo}\n\nVale durante 15 minutos. Se não foste tu a pedir, ignora este email: a tua palavra-passe continua igual.\n\nJogatana` })
+          .catch((e) => console.error(e.message));
+      }
+      return { ok: true };
+    },
+    async redefinir({ email: para, codigo, pass }, ip) {
+      para = String(para ?? '').trim().toLowerCase().slice(0, 120);
+      if (!passValida(pass)) return erro('A palavra-passe tem de ter entre 8 e 72 caracteres.');
+      if (demais('red|' + ip, 20) || demais('red|' + para, 10)) return MUITAS;
+      const mau = erro('Código errado ou fora de prazo. Pede um novo.');
+      const c = await armazem.porEmail(para);
+      if (!c) return mau;
+      // conta a tentativa antes de comparar: 5 por código
+      const m = await mutar(c.id, (d) => {
+        const r = d.recup;
+        if (!r || r.ate < Date.now() || r.n >= 5) return null;
+        r.n++;
+        const certo = r.h === resumo(c.id + String(codigo ?? '').trim());
+        if (certo) delete d.recup;
+        return { certo };
+      });
+      if (!m?.r?.certo) return mau;
+      await armazem.gravarPass(c.id, await cifrar(pass));
+      tentativas.delete(`${ip}|${para}`);
+      return abrirSessao({ ...m.c, sessoes: [] });
+    },
     prenda: ({ sessao }) => jogo(sessao, (d) => eco.prenda(d), 'Já recebeste a prenda de hoje.'),
     missao: ({ sessao, id }) => jogo(sessao, (d) => eco.missao(d, id), 'Essa missão ainda não está feita.'),
     abrir: ({ sessao, tipo }) => jogo(sessao, (d) => eco.abrirCaixa(d, tipo), 'Não tens caixas desse tipo.'),

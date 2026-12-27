@@ -48,12 +48,13 @@ test('rondas, limite diário, prenda, missões, caixas e loja', () => {
 });
 
 test('um pagamento só entrega uma vez e o aviso da Stripe tem de estar assinado', () => {
-  const sessao = { id: 'cs_test_12345678', mode: 'payment', payment_status: 'paid', client_reference_id: 'u1', metadata: { pack: 'palavras' }, amount_total: 299 };
+  const sessao = { id: 'cs_test_12345678', mode: 'payment', payment_status: 'paid', client_reference_id: 'u1', metadata: { app: 'jogatana', pack: 'palavras' }, amount_total: 299 };
   const d = {};
   assert.equal(eco.entregarPack(d, paga(sessao)), true);
   assert.equal(eco.entregarPack(d, paga(sessao)), false);
   assert.equal(d.cats.length, 6);
   assert.equal(paga({ ...sessao, payment_status: 'unpaid' }), null);
+  assert.equal(paga({ ...sessao, metadata: { pack: 'neon', kind: 'pack' } }), null, 'pagamentos do Arena ficam de fora');
   const corpo = JSON.stringify({ type: 'x' }), t = Math.floor(Date.now() / 1000);
   const v1 = createHmac('sha256', 'whsec_teste').update(`${t}.${corpo}`).digest('hex');
   assert.ok(verificarAviso(corpo, `t=${t},v1=${v1}`, 'whsec_teste'));
