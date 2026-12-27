@@ -213,7 +213,7 @@ function ecraOpcoes() {
 /* ---------- revelar o papel ---------- */
 function segredo(p) {
   if (p.pergunta) return `<div class="ic-seg roxo">❓</div><h3 class="perg">${esc(p.pergunta)}</h3>`;
-  if (p.impostor) return `<div class="ic-seg vermelho">🎭</div><h3>És o impostor</h3>${p.categoria ? `<p>Categoria: ${esc(p.categoria)}<br>Dica: <b>${esc(p.dica)}</b></p>` : '<p>Sem dicas. Ouve bem e disfarça!</p>'}`;
+  if (p.impostor) return `<div class="ic-seg vermelho">🎭</div><h3>És o impostor</h3>${p.dica ? `<p>${p.categoria ? `Categoria: ${esc(p.categoria)}<br>` : ''}Dica: <b>${esc(p.dica)}</b></p>` : '<p>Sem dicas. Ouve bem e disfarça!</p>'}`;
   return `<div class="ic-seg verde">${icone('grupo')}</div><h3>${esc(p.palavra)}</h3>`;
 }
 const COMO_REVELAR = { classico: 'para revelar a palavra secreta', desenho: 'para revelar a palavra secreta', perguntas: 'para veres a tua pergunta' };

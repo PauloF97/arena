@@ -8,7 +8,7 @@ export const REGRAS = {
     ['Modo Clássico', 'À vez, cada um diz uma palavra ou frase curta ligada ao segredo. Nem óbvia demais (o impostor aprende), nem vaga demais (vão desconfiar de ti).'],
     ['Modo Desenho', 'À vez, cada um acrescenta um traço ao mesmo desenho. O impostor tem de desenhar sem saber o quê.'],
     ['Modo Perguntas', 'Todos respondem a uma pergunta, mas o impostor recebe uma pergunta diferente, sem saber. Descubram quem respondeu a outra coisa.'],
-    ['Dica difícil', 'Com as dicas ligadas, podem escolher «Difícil»: o impostor continua a ver a categoria, mas a dica é muito mais indireta.'],
+    ['Dica difícil', 'Com as dicas ligadas, podem escolher «Difícil»: o impostor não vê a categoria e a dica é muito mais indireta.'],
     ['Votar', 'Quando o tempo acaba (ou quando quiserem), cada um vota em segredo, um de cada vez, incluindo o impostor. No fim aparece quem votou em quem.'],
     ['Pontos', ['Votaste no impostor: 1 ponto.', 'Falhaste: 0 pontos.', 'Impostor que ninguém descobriu: 1 ponto.', 'Impostor descoberto tem uma última hipótese: se disser a palavra secreta, 1 ponto.', 'O voto do impostor não lhe dá pontos; serve para disfarçar.', 'Com vários impostores, cada um que acertares vale 1 ponto.']],
     ['Arriscar antes', 'Durante a conversa, o impostor que ache que sabe a palavra pode arriscar. Se acertar, ganha 1 ponto; se falhar, todos os outros ganham 1 ponto. A ronda acaba aí.'],

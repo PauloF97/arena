@@ -65,6 +65,8 @@ test('dica difícil: todas as palavras têm uma, diferente da normal', () => {
   for (const dificil of [false, true]) {
     const r = distribuir(4, { dificil }, Math.random, new Set(), todas);
     const x = todas[0].palavras.find((y) => y.p === r.palavra);
-    assert.equal(papel(r, r.imp.indexOf(true)).dica, dificil ? x.dd : x.d);
+    const imp = papel(r, r.imp.indexOf(true));
+    assert.equal(imp.dica, dificil ? x.dd : x.d);
+    assert.equal(imp.categoria, dificil ? null : todas[0].nome);
   }
 });

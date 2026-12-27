@@ -92,7 +92,7 @@ export function papel(ronda, i) {
   if (ronda.modo === 'perguntas') return { pergunta: propria ?? (ronda.imp[i] ? ronda.perguntaImp : ronda.pergunta) };
   if (propria) return { impostor: false, palavra: propria };
   if (!ronda.imp[i]) return { impostor: false, palavra: ronda.palavra };
-  return { impostor: true, dica: ronda.dicas ? ronda.dica : null, categoria: ronda.dicas ? ronda.catNome : null };
+  return { impostor: true, dica: ronda.dicas ? ronda.dica : null, categoria: ronda.dicas && !ronda.dificil ? ronda.catNome : null };
 }
 
 export const impostores = (ronda) => ronda.imp.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
