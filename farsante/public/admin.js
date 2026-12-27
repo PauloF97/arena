@@ -69,7 +69,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         <small>🪙 ${f.moedas} · ${f.itens} itens · caixas ${f.caixas.bronze}/${f.caixas.prata}/${f.caixas.ouro}${f.packsPalavras ? ' · Pack Palavras' : ''}</small></div>
       <div class="linha"><input class="campo curto" id="moedas" inputmode="numeric" placeholder="Moedas">${botao('adminMoedas', 'Dar (ou tirar com −)', 'ouro')}</div>
       <b>Oferecer caixa</b><div class="linha">${['bronze', 'prata', 'ouro'].map((c) => botao('adminCaixa', c, '', `data-v="${c}"`)).join('')}</div>
-      <b>Oferecer pack</b><div class="linha">${['arranque', 'noite', 'palavras', 'tudo'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>
+      <b>Desbloqueio completo</b><div class="linha">${botao('adminOferecer', 'Dar o Pack Tudo', 'ouro', 'data-v="tudo"')}</div>
+      <b>Oferecer outro pack</b><div class="linha">${['arranque', 'noite', 'palavras'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>
       <b>Compras</b>${f.compras.length ? f.compras.map((c) => `<p class="nota">${new Date(c.quando).toLocaleDateString('pt-PT')} · ${esc(c.pack)} · ${c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>'}
       <div class="linha">${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`);
   }
