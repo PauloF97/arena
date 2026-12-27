@@ -18,10 +18,11 @@ import { Pvp } from './dpvp.js';
 import { Friends } from './friends.js';
 import { Social } from './social.js';
 import { Trades } from './trades.js';
+import { criarFarsante } from './farsante.js';
 
 const PORT = Number(process.env.PORT) || 3000;
 const PUBLIC = path.join(import.meta.dirname, '..', 'public');
-const MIME = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml' };
+const MIME = { '.webmanifest': 'application/manifest+json', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.json': 'application/json', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml', '.woff2': 'font/woff2', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
 
 const store = new Store();
 await store.init();
@@ -50,7 +51,7 @@ const fr = new Friends(store, { sendUser, isOnline, pvp, mgr });
 const soc = new Social(store, { sendUser, isOnline, fr });
 const trd = new Trades(store, { sendUser, isOnline, fr });
 const env = { mgr, store, pvp, fr, soc, trd, startBalance: START_BALANCE, rake: RAKE, lobbyChanged };
-const config = () => ({ duelo: !store.house.settings.off.includes('duelo'), pay: stripeEnabled(), accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), early: store.house.settings.early ?? [], fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
+const config = () => ({ duelo: !store.house.settings.off.includes('duelo'), farsante: !store.house.settings.off.includes('farsante'), pay: stripeEnabled(), accounts: true, rake: mgr.rakePct() / 100, lineShare: LINE_SHARE, start: START_BALANCE, currency: 'EUR', games: Object.fromEntries(Object.keys(GAMES).filter((g) => mgr.gameOn(g)).map((g) => [g, {}])), presets: PRESETS.filter((p) => mgr.gameOn(p.game)), early: store.house.settings.early ?? [], fees: FEES, payouts: Object.fromEntries(Object.entries(PAYOUTS)) });
 const configChanged = () => { for (const set of conns.values()) set.forEach((ws) => send(ws, { t: 'config', config: config() })); };
 const actx = { sendUser, isOnline, onlineCount: () => conns.size, configChanged };
 
@@ -85,6 +86,7 @@ const server = http.createServer((req, res) => {
   if (url.pathname === '/robots.txt') { res.writeHead(200, { 'content-type': MIME['.txt'], 'cache-control': 'public, max-age=3600' }); return res.end(`User-agent: *
 Allow: /
 Disallow: /ws
+Disallow: /farsante/ws
 Disallow: /api/
 Disallow: /engine/
 Sitemap: ${origin}/sitemap.xml
@@ -92,8 +94,11 @@ Sitemap: ${origin}/sitemap.xml
   if (url.pathname === '/sitemap.xml') { res.writeHead(200, { 'content-type': MIME['.xml'], 'cache-control': 'public, max-age=3600' }); return res.end(seoSitemap(origin)); }
   { const sp = url.pathname.length > 1 ? url.pathname.replace(/\/$/, '') : url.pathname; const pg = (seoCache.get(origin) ?? seoCache.set(origin, seoPages(origin)).get(origin)).get(sp);
     if (pg && sp !== '/404') { res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=3600', 'x-content-type-options': 'nosniff' }); return res.end(pg); } }
+  if (url.pathname === '/farsante') { res.writeHead(301, { location: '/farsante/' + url.search }); return res.end(); }
+  if (url.pathname.startsWith('/farsante/') && store.house.settings.off.includes('farsante')) { res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8', 'x-robots-tag': 'noindex' }); return res.end('Jogo desativado'); }
   let p = path.normalize(decodeURIComponent(url.pathname)).replace(/^(\.\.[/\\])+/, '');
   if (p === '/' || p === path.sep) p = '/index.html';
+  if (p.endsWith('/')) p += 'index.html';
   const file = path.join(PUBLIC, p);
   if (!file.startsWith(PUBLIC)) { res.writeHead(403); return res.end(); }
   fs.readFile(file, (err, data) => {
@@ -104,7 +109,23 @@ Sitemap: ${origin}/sitemap.xml
   });
 });
 
-const wss = new WebSocketServer({ server, path: '/ws', maxPayload: 4096 });
+const wss = new WebSocketServer({ noServer: true, maxPayload: 4096 });
+const farsante = criarFarsante();
+const fsIp = new Map(); // ligacoes do Farsante por IP (limite proprio, sem conta)
+server.on('upgrade', (req, socket, head) => {
+  const pathname = new URL(req.url, 'http://x').pathname;
+  if (pathname === '/ws') return wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
+  if (pathname === '/farsante/ws' && !store.house.settings.off.includes('farsante')) {
+    const ip = ipOf(req);
+    if ((fsIp.get(ip) ?? 0) >= MAX_PER_IP) { socket.write('HTTP/1.1 429 Too Many Requests\r\nConnection: close\r\n\r\n'); return socket.destroy(); }
+    return farsante.wss.handleUpgrade(req, socket, head, (ws) => {
+      fsIp.set(ip, (fsIp.get(ip) ?? 0) + 1);
+      ws.on('close', () => { const n = (fsIp.get(ip) ?? 1) - 1; n > 0 ? fsIp.set(ip, n) : fsIp.delete(ip); });
+      farsante.wss.emit('connection', ws, req);
+    });
+  }
+  socket.write('HTTP/1.1 400 Bad Request\r\nConnection: close\r\n\r\n'); socket.destroy();
+});
 
 const ipOf = (req) => String(req.headers['cf-connecting-ip'] || req.headers['x-forwarded-for'] || req.socket.remoteAddress || '').split(',')[0].trim();
 const perIp = new Map();

@@ -1,0 +1,219 @@
+// Farsante: jogo do impostor para grupos (um aparelho ou vários). Faz parte da Arena:
+// os ficheiros do cliente estão em public/farsante/ e as salas do modo multidispositivo ligam-se em /farsante/ws.
+import { randomInt } from 'node:crypto';
+import { WebSocketServer } from 'ws';
+import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, acertou } from '../public/farsante/game.js';
+
+const MAX_PONTOS = 8000;
+const SALA_PARADA_MS = 2 * 60 * 60 * 1000;
+
+export function criarFarsante() {
+  const salas = new Map();
+  const wss = new WebSocketServer({ noServer: true, maxPayload: 8000 });
+
+  const ligados = (s) => s.jogadores.filter((j) => j.ws);
+  const enviar = (ws, m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+  const nomeLimpo = (n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 14);
+
+  function vista(s, i) {
+    const r = s.ronda;
+    const v = {
+      codigo: s.codigo, eu: i, anfitriao: s.jogadores.findIndex((j) => j.id === s.anfitriao), fase: s.fase, cfg: s.cfg,
+      jogadores: s.jogadores.map((j) => ({ nome: j.nome, ligado: !!j.ws, pronto: j.pronto })),
+    };
+    if (!r || s.fase === 'sala') return v;
+    v.ronda = s.numero;
+    v.modo = r.modo;
+    v.impostores = r.impostores;
+    // quem entrou a meio não tem papel nesta ronda
+    if (i >= r.n) return { ...v, espera: true };
+    v.papel = papel(r, i);
+    if (s.fase === 'conversa' || s.fase === 'voto' || s.fase === 'fim') {
+      v.comeca = r.comeca;
+      if (r.modo === 'perguntas') { v.pergunta = r.pergunta; v.respostas = s.jogadores.slice(0, r.n).map((j) => j.entrega ?? ''); }
+    }
+    if (r.modo === 'desenho' && s.fase !== 'papel') v.riscos = s.riscos;
+    if (s.fase === 'desenho') { v.vez = s.vez; v.turno = s.turno; v.falta = Math.max(0, s.fim - Date.now()); }
+    if (s.fase === 'conversa') v.falta = Math.max(0, s.fim - Date.now());
+    if (s.fase === 'voto') v.votou = s.jogadores.map((j) => !!j.voto);
+    if (s.fase === 'fim') v.resultado = { ...s.resultado, impostores: impostores(r), palavra: r.palavra ?? null, perguntaImp: r.perguntaImp ?? null, reviravolta: r.reviravolta ?? null, porJogador: r.porJogador ?? null };
+    return v;
+  }
+  const difundir = (s) => s.jogadores.forEach((j, i) => enviar(j.ws, { t: 'sala', sala: vista(s, i) }));
+
+  function mudar(s, fase) {
+    clearTimeout(s.relogio);
+    s.fase = fase;
+    s.jogadores.forEach((j) => (j.pronto = false));
+    if (fase === 'conversa') {
+      s.fim = Date.now() + s.ronda.duracao * 1000;
+      s.relogio = setTimeout(() => { mudar(s, 'voto'); difundir(s); }, s.ronda.duracao * 1000);
+    }
+    if (fase === 'voto') s.jogadores.forEach((j) => (j.voto = null));
+    if (fase === 'fim') {
+      const { total, acusados } = contar(s.ronda, s.jogadores.slice(0, s.ronda.n).map((j) => j.voto));
+      s.resultado = { total, acusados, apanhados: apanhados(s.ronda, acusados) };
+    }
+  }
+
+  // desenho: um de cada vez, na mesma tela
+  function vezDe(s, turno) {
+    const n = s.ronda.n;
+    while (turno < n && !s.jogadores[(s.ronda.comeca + turno) % n].ws) turno++;
+    if (turno >= n) return mudar(s, 'conversa');
+    mudar(s, 'desenho');
+    s.turno = turno;
+    s.vez = (s.ronda.comeca + turno) % n;
+    s.fim = Date.now() + SEGUNDOS_DESENHO * 1000;
+    s.relogio = setTimeout(() => { vezDe(s, turno + 1); difundir(s); }, SEGUNDOS_DESENHO * 1000);
+  }
+  const comecarRonda = (s) => (s.ronda.modo === 'desenho' ? vezDe(s, 0) : mudar(s, 'conversa'));
+
+  // avança quando todos os que estão ligados já fizeram a sua parte
+  function avancar(s) {
+    if (!s.ronda) return;
+    const ativos = s.jogadores.slice(0, s.ronda.n).filter((j) => j.ws);
+    if (!ativos.length) return;
+    if (s.fase === 'papel' && ativos.every((j) => j.pronto)) comecarRonda(s);
+    else if (s.fase === 'desenho' && !s.jogadores[s.vez]?.ws) vezDe(s, s.turno + 1);
+    else if (s.fase === 'voto' && ativos.every((j) => j.voto)) mudar(s, 'fim');
+  }
+
+  function iniciar(s) {
+    s.jogadores = s.jogadores.filter((j) => j.ws);
+    s.cfg = configurar(s.cfg, s.jogadores.length);
+    s.ronda = distribuir(s.jogadores.length, s.cfg, Math.random, s.usadas);
+    s.usadas.add(s.ronda.chave);
+    s.numero++;
+    s.riscos = [];
+    s.jogadores.forEach((j) => { j.entrega = null; j.voto = null; });
+    mudar(s, 'papel');
+  }
+
+  function novoCodigo() {
+    let c;
+    do c = String(randomInt(1000, 10000)); while (salas.has(c));
+    return c;
+  }
+
+  function sair(ws, definitivo) {
+    const s = ws.sala;
+    if (!s) return;
+    ws.sala = null;
+    const j = s.jogadores.find((x) => x.ws === ws);
+    if (!j) return;
+    j.ws = null;
+    if (definitivo && s.fase === 'sala') s.jogadores.splice(s.jogadores.indexOf(j), 1);
+    if (j.id === s.anfitriao && ligados(s).length) s.anfitriao = ligados(s)[0].id;
+    if (!s.jogadores.length) { clearTimeout(s.relogio); salas.delete(s.codigo); return; }
+    s.atividade = Date.now();
+    avancar(s);
+    difundir(s);
+  }
+
+  function entrar(ws, s, id, nome) {
+    let j = s.jogadores.find((x) => x.id === id);
+    if (!j) {
+      if (s.jogadores.length >= MAX_JOGADORES) return enviar(ws, { t: 'erro', msg: 'A sala está cheia.' });
+      if (s.jogadores.some((x) => x.nome.toLowerCase() === nome.toLowerCase())) return enviar(ws, { t: 'erro', msg: 'Já há alguém com esse nome.' });
+      j = { id, nome, ws: null, pronto: false };
+      s.jogadores.push(j);
+    } else if (j.ws && j.ws !== ws) { j.ws.sala = null; j.ws.close(); }
+    j.ws = ws;
+    ws.sala = s;
+    s.atividade = Date.now();
+    if (!ligados(s).some((x) => x.id === s.anfitriao)) s.anfitriao = id;
+    difundir(s);
+  }
+
+  function mensagem(ws, m) {
+    const nome = nomeLimpo(m.nome);
+    const id = typeof m.id === 'string' && m.id.length >= 8 && m.id.length <= 64 ? m.id : null;
+    if (m.t === 'criar' || m.t === 'entrar') {
+      if (!nome || !id) return enviar(ws, { t: 'erro', msg: 'Escreve o teu nome.' });
+      sair(ws, true);
+      if (m.t === 'criar') {
+        const s = { codigo: novoCodigo(), jogadores: [], anfitriao: id, fase: 'sala', cfg: configurar(m.cfg, MAX_JOGADORES), ronda: null, numero: 0, usadas: new Set() };
+        salas.set(s.codigo, s);
+        return entrar(ws, s, id, nome);
+      }
+      const s = salas.get(String(m.codigo));
+      return s ? entrar(ws, s, id, nome) : enviar(ws, { t: 'erro', msg: 'Não existe nenhuma sala com esse código.' });
+    }
+    const s = ws.sala;
+    if (!s) return;
+    const i = s.jogadores.findIndex((j) => j.ws === ws);
+    const j = s.jogadores[i];
+    if (!j) return;
+    const manda = j.id === s.anfitriao;
+    s.atividade = Date.now();
+    const naRonda = s.ronda && i < s.ronda.n;
+
+    if (m.t === 'sair') { sair(ws, true); return; }
+    if (m.t === 'config' && manda && s.fase === 'sala') s.cfg = configurar(m.cfg, MAX_JOGADORES);
+    else if (m.t === 'comecar' && manda && (s.fase === 'sala' || s.fase === 'fim')) {
+      if (ligados(s).length < MIN_JOGADORES) return enviar(ws, { t: 'erro', msg: `São precisos pelo menos ${MIN_JOGADORES} jogadores.` });
+      iniciar(s);
+    } else if (m.t === 'pronto' && s.fase === 'papel' && naRonda) {
+      if (s.ronda.modo === 'perguntas') {
+        const texto = String(m.entrega ?? '').trim().slice(0, 60);
+        if (!texto) return;
+        j.entrega = texto;
+      }
+      j.pronto = true;
+    } else if (m.t === 'risco' && s.fase === 'desenho' && i === s.vez) {
+      const pts = Array.isArray(m.pts) ? m.pts.slice(0, 100) : [];
+      if (!pts.length || !pts.every((p) => Array.isArray(p) && p.length === 2 && p.every((v) => Number.isInteger(v) && v >= 0 && v <= 480))) return;
+      if (s.riscos.reduce((t, x) => t + x.p.length, 0) + pts.length > MAX_PONTOS) return;
+      const ultimo = s.riscos.at(-1);
+      const novo = !!m.novo || ultimo?.j !== i;
+      if (novo) s.riscos.push({ j: i, c: CORES_TRACO[i % CORES_TRACO.length], p: [...pts] });
+      else ultimo.p.push(...pts);
+      s.jogadores.forEach((x) => x.ws !== ws && enviar(x.ws, { t: 'risco', j: i, novo, pts }));
+      return;
+    } else if (m.t === 'apagar' && s.fase === 'desenho' && i === s.vez) s.riscos = s.riscos.filter((x) => x.j !== i);
+    else if (m.t === 'feito' && s.fase === 'desenho' && i === s.vez) vezDe(s, s.turno + 1);
+    else if (m.t === 'adivinhar' && (s.fase === 'conversa' || s.fase === 'desenho') && naRonda && s.ronda.imp[i] && s.ronda.palavra) {
+      const texto = String(m.texto ?? '').trim().slice(0, 40);
+      if (!texto) return;
+      clearTimeout(s.relogio);
+      s.fase = 'fim';
+      s.resultado = { apanhados: !acertou(s.ronda, texto), palpite: { texto, quem: i, certo: acertou(s.ronda, texto) } };
+    } else if (m.t === 'voto' && s.fase === 'voto' && naRonda) {
+      const e = limparEscolhas(m.escolhas, s.ronda.n, s.ronda.impostores, i);
+      if (!e) return;
+      j.voto = e;
+    } else if (m.t === 'avancar' && manda) {
+      // o anfitrião desbloqueia a ronda se alguém ficar parado
+      if (s.fase === 'papel') comecarRonda(s);
+      else if (s.fase === 'desenho') vezDe(s, s.turno + 1);
+      else if (s.fase === 'conversa') mudar(s, 'voto');
+      else if (s.fase === 'voto') mudar(s, 'fim');
+    } else if (m.t === 'sala' && manda && s.fase === 'fim') {
+      mudar(s, 'sala');
+      s.jogadores = s.jogadores.filter((x) => x.ws);
+    } else return;
+    avancar(s);
+    difundir(s);
+  }
+
+  wss.on('connection', (ws) => {
+    ws.vivo = true;
+    ws.on('pong', () => (ws.vivo = true));
+    ws.on('error', () => {});
+    ws.on('message', (bruto) => {
+      let m;
+      try { m = JSON.parse(bruto); } catch { return; }
+      if (m && typeof m === 'object') mensagem(ws, m);
+    });
+    ws.on('close', () => sair(ws, false));
+  });
+
+  const vigia = setInterval(() => {
+    for (const ws of wss.clients) { if (!ws.vivo) { ws.terminate(); continue; } ws.vivo = false; ws.ping(); }
+    for (const [codigo, s] of salas) if (!ligados(s).length && Date.now() - s.atividade > SALA_PARADA_MS) { clearTimeout(s.relogio); salas.delete(codigo); }
+  }, 20_000);
+  vigia.unref();
+  const fechar = () => { clearInterval(vigia); salas.forEach((s) => clearTimeout(s.relogio)); for (const ws of wss.clients) ws.terminate(); wss.close(); };
+  return { wss, fechar, salas: () => salas.size };
+}

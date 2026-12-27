@@ -351,6 +351,7 @@ function gameTile(g, playing) {
   const min = open.length ? Math.min(...open.map((r) => r.fee)) : null, live = playing.some((r) => r.game === g);
   return `<button class="gtile" data-act="gfilter" data-g="${g}">${live ? '<span class="gt-live" title="live"></span>' : ''}<div class="gt-art">${gameArt(g)}</div><b>${esc(gameLabel(g))}</b><small>${t('gt.p', { n: G_PLAYERS[g] ?? '4' })}</small><em>${min != null ? t('gt.from', { p: eur(min) }) : t('gt.free')}</em></button>`;
 }
+const farsanteTile = () => S.config?.farsante === false ? '' : `<a class="gtile" href="/farsante/" data-farsante><div class="gt-art"><span class="fs-art">${[1, 5, 3].map((n) => `<img src="/farsante/img/avatar${n}.svg" alt="" loading="lazy">`).join('')}</span></div><b>Farsante</b><small>${t('gt.p', { n: '3–20' })}</small><em>${t('gt.free')}</em></a>`;
 function lobbyView() {
   const playing = S.rooms.filter((r) => r.status === 'playing' && !r.custom && !r.practice);
   const gkeys = Object.keys(S.config?.games ?? {}), gf = gkeys.includes(S.gfilter) ? S.gfilter : 'all';
@@ -365,7 +366,7 @@ function lobbyView() {
   }
   const hero = `<section class="hero"><div class="hero-txt"><h1>${t('hero.title')}</h1><p>${t('hero.sub')}</p><button class="btn herocr" data-act="cr-open" ${S.inRoom ? 'disabled' : ''}>➕ ${t('create.btn')}</button></div></section>`;
   const dlBanner = `<button class="dlbanner" data-act="nav" data-v="duelo"><span class="dlb-ico">⚔️</span><span class="dlb-t"><b>${t('dl.banner')}</b><small>${t('dl.banner.s')}</small></span><i>›</i></button>`;
-  return hero + refillBanner() + bonusBanner() + communitySection() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}</div>`;
+  return hero + refillBanner() + bonusBanner() + communitySection() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}${farsanteTile()}</div>`;
 }
 
 /* ---------- sala de espera ---------- */

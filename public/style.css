@@ -1518,3 +1518,6 @@ body.in-duel{overflow:hidden;overscroll-behavior:none}
 .trgrid{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
 .trit{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.15);color:inherit;border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer}
 .trit.on{border-color:#ffd36a;background:rgba(255,200,60,.18)}
+
+/* Farsante: mosaico no lobby */
+a.gtile{text-decoration:none}.fs-art{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%;padding-top:6px}.fs-art img{height:58px;width:auto;object-fit:contain}.fs-art img:nth-child(2){height:64px}

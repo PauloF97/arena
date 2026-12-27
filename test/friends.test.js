@@ -251,3 +251,18 @@ test('admin desliga o Duelo: bloqueia partidas e avisa o cliente; volta a ligar'
   p.send({ t: 'dstart' }); await p.until(() => p.last.dstarted);
   adm.ws.close(); p.ws.close();
 });
+
+test('admin desliga o Farsante: a página e as salas deixam de abrir; volta a ligar', async () => {
+  const adm = await adminClient(), p = await player('Farsa' + process.pid);
+  assert.equal((await fetch(`http://localhost:${PORT}/farsante/`)).status, 200);
+  adm.send({ t: 'admin:game', game: 'farsante', on: false });
+  await p.until(() => p.last.config?.config.farsante === false);
+  assert.equal((await fetch(`http://localhost:${PORT}/farsante/`)).status, 404);
+  const ws = new WebSocket(`ws://localhost:${PORT}/farsante/ws`);
+  await new Promise((res) => { ws.on('error', res); ws.on('close', res); });
+  assert.notEqual(ws.readyState, WebSocket.OPEN);
+  adm.send({ t: 'admin:game', game: 'farsante', on: true });
+  await p.until(() => p.last.config?.config.farsante === true);
+  assert.equal((await fetch(`http://localhost:${PORT}/farsante/`)).status, 200);
+  adm.ws.close(); p.ws.close();
+});
