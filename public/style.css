@@ -1573,15 +1573,3 @@ body.in-duel{overflow:hidden;overscroll-behavior:none}
 
 .imp-set small.dim{display:block;margin-top:8px}
 .gh .gart.impa{min-width:104px;flex:none}
-
-/* personagens do Fakeit (originais) */
-.imp-ch{display:inline-block;flex:none;line-height:0}.imp-ch .ch-svg{width:100%;height:100%;overflow:visible;animation:chBob 2.6s ease-in-out infinite;animation-delay:var(--d,0s);transform-origin:50% 100%}
-.imp-ch.sm{width:34px;height:34px}.imp-ch.md{width:48px;height:48px}.imp-ch.lg{width:58px;height:58px}.imp-ch.xl{width:84px;height:84px}.imp-ch.big{width:132px;height:132px}
-.ch-eye{transform-box:fill-box;transform-origin:center;animation:chBlink 4.2s infinite;animation-delay:var(--d,0s)}
-@keyframes chBob{0%,100%{transform:translateY(0) rotate(-1.5deg)}50%{transform:translateY(-3px) rotate(1.5deg)}}
-@keyframes chBlink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.1)}}
-.imp-card .imp-ch{margin:-6px 0}.imp-vb .imp-ch{margin-bottom:2px}.imp-vb.on .imp-ch .ch-svg{animation-duration:.9s}
-.imp-nrow .imp-ch{margin-right:2px}.imp-pass .imp-ch.big{margin:0 auto}.imp-chips .imp-ch.big{width:96px;height:96px}
-.gart.impa .imp-ch{width:42px;height:42px}.gart.impa .imp-ch .ch-svg{animation-duration:3.2s}
-.gart.impa b{all:unset}
-@media (prefers-reduced-motion:reduce){.imp-ch .ch-svg,.ch-eye{animation:none}}

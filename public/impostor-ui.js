@@ -1,6 +1,5 @@
 // Impostor ("Fakeit"): ecrã online (mesa de amigos / treino) + modo "um só telemóvel" (passar o telemóvel).
 import { CATS, pickWord, norm } from './impostor-data.js';
-import { charSvg } from './impostor-art.js';
 
 const maxImp = (n) => Math.max(1, Math.min(3, Math.floor((n - 1) / 2)));
 export const TALKS = [60, 90, 120, 180];
@@ -8,7 +7,7 @@ const fmtT = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 export function impViews({ t, esc, avatar, S, send, render, toast, sfx }) {
   const nm = (room, s) => esc((room.players[s]?.name ?? `#${s + 1}`).replace(' 🤖', ''));
-  const av = (room, s, size = 'sm', mask = false) => `<span class="imp-ch ${size}">${charSvg(s, { mask })}</span>`;
+  const av = (room, s, size = 'sm') => avatar(room.players[s].name, { bot: room.players[s].bot, size, av: room.players[s].av, fx: room.players[s].fx });
   const catName = (id) => t('imp.cat.' + id);
   const catIcon = (id) => CATS.find((c) => c.id === id)?.icon ?? '❓';
   const clock = (g) => `<div class="imp-clock"><b data-cd="${g.end}">${Math.max(0, Math.ceil((g.end - Date.now()) / 1000))}</b><small>s</small></div>`;
@@ -19,9 +18,9 @@ export function impViews({ t, esc, avatar, S, send, render, toast, sfx }) {
   function myCard(g) {
     if (g.role === 'imp') {
       const cat = g.cat ? `<small>${t('imp.catis', { c: `${catIcon(g.cat)} ${catName(g.cat)}` })}</small>` : `<small>${t('imp.nohint')}</small>`;
-      return `<div class="imp-card imp"><span class="imp-ch xl">${charSvg(g.you, { mask: true })}</span><div><b>${t('imp.you.imp')}</b>${cat}<small>${g.k > 1 ? t('imp.others', { n: g.k - 1 }) : ''}</small></div></div>`;
+      return `<div class="imp-card imp"><i>🎭</i><div><b>${t('imp.you.imp')}</b>${cat}<small>${g.k > 1 ? t('imp.others', { n: g.k - 1 }) : ''}</small></div></div>`;
     }
-    return `<div class="imp-card crew"><span class="imp-ch xl">${charSvg(g.you, { lens: true })}</span><div><small>${t('imp.word')} · ${catIcon(g.cat)} ${catName(g.cat)}</small><b class="imp-word">${esc(g.word)}</b></div></div>`;
+    return `<div class="imp-card crew"><i>🔎</i><div><small>${t('imp.word')} · ${catIcon(g.cat)} ${catName(g.cat)}</small><b class="imp-word">${esc(g.word)}</b></div></div>`;
   }
   const cluesList = (room, g, withTurn) => `<div class="imp-clues">${g.order.map((s) => {
     const c = g.clues.find((x) => x.s === s), now = withTurn && g.turn === s;
@@ -44,7 +43,7 @@ export function impViews({ t, esc, avatar, S, send, render, toast, sfx }) {
       <div class="row center"><button class="btn ${me ? 'ghost' : ''}" data-act="imp-ready">${me ? '✓ ' + t('imp.ready.on') : t('imp.ready')} <small>${g.ready.length}/${humans}</small></button></div>`;
   }
   function vote(room, g) {
-    const btns = room.players.map((p, s) => (s === g.you ? '' : `<button class="imp-vb ${g.mine === s ? 'on' : ''}" data-act="imp-vote" data-s="${s}">${av(room, s, 'lg')}<b>${nm(room, s)}</b><small>${g.clues.find((c) => c.s === s)?.w ? esc(g.clues.find((c) => c.s === s).w) : '—'}</small><i class="dot ${g.voted[s] ? 'ok' : ''}" title="${t('imp.voted')}"></i></button>`)).join('');
+    const btns = room.players.map((p, s) => (s === g.you ? '' : `<button class="imp-vb ${g.mine === s ? 'on' : ''}" data-act="imp-vote" data-s="${s}">${av(room, s, 'md')}<b>${nm(room, s)}</b><small>${g.clues.find((c) => c.s === s)?.w ? esc(g.clues.find((c) => c.s === s).w) : '—'}</small><i class="dot ${g.voted[s] ? 'ok' : ''}" title="${t('imp.voted')}"></i></button>`)).join('');
     return `${head(g, t('imp.p.vote'))}${myCard(g)}<p class="tag center">${t(g.k > 1 ? 'imp.vote.t2' : 'imp.vote.t', { k: g.k })}</p><div class="imp-votes">${btns}</div>
       <div class="row center"><button class="btn ghost sm ${g.mine === -1 ? 'on' : ''}" data-act="imp-vote" data-s="-1">${t('imp.skip')}</button></div>`;
   }
@@ -59,10 +58,10 @@ export function impViews({ t, esc, avatar, S, send, render, toast, sfx }) {
   function reveal(room, g) {
     const r = g.reveal, win = (r.winner === 'imp') === (g.role === 'imp');
     const why = t('imp.why.' + r.reason, { word: esc(g.word) });
-    const impChips = r.imp.map((s) => `<span class="imp-chip">${av(room, s, 'sm', true)}<b>${nm(room, s)}</b></span>`).join('');
+    const impChips = r.imp.map((s) => `<span class="imp-chip">${av(room, s)}<b>${nm(room, s)}</b></span>`).join('');
     const rows = room.players.map((p, s) => {
       const vt = r.votes[s], gs = r.guesses[s];
-      return `<div class="imp-rv ${r.imp.includes(s) ? 'bad' : ''} ${s === g.you ? 'imp-mine' : ''}">${av(room, s, 'sm', r.imp.includes(s))}<span class="n">${nm(room, s)}${r.imp.includes(s) ? ' 🎭' : ''}</span><span class="c">${esc(g.clues.find((c) => c.s === s)?.w || '—')}</span><span class="v">${t('imp.votes', { n: r.tally[s] })}${r.accused.includes(s) ? ' ⚠️' : ''}</span>${gs ? `<span class="gs ${gs.ok ? 'ok' : ''}">${gs.ok ? '✓' : '✗'} ${esc(gs.w)}</span>` : ''}</div>`;
+      return `<div class="imp-rv ${r.imp.includes(s) ? 'bad' : ''} ${s === g.you ? 'imp-mine' : ''}">${av(room, s)}<span class="n">${nm(room, s)}${r.imp.includes(s) ? ' 🎭' : ''}</span><span class="c">${esc(g.clues.find((c) => c.s === s)?.w || '—')}</span><span class="v">${t('imp.votes', { n: r.tally[s] })}${r.accused.includes(s) ? ' ⚠️' : ''}</span>${gs ? `<span class="gs ${gs.ok ? 'ok' : ''}">${gs.ok ? '✓' : '✗'} ${esc(gs.w)}</span>` : ''}</div>`;
     }).join('');
     return `<div class="imp-head"><div><b>${t('imp.p.reveal')}</b></div></div>
       <div class="imp-banner ${win ? 'win' : 'lose'}">${win ? '🏆 ' + t('imp.win') : '🎭 ' + t('imp.lose')}<small>${r.winner === 'imp' ? t('imp.win.imp') : t('imp.win.crew')}</small></div>
@@ -74,7 +73,7 @@ export function impViews({ t, esc, avatar, S, send, render, toast, sfx }) {
   /* ----- sala de espera da mesa ----- */
   function impWait(room) {
     const me = S.room.seat, cd = room.status === 'countdown', humans = room.players.filter((p) => p && !p.bot).length;
-    const slots = room.players.map((p, s) => (p ? `<div class="imp-slot ${s === me ? 'imp-me' : ''}">${av(room, s, 'xl')}<b>${esc(p.name)}${s === me ? ` (${t('you')})` : ''}</b></div>` : `<div class="imp-slot empty"><span class="av lg empty">＋</span><b>${t('fr.free')}</b></div>`)).join('');
+    const slots = room.players.map((p, s) => (p ? `<div class="imp-slot ${s === me ? 'imp-me' : ''}">${avatar(p.name, { bot: p.bot, size: 'lg', av: p.av, fx: p.fx })}<b>${esc(p.name)}${s === me ? ` (${t('you')})` : ''}</b></div>` : `<div class="imp-slot empty"><span class="av lg empty">＋</span><b>${t('fr.free')}</b></div>`)).join('');
     const o = room.imp ?? {};
     const share = navigator.share ? `<button class="btn sm ghost" data-act="fr-share" data-code="${esc(room.code)}">💬 ${t('fr.share')}</button>` : '';
     const start = room.hostMine
@@ -99,7 +98,7 @@ export function impViews({ t, esc, avatar, S, send, render, toast, sfx }) {
   function localView() {
     const l = L(), n = l.names.length;
     if (l.step === 'setup') {
-      const rows = l.names.map((v, i) => `<div class="imp-nrow"><span class="imp-ch sm">${charSvg(i)}</span><input class="imp-name" data-i="${i}" value="${esc(v)}" maxlength="14" placeholder="${esc(t('imp.player', { n: i + 1 }))}" autocomplete="off">${n > 3 ? `<button class="imp-x" data-act="imp-l-del" data-i="${i}" aria-label="✕">✕</button>` : ''}</div>`).join('');
+      const rows = l.names.map((v, i) => `<div class="imp-nrow"><span class="imp-num">${i + 1}</span><input class="imp-name" data-i="${i}" value="${esc(v)}" maxlength="14" placeholder="${esc(t('imp.player', { n: i + 1 }))}" autocomplete="off">${n > 3 ? `<button class="imp-x" data-act="imp-l-del" data-i="${i}" aria-label="✕">✕</button>` : ''}</div>`).join('');
       const cats = CATS.map((c) => `<button type="button" class="imp-cat ${!l.cats.length || l.cats.includes(c.id) ? 'on' : ''}" data-act="imp-l-cat" data-c="${c.id}">${c.icon} ${catName(c.id)}</button>`).join('');
       const kmax = maxImp(n);
       return `<div class="impwrap"><div class="imp-head"><div><b>📱 ${t('imp.local')}</b><small>${t('imp.local.d')}</small></div></div>
@@ -112,7 +111,7 @@ export function impViews({ t, esc, avatar, S, send, render, toast, sfx }) {
     }
     if (l.step === 'pass') {
       const name = esc(lname(l, l.i));
-      return `<div class="impwrap center"><div class="imp-pass"><span class="imp-ch big">${charSvg(l.i)}</span><h3>${t('imp.pass', { n: name })}</h3><p class="tag">${t('imp.pass.d')}</p>
+      return `<div class="impwrap center"><div class="imp-pass"><i>📱</i><h3>${t('imp.pass', { n: name })}</h3><p class="tag">${t('imp.pass.d')}</p>
         ${l.show ? roleCard(l) : `<button class="btn big" data-act="imp-l-show">👁 ${t('imp.see')}</button>`}
         ${l.show ? `<button class="btn" data-act="imp-l-next">${l.i + 1 < n ? t('imp.next') : t('imp.done')}</button>` : ''}</div>
         <p class="dim center">${l.i + 1}/${n}</p></div>`;
@@ -120,17 +119,17 @@ export function impViews({ t, esc, avatar, S, send, render, toast, sfx }) {
     if (l.step === 'play') {
       if (!l.start) l.start = Date.now() + l.talk * 1000;
       return `<div class="impwrap center"><div class="imp-head"><div><b>${t('imp.local.play')}</b><small>${t('imp.info', { n, k: Math.min(l.k, maxImp(n)) })}</small></div>${clock({ end: l.start })}</div>${bar({ end: l.start, start: l.start - l.talk * 1000 })}
-        <div class="imp-pass"><span class="imp-ch big">${charSvg(l.first)}</span><h3>${t('imp.first', { n: esc(lname(l, l.first)) })}</h3><p class="tag">${t('imp.local.how')}</p></div>
+        <div class="imp-pass"><i>🗣️</i><h3>${t('imp.first', { n: esc(lname(l, l.first)) })}</h3><p class="tag">${t('imp.local.how')}</p></div>
         <div class="row center"><button class="btn big" data-act="imp-l-reveal">${t('imp.reveal')}</button></div></div>`;
     }
     const imps = l.imp.map((x, i) => (x ? i : -1)).filter((i) => i >= 0);
-    return `<div class="impwrap center"><div class="imp-chips">${imps.map((i) => `<span class="imp-ch big">${charSvg(i, { mask: true })}</span>`).join('')}</div><div class="imp-banner lose">🎭 ${t('imp.l.who')}<small>${imps.map((i) => esc(lname(l, i))).join(' · ')}</small></div>
+    return `<div class="impwrap center"><div class="imp-banner lose">🎭 ${t('imp.l.who')}<small>${imps.map((i) => esc(lname(l, i))).join(' · ')}</small></div>
       <div class="imp-word-reveal">${catIcon(l.cat)} ${catName(l.cat)} · <b>${esc(l.word)}</b></div>
       <div class="row center"><button class="btn" data-act="imp-l-again">${t('imp.again')}</button><button class="btn ghost" data-act="imp-l-exit">${t('res.back')}</button></div></div>`;
   }
   function roleCard(l) {
-    if (l.imp[l.i]) return `<div class="imp-card imp"><span class="imp-ch xl">${charSvg(l.i, { mask: true })}</span><div><b>${t('imp.you.imp')}</b>${l.hints ? `<small>${t('imp.catis', { c: `${catIcon(l.cat)} ${catName(l.cat)}` })}</small>` : `<small>${t('imp.nohint')}</small>`}</div></div>`;
-    return `<div class="imp-card crew"><span class="imp-ch xl">${charSvg(l.i, { lens: true })}</span><div><small>${t('imp.word')} · ${catIcon(l.cat)} ${catName(l.cat)}</small><b class="imp-word">${esc(l.word)}</b></div></div>`;
+    if (l.imp[l.i]) return `<div class="imp-card imp"><i>🎭</i><div><b>${t('imp.you.imp')}</b>${l.hints ? `<small>${t('imp.catis', { c: `${catIcon(l.cat)} ${catName(l.cat)}` })}</small>` : `<small>${t('imp.nohint')}</small>`}</div></div>`;
+    return `<div class="imp-card crew"><i>🔎</i><div><small>${t('imp.word')} · ${catIcon(l.cat)} ${catName(l.cat)}</small><b class="imp-word">${esc(l.word)}</b></div></div>`;
   }
 
   /* ----- cliques ----- */
