@@ -6,17 +6,29 @@ const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsa
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
 
-// corta ao centro para o formato das capas, reduz e comprime, para qualquer foto servir
+// põe a foto inteira no formato das capas (sem cortar nada), reduz e comprime
 export async function ajustarFoto(ficheiro, largura = 900, altura = 560) {
   const endereco = URL.createObjectURL(ficheiro);
   try {
     const img = new Image();
     img.src = endereco;
     await img.decode();
-    const escala = Math.max(largura / img.naturalWidth, altura / img.naturalHeight);
-    const w = largura / escala, h = altura / escala;
-    const tela = Object.assign(document.createElement('canvas'), { width: largura, height: altura });
-    tela.getContext('2d').drawImage(img, (img.naturalWidth - w) / 2, (img.naturalHeight - h) / 2, w, h, 0, 0, largura, altura);
+    const nova = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+    // fundo: a própria foto desfocada (encolhida e voltada a esticar, que todos os telemóveis sabem fazer)
+    const encher = Math.max(largura / img.naturalWidth, altura / img.naturalHeight);
+    const mini = nova(24, 15), meio = nova(96, 60);
+    const fw = largura / encher, fh = altura / encher;
+    mini.getContext('2d').drawImage(img, (img.naturalWidth - fw) / 2, (img.naturalHeight - fh) / 2, fw, fh, 0, 0, mini.width, mini.height);
+    meio.getContext('2d').drawImage(mini, 0, 0, meio.width, meio.height);
+    const tela = nova(largura, altura), x = tela.getContext('2d');
+    x.imageSmoothingQuality = 'high';
+    x.drawImage(meio, 0, 0, largura, altura);
+    x.fillStyle = '#1d153866';
+    x.fillRect(0, 0, largura, altura);
+    // por cima, a foto toda
+    const caber = Math.min(largura / img.naturalWidth, altura / img.naturalHeight);
+    const w = img.naturalWidth * caber, h = img.naturalHeight * caber;
+    x.drawImage(img, (largura - w) / 2, (altura - h) / 2, w, h);
     for (const q of [0.85, 0.7, 0.55, 0.4]) {
       let dados = tela.toDataURL('image/webp', q);
       // há telemóveis que não sabem gravar webp
@@ -73,7 +85,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       html: (r) => `<div class="linha-admin"><b>Aviso na página principal</b><input class="campo" id="aviso-geral" maxlength="140" placeholder="Ex.: Novos baralhos de Natal!" value="${esc(r.aviso)}">${botao('adminAvisoGeral', 'Guardar aviso', 'ouro')}</div>
         <div class="linha-admin"><b>Criar contas</b><small>${r.registos ? 'Abertas' : 'Fechadas'}</small>${botao('adminRegistos', r.registos ? 'Fechar registos' : 'Abrir registos')}</div>
         <div class="linha-admin"><b>Página principal</b><div class="linha">${[['grelha', 'Grelha'], ['lista', 'Lista']].map(([v, n]) => botao('adminDisposicao', n, r.disposicao === v ? 'on' : '', `data-v="${v}"`)).join('')}</div></div>
-        <p class="nota">As fotos são cortadas ao centro e ajustadas sozinhas ao tamanho certo (horizontais ficam melhor).</p>
+        <p class="nota">A foto aparece inteira, sem cortes. As deitadas enchem o espaço todo.</p>
         ${[['farsante', 'Farsante'], ...Object.entries(JOGO), ['numero', 'Adivinha o Número']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>
           <img class="capa-admin" src="${esc(r.capas?.[id] ?? IMG.jogos[id])}" alt="">
           <div class="linha"><label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="${id}" hidden></label>${r.capas?.[id] ? botao('adminCapaOriginal', 'Foto original', '', `data-v="${id}"`) : ''}${botao('adminJogo', r.jogos[id] === false ? 'Ligar' : 'Desligar', '', `data-v="${id}" data-on="${r.jogos[id] === false ? '1' : ''}"`)}</div></div>`).join('')}

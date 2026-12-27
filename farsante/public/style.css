@@ -570,7 +570,9 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .numero-grande { text-align: center; font-size: clamp(90px, 34vw, 170px); font-weight: 700; line-height: 1.1; }
 /* página principal: os jogos em lista ou em grelha */
 .jogos { display: flex; flex-direction: column; gap: 22px; flex: none; }
-.palco.foto img { object-fit: cover; border-radius: 24px; margin-top: 14px; }
+.palco.foto img { object-fit: contain; border-radius: 24px; margin-top: 14px; }
+/* as fotos não mexem nem aumentam: senão as margens do cartão cortavam-nas */
+.jogo .palco.foto img { translate: none; scale: 1; }
 .jogos.grelha-jogos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; align-items: stretch; }
 .grelha-jogos .jogo { padding: 0 9px 12px; border-radius: 24px; gap: 3px; }
 .grelha-jogos .palco.foto img { border-radius: 16px; margin-top: 9px; }
