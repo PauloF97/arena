@@ -10,7 +10,9 @@ const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero'];
 // o que pode ter uma imagem escolhida no painel
 const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
   // os 8 bonecos de origem e os que saem em caixas e packs
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `boneco-${n}`), ...ITENS.filter((i) => i.tipo === 'boneco').map((i) => `boneco-${i.id}`)];
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `boneco-${n}`),
+  // itens das caixas e packs com imagem (os títulos são texto)
+  ...ITENS.filter((i) => i.tipo !== 'titulo').map((i) => `${i.tipo}-${i.id}`)];
 const MAX_FOTO = 300_000;
 
 // só aceita uma imagem a sério (confirma os primeiros bytes), já ajustada no telemóvel
@@ -76,15 +78,21 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
     async definicoes() {
       const c = await gestao.ler();
       return {
-        loja: c.loja, disposicao: c.disposicao, capas: c.capas, registos: c.registos, adultos: c.adultos, semFiltros: c.semFiltros, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
+        loja: c.loja, disposicao: c.disposicao, capas: c.capas, titulos: c.titulos, registos: c.registos, adultos: c.adultos, semFiltros: c.semFiltros, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
         baralhos: gestao.baralhos(c).map((b) => ({ id: b.id, jogo: b.jogo ?? 'testa', nome: b.nome, emoji: b.emoji, acesso: b.acesso, palavras: b.palavras.length, escondido: c.escondidos.includes(b.id), criado: c.baralhos.some((x) => x.id === b.id) })),
         categorias: todasCategorias().map((x) => ({ id: x.id, nome: x.nome, ativa: !c.categorias.includes(x.id) })),
       };
     },
-    async guardar({ disposicao, adultos, semFiltros, loja, registos, aviso, jogo, ativo, pack, preco, nome, categoria, baralho: id, escondido }) {
+    async guardar({ titulo, nomeTitulo, disposicao, adultos, semFiltros, loja, registos, aviso, jogo, ativo, pack, preco, nome, categoria, baralho: id, escondido }) {
       if (preco !== undefined && inteiro(preco, 50, 100_000) === null) return erro('O preço tem de ser pelo menos 0,50 €.');
       await gestao.gravar((c) => {
         if (['grelha', 'lista'].includes(disposicao)) c.disposicao = disposicao;
+        // nome de um título; vazio volta ao de origem
+        if (ITENS.some((i) => i.tipo === 'titulo' && i.id === titulo)) {
+          const novo = String(nomeTitulo ?? '').replace(/[<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+          const { [titulo]: _, ...resto } = c.titulos;
+          c.titulos = novo ? { ...resto, [titulo]: novo } : resto;
+        }
         if (typeof adultos === 'boolean') c.adultos = adultos;
         if (typeof semFiltros === 'boolean') c.semFiltros = semFiltros;
         if (typeof loja === 'boolean') c.loja = loja;

@@ -1,8 +1,9 @@
 // Painel de administração. O servidor confirma em cada pedido que a conta é a do administrador.
 import { IMG, BONECOS_ORIGEM } from './images.js';
-import { ITEM } from './catalogo.js';
+import { ITEM, ITENS } from './catalogo.js';
+import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
-const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['bonecos', 'Bonecos'], ['baralhos', 'Baralhos']];
+const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['sala', 'Salas criadas'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
@@ -44,8 +45,9 @@ export async function ajustarFoto(ficheiro, largura = 900, altura = 560, fundo =
   } finally { URL.revokeObjectURL(endereco); }
 }
 
-// boneco: tira as margens vazias e assenta os pés no mesmo sítio dos de origem (400×600, transparente)
-export async function ajustarBoneco(ficheiro) {
+// tira as margens vazias de uma imagem transparente e põe-na numa tela do tamanho certo.
+// base = onde assenta o fundo do desenho (sem base, fica ao centro); oco = o meio tem de ser transparente
+export async function recortar(ficheiro, { largura, altura, caixaL, caixaA, base, oco = false, esticar = false }) {
   const endereco = URL.createObjectURL(ficheiro);
   try {
     const img = new Image();
@@ -56,16 +58,19 @@ export async function ajustarBoneco(ficheiro) {
     const origem = nova(Math.round(img.naturalWidth * k), Math.round(img.naturalHeight * k)), o = origem.getContext('2d', { willReadFrequently: true });
     o.drawImage(img, 0, 0, origem.width, origem.height);
     const { data } = o.getImageData(0, 0, origem.width, origem.height);
+    const opaco = (x, y) => data[(y * origem.width + x) * 4 + 3] > 24;
     let x0 = origem.width, y0 = origem.height, x1 = -1, y1 = -1;
     for (let y = 0; y < origem.height; y++) for (let x = 0; x < origem.width; x++) {
-      if (data[(y * origem.width + x) * 4 + 3] > 24) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+      if (opaco(x, y)) { x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
     }
-    const canto = (x, y) => data[(y * origem.width + x) * 4 + 3] > 200;
-    if (x1 < 0 || (canto(0, 0) && canto(origem.width - 1, 0) && canto(0, origem.height - 1) && canto(origem.width - 1, origem.height - 1))) throw new Error('fundo');
-    const w = x1 - x0 + 1, h = y1 - y0 + 1, e = Math.min(360 / w, 500 / h);
-    const tela = nova(400, 600), t = tela.getContext('2d');
+    const d = origem.width - 1, f = origem.height - 1;
+    if (x1 < 0 || (opaco(0, 0) && opaco(d, 0) && opaco(0, f) && opaco(d, f))) throw new Error('fundo');
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (oco && opaco(x0 + (w >> 1), y0 + (h >> 1))) throw new Error('meio');
+    const e = Math.min(caixaL / w, caixaA / h), dw = esticar ? caixaL : w * e, dh = esticar ? caixaA : h * e;
+    const tela = nova(largura, altura), t = tela.getContext('2d');
     t.imageSmoothingQuality = 'high';
-    t.drawImage(origem, x0, y0, w, h, (400 - w * e) / 2, 550 - h * e, w * e, h * e);
+    t.drawImage(origem, x0, y0, w, h, (largura - dw) / 2, base ? base - dh : (altura - dh) / 2, dw, dh);
     for (const q of [0.9, 0.75, 0.6, 0.45]) {
       let dados = tela.toDataURL('image/webp', q);
       if (!dados.startsWith('data:image/webp')) dados = tela.toDataURL('image/png');
@@ -74,6 +79,27 @@ export async function ajustarBoneco(ficheiro) {
     throw new Error('foto demasiado pesada');
   } finally { URL.revokeObjectURL(endereco); }
 }
+
+// como se ajusta cada tipo de imagem, conforme o que se está a trocar
+const AJUSTES = {
+  boneco: (f) => recortar(f, { largura: 400, altura: 600, caixaL: 360, caixaA: 500, base: 550 }),
+  moldura: (f) => recortar(f, { largura: 300, altura: 300, caixaL: 300, caixaA: 300, oco: true, esticar: true }),
+  festa: (f) => recortar(f, { largura: 128, altura: 128, caixaL: 128, caixaA: 128 }),
+  caixa: (f) => ajustarFoto(f, 400, 400, false),
+  cortina: async (f) => {
+    // enche o ecrã todo: corta o que sobrar dos lados
+    const img = await createImageBitmap(f, { imageOrientation: 'from-image' });
+    const L = 600, A = 1100, e = Math.max(L / img.width, A / img.height);
+    const tela = Object.assign(document.createElement('canvas'), { width: L, height: A });
+    tela.getContext('2d').drawImage(img, (img.width - L / e) / 2, (img.height - A / e) / 2, L / e, A / e, 0, 0, L, A);
+    for (const q of [0.82, 0.65, 0.5, 0.35]) {
+      let dados = tela.toDataURL('image/webp', q);
+      if (!dados.startsWith('data:image/webp')) dados = tela.toDataURL('image/jpeg', q);
+      if (dados.length < 350_000) return dados;
+    }
+    throw new Error('foto demasiado pesada');
+  },
+};
 
 export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou }) {
   let aba = 'resumo', dados = null, busca = '', salto = 0, ficha = null, editar = null, pedido = 0;
@@ -134,14 +160,26 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         ${[['adultos', '🔞 Só para adultos', 'Picante, mas sem exageros'], ['semFiltros', '🔥 +18 Sem filtros', 'Muito mais atrevido']].map(([id, n, t]) => `<div class="linha-admin"><b>${n}</b><small>${r[id] ? 'Ligado' : 'Desligado'} · ${t}. Grátis, só para maiores de 18.</small>${botao('adminAdulto', r[id] ? 'Desligar' : 'Ligar', '', `data-v="${id}" data-on="${r[id] ? '' : '1'}"`)}</div>`).join('')}
         <b>Categorias do Farsante</b><div class="chips">${r.categorias.map((c) => `<button class="chip ${c.ativa ? 'on' : ''}" data-a="adminCategoria" data-v="${c.id}" data-on="${c.ativa ? '' : '1'}">${esc(c.nome)}</button>`).join('')}</div>`,
     },
-    bonecos: {
+    itens: {
       pedir: () => pedir('definicoes'),
-      html: (r) => `<p class="nota">Usa imagens com <b>fundo transparente</b> e o boneco de corpo inteiro. O tamanho é ajustado sozinho.</p>
-        <div class="bonecos-admin">${Object.keys(BONECOS_ORIGEM).map((k) => {
-          const foto = r.capas?.[k], id = k.slice(7), nome = ITEM[id]?.nome ?? `Boneco ${id}`;
-          return `<div class="linha-admin"><b>${esc(nome)}</b><img src="${esc(foto ?? BONECOS_ORIGEM[k])}" alt="">
-            <label class="mini ouro">📷 Trocar<input type="file" accept="image/*" data-capa="${k}" hidden></label>${foto ? botao('adminCapaOriginal', 'Original', '', `data-v="${k}"`) : ''}</div>`;
-        }).join('')}</div>`,
+      html: (r) => {
+        const carta = (k, nome, amostra) => `<div class="linha-admin"><b>${esc(nome)}</b>${amostra}
+          <label class="mini ouro">📷 Trocar<input type="file" accept="image/*" data-capa="${k}" hidden></label>${r.capas?.[k] ? botao('adminCapaOriginal', 'Original', '', `data-v="${k}"`) : ''}</div>`;
+        const img = (src, cls = '') => `<img class="${cls}" src="${esc(src)}" alt="">`;
+        const grupo = (titulo, nota, cartas) => `<b>${titulo}</b><p class="nota">${nota}</p><div class="itens-admin">${cartas}</div>`;
+        const de = (tipo) => ITENS.filter((i) => i.tipo === tipo);
+        return grupo('Bonecos', 'Corpo inteiro, com fundo transparente.', Object.keys(BONECOS_ORIGEM).map((k) => {
+          const id = k.slice(7);
+          return carta(k, ITEM[id]?.nome ?? `Boneco ${id}`, img(r.capas?.[k] ?? BONECOS_ORIGEM[k], 'am-boneco'));
+        }).join(''))
+          + grupo('Molduras', 'Um aro redondo, transparente por dentro e por fora. Nas listas de votação fica o brilho de origem.', de('moldura').map((i) => carta(`moldura-${i.id}`, i.nome,
+            `<span class="pv-moldura ${r.capas?.[`moldura-${i.id}`] ? '' : i.id}"><img src="${esc(IMG.avatares[0])}" alt="">${r.capas?.[`moldura-${i.id}`] ? img(r.capas[`moldura-${i.id}`], 'aro') : ''}</span>`)).join(''))
+          + grupo('Cortinas', 'O fundo que se desliza para ver o segredo. Imagem ao alto.', de('cortina').map((i) => carta(`cortina-${i.id}`, i.nome,
+            r.capas?.[`cortina-${i.id}`] ? img(r.capas[`cortina-${i.id}`], 'am-cortina') : `<span class="pv-cortina ${i.id}"></span>`)).join(''))
+          + grupo('Festejos', 'O que cai do ecrã quando ganhas. Um só objeto, com fundo transparente.', de('festa').map((i) => carta(`festa-${i.id}`, i.nome,
+            r.capas?.[`festa-${i.id}`] ? img(r.capas[`festa-${i.id}`], 'am-festa') : `<span class="pv-festa">${i.emoji}</span>`)).join(''))
+          + `<b>Títulos</b><p class="nota">São texto: escreve o nome novo. Vazio volta ao de origem.</p>${de('titulo').map((i) => `<div class="linha"><input class="campo" id="titulo-${i.id}" maxlength="24" value="${esc(r.titulos?.[i.id] ?? '')}" placeholder="${esc(NOMES_ORIGEM[i.id])}" aria-label="${esc(NOMES_ORIGEM[i.id])}">${botao('adminTitulo', 'Guardar', 'ouro', `data-v="${i.id}"`)}</div>`).join('')}`;
+      },
     },
     baralhos: {
       pedir: () => pedir('definicoes'),
@@ -193,9 +231,9 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       if (!ficheiro) return;
       aviso('A enviar a foto…');
       let imagem;
-      const caixa = campo.dataset.capa.startsWith('caixa-');
-      const boneco = campo.dataset.capa.startsWith('boneco-');
-      try { imagem = await (boneco ? ajustarBoneco(ficheiro) : caixa ? ajustarFoto(ficheiro, 400, 400, false) : ajustarFoto(ficheiro)); } catch (e) { return aviso(e.message === 'fundo' ? 'Essa imagem tem fundo. Pede ao ChatGPT fundo transparente (PNG).' : 'Não consegui abrir essa foto.'); }
+      const ajustar = AJUSTES[campo.dataset.capa.split('-')[0]] ?? ajustarFoto;
+      try { imagem = await ajustar(ficheiro); }
+      catch (e) { return aviso({ fundo: 'Essa imagem tem fundo. Pede ao ChatGPT fundo transparente (PNG).', meio: 'O meio da moldura tem de ser transparente.' }[e.message] ?? 'Não consegui abrir essa foto.'); }
       await mandarCapa(campo.dataset.capa, imagem);
     }));
   }
@@ -225,6 +263,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       if (d.on && !(await confirmar('Ligar conteúdo para adultos? A Stripe não gosta deste conteúdo e pode limitar a tua conta.'))) return;
       guardar({ [d.v]: !!d.on });
     },
+    adminTitulo: (d) => guardar({ titulo: d.v, nomeTitulo: $(`#titulo-${d.v}`).value }),
     adminDisposicao: (d) => guardar({ disposicao: d.v }),
     adminCapaOriginal: (d) => mandarCapa(d.v, null),
     adminRegistos: () => guardar({ registos: !dados.r.registos }),

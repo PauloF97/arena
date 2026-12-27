@@ -460,7 +460,11 @@ function premioLocal() {
 }
 function festejar() {
   const f = ITEM[hub.conta()?.eq.festa];
-  if (f) app.querySelectorAll('.confetis i').forEach((i) => { i.textContent = f.emoji; i.classList.add('emo'); });
+  if (f) app.querySelectorAll('.confetis i').forEach((i) => {
+    i.classList.add('emo');
+    if (!f.imagem) { i.textContent = f.emoji; return; }
+    i.append(Object.assign(document.createElement('img'), { src: f.imagem, alt: '', className: 'festa-img' }));
+  });
 }
 function ecraFim() {
   const r = E.ronda, res = E.res, n = nomes(), totais = n.map((x) => E.placar[x] ?? 0);

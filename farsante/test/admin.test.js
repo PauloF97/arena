@@ -87,6 +87,14 @@ test('painel: grelha ou lista, e a foto de capa de cada jogo', async () => {
   assert.equal((await adm('capa', { jogo: 'boneco-b-chef', imagem: jpeg })).capas['boneco-b-chef'], jpeg);
   assert.ok((await adm('capa', { jogo: 'boneco-99', imagem: jpeg })).erro);
   await adm('capa', { jogo: 'boneco-b-chef', imagem: null });
+  for (const k of ['moldura-m-ouro', 'cortina-c-lava', 'festa-f-coroas']) {
+    assert.equal((await adm('capa', { jogo: k, imagem: jpeg })).capas[k], jpeg);
+    await adm('capa', { jogo: k, imagem: null });
+  }
+  await adm('guardar', { titulo: 't-lenda', nomeTitulo: '  <b>Rei da festa  ' });
+  assert.equal((await api('config')).titulos['t-lenda'], 'bRei da festa/b'.replace('/b', ''));
+  await adm('guardar', { titulo: 't-lenda', nomeTitulo: '' });
+  assert.deepEqual((await api('config')).titulos, {});
 });
 
 // o Supabase (Deno) não tem Buffer sem o importar; no computador o erro não aparece

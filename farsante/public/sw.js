@@ -1,7 +1,7 @@
 // Guarda a aplicação no telemóvel: abre logo, sem esperar pelo servidor. Cada versão nova tem a sua cópia.
 const CACHE = 'jogatana-__VERSAO__';
 const AVULSOS = ['./', 'style.css', 'app.js', 'movimento.js', 'hub.js', 'loja.js', 'mercado.js', 'config.js', 'ligacao.js', 'catalogo.js', 'game.js', 'regras.js', 'words.js', 'testa.js', 'testa-palavras.js', 'grupo.js', 'grupo-cartas.js', 'images.js', 'vendor/qrcode.js', 'manifest.webmanifest',
-  'fonts/fredoka-latin-500-normal.woff2', 'fonts/fredoka-latin-600-normal.woff2', 'fonts/fredoka-latin-700-normal.woff2', 'img/mao.svg', 'img/icon-192.png', 'img/logo.webp', 'numero.js', 'img/jogo-numero.svg'];
+  'fonts/fredoka-latin-500-normal.woff2', 'fonts/fredoka-latin-600-normal.woff2', 'fonts/fredoka-latin-700-normal.woff2', 'img/mao.svg', 'img/icon-192.png', 'img/logo.webp', 'numero.js', 'proprios.js', 'img/jogo-numero.svg'];
 const IMAGENS = [...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `avatar${n}`), 'intro1', 'intro2', 'intro3', 'modo-classico', 'modo-desenho', 'modo-perguntas', 'jogo-farsante', 'jogo-testa', 'jogo-nunca', 'jogo-provavel',
   ...['chef', 'natal', 'pirata', 'bruxa', 'astro', 'rei', 'palhaco', 'ninja', 'vampiro', 'robo'].map((n) => `b-${n}`),
   ...['festa', 'natal', 'lugares', 'comida', 'celebridades', 'passatempos', 'familia', 'educacao', 'futebol', 'natureza', 'personagens', 'profissoes', 'animais', 'cinema', 'marcas', 'atletas', 'halloween', 'namoro'].map((c) => `cat-${c}`)]

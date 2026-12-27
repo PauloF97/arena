@@ -12,7 +12,7 @@ export function previa(item) {
   if (item.tipo === 'moldura') return `<span class="pv-moldura ${item.id}"><img src="${IMG.avatares[0]}" alt="" loading="lazy"></span>`;
   if (item.tipo === 'cortina') return `<span class="pv-cortina ${item.id}"></span>`;
   if (item.tipo === 'titulo') return `<span class="pv-titulo">${item.nome}</span>`;
-  return `<span class="pv-festa">${item.emoji}</span>`;
+  return `<span class="pv-festa">${item.imagem ? `<img class="festa-img" src="${item.imagem.replace(/"/g, '&quot;')}" alt="">` : item.emoji}</span>`;
 }
 
 export function criarLoja({ fotoCaixa, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas }) {
