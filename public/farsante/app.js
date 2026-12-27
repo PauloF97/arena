@@ -19,6 +19,7 @@ const ICONES = {
   telefones: '<rect x="8" y="6" width="11" height="16" rx="2.500"/><path d="M5 17V5a3 3 0 0 1 3-3h8"/>',
   cima: '<path d="M3 16l9-9 9 9"/>',
   seta: '<path d="M4 12h15M13 5l7 7-7 7"/>',
+  fechar: '<path d="M5 5l14 14M19 5 5 19"/>',
 };
 const icone = (n) => `<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[n]}</svg>`;
 
@@ -46,6 +47,33 @@ function aviso(msg) {
   clearTimeout(aviso.t); aviso.t = setTimeout(() => a.classList.remove('on'), 2600);
 }
 
+// há uma ronda a decorrer? (protege contra fechar sem querer)
+const RONDA = ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto'];
+const emRonda = () => RONDA.includes(E.ecra) || (E.ecra === 'sala' && !!E.sala && E.sala.fase !== 'sala' && E.sala.fase !== 'fim');
+const NA_ARENA = location.pathname.startsWith('/farsante');
+
+// caixa de confirmação própria (no lugar do confirm() do browser)
+function perguntar(titulo, texto, sim, aoSim) {
+  document.getElementById('dialogo')?.remove();
+  const d = document.createElement('div');
+  d.id = 'dialogo';
+  d.innerHTML = `<div class="veu"></div><div class="caixa" role="alertdialog" aria-modal="true"><h2>${titulo}</h2><p>${texto}</p><button class="btn claro" data-d="nao">Continuar a jogar</button><button class="btn fantasma" data-d="sim">${sim}</button></div>`;
+  d.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-d]');
+    if (!b && !e.target.classList.contains('veu')) return;
+    d.remove();
+    if (b?.dataset.d === 'sim') aoSim();
+  });
+  document.body.append(d);
+  d.querySelector('[data-d=nao]').focus();
+}
+// ecrã inteiro nos momentos de arranque (o browser só deixa depois de um toque)
+function ecraInteiro() {
+  if (document.fullscreenElement || !matchMedia('(pointer: coarse)').matches || matchMedia('(display-mode: standalone)').matches) return;
+  try { document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {}); } catch { /* sem suporte */ }
+}
+addEventListener('beforeunload', (e) => { if (emRonda()) { e.preventDefault(); e.returnValue = ''; } });
+
 // monta um ecrã; chave igual = não mexe (para não apagar o que a pessoa está a escrever/desenhar)
 function ecra(chave, classe, html) {
   if (chave && chave === chaveAtual) return false;
@@ -53,6 +81,8 @@ function ecra(chave, classe, html) {
   chaveAtual = chave ?? '';
   app.className = classe;
   app.innerHTML = html;
+  if (emRonda()) app.querySelectorAll('[data-a=voltar]').forEach((b) => { b.innerHTML = icone('fechar'); b.setAttribute('aria-label', 'Sair do jogo'); });
+  app.classList.remove('entra'); void app.offsetWidth; app.classList.add('entra');
   window.scrollTo(0, 0);
   return true;
 }
@@ -78,7 +108,7 @@ function ecraJogadores() {
   const um = E.separador === 'um';
   const lista = E.nomes.map((n, i) => `<div class="pilula nome"><span class="num">${i + 1}</span><input data-nome="${i}" value="${esc(n)}" maxlength="14" autocomplete="off" placeholder="Nome do jogador ${i + 1}">${E.nomes.length > MIN_JOGADORES ? `<button class="x" data-a="tirar" data-i="${i}" aria-label="Remover">✕</button>` : ''}</div>`).join('');
   const preenchidos = E.nomes.filter((n) => n.trim()).length;
-  ecra(null, 'grelha', `<header class="topo">${E.temHome ? `<button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>` : '<span class="icb"></span>'}<h1>Jogadores</h1><span class="icb"></span></header>
+  ecra(null, 'grelha', `<header class="topo">${E.temHome || NA_ARENA ? `<button class="icb" data-a="voltar" aria-label="${E.temHome ? 'Voltar' : 'Voltar à Arena'}">${icone('voltar')}</button>` : '<span class="icb"></span>'}<h1>Jogadores</h1><span class="icb"></span></header>
     <div class="abas"><button class="${um ? 'on' : ''}" data-a="aba" data-v="um">${icone('telefone')} Um dispositivo</button><button class="${um ? '' : 'on'}" data-a="aba" data-v="multi">${icone('telefones')} Multidispositivo</button></div>
     ${um ? `<div class="lista">${lista}${E.nomes.length < MAX_JOGADORES ? '<button class="pilula mais" data-a="juntar"><span>＋</span> Adicionar jogador</button>' : ''}</div>
       <footer>${botao('continuarNomes', 'Continuar', 'claro', preenchidos < MIN_JOGADORES ? 'disabled' : '')}<small>Mínimo ${MIN_JOGADORES} jogadores para começar</small></footer>`
@@ -102,7 +132,7 @@ function ecraInicio() {
 }
 
 const TUTORIAL = [
-  ['Revela o teu <mark>papel</mark>', 'Desliza para cima.<br>Palavra secreta ou impostor?', () => `<div class="tut-cartas"><span class="c1"><img src="${avatar(2)}" alt="">${icone('cima')}</span><span class="c2"><img src="${avatar(1)}" alt="">${icone('cima')}</span></div>`],
+  ['Revela o teu <mark>papel</mark>', 'Toca na carta para a virar.<br>Podes ver quantas vezes quiseres.', () => `<div class="tut-cartas"><span class="c1"><img src="${avatar(2)}" alt="">${icone('cima')}</span><span class="c2"><img src="${avatar(1)}" alt="">${icone('cima')}</span></div>`],
   ['Dá uma <mark>pista</mark>', 'No Clássico, diz a tua pista.<br>No Desenho, desenha-a.', () => `<div class="tut-palavra">Palavra secreta: <b>Banana</b></div><div class="tut-cartas peq"><span class="c3"><img src="${IMG.modos.classico}" alt="">CLÁSSICO</span><span class="c2"><img src="${IMG.modos.desenho}" alt="">DESENHO</span></div>`],
   ['Encontra o <mark>impostor</mark>', 'Quem está a fingir?<br>Vota para venceres!', () => `<div class="tut-palavra">Palavra secreta: <b>Banana</b></div><div class="tut-imp"><span><img src="${avatar(1)}" alt=""><i>Beto<b>IMPOSTOR</b></i></span><p>Os jogadores<br><b>vencem!</b></p></div>`],
 ];
@@ -136,35 +166,42 @@ function segredo(p) {
 }
 const COMO_REVELAR = { classico: 'para revelar a palavra secreta', desenho: 'para revelar a palavra secreta', perguntas: 'para veres a tua pergunta' };
 
-// ecrã "desliza para cima": a cortina colorida sobe e mostra o segredo; ao largar, volta a tapar
+// carta 3D: toca para virar e ver o segredo; toca outra vez para esconder. Podes ver quantas vezes quiseres antes de passar.
 function ecraSegredo(chave, i, nome, p, modo, depois) {
-  if (!ecra(chave, 'revelar', `<div class="fundo-seg">${segredo(p)}</div>
-    <div class="cortina cor${i % 8}">
-      <button class="icb voltar" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
-      <img class="boneco" src="${avatar(i)}" alt="">
-      <div class="placa">${esc(nome)}</div>
-      <div class="antes"><div class="gesto"><span></span><img src="${IMG.mao}" alt=""></div><div class="dica-gesto">Desliza para cima<br>${COMO_REVELAR[modo]}</div></div>
-      <div class="depois">${depois}</div>
-    </div>`)) return;
-  const cortina = $('.cortina'), fundo = $('.fundo-seg');
-  let y0 = null, dy = 0, visto = false;
-  const mover = (v) => { dy = v; cortina.style.transform = `translateY(${-v}px)`; };
-  const largar = () => {
-    if (y0 == null) return;
-    y0 = null; cortina.classList.remove('a-arrastar'); mover(0);
-    if (visto) cortina.classList.add('visto');
+  const que = modo === 'perguntas' ? 'a minha pergunta' : 'o meu segredo';
+  if (!ecra(chave, 'revelar', `<div class="fundo-rev cor${i % 8}" data-estado="tapada">
+    <button class="icb voltar" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
+    <div class="cena"><div class="carta" role="button" tabindex="0" aria-label="Virar a carta">
+      <div class="face frente"><img class="boneco" src="${avatar(i)}" alt=""><div class="placa">${esc(nome)}</div><small class="toque">Toca para virar</small></div>
+      <div class="face verso">${segredo(p)}<small class="toque">Toca para esconder</small></div>
+    </div></div>
+    <div class="rodape-rev">
+      <button class="btn claro ver" data-seg="virar"><span class="t-ver">👁 Ver ${que}</span><span class="t-esc">🙈 Esconder</span></button>
+      <div class="depois">${depois.replace(/<span class="chev">.*?<\/span>/, '')}<button class="btn fantasma" data-seg="virar">👁 Ver outra vez</button></div>
+    </div>
+  </div>`)) return;
+  const raiz = $('.fundo-rev'), cena = $('.cena'), carta = $('.carta');
+  let viu = false;
+  const estado = (e) => { raiz.dataset.estado = e; carta.style.setProperty('--rx', '0deg'); carta.style.setProperty('--ry', '0deg'); };
+  const virar = () => {
+    if (raiz.dataset.estado === 'aberta') return estado('vista');
+    viu = true; vibrar(25); estado('aberta');
   };
-  cortina.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, input, textarea, canvas, .depois')) return;
-    y0 = e.clientY; cortina.classList.add('a-arrastar'); cortina.setPointerCapture(e.pointerId);
+  raiz.addEventListener('click', (e) => { if (e.target.closest('.carta, [data-seg=virar]')) virar(); });
+  carta.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); virar(); } });
+  // inclina a carta com o dedo (efeito 3D)
+  cena.addEventListener('pointermove', (e) => {
+    if (raiz.dataset.estado === 'aberta') return;
+    const r = cena.getBoundingClientRect();
+    carta.style.setProperty('--ry', `${((e.clientX - r.left) / r.width - 0.5) * 26}deg`);
+    carta.style.setProperty('--rx', `${-((e.clientY - r.top) / r.height - 0.5) * 22}deg`);
   });
-  cortina.addEventListener('pointermove', (e) => {
-    if (y0 == null) return;
-    mover(Math.max(0, Math.min(fundo.offsetHeight, y0 - e.clientY)));
-    if (!visto && dy > fundo.offsetHeight * 0.6) { visto = true; vibrar(30); }
-  });
-  cortina.addEventListener('pointerup', largar);
-  cortina.addEventListener('pointercancel', largar);
+  cena.addEventListener('pointerleave', () => { if (raiz.dataset.estado !== 'aberta') estado(raiz.dataset.estado); });
+  // se o ecrã for para segundo plano com o segredo à vista, esconde-o
+  const esconder = () => { if (document.hidden && raiz.dataset.estado === 'aberta') estado('vista'); };
+  document.addEventListener('visibilitychange', esconder, { once: false });
+  const limpar = new MutationObserver(() => { if (!document.body.contains(raiz)) { document.removeEventListener('visibilitychange', esconder); limpar.disconnect(); } });
+  limpar.observe(app, { childList: true });
 }
 
 /* ---------- um dispositivo ---------- */
@@ -303,6 +340,14 @@ function ecraVoto() {
 }
 
 // res: { impostores, apanhados, palavra, perguntaImp, total, palpite, reviravolta, porJogador }
+function confete() {
+  const c = document.createElement('div');
+  c.className = 'confete';
+  const cores = ['#ffc21c', '#ff6fae', '#4bbf1f', '#35a8ff', '#fff'];
+  c.innerHTML = Array.from({ length: 46 }, (_, k) => `<i style="left:${(k * 37) % 100}%;background:${cores[k % 5]};animation-delay:${(k % 9) * 0.12}s;animation-duration:${2.2 + (k % 5) * 0.35}s;--dx:${((k * 53) % 90) - 45}px;--r:${(k * 71) % 720}deg"></i>`).join('');
+  app.append(c);
+  setTimeout(() => c.remove(), 5000);
+}
 function corpoFim(nomesL, res) {
   const { impostores: imps, total, palpite, reviravolta, porJogador } = res;
   const titulo = reviravolta ? 'Reviravolta!' : res.apanhados ? 'Os jogadores<br>vencem!' : imps.length > 1 ? 'Os impostores<br>vencem!' : 'O impostor<br>vence!';
@@ -319,6 +364,7 @@ function ecraFim() {
   const r = E.ronda;
   const res = { impostores: impostores(r), apanhados: E.resultado, palavra: r.palavra, perguntaImp: r.perguntaImp, palpite: E.palpite, reviravolta: r.reviravolta, porJogador: r.porJogador };
   ecra(null, `grelha ${r.reviravolta ? '' : E.resultado ? 'ganhou' : 'perdeu'}`, `${topo()}${corpoFim(nomes(), res)}<footer>${botao('comecar', 'Jogar outra vez', 'claro')}${botao('inicio', 'Início', 'fantasma')}</footer>`);
+  if (E.resultado && !r.reviravolta) confete();
 }
 
 /* ---------- multidispositivo ---------- */
@@ -459,6 +505,7 @@ function ecraSala() {
   const r = s.resultado;
   ecra(`fim${s.ronda}-${s.anfitriao}`, `grelha ${r.reviravolta ? '' : r.apanhados ? 'ganhou' : 'perdeu'}`, `${cab('Sala ' + s.codigo)}${corpoFim(n, r)}
     <footer>${manda ? botao('iniciarSala', 'Jogar outra vez', 'claro') + botao('voltarSala', 'Voltar à sala', 'fantasma') : '<small>À espera do anfitrião…</small>'}</footer>`);
+  if (r.apanhados && !r.reviravolta) confete();
 }
 
 /* ---------- ações ---------- */
@@ -550,18 +597,20 @@ function voltar() {
   if ($('#folha').innerHTML) return folha(null);
   const e = E.ecra;
   if (e === 'sala' && E.aAdivinhar === E.sala.ronda && E.sala.fase !== 'fim') { E.aAdivinhar = null; return desenhar(); }
-  if (e === 'sala') { if (E.sala.fase === 'sala' || confirm('Sair da sala?')) sairSala(); return; }
+  if (e === 'sala') { if (E.sala.fase === 'sala' || E.sala.fase === 'fim') sairSala(); else perguntar('Sair do jogo?', 'Se saíres agora, deixas a ronda a meio.', 'Sair do jogo', sairSala); return; }
   if (e === 'adivinhar') return ir('conversa');
-  if (e === 'passar' || e === 'desenhar' || e === 'entrega' || e === 'conversa' || e === 'voto') { if (confirm('Abandonar esta ronda?')) ir('opcoes'); return; }
+  if (e === 'passar' || e === 'desenhar' || e === 'entrega' || e === 'conversa' || e === 'voto') { perguntar('Sair do jogo?', 'A ronda atual perde-se.', 'Sair do jogo', () => ir('opcoes')); return; }
   const destino = { jogadores: E.temHome ? 'inicio' : null, opcoes: 'inicio', fim: 'inicio', criar: 'jogadores', entrar: 'jogadores' }[e];
-  if (destino) ir(destino);
+  if (destino) return ir(destino);
+  if (NA_ARENA && (e === 'jogadores' || e === 'inicio' || e === 'intro')) location.assign('/');
 }
 // o botão "voltar" do Android anda para o ecrã anterior em vez de fechar a aplicação
 history.pushState(null, '');
-addEventListener('popstate', () => { history.pushState(null, ''); voltar(); });
+addEventListener('popstate', () => { history.pushState(null, ''); if (document.getElementById('dialogo')) { document.getElementById('dialogo').remove(); return; } voltar(); });
 
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-a]');
+  if (el && ['comecar', 'iniciarSala', 'criarSala', 'entrarSala', 'continuarNomes'].includes(el.dataset.a)) ecraInteiro();
   if (el && !el.disabled) ACOES[el.dataset.a]?.(el.dataset, el);
 });
 document.addEventListener('input', (e) => {

@@ -208,3 +208,61 @@ video { width: 100%; border-radius: 24px; }
   .placa { font-size: 26px; padding: 10px 24px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ===== carta 3D para ver o segredo ===== */
+.fundo-rev { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; padding: calc(env(safe-area-inset-top) + 10px) 20px calc(env(safe-area-inset-bottom) + 16px); background: radial-gradient(circle at 50% 30%, #fff6 0, transparent 40%), radial-gradient(circle at 50% 30%, var(--a) 20%, var(--b) 80%); overflow: hidden; }
+.fundo-rev .voltar { align-self: flex-start; color: #000; z-index: 3; }
+.cena { flex: 1 1 0; min-height: 0; width: 100%; display: grid; place-items: center; perspective: 1100px; }
+.carta { position: relative; width: min(84vw, 340px); height: min(54dvh, 470px); transform-style: preserve-3d; transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); transition: transform .75s cubic-bezier(.2, .9, .25, 1.15); cursor: pointer; animation: cartaFlutua 3.4s ease-in-out infinite; }
+[data-estado=aberta] .carta { transform: rotateY(180deg); animation: none; }
+.face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; border-radius: 34px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 22px; text-align: center; box-shadow: 0 30px 50px -18px #0007, 0 0 0 5px #fff8 inset; }
+.frente { background: linear-gradient(160deg, #ffffff40, #0000001c), linear-gradient(var(--a), var(--b)); border: 3px solid #fff9; }
+.frente .boneco { flex: 1 1 0; min-height: 0; width: 100%; object-fit: contain; filter: drop-shadow(0 14px 10px #0005); transform: translateZ(40px); }
+.frente .placa { min-width: 0; width: 100%; padding: 10px 16px; font-size: 30px; transform: translateZ(26px); }
+.verso { transform: rotateY(180deg); background: #fff; color: var(--tinta); }
+.verso h3 { font-size: clamp(34px, 11vw, 50px); line-height: 1.05; overflow-wrap: anywhere; }
+.verso h3.perg { font-size: clamp(22px, 6.4vw, 30px); }
+.verso p { font-size: 19px; line-height: 1.4; }
+.verso .ic-seg.roxo { color: #7a55e0; } .verso .ic-seg.vermelho { color: #e03a4e; }
+.toque { font-size: 15px; opacity: .65; font-weight: 600; }
+.rodape-rev { width: 100%; min-height: 150px; display: flex; flex-direction: column; justify-content: flex-end; gap: 10px; padding-top: 14px; }
+.rodape-rev .depois { display: none; flex-direction: column; align-items: center; gap: 10px; height: auto; }
+.rodape-rev .depois p { color: #000; font-size: 20px; font-weight: 700; text-align: center; }
+.rodape-rev .depois .btn.fantasma { color: #000; border-color: #0005; background: #ffffff55; min-height: 44px; font-size: 17px; }
+.ver .t-esc, [data-estado=aberta] .ver .t-ver { display: none; }
+[data-estado=aberta] .ver .t-esc { display: inline; }
+[data-estado=vista] .ver { display: none; }
+[data-estado=vista] .rodape-rev .depois { display: flex; animation: sobe .45s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+@keyframes cartaFlutua { 50% { transform: translateY(-8px) rotateX(3deg) rotateY(-3deg); } }
+
+/* ===== animações de entrada ===== */
+#app.entra:not(.revelar) > * { animation: sobe .5s cubic-bezier(.2, .9, .3, 1.2) backwards; }
+#app.entra > :nth-child(2) { animation-delay: .05s !important; } #app.entra > :nth-child(3) { animation-delay: .1s !important; }
+#app.entra > :nth-child(4) { animation-delay: .15s !important; } #app.entra > :nth-child(5) { animation-delay: .2s !important; }
+#app.entra > :nth-child(n+6) { animation-delay: .25s !important; }
+@keyframes sobe { from { opacity: 0; transform: translateY(26px) scale(.96); } }
+#app .boneco, #app .arte { animation: flutua 3.2s ease-in-out infinite; transform-origin: 50% 100%; }
+.carta .boneco { animation: none; }
+@keyframes flutua { 50% { transform: translateY(-7px) rotate(1.2deg); } }
+.btn { transition: transform .12s, box-shadow .12s; }
+.btn:active { transform: translateY(3px) scale(.98); }
+.btn.claro { box-shadow: 0 0 0 4px #0003, 0 8px 0 #0002, 0 12px 18px #0004; }
+.cartao, .modo, .cat, .chip { transition: transform .15s; } .cartao:active, .modo:active, .cat:active { transform: scale(.96); }
+.modo.on, .cat.on { animation: pop .35s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes pop { 40% { transform: scale(1.07); } }
+.veredicto { animation: veredicto .8s cubic-bezier(.2, 1.4, .4, 1) .1s backwards; }
+@keyframes veredicto { from { opacity: 0; transform: scale(.3) rotate(-8deg); } }
+.revelados figure { animation: sobe .6s cubic-bezier(.2, 1.3, .4, 1) .4s backwards; }
+
+/* confete */
+.confete { position: fixed; inset: 0; overflow: hidden; pointer-events: none; z-index: 20; }
+.confete i { position: absolute; top: -14px; width: 10px; height: 16px; border-radius: 3px; animation: cai linear forwards; }
+@keyframes cai { to { transform: translate(var(--dx), 105dvh) rotate(var(--r)); opacity: .9; } }
+
+/* caixa de confirmação */
+#dialogo { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 22px; }
+#dialogo .veu { position: absolute; inset: 0; background: #0009; animation: esmaece .2s; }
+#dialogo .caixa { position: relative; width: min(100%, 360px); display: flex; flex-direction: column; gap: 12px; padding: 26px 22px 22px; border-radius: 30px; background: linear-gradient(160deg, #3d2d8a, var(--tinta)); border: 2px solid #fff3; text-align: center; box-shadow: 0 30px 60px #000a; animation: sobe .3s cubic-bezier(.2, 1.3, .4, 1); }
+#dialogo h2 { font-size: 28px; } #dialogo p { font-size: 18px; opacity: .85; margin-bottom: 6px; }
+@keyframes esmaece { from { opacity: 0; } }
+#dialogo .veu { z-index: 1; } #dialogo .caixa { z-index: 2; }

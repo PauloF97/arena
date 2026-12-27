@@ -1521,3 +1521,27 @@ body.in-duel{overflow:hidden;overscroll-behavior:none}
 
 /* Farsante: mosaico no lobby */
 a.gtile{text-decoration:none}.fs-art{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:100%;padding-top:6px}.fs-art img{height:58px;width:auto;object-fit:contain}.fs-art img:nth-child(2){height:64px}
+
+/* ===== comportamento de aplicacao ===== */
+html{overscroll-behavior-y:none;-webkit-text-size-adjust:100%}
+body{-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
+button,a,.gtile,.tabbar button{touch-action:manipulation}
+body{user-select:none;-webkit-user-select:none}input,textarea,select,.selectable{user-select:text;-webkit-user-select:text}
+.topbar{padding-top:env(safe-area-inset-top)}
+.backb{margin-right:6px;flex:none;display:grid;place-items:center;animation:backIn .25s cubic-bezier(.2,1.4,.4,1)}
+@keyframes backIn{from{opacity:0;transform:translateX(-10px) scale(.7)}}
+.fsfab{background:#14161fdd;backdrop-filter:blur(6px)}
+.quit .qbox{width:min(92vw,340px);text-align:center;display:flex;flex-direction:column;gap:10px;animation:qPop .35s cubic-bezier(.2,1.4,.4,1)}
+.quit .qico{font-size:44px;line-height:1}.quit h3{margin:0;font-size:22px}.quit p{margin:0 0 6px;color:var(--mute,#9aa3b5)}
+@keyframes qPop{from{opacity:0;transform:perspective(700px) rotateX(18deg) scale(.85)}}
+
+/* ===== animacoes 3D ===== */
+main.inroom{animation:roomIn .55s cubic-bezier(.2,.9,.3,1) backwards;transform-origin:50% 0}
+@keyframes roomIn{from{opacity:0;transform:perspective(900px) rotateX(9deg) translateY(28px) scale(.96)}}
+.gtile{animation:tileIn .5s cubic-bezier(.2,1.2,.4,1) backwards;transition:transform .18s,border-color .18s;transform-style:preserve-3d}
+.gtiles .gtile:nth-child(2){animation-delay:.04s}.gtiles .gtile:nth-child(3){animation-delay:.08s}.gtiles .gtile:nth-child(4){animation-delay:.12s}.gtiles .gtile:nth-child(n+5){animation-delay:.16s}
+@keyframes tileIn{from{opacity:0;transform:perspective(600px) rotateX(14deg) translateY(18px) scale(.94)}}
+.gtile:active{transform:perspective(600px) rotateX(5deg) scale(.96)}
+.gtile .gt-art{transition:transform .25s}.gtile:hover .gt-art{transform:translateZ(20px) scale(1.04)}
+.btn{transition:transform .12s,filter .12s}.btn:active{transform:translateY(2px) scale(.98)}
+@media (prefers-reduced-motion:reduce){main.inroom,.gtile,.backb{animation:none}}

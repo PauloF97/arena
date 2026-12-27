@@ -54,7 +54,7 @@ function onMsg(m) {
       if (!loggedIn() || S.room || S.create || S.earn || S.view === 'profile' || S.view === 'admin') { updateWallet(); return; } // em jogo ou a criar torneio: nao refazer o ecra (mataria as animacoes)
       break;
     case 'room': {
-      if (!S.room || S.room.room.id !== m.room.id) { S.seen.clear(); S.lastKey = ''; }
+      if (!S.room || S.room.room.id !== m.room.id) { S.seen.clear(); S.lastKey = ''; enterGame(); trapBack(); }
       if (m.room.commit && m.room.status !== 'finished' && !S.commits[m.room.id]) S.commits[m.room.id] = m.room.commit;
       const gk = m.game?.game === 'stop' && m.game.phase === 'write' ? { ...m.game, mine: null, filled: null } : m.game;
       const key = JSON.stringify([m.room.status, m.room.filled, m.room.countdownEnd, m.room.players, gk, m.result, m.room.tour, m.room.series]);
@@ -198,7 +198,8 @@ function header() {
   const items = [['lobby', 'nav.rooms', IC.lobby], ...(S.config?.duelo === false ? [] : [['duelo', 'nav.duelo', IC.duelo]]), ['leagues', 'nav.leagues', IC.leagues], ['shop', 'nav.shop', IC.shop], ['profile', 'nav.profile', IC.profile], ['help', 'nav.help', IC.help], ...(S.profile?.admin ? [['admin', 'nav.admin', IC.admin]] : [])];
   const name = S.user?.name ?? '…';
   const langs = Object.entries(LANGS).map(([k, l]) => `<option value="${k}" ${k === getLang() ? 'selected' : ''}>${l}</option>`).join('');
-  const logo = `<a class="logo" href="#/" data-act="nav" data-v="lobby"><svg class="chiplogo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset="1" stop-color="#d9951a"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="#c8102e"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="7.5" stroke-dasharray="14 14.05"/><circle cx="50" cy="50" r="33" fill="#0b1020" stroke="url(#lg)" stroke-width="4"/><path d="M50 30 66 68H56.5L53.6 60.5H46.4L43.5 68H34Z" fill="url(#lg)"/></svg><span class="wm">ARENA<small>PLAY</small></span></a>`;
+  const backB = !inRoom && (S.view !== 'lobby' || (S.gfilter && S.gfilter !== 'all')) ? `<button class="icon backb" data-act="appback" aria-label="${t('back.aria')}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>` : '';
+  const logo = backB + `<a class="logo" href="#/" data-act="nav" data-v="lobby"><svg class="chiplogo" viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe9a6"/><stop offset="1" stop-color="#d9951a"/></linearGradient></defs><circle cx="50" cy="50" r="46" fill="#c8102e"/><circle cx="50" cy="50" r="46" fill="none" stroke="#fff" stroke-width="7.5" stroke-dasharray="14 14.05"/><circle cx="50" cy="50" r="33" fill="#0b1020" stroke="url(#lg)" stroke-width="4"/><path d="M50 30 66 68H56.5L53.6 60.5H46.4L43.5 68H34Z" fill="url(#lg)"/></svg><span class="wm">ARENA<small>PLAY</small></span></a>`;
   const offline = S.connected ? '' : `<div class="offline">${t('reconnecting')}</div>`;
   if (inRoom) return `<header class="topbar"><div class="tb-in">${logo}<div class="sp"></div><div class="balpill static"><span class="coin">F</span>${bal}<small class="dim"> fichas</small></div>
     <button class="icon" data-act="sound" aria-label="sound">${isMuted() ? '🔇' : '🔊'}</button></div>${offline}</header>`;
@@ -369,13 +370,32 @@ function lobbyView() {
   return hero + refillBanner() + bonusBanner() + communitySection() + `<h2 class="gtitle">${t('gt.all')}</h2><div class="gtiles">${gkeys.map((g) => gameTile(g, playing)).join('')}${farsanteTile()}</div>`;
 }
 
+/* ---------- como uma aplicacao: jogo em ecra inteiro, X com confirmacao, seta para recuar ---------- */
+function enterGame() {
+  S.immersive = true; document.documentElement.classList.add('immersive');
+  try { if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {}); } catch {}
+}
+const quitView = () => `<div class="overlay quit" data-act="quit-no"><div class="panel qbox" role="alertdialog" aria-modal="true"><div class="qico">🚪</div><h3>${t('quit.title')}</h3><p>${t('quit.text')}</p><button class="btn" data-act="quit-no">${t('quit.stay')}</button><button class="btn ghost" data-act="quit-yes">${t('quit.leave')}</button></div></div>`;
+const trapBack = () => { try { history.pushState({ arena: 1 }, ''); } catch {} };
+function appBack() {
+  if (S.quit) { S.quit = false; render(); return true; }
+  if (S.room) { if (S.room.room.status === 'playing') { S.quit = true; render(); } else if (S.room.room.status === 'finished') { S.room = null; S.lastKey = ''; render(); } else { setImmersive(false); send({ t: 'leave' }); } return true; }
+  if (S.create) { S.create = null; render(); return true; }
+  if (S.earn) { S.earn = false; S.adCur = null; render(); return true; }
+  if (S.view !== 'lobby') { S.view = 'lobby'; render(); window.scrollTo(0, 0); return true; }
+  if (S.gfilter && S.gfilter !== 'all') { S.gfilter = 'all'; render(); window.scrollTo(0, 0); return true; }
+  return false;
+}
+addEventListener('popstate', () => { appBack(); });
+addEventListener('beforeunload', (e) => { if (S.room?.room.status === 'playing') { e.preventDefault(); e.returnValue = ''; } });
+
 /* ---------- sala de espera ---------- */
 function setImmersive(on) {
   S.immersive = on; document.documentElement.classList.toggle('immersive', on);
   try { if (on) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => {}); else if (document.fullscreenElement) document.exitFullscreen?.(); } catch {}
   render();
 }
-document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.immersive) { S.immersive = false; document.documentElement.classList.remove('immersive'); render(); } });
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && S.immersive && !S.room) { S.immersive = false; document.documentElement.classList.remove('immersive'); render(); } });
 /* arrastar cartas livremente: levanta, segue o dedo e joga ao largar sobre a mesa */
 let drag = null;
 document.addEventListener('pointerdown', (e) => {
@@ -765,7 +785,7 @@ function roomView() {
   const bar = room.tour ? tourBar(room) : room.series && room.status !== 'open' && room.status !== 'countdown' ? seriesBar(room) : '';
   const inter = room.tour?.inter && !room.tour.inter.last && room.status === 'playing' ? interView(room) : '';
   const sinter = room.series?.inter && !room.series.inter.last && room.status === 'playing' ? seriesInter(room) : '';
-  const fsb = `<button class="fsfab" data-act="fs" aria-label="${t('fs.title')}">${S.immersive ? '✕' : '⛶'}</button>`;
+  const fsb = `<button class="fsfab" data-act="quit" aria-label="${t('quit.aria')}">✕</button>`;
   return fsb + head + bar + body + renSheet(room, game) + inter + sinter + (room.status === 'finished' ? resultView(room) : '');
 }
 
@@ -1022,6 +1042,7 @@ document.addEventListener('keydown', (e) => {
   if (i < all.length - 1) all[i + 1].focus(); else e.target.blur();
 });
 function render() {
+  if (!S.room && S.immersive) { S.immersive = false; document.documentElement.classList.remove('immersive'); }
   const ae = document.activeElement, keep = ae?.classList?.contains('stin') ? [ae.dataset.i, ae.selectionStart] : null;
   try { renderInner(); } finally { if (keep) { const el = document.querySelector(`.stin[data-i="${keep[0]}"]`); if (el) { el.focus(); try { el.setSelectionRange(keep[1], keep[1]); } catch {} } } }
 }
@@ -1047,7 +1068,7 @@ function renderInner() {
   else body = lobbyView();
   { const q = S.profile?.eq ?? {}, d = document.documentElement.dataset; d.deck = q.deck ?? 'dk-blue'; d.table = q.table ?? 'tb-green'; d.pieces = q.pieces ?? 'pc-classic'; if (S.room?.room.theme) d.table = S.room.room.theme; }
   $app.classList.toggle('in-room', !!S.room);
-  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '') + (S.order && !S.room ? orderModal(S, { t, esc }) : '') + (S.friends && !S.room ? friendsModal() : '') + flView() + tradeView(S, prctx()) + prizeModal(S, prctx()) + pmView(S, sctx()) + teamView(S, sctx()) + finvView() + pubView() + replayView() + tutView(S, { esc, getLang, gameLabel, gameArt });
+  $app.innerHTML = header() + `<main class="${S.room ? 'inroom' : ''}">${body}</main>` + (S.room ? '' : footerHtml()) + (S.create && !S.room && S.config ? createView() : '') + (S.earn && !S.room ? earnView() : '') + (S.quit && S.room ? quitView() : '') + (S.order && !S.room ? orderModal(S, { t, esc }) : '') + (S.friends && !S.room ? friendsModal() : '') + flView() + tradeView(S, prctx()) + prizeModal(S, prctx()) + pmView(S, sctx()) + teamView(S, sctx()) + finvView() + pubView() + replayView() + tutView(S, { esc, getLang, gameLabel, gameArt });
   if (S.boxOpen && !S.room) $app.insertAdjacentHTML('beforeend', boxModal(S, ctxUI()));
   if ((S.sell || S.mbuy || S.resModal) && !S.room) $app.insertAdjacentHTML('beforeend', marketModals(S, ctxUI()));
   const w = $app.querySelector('[data-wallet]');
@@ -1085,11 +1106,15 @@ $app.addEventListener('click', (e) => {
   if (a === 'join') { sfx.chip(); send({ t: 'join', roomId: el.dataset.id }); }
   else if (a === 'leave') { setImmersive(false); send({ t: 'leave' }); }
   else if (a === 'fs') setImmersive(!S.immersive);
+  else if (a === 'appback') { appBack(); }
+  else if (a === 'quit') { const st = S.room?.room.status; if (st === 'playing') { S.quit = true; render(); } else appBack(); }
+  else if (a === 'quit-no') { if (el.classList.contains('overlay') && e.target !== el) return; S.quit = false; render(); }
+  else if (a === 'quit-yes') { S.quit = false; setImmersive(false); send({ t: 'leave' }); }
   else if (a === 'clubpay') { el.disabled = true; send({ t: 'clubpay', plan: S.clubPlan === 'month' ? 'month' : 'year' }); }
   else if (a === 'clubportal') send({ t: 'clubportal' });
   else if (a === 'adm-backup') send({ t: 'admin:backup' });
   else if (a === 'adm-errclear') send({ t: 'admin:errclear' });
-  else if (a === 'gfilter') { S.gfilter = el.dataset.g; render(); window.scrollTo(0, 0); }
+  else if (a === 'gfilter') { if (el.dataset.g !== 'all' && S.gfilter === 'all') trapBack(); S.gfilter = el.dataset.g; render(); window.scrollTo(0, 0); }
   else if (a === 'packbuy') { el.disabled = true; send({ t: 'packbuy', id: el.dataset.id }); }
   else if (a === 'giftbuy') { el.disabled = true; send({ t: 'giftbuy', g: el.dataset.g }); }
   else if (a === 'giftcopy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('gift.copied'), true)).catch(() => {}); }
@@ -1274,7 +1299,7 @@ $app.addEventListener('click', (e) => {
     S.create = null; sfx.chip();
   }
   else if (a === 'copy') { navigator.clipboard?.writeText(el.dataset.code).then(() => toast(t('code.copied'), true), () => toast(el.dataset.code, true)); }
-  else if (a === 'nav') { e.preventDefault(); S.menu = false; S.view = el.dataset.v; if (S.view === 'profile') { send({ t: 'profile' }); send({ t: 'shop' }); } if (S.view === 'duelo' && loggedIn()) send({ t: 'duelo' }); if (S.view === 'shop' || S.view === 'club') { send({ t: 'boxes' }); send({ t: 'shop' }); send({ t: 'wallet' }); send({ t: 'merch' }); send({ t: 'pass' }); send({ t: 'packs' }); } if (S.view === 'leagues') send({ t: 'leagues' }); if (S.view === 'admin') send({ t: 'admin:overview' }); render(); }
+  else if (a === 'nav') { e.preventDefault(); S.menu = false; if (el.dataset.v !== 'lobby' && S.view === 'lobby') trapBack(); S.view = el.dataset.v; if (S.view === 'profile') { send({ t: 'profile' }); send({ t: 'shop' }); } if (S.view === 'duelo' && loggedIn()) send({ t: 'duelo' }); if (S.view === 'shop' || S.view === 'club') { send({ t: 'boxes' }); send({ t: 'shop' }); send({ t: 'wallet' }); send({ t: 'merch' }); send({ t: 'pass' }); send({ t: 'packs' }); } if (S.view === 'leagues') send({ t: 'leagues' }); if (S.view === 'admin') send({ t: 'admin:overview' }); render(); }
   else if (a === 'goprofile') { S.view = 'profile'; send({ t: 'profile' }); render(); }
   else if (a === 'logout') {
     if (confirm(t('acct.logout.confirm'))) { storage.set('arena_token', ''); storage.set('arena_name', ''); S.profile = null; S.room = null; S.shown = null; S.ws?.close(); }
