@@ -26,7 +26,7 @@ test('o baralho +18 só chega a maiores de 18', async () => {
   assert.equal(menor.conta.adulto, false);
   assert.equal(maior.conta.adulto, true);
   assert.deepEqual(await baralhos(menor.sessao), []);
-  assert.deepEqual(await baralhos(maior.sessao), ['t-18', 'n-18', 'p-18']);
+  assert.deepEqual(await baralhos(maior.sessao), ['t-18', 't-18x', 'n-18', 'p-18', 'n-18x', 'p-18x']);
   assert.ok((await api('nascimento', { sessao: menor.sessao, nasc: '1980-01-01' })).erro, 'a data não se muda');
   assert.equal((await fetch(`http://localhost:${srv.address().port}/testa-adultos.js`)).status, 404);
 });

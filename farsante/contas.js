@@ -119,9 +119,9 @@ const admins = () => String(process.env.JOGATANA_ADMIN ?? '').toLowerCase().spli
 const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 
 function publico(c) {
-  const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras, picante } = eco.estado(structuredClone(c.dados ?? {}));
+  const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras } = eco.estado(structuredClone(c.dados ?? {}));
   return { admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
-    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, picante: !!picante, temData: !!c.dados?.nasc, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
+    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
 }
 const erro = (msg) => ({ erro: msg });
 
@@ -234,11 +234,11 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     async palavras({ sessao }) {
       const c = await utilizador(sessao);
       const cats = c?.dados?.cats ?? [], cfg = await gestao.ler();
-      const adulto = idade(c?.dados?.nasc) >= 18, picante = !!c?.dados?.picante;
+      const adulto = idade(c?.dados?.nasc) >= 18;
       return {
         categorias: PREMIUM.filter((x) => cats.includes(x.id)),
-        testa: [...(adulto ? gestao.visiveis(cfg, 'adultos') : []), ...(adulto && picante ? gestao.visiveis(cfg, 'picante') : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
-        trancados: c ? gestao.trancados(cfg, { palavras: cats.length > 0, picante, adulto }) : [],
+        testa: [...(adulto ? gestao.visiveis(cfg, 'adultos') : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
+        trancados: c ? gestao.trancados(cfg, cats.length > 0) : [],
       };
     },
     async loja() { return { aberta: pag.ligados() && (await gestao.ler()).loja, vendedor: pag.vendedor() }; },
@@ -255,10 +255,10 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       const cfg = await gestao.ler();
       if (!pag.ligados() || !cfg.loja) return erro('A loja está fechada.');
       const escolhido = gestao.packs(cfg).find((x) => x.id === pack && x.ativo);
-      if (!escolhido || (escolhido.adulto && idade(c.dados?.nasc) < 18)) return erro('Esse pack não está à venda.');
+      if (!escolhido) return erro('Esse pack não está à venda.');
       if (aceito !== true) return erro('Confirma que aceitas as condições de compra.');
       const q = conteudoDoPack(pack), d = eco.estado(structuredClone(c.dados ?? {}));
-      if (q.itens.every((i) => d.inv.includes(i)) && q.cats.every((i) => d.cats.includes(i)) && (!q.picante || d.picante || idade(d.nasc) < 18)) return erro('Já tens este pack.');
+      if (q.itens.every((i) => d.inv.includes(i)) && q.cats.every((i) => d.cats.includes(i))) return erro('Já tens este pack.');
       if (demais('compra|' + c.id, 10, 60 * 60_000)) return MUITAS;
       gestao.contar('checkout');
       return { url: await pag.criarCompra(c.id, escolhido) };

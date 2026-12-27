@@ -2,7 +2,7 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarServidor } from '../server.js';
 import { premios } from '../public/grupo.js';
-import { conteudoDoPack } from '../public/catalogo.js';
+import { conteudoDoPack, PACKS } from '../public/catalogo.js';
 import { entregarPack } from '../economia.js';
 import { CARTAS } from '../public/grupo-cartas.js';
 import { GRUPO_PREMIUM } from '../grupo-premium.js';
@@ -28,18 +28,17 @@ test('baralhos: ids únicos, os trancados batem certo e os +18 só vão para adu
   const criar = async (email, nasc) => (await api('registar', { nome: 'x', email, pass: 'segredo-123', consentimento: true, nasc })).sessao;
   const adulto = await api('palavras', { sessao: await criar('a@exemplo.pt', '1990-01-01') });
   const menor = await api('palavras', { sessao: await criar('m@exemplo.pt', '2012-01-01') });
-  assert.deepEqual(adulto.testa.map((b) => b.id), ['t-18', 'n-18', 'p-18']);
+  assert.deepEqual(adulto.testa.map((b) => b.id), ['t-18', 't-18x', 'n-18', 'p-18', 'n-18x', 'p-18x']);
   assert.deepEqual(menor.testa, []);
-  // o Sem filtros aparece trancado aos adultos e nem isso aos menores
-  assert.ok(adulto.trancados.some((b) => b.id === 'n-18x' && b.pack === 'picante'));
-  assert.ok(!menor.trancados.some((b) => b.pack === 'picante'));
+  // nada +18 aparece trancado nem à venda
+  assert.ok([...adulto.trancados, ...menor.trancados].every((b) => b.pack === 'palavras' && !b.id.includes('18')));
   assert.ok(menor.trancados.some((b) => b.pack === 'palavras'));
 });
 
-test('pack +18: abre os Sem filtros a adultos e não a menores', async () => {
+test('não há nada +18 à venda', () => {
+  assert.equal(conteudoDoPack('picante'), null);
+  assert.ok(PACKS.every((p) => !/\+18|filtros|adult/i.test(p.nome + p.lema)));
   const d = {};
   entregarPack(d, { sessao: 's1', pack: 'tudo', valor: 599 });
-  assert.equal(d.picante, true);
   assert.equal(d.cats.length, 12);
-  assert.equal(conteudoDoPack('palavras').picante, false);
 });

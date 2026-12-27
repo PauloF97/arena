@@ -48,15 +48,13 @@ export const PACKS = [
   { id: 'arranque', nome: 'Pack Arranque', preco: 199, lema: '2 bonecos, moldura, cortina e título exclusivos' },
   { id: 'noite', nome: 'Pack Noite', preco: 249, lema: '2 bonecos, moldura, cortina, título e festejo' },
   { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '12 categorias no Farsante e 18 baralhos nos outros jogos', cats: true },
-  // só se mostra e só se vende a maiores de 18
-  { id: 'picante', nome: 'Pack +18 Sem filtros', preco: 199, lema: 'Os baralhos mais atrevidos em 3 jogos', adulto: true },
-  { id: 'tudo', nome: 'Pack Tudo', preco: 599, lema: 'Todos os packs, com desconto', junta: ['arranque', 'noite', 'palavras', 'picante'] },
+  { id: 'tudo', nome: 'Pack Tudo', preco: 599, lema: 'Os três packs com desconto', junta: ['arranque', 'noite', 'palavras'] },
 ];
 export const conteudoDoPack = (id) => {
   const p = PACKS.find((x) => x.id === id);
   if (!p) return null;
   const ids = p.junta ?? [id];
-  return { itens: ITENS.filter((i) => ids.includes(i.pack)).map((i) => i.id), cats: ids.includes('palavras') ? CATS_PREMIUM.map((c) => c.id) : [], picante: ids.includes('picante') };
+  return { itens: ITENS.filter((i) => ids.includes(i.pack)).map((i) => i.id), cats: ids.includes('palavras') ? CATS_PREMIUM.map((c) => c.id) : [] };
 };
 
 export const CAIXAS = {

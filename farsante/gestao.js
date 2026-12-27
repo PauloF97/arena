@@ -9,12 +9,12 @@ import { GRUPO_ADULTOS } from './grupo-adultos.js';
 import { CATEGORIAS } from './public/words.js';
 import { PREMIUM } from './premium.js';
 
-// adultos = grátis para maiores de 18; picante = Pack +18, também só para maiores
-export const ACESSOS = ['gratis', 'pago', 'adultos', 'picante'];
+// adultos = grátis para maiores de 18. O conteúdo +18 nunca se vende (regras da Stripe).
+export const ACESSOS = ['gratis', 'pago', 'adultos'];
 export const JOGOS_COM_BARALHOS = ['testa', 'nunca', 'provavel'];
 const DEFEITO = { v: 0, loja: true, registos: true, aviso: '', jogos: {}, packs: {}, baralhos: [], escondidos: [], categorias: [] };
 const com = (lista, acesso) => lista.map((b) => ({ jogo: 'testa', ...b, acesso }));
-const DE_ORIGEM = [...com([...BARALHOS, ...CARTAS], 'gratis'), ...com([...TESTA_PREMIUM, ...GRUPO_PREMIUM], 'pago'), ...com([...TESTA_ADULTOS, ...GRUPO_ADULTOS].filter((b) => !b.id.endsWith('x')), 'adultos'), ...com([...TESTA_ADULTOS, ...GRUPO_ADULTOS].filter((b) => b.id.endsWith('x')), 'picante')];
+const DE_ORIGEM = [...com([...BARALHOS, ...CARTAS], 'gratis'), ...com([...TESTA_PREMIUM, ...GRUPO_PREMIUM], 'pago'), ...com([...TESTA_ADULTOS, ...GRUPO_ADULTOS], 'adultos')];
 export const todasCategorias = () => [...CATEGORIAS, ...PREMIUM];
 const texto = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
@@ -48,7 +48,7 @@ export function criarGestao(armazem) {
   // o que toda a gente pode saber (nada de palavras pagas ou +18)
   async function publica() {
     const c = await ler();
-    const origem = new Set(DE_ORIGEM.filter((b) => !['adultos', 'picante'].includes(b.acesso)).map((b) => b.id));
+    const origem = new Set(DE_ORIGEM.filter((b) => b.acesso !== 'adultos').map((b) => b.id));
     return {
       v: c.v, aviso: c.aviso, jogos: c.jogos, categorias: c.categorias,
       packs: Object.fromEntries(packs(c).map((p) => [p.id, { nome: p.nome, preco: p.preco, ativo: p.ativo }])),
@@ -71,11 +71,8 @@ export function criarGestao(armazem) {
     };
   }
 
-  // o que esta conta ainda não pode jogar, para aparecer com cadeado (os +18 só para maiores)
-  function trancados(c, { palavras, picante, adulto }) {
-    const falta = [...(palavras ? [] : visiveis(c, 'pago')), ...(adulto && !picante ? visiveis(c, 'picante') : [])];
-    return falta.map((b) => ({ id: b.id, jogo: b.jogo ?? 'testa', nome: b.nome, emoji: b.emoji, pack: b.acesso === 'picante' ? 'picante' : 'palavras' }));
-  }
+  // o que esta conta ainda não comprou, para aparecer com cadeado
+  const trancados = (c, palavras) => (palavras ? [] : visiveis(c, 'pago').map((b) => ({ id: b.id, jogo: b.jogo ?? 'testa', nome: b.nome, emoji: b.emoji, pack: 'palavras' })));
 
   return { ler, gravar, contar, baralhos, visiveis, trancados, packs, publica, baralho };
 }

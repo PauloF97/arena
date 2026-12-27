@@ -46,7 +46,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
-  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${!!c.picante}|${cfg.v}|5`;
+  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${cfg.v}|6`;
   async function carregarPalavras() {
     const r = await api('palavras');
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
@@ -175,7 +175,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     termos() {
       ecra(null, 'hub texto', `${cabecalho('Condições')}
         <p><b>Vendedor:</b> ${esc(quemVende())}</p>
-        <p>Os packs são conteúdo digital (aparência e categorias de palavras), com preço fixo em euros e IVA incluído. Não dão vantagem no jogo e não são convertíveis em dinheiro. Os packs com conteúdo para adultos só se vendem a maiores de 18 anos.</p>
+        <p>Os packs são conteúdo digital (aparência e categorias de palavras), com preço fixo em euros e IVA incluído. Não dão vantagem no jogo e não são convertíveis em dinheiro.</p>
         <p>São entregues na tua conta logo após o pagamento. Ao comprar pedes essa entrega imediata e reconheces que perdes o direito de livre resolução de 14 dias. Se algo não chegar ou não funcionar, contacta o vendedor.</p>
         <p>As caixas e as moedas ganham-se a jogar e não se vendem.</p>
         <p>Menores de 18 anos só podem comprar com autorização de quem tem a sua guarda.</p>

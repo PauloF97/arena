@@ -3,7 +3,7 @@ const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['baralhos', 'Baralhos']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['sala', 'Salas criadas'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
-const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18 grátis', picante: 'Pack +18 (pago)' };
+const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18 grátis' };
 
 export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou }) {
   let aba = 'resumo', dados = null, busca = '', salto = 0, ficha = null, editar = null, pedido = 0;
@@ -65,10 +65,10 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     const f = ficha;
     moldura(`<div class="linha-admin"><b>${esc(f.nome)}${f.bloqueado ? ' 🚫 bloqueado' : ''}</b><small>${esc(f.email)}</small>
         <small>${f.jogos} jogos · ${f.vitorias} vitórias · visto ${esc(f.visto || '—')} · nasceu ${esc(f.nascimento || '—')}</small>
-        <small>🪙 ${f.moedas} · ${f.itens} itens · caixas ${f.caixas.bronze}/${f.caixas.prata}/${f.caixas.ouro}${f.packsPalavras ? ' · Pack Palavras' : ''}${f.picante ? ' · Pack +18' : ''}</small></div>
+        <small>🪙 ${f.moedas} · ${f.itens} itens · caixas ${f.caixas.bronze}/${f.caixas.prata}/${f.caixas.ouro}${f.packsPalavras ? ' · Pack Palavras' : ''}</small></div>
       <div class="linha"><input class="campo curto" id="moedas" inputmode="numeric" placeholder="Moedas">${botao('adminMoedas', 'Dar (ou tirar com −)', 'ouro')}</div>
       <b>Oferecer caixa</b><div class="linha">${['bronze', 'prata', 'ouro'].map((c) => botao('adminCaixa', c, '', `data-v="${c}"`)).join('')}</div>
-      <b>Oferecer pack</b><div class="linha">${['arranque', 'noite', 'palavras', 'picante', 'tudo'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>
+      <b>Oferecer pack</b><div class="linha">${['arranque', 'noite', 'palavras', 'tudo'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>
       <b>Compras</b>${f.compras.length ? f.compras.map((c) => `<p class="nota">${new Date(c.quando).toLocaleDateString('pt-PT')} · ${esc(c.pack)} · ${c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>'}
       <div class="linha">${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`);
   }

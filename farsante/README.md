@@ -43,13 +43,6 @@ Código em `public/grupo.js`. Cartas grátis em `public/grupo-cartas.js`; as do 
 
 ## O que é grátis e o que é pago
 
-Regra: os jogos são todos grátis, com conteúdo para várias noites; paga-se por mais temas, pelo «Sem filtros» e pelo aspeto.
+Os jogos são todos grátis. Paga-se o Pack Palavras (mais 12 categorias e 18 baralhos) e o aspeto (Arranque, Noite; o Tudo junta os três).
 
-| | Grátis | Pack Palavras | Pack +18 (só maiores) |
-|---|---|---|---|
-| Farsante | 12 categorias | +12 | – |
-| Na Testa | 12 baralhos (+ +18) | +12 | +1 |
-| Eu Nunca | 3 (+ +18) | +3 | +1 |
-| Mais Provável | 2 (+ +18) | +3 | +1 |
-
-Arranque e Noite são só aspeto; o Tudo junta os quatro.
+**O conteúdo +18 nunca se vende**: a Stripe restringe a venda de conteúdo para adultos e a conta é partilhada com o Arena. Os baralhos +18 são grátis para maiores de 18.

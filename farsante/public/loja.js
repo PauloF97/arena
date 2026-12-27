@@ -51,19 +51,19 @@ export function criarLoja({ $, ecra, ir, aviso, confirmar, botao, api, conta, de
       if (!loja) api('loja').then((r) => { if (!r.erro) { loja = r; redesenhar('loja'); } });
       const cartaoPack = (id) => {
         const p = PACKS.find((x) => x.id === id);
-        if (p.ativo === false || (p.adulto && !c.adulto)) return '';
-        const q = conteudoDoPack(p.id), tem = q.itens.every((i) => c.inv.includes(i)) && q.cats.every((i) => c.cats.includes(i)) && (!q.picante || c.picante || !c.adulto);
+        if (p.ativo === false) return '';
+        const q = conteudoDoPack(p.id), tem = q.itens.every((i) => c.inv.includes(i)) && q.cats.every((i) => c.cats.includes(i));
         const amostra = q.itens.slice(0, 5).map((i) => `<span>${previa(ITEM[i])}</span>`).join('');
-        return `<div class="pack ${p.id}"><b>${p.nome.replace(/[<>&"]/g, '')}</b><small>${p.lema}</small>${amostra ? `<div class="amostra">${amostra}</div>` : ''}${q.cats.length ? `<small>${CATS_PREMIUM.map((x) => x.nome).join(' · ')}</small>` : ''}${p.id === 'tudo' && c.adulto ? '<small>🔥 Inclui o +18 Sem filtros</small>' : ''}
+        return `<div class="pack ${p.id}"><b>${p.nome.replace(/[<>&"]/g, '')}</b><small>${p.lema}</small>${amostra ? `<div class="amostra">${amostra}</div>` : ''}${q.cats.length ? `<small>${CATS_PREMIUM.map((x) => x.nome).join(' · ')}</small>` : ''}
           <button class="btn ${tem ? 'fantasma' : 'ouro'}" data-a="pack" data-v="${p.id}" ${tem || !loja?.aberta ? 'disabled' : ''}>${tem ? 'Já tens ✓' : loja?.aberta ? euros(p.preco) : `${euros(p.preco)} · em breve`}</button></div>`;
       };
       const linha = (t, x) => `<li><b>${t}</b><span>${x}</span></li>`;
       const guia = `<details class="painel guia"><summary>O que é grátis e o que é pago</summary>
-        <b>Grátis para sempre</b><ul>${linha('Jogos', 'os 4 completos')}${linha('Farsante', '12 categorias')}${linha('Na Testa', '12 baralhos')}${linha('Eu Nunca', `3 baralhos${c.adulto ? ' e o +18' : ''}`)}${linha('Mais Provável', `2 baralhos${c.adulto ? ' e o +18' : ''}`)}${linha('Os vossos', 'criem baralhos à vontade')}${linha('Prémios', 'moedas, caixas e missões')}</ul>
-        <b>Pago (uma vez, sem mensalidades)</b><ul>${linha('Pack Palavras', 'mais temas nos 4 jogos')}${c.adulto ? linha('+18 Sem filtros', 'o mais atrevido') : ''}${linha('Aspeto', 'bonecos, molduras, cortinas e títulos exclusivos')}</ul></details>`;
+        <b>Grátis para sempre</b><ul>${linha('Jogos', 'os 4 completos')}${linha('Farsante', '12 categorias')}${linha('Na Testa', '12 baralhos')}${linha('Eu Nunca', `3 baralhos${c.adulto ? ' e os +18' : ''}`)}${linha('Mais Provável', `2 baralhos${c.adulto ? ' e os +18' : ''}`)}${linha('Os vossos', 'criem baralhos à vontade')}${linha('Prémios', 'moedas, caixas e missões')}</ul>
+        <b>Pago (uma vez, sem mensalidades)</b><ul>${linha('Pack Palavras', 'mais temas nos 4 jogos')}${linha('Aspeto', 'bonecos, molduras, cortinas e títulos exclusivos')}</ul></details>`;
       const itens = ITENS.filter((i) => i.preco).map((i) => cartao(i, c)).join('');
       ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${guia}${cartaoPack('tudo')}
-        <h2>Mais jogo</h2>${cartaoPack('palavras')}${cartaoPack('picante')}
+        <h2>Mais jogo</h2>${cartaoPack('palavras')}
         <h2>O teu aspeto</h2>${cartaoPack('arranque')}${cartaoPack('noite')}
         <h2>Com moedas</h2><div class="itens">${itens}</div>
         <p class="centro nota">As moedas ganham-se a jogar; não se vendem.</p>

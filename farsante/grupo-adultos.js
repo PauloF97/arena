@@ -1,4 +1,4 @@
-// Baralhos +18: o normal é grátis; o «Sem filtros» vem no Pack +18. Sem descrições gráficas. Fora de public/, só para contas de maiores de 18.
+// Baralhos +18: o normal e o «Sem filtros» são grátis para maiores e nunca se vendem. Sem descrições gráficas. Fora de public/, só para contas de maiores de 18.
 export const GRUPO_ADULTOS = [
   { id: 'n-18', jogo: 'nunca', nome: "Só para adultos", emoji: '🔞', cor: 6, lema: "Picante, mas sem exageros", palavras: `beijei alguém desta sala
 beijei duas pessoas na mesma noite
