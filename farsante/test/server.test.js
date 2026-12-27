@@ -81,6 +81,36 @@ test('respostas ficam escondidas até todos entregarem, e quem cai pode voltar',
   assert.deepEqual(cs[0].sala.respostas, ['sete', 'oito', 'nove']);
 });
 
+test('desenho por turnos na mesma tela e palpite do impostor', async () => {
+  const cs = [await cliente(), await cliente(), await cliente()];
+  const riscos = [[], [], []];
+  cs.forEach((c, i) => c.ws.on('message', (b) => { const m = JSON.parse(b); if (m.t === 'risco') riscos[i].push(m); }));
+  cs[0].enviar({ t: 'criar', nome: 'A', id: 'id-44444444', cfg: { modo: 'desenho' } });
+  await ate(() => cs[0].sala);
+  cs[1].enviar({ t: 'entrar', codigo: cs[0].sala.codigo, nome: 'B', id: 'id-55555555' });
+  cs[2].enviar({ t: 'entrar', codigo: cs[0].sala.codigo, nome: 'C', id: 'id-66666666' });
+  await ate(() => cs[0].sala.jogadores.length === 3);
+  cs[0].enviar({ t: 'comecar' });
+  await ate(() => cs.every((x) => x.sala?.fase === 'papel'));
+  cs.forEach((x) => x.enviar({ t: 'pronto' }));
+  await ate(() => cs.every((x) => x.sala.fase === 'desenho'));
+
+  const vez = cs[0].sala.vez, outro = (vez + 1) % 3;
+  cs[outro].enviar({ t: 'risco', novo: true, pts: [[1, 1]] }); // fora da vez: ignorado
+  cs[vez].enviar({ t: 'risco', novo: true, pts: [[10, 10], [20, 20]] });
+  await ate(() => riscos[outro].length === 1);
+  cs[vez].enviar({ t: 'feito' });
+  await ate(() => cs[0].sala.turno === 1);
+  assert.equal(cs[0].sala.riscos.length, 1);
+
+  const imp = cs.find((x) => x.sala.papel.impostor), crew = cs.find((x) => !x.sala.papel.impostor);
+  crew.enviar({ t: 'adivinhar', texto: crew.sala.papel.palavra }); // só o impostor
+  imp.enviar({ t: 'adivinhar', texto: crew.sala.papel.palavra.toUpperCase() });
+  await ate(() => cs.every((x) => x.sala.fase === 'fim'));
+  assert.equal(cs[0].sala.resultado.palpite.certo, true);
+  assert.equal(cs[0].sala.resultado.apanhados, false);
+});
+
 test('não serve ficheiros fora da pasta pública', async () => {
   const r = await fetch(`http://localhost:${porta}/..%2fserver.js`);
   assert.notEqual(r.status, 200);

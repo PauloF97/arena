@@ -5,11 +5,11 @@ import { extname, join, normalize, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { randomInt } from 'node:crypto';
 import { WebSocketServer } from 'ws';
-import { MIN_JOGADORES, MAX_JOGADORES, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas } from './public/game.js';
+import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, acertou } from './public/game.js';
 
 const RAIZ = fileURLToPath(new URL('./public', import.meta.url));
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
-const MAX_DESENHO = 300_000;
+const MAX_PONTOS = 8000;
 const SALA_PARADA_MS = 2 * 60 * 60 * 1000;
 
 async function estatico(req, res) {
@@ -28,7 +28,7 @@ async function estatico(req, res) {
 export function criarServidor() {
   const salas = new Map();
   const http = createServer(estatico);
-  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: MAX_DESENHO + 1000 });
+  const wss = new WebSocketServer({ server: http, path: '/ws', maxPayload: 8000 });
 
   const ligados = (s) => s.jogadores.filter((j) => j.ws);
   const enviar = (ws, m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
@@ -50,11 +50,12 @@ export function criarServidor() {
     if (s.fase === 'conversa' || s.fase === 'voto' || s.fase === 'fim') {
       v.comeca = r.comeca;
       if (r.modo === 'perguntas') { v.pergunta = r.pergunta; v.respostas = s.jogadores.slice(0, r.n).map((j) => j.entrega ?? ''); }
-      if (r.modo === 'desenho') v.desenhos = s.jogadores.slice(0, r.n).map((j) => j.entrega ?? '');
     }
+    if (r.modo === 'desenho' && s.fase !== 'papel') v.riscos = s.riscos;
+    if (s.fase === 'desenho') { v.vez = s.vez; v.turno = s.turno; v.falta = Math.max(0, s.fim - Date.now()); }
     if (s.fase === 'conversa') v.falta = Math.max(0, s.fim - Date.now());
     if (s.fase === 'voto') v.votou = s.jogadores.map((j) => !!j.voto);
-    if (s.fase === 'fim') v.resultado = { ...s.resultado, impostores: impostores(r), palavra: r.palavra ?? null, perguntaImp: r.perguntaImp ?? null };
+    if (s.fase === 'fim') v.resultado = { ...s.resultado, impostores: impostores(r), palavra: r.palavra ?? null, perguntaImp: r.perguntaImp ?? null, reviravolta: r.reviravolta ?? null, porJogador: r.porJogador ?? null };
     return v;
   }
   const difundir = (s) => s.jogadores.forEach((j, i) => enviar(j.ws, { t: 'sala', sala: vista(s, i) }));
@@ -74,12 +75,26 @@ export function criarServidor() {
     }
   }
 
+  // desenho: um de cada vez, na mesma tela
+  function vezDe(s, turno) {
+    const n = s.ronda.n;
+    while (turno < n && !s.jogadores[(s.ronda.comeca + turno) % n].ws) turno++;
+    if (turno >= n) return mudar(s, 'conversa');
+    mudar(s, 'desenho');
+    s.turno = turno;
+    s.vez = (s.ronda.comeca + turno) % n;
+    s.fim = Date.now() + SEGUNDOS_DESENHO * 1000;
+    s.relogio = setTimeout(() => { vezDe(s, turno + 1); difundir(s); }, SEGUNDOS_DESENHO * 1000);
+  }
+  const comecarRonda = (s) => (s.ronda.modo === 'desenho' ? vezDe(s, 0) : mudar(s, 'conversa'));
+
   // avança quando todos os que estão ligados já fizeram a sua parte
   function avancar(s) {
     if (!s.ronda) return;
     const ativos = s.jogadores.slice(0, s.ronda.n).filter((j) => j.ws);
     if (!ativos.length) return;
-    if (s.fase === 'papel' && ativos.every((j) => j.pronto)) mudar(s, 'conversa');
+    if (s.fase === 'papel' && ativos.every((j) => j.pronto)) comecarRonda(s);
+    else if (s.fase === 'desenho' && !s.jogadores[s.vez]?.ws) vezDe(s, s.turno + 1);
     else if (s.fase === 'voto' && ativos.every((j) => j.voto)) mudar(s, 'fim');
   }
 
@@ -89,6 +104,7 @@ export function criarServidor() {
     s.ronda = distribuir(s.jogadores.length, s.cfg, Math.random, s.usadas);
     s.usadas.add(s.ronda.chave);
     s.numero++;
+    s.riscos = [];
     s.jogadores.forEach((j) => { j.entrega = null; j.voto = null; });
     mudar(s, 'papel');
   }
@@ -162,19 +178,34 @@ export function criarServidor() {
         const texto = String(m.entrega ?? '').trim().slice(0, 60);
         if (!texto) return;
         j.entrega = texto;
-      } else if (s.ronda.modo === 'desenho') {
-        const d = String(m.entrega ?? '');
-        if (d.length > MAX_DESENHO || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(d)) return;
-        j.entrega = d;
       }
       j.pronto = true;
+    } else if (m.t === 'risco' && s.fase === 'desenho' && i === s.vez) {
+      const pts = Array.isArray(m.pts) ? m.pts.slice(0, 100) : [];
+      if (!pts.length || !pts.every((p) => Array.isArray(p) && p.length === 2 && p.every((v) => Number.isInteger(v) && v >= 0 && v <= 480))) return;
+      if (s.riscos.reduce((t, x) => t + x.p.length, 0) + pts.length > MAX_PONTOS) return;
+      const ultimo = s.riscos.at(-1);
+      const novo = !!m.novo || ultimo?.j !== i;
+      if (novo) s.riscos.push({ j: i, c: CORES_TRACO[i % CORES_TRACO.length], p: [...pts] });
+      else ultimo.p.push(...pts);
+      s.jogadores.forEach((x) => x.ws !== ws && enviar(x.ws, { t: 'risco', j: i, novo, pts }));
+      return;
+    } else if (m.t === 'apagar' && s.fase === 'desenho' && i === s.vez) s.riscos = s.riscos.filter((x) => x.j !== i);
+    else if (m.t === 'feito' && s.fase === 'desenho' && i === s.vez) vezDe(s, s.turno + 1);
+    else if (m.t === 'adivinhar' && (s.fase === 'conversa' || s.fase === 'desenho') && naRonda && s.ronda.imp[i] && s.ronda.palavra) {
+      const texto = String(m.texto ?? '').trim().slice(0, 40);
+      if (!texto) return;
+      clearTimeout(s.relogio);
+      s.fase = 'fim';
+      s.resultado = { apanhados: !acertou(s.ronda, texto), palpite: { texto, quem: i, certo: acertou(s.ronda, texto) } };
     } else if (m.t === 'voto' && s.fase === 'voto' && naRonda) {
       const e = limparEscolhas(m.escolhas, s.ronda.n, s.ronda.impostores, i);
       if (!e) return;
       j.voto = e;
     } else if (m.t === 'avancar' && manda) {
       // o anfitrião desbloqueia a ronda se alguém ficar parado
-      if (s.fase === 'papel') mudar(s, 'conversa');
+      if (s.fase === 'papel') comecarRonda(s);
+      else if (s.fase === 'desenho') vezDe(s, s.turno + 1);
       else if (s.fase === 'conversa') mudar(s, 'voto');
       else if (s.fase === 'voto') mudar(s, 'fim');
     } else if (m.t === 'sala' && manda && s.fase === 'fim') {

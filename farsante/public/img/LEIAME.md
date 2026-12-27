@@ -8,7 +8,7 @@ As atuais são provisórias. Faz as tuas com fundo transparente, mete-as nesta p
 | `intro1`, `intro2` | 1.º e 2.º ecrã de apresentação | 1200 × 900 |
 | `intro3` | 3.º ecrã de apresentação | 1000 × 1050 |
 | `modo-classico`, `modo-desenho`, `modo-perguntas` | cartões dos modos | 720 × 660 |
-| `cat-festa` … `cat-profissoes` | grelha de categorias | 360 × 300 |
+| `cat-festa` … `cat-namoro` | grelha de categorias | 360 × 300 |
 | `mao` | mão do "desliza para cima" | 300 × 330 |
 | `icon-192.png`, `icon-512.png` | ícone no telemóvel (mantém os nomes) | 192 × 192 e 512 × 512 |
 

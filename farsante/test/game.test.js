@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIAS } from '../public/words.js';
-import { distribuir, papel, impostores, contar, apanhados, configurar, maxImpostores } from '../public/game.js';
+import { distribuir, papel, impostores, contar, apanhados, configurar, maxImpostores, acertou } from '../public/game.js';
 import { IMG } from '../public/images.js';
 import { existsSync } from 'node:fs';
 
@@ -14,7 +14,7 @@ test('palavras e perguntas completas e sem repetições', () => {
 });
 
 test('distribui o número certo de impostores e não lhes mostra a palavra', () => {
-  for (let n = 3; n <= 10; n++) for (let k = 1; k <= maxImpostores(n); k++) {
+  for (let n = 3; n <= 20; n++) for (let k = 1; k <= maxImpostores(n); k++) {
     const r = distribuir(n, { impostores: k });
     assert.equal(impostores(r).length, k);
     for (let i = 0; i < n; i++) assert.equal(JSON.stringify(papel(r, i)).includes(`"${r.palavra}"`), !r.imp[i]);
@@ -34,6 +34,23 @@ test('limites das opções e contagem de votos com empate', () => {
   const r = { n: 3, impostores: 1, imp: [false, true, false] };
   assert.ok(apanhados(r, contar(r, [[1], [0], [1]]).acusados));
   assert.deepEqual(contar(r, [[1], [2], [0]]).acusados, []);
+});
+
+test('reviravolta: os três tipos, e nunca quando está desligada', () => {
+  assert.equal(maxImpostores(20), 6);
+  const vistos = new Set();
+  for (let i = 0; i < 500; i++) {
+    const r = distribuir(5, { misterio: true });
+    if (!r.reviravolta) continue;
+    vistos.add(r.reviravolta);
+    if (r.reviravolta === 'todos') assert.equal(impostores(r).length, 5);
+    else assert.equal(impostores(r).length, 0);
+    if (r.reviravolta === 'diferentes') assert.equal(new Set([0, 1, 2, 3, 4].map((j) => papel(r, j).palavra)).size, 5);
+    assert.equal(distribuir(5, {}).reviravolta, undefined);
+  }
+  assert.equal(vistos.size, 3);
+  assert.ok(acertou({ palavra: 'Pastel de nata' }, ' pastel de NATA '));
+  assert.ok(!acertou({ palavra: 'Balão' }, 'bola'));
 });
 
 test('todas as imagens da lista existem', () => {

@@ -4,6 +4,6 @@ export const IMG = {
   avatares: [1, 2, 3, 4, 5, 6, 7, 8].map((n) => `img/avatar${n}.svg`),
   intro: ['img/intro1.svg', 'img/intro2.svg', 'img/intro3.svg'],
   modos: { classico: 'img/modo-classico.svg', desenho: 'img/modo-desenho.svg', perguntas: 'img/modo-perguntas.svg' },
-  categorias: Object.fromEntries(['festa', 'natal', 'lugares', 'comida', 'celebridades', 'passatempos', 'familia', 'educacao', 'futebol', 'natureza', 'personagens', 'profissoes'].map((id) => [id, `img/cat-${id}.svg`])),
+  categorias: Object.fromEntries(['festa', 'natal', 'lugares', 'comida', 'celebridades', 'passatempos', 'familia', 'educacao', 'futebol', 'natureza', 'personagens', 'profissoes', 'animais', 'cinema', 'marcas', 'atletas', 'halloween', 'namoro'].map((id) => [id, `img/cat-${id}.svg`])),
   mao: 'img/mao.svg',
 };

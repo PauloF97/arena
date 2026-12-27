@@ -1,6 +1,6 @@
 import { CATEGORIAS } from './words.js';
 import { IMG } from './images.js';
-import { MODOS, MIN_JOGADORES, MAX_JOGADORES, maxImpostores, configurar, distribuir, papel, impostores, apanhados } from './game.js';
+import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, maxImpostores, configurar, distribuir, papel, impostores, apanhados, acertou } from './game.js';
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');
@@ -97,7 +97,7 @@ function ecraInicio() {
     <div class="modos">${modos}</div>
     <div class="titcat"><h2>Categorias</h2><span><b>${sel.length}</b> Selecionado${sel.length === 1 ? '' : 's'}</span></div>
     <div class="cats">${cats}</div>
-    <footer class="fixo">${botao('paraOpcoes', sel.length ? 'Continuar' : 'Jogar com todas', 'claro')}</footer>`);
+    ${sel.length ? `<footer class="fixo">${botao('paraOpcoes', 'Continuar', 'claro')}</footer>` : ''}`);
   $('.modos').scrollLeft = rolagem; window.scrollTo(0, y);
 }
 
@@ -120,7 +120,8 @@ function controlos(n) {
   const passo = (rot, a, valor, menos, mais) => `<div class="pilula opc"><span>${rot}</span><button data-a="${a}" data-d="-1" ${menos ? '' : 'disabled'} aria-label="Menos">−</button><b>${valor}</b><button data-a="${a}" data-d="1" ${mais ? '' : 'disabled'} aria-label="Mais">＋</button></div>`;
   return passo('Impostores', 'nimp', c.impostores, c.impostores > 1, c.impostores < maxImpostores(n))
     + passo('Duração', 'dur', relogio(c.duracao), c.duracao > 30, c.duracao < 600)
-    + (c.modo === 'perguntas' ? '' : `<button class="pilula opc" data-a="dicas" role="switch" aria-checked="${c.dicas}"><span>Dicas para Impostores</span><i class="interruptor ${c.dicas ? 'on' : ''}"></i></button>`);
+    + (c.modo === 'perguntas' ? '' : `<button class="pilula opc" data-a="dicas" role="switch" aria-checked="${c.dicas}"><span>Dicas para Impostores</span><i class="interruptor ${c.dicas ? 'on' : ''}"></i></button>`)
+    + `<button class="pilula opc" data-a="misterio" role="switch" aria-checked="${c.misterio}"><span>Reviravolta surpresa</span><i class="interruptor ${c.misterio ? 'on' : ''}"></i></button>`;
 }
 const cabecalhoModo = () => `<div class="cab-modo"><img src="${IMG.modos[E.cfg.modo]}" alt="" class="${E.cfg.modo}"><h2>${MODOS[E.cfg.modo].titulo.replace(' ', '<br>')}</h2></div>`;
 function ecraOpcoes() {
@@ -170,65 +171,108 @@ function ecraSegredo(chave, i, nome, p, modo, depois) {
 function novaRonda() {
   E.ronda = distribuir(E.nomes.length, E.cfg, Math.random, E.usadas);
   E.usadas.add(E.ronda.chave);
-  E.entregas = []; E.resultado = null; E.escolhas = [];
+  E.entregas = []; E.resultado = null; E.escolhas = []; E.riscos = []; E.palpite = null;
   ir('passar', { i: 0 });
 }
 function ecraPassar() {
   const n = nomes(), ultimo = E.i === n.length - 1, m = E.ronda.modo;
-  const seguinte = m === 'classico' ? (ultimo ? 'Começar' : 'Continuar') : m === 'desenho' ? 'Desenhar' : 'Responder';
-  const frase = m !== 'classico' ? (m === 'desenho' ? 'Agora desenha a tua pista' : 'Agora responde em segredo') : ultimo ? 'Todos prontos!' : `Passa o telefone para ${esc(n[E.i + 1])}`;
+  const seguinte = m === 'perguntas' ? 'Responder' : ultimo ? 'Começar' : 'Continuar';
+  const frase = m === 'perguntas' ? 'Agora responde em segredo' : ultimo ? 'Todos prontos!' : `Passa o telefone para ${esc(n[E.i + 1])}`;
   ecraSegredo(`passar${E.i}`, E.i, n[E.i], papel(E.ronda, E.i), m, `<p>${frase}</p>${botao('aposVer', seguinte, 'preto')}<span class="chev">${icone('cima')}</span>`);
 }
+function conversar() { ir('conversa', { fim: Date.now() + E.ronda.duracao * 1000 }); }
 function proximoJogador() {
   if (E.i < E.ronda.n - 1) return ir('passar', { i: E.i + 1 });
-  ir('conversa', { fim: Date.now() + E.ronda.duracao * 1000 });
+  if (E.ronda.modo === 'desenho') return ir('desenhar', { turno: 0, fimVez: Date.now() + SEGUNDOS_DESENHO * 1000 });
+  conversar();
 }
 
-const CORES_TINTA = ['#241b3a', '#e4573d', '#2f7fd6', '#35a36b', '#f2a11f'];
-function formEntrega(modo, pergunta, acao, texto) {
-  if (modo === 'perguntas') {
-    return `<p class="pergunta">${esc(pergunta)}</p><input class="campo" id="resposta" maxlength="60" autocomplete="off" placeholder="A tua resposta"><footer>${botao(acao, texto, 'claro')}</footer>`;
-  }
-  return `<canvas id="tela" width="480" height="480" aria-label="Zona de desenho"></canvas>
-    <div class="tintas">${CORES_TINTA.map((c, i) => `<button class="${i ? '' : 'on'}" data-a="tinta" data-v="${c}" style="--c:${c}" aria-label="Cor ${i + 1}"></button>`).join('')}<button class="apagar" data-a="limparTela">Apagar</button></div>
-    <footer>${botao(acao, texto, 'claro')}</footer>`;
-}
-let tinta = CORES_TINTA[0], riscou = false;
-function limparTela() { const c = $('#tela'), x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); riscou = false; }
-function prepararTela() {
-  const c = $('#tela');
-  if (!c) return;
-  tinta = CORES_TINTA[0]; limparTela();
-  const x = c.getContext('2d'); let ant = null;
-  const pos = (e) => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) * c.width) / r.width, ((e.clientY - r.top) * c.height) / r.height]; };
-  const risco = (a, b) => { x.strokeStyle = tinta; x.lineWidth = 9; x.lineCap = 'round'; x.beginPath(); x.moveTo(...a); x.lineTo(...b); x.stroke(); riscou = true; };
-  c.addEventListener('pointerdown', (e) => { c.setPointerCapture(e.pointerId); ant = pos(e); risco(ant, [ant[0] + 0.1, ant[1]]); });
-  c.addEventListener('pointermove', (e) => { if (!ant) return; const p = pos(e); risco(ant, p); ant = p; });
-  c.addEventListener('pointerup', () => (ant = null));
-  c.addEventListener('pointercancel', () => (ant = null));
-}
-function lerEntrega(modo) {
-  if (modo === 'perguntas') {
-    const v = $('#resposta').value.trim();
-    if (!v) aviso('Escreve uma resposta.');
-    return v || null;
-  }
-  if (!riscou) { aviso('Faz pelo menos um risco.'); return null; }
-  return $('#tela').toDataURL('image/png');
+const formPergunta = (pergunta, acao, texto) => `<p class="pergunta">${esc(pergunta)}</p><input class="campo" id="resposta" maxlength="60" autocomplete="off" placeholder="A tua resposta"><footer>${botao(acao, texto, 'claro')}</footer>`;
+function lerResposta() {
+  const v = $('#resposta').value.trim();
+  if (!v) aviso('Escreve uma resposta.');
+  return v || null;
 }
 function ecraEntrega() {
-  const n = nomes(), m = E.ronda.modo;
+  const n = nomes();
   const texto = E.i === E.ronda.n - 1 ? 'Pronto' : `Pronto, passa a ${esc(n[E.i + 1])}`;
-  if (ecra(`entrega${E.i}`, 'grelha', `${topo(esc(n[E.i]))}${formEntrega(m, papel(E.ronda, E.i).pergunta, 'entregar', texto)}`)) prepararTela();
+  ecra(`entrega${E.i}`, 'grelha', `${topo(esc(n[E.i]))}${formPergunta(papel(E.ronda, E.i).pergunta, 'entregar', texto)}`);
+}
+
+/* ---------- tela partilhada ---------- */
+function traco(x, c, pts) {
+  x.strokeStyle = c; x.lineWidth = 7; x.lineCap = 'round'; x.lineJoin = 'round';
+  x.beginPath(); x.moveTo(pts[0][0], pts[0][1]);
+  for (const p of pts.length > 1 ? pts : [[pts[0][0] + 0.1, pts[0][1]]]) x.lineTo(p[0], p[1]);
+  x.stroke();
+}
+function pintarTela(riscos) {
+  const c = $('#tela');
+  if (!c) return;
+  const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height);
+  for (const r of riscos) traco(x, r.c, r.p);
+}
+const tela = '<canvas id="tela" width="480" height="480" aria-label="Tela partilhada"></canvas>';
+const corDe = (i) => CORES_TRACO[i % CORES_TRACO.length];
+
+// enviar(novo, pontos) recebe os pontos aos bocados, para os outros verem em direto
+function prepararTela(i, riscos, partilhar) {
+  const c = $('#tela'), x = c.getContext('2d');
+  let atual = null, porEnviar = [], novo = false, ultimoEnvio = 0;
+  const pos = (e) => { const r = c.getBoundingClientRect(); return [((e.clientX - r.left) * c.width) / r.width, ((e.clientY - r.top) * c.height) / r.height].map((v) => Math.max(0, Math.min(480, Math.round(v)))); };
+  const despejar = () => { if (porEnviar.length && partilhar) { partilhar(novo, porEnviar); novo = false; porEnviar = []; } ultimoEnvio = Date.now(); };
+  const largar = () => { if (atual) despejar(); atual = null; };
+  c.addEventListener('pointerdown', (e) => {
+    c.setPointerCapture(e.pointerId);
+    const p = pos(e);
+    atual = { j: i, c: corDe(i), p: [p] }; riscos.push(atual); porEnviar = [p]; novo = true; traco(x, atual.c, [p]);
+  });
+  c.addEventListener('pointermove', (e) => {
+    if (!atual) return;
+    const p = pos(e);
+    traco(x, atual.c, [atual.p.at(-1), p]); atual.p.push(p); porEnviar.push(p);
+    if (porEnviar.length >= 40 || Date.now() - ultimoEnvio > 100) despejar();
+  });
+  c.addEventListener('pointerup', largar);
+  c.addEventListener('pointercancel', largar);
+}
+function contarVez(fim, aoAcabar) {
+  const pintar = () => {
+    const s = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+    const el = $('#vez');
+    if (el) el.textContent = `${s} s`;
+    if (!s) { clearInterval(timer); aoAcabar?.(); }
+  };
+  timer = setInterval(pintar, 250); pintar();
+}
+const vezDesenho = (k) => (E.ronda.comeca + k) % E.ronda.n;
+function ecraDesenhar() {
+  const n = nomes(), i = vezDesenho(E.turno), ultimo = E.turno === E.ronda.n - 1;
+  if (!ecra(`desenhar${E.turno}`, 'grelha', `${topo(esc(n[i]), '<b class="vez" id="vez"></b>')}<p class="centro"><span class="ponto" style="--c:${corDe(i)}"></span>Acrescenta a tua pista ao desenho</p>${tela}
+    <div class="tintas"><button class="apagar" data-a="apagar">Apagar o meu</button></div>
+    <footer>${botao('feito', ultimo ? 'Feito' : `Feito, passa a ${esc(n[vezDesenho(E.turno + 1)])}`, 'claro')}${botao('irAdivinhar', 'Sou o impostor e sei a palavra', 'fantasma')}</footer>`)) return;
+  pintarTela(E.riscos);
+  prepararTela(i, E.riscos);
+  contarVez(E.fimVez, () => { vibrar(150); fimDaVez(); });
+}
+function fimDaVez() {
+  if (E.turno < E.ronda.n - 1) return ir('desenhar', { turno: E.turno + 1, fimVez: Date.now() + SEGUNDOS_DESENHO * 1000 });
+  conversar();
+}
+
+const formPalpite = (acao) => `<p class="centro grande">Qual é a palavra secreta?</p><p class="centro">Só há uma tentativa: se falhares, os jogadores vencem.</p><input class="campo" id="palpite" maxlength="40" autocomplete="off" placeholder="Escreve a palavra"><footer>${botao(acao, 'Arriscar', 'claro')}</footer>`;
+function ecraAdivinhar() {
+  ecra('adivinhar', 'grelha', `${topo('Impostor')}${formPalpite('arriscar')}`);
 }
 
 /* ---------- conversa, votação e resultado (comuns) ---------- */
 function mural(modo, nomesL, pergunta, entregas) {
   if (modo === 'perguntas') return `<p class="pergunta">${esc(pergunta)}</p><ul class="respostas">${entregas.map((r, i) => `<li><b>${esc(nomesL[i])}</b><span>${esc(r || '—')}</span></li>`).join('')}</ul>`;
-  if (modo === 'desenho') return `<div class="galeria">${entregas.map((d, i) => `<figure>${d ? `<img src="${esc(d)}" alt="Desenho de ${esc(nomesL[i])}">` : '<div>—</div>'}<figcaption>${esc(nomesL[i])}</figcaption></figure>`).join('')}</div>`;
+  if (modo === 'desenho') return `${tela}<div class="chips">${nomesL.map((n, i) => `<span class="chip"><span class="ponto" style="--c:${corDe(i)}"></span>${esc(n)}</span>`).join('')}</div>`;
   return '';
 }
-const COMO_CONVERSAR = { classico: 'Cada um diz uma pista, à vez. Depois discutam quem está a fingir.', desenho: 'Vejam os desenhos. Qual deles é de quem não sabe a palavra?', perguntas: 'Esta era a pergunta do grupo. Quem respondeu a outra coisa?' };
+const COMO_CONVERSAR = { classico: 'Cada um diz uma pista, à vez. Depois discutam quem está a fingir.', desenho: 'Vejam o desenho. Que traço é de quem não sabe a palavra?', perguntas: 'Esta era a pergunta do grupo. Quem respondeu a outra coisa?' };
 function corpoConversa(modo, nomesL, comeca, pergunta, entregas) {
   return `${modo === 'classico' ? `<img class="boneco medio" src="${avatar(comeca)}" alt=""><div class="placa">Começa ${esc(nomesL[comeca])}</div>` : mural(modo, nomesL, pergunta, entregas)}
     <div class="cronometro" id="crono"></div><p class="centro">${COMO_CONVERSAR[modo]}</p>`;
@@ -243,8 +287,11 @@ function correr(fim, aoAcabar) {
   timer = setInterval(pintar, 250); pintar();
 }
 function ecraConversa() {
-  const r = E.ronda;
-  if (ecra('conversa', 'grelha', `${topo(MODOS[r.modo].nome)}${corpoConversa(r.modo, nomes(), r.comeca, r.pergunta, E.entregas)}<footer>${botao('votar', 'Votar agora', 'claro')}</footer>`)) correr(E.fim, () => ir('voto', { escolhas: [] }));
+  const r = E.ronda, palpite = r.modo === 'perguntas' ? '' : botao('irAdivinhar', 'Sou o impostor e sei a palavra', 'fantasma');
+  if (ecra('conversa', 'grelha', `${topo(MODOS[r.modo].nome)}${corpoConversa(r.modo, nomes(), r.comeca, r.pergunta, E.entregas)}<footer>${botao('votar', 'Votar agora', 'claro')}${palpite}</footer>`)) {
+    pintarTela(E.riscos);
+    correr(E.fim, () => ir('voto', { escolhas: [] }));
+  }
 }
 
 function grelhaVoto(nomesL, k, eu = -1) {
@@ -255,15 +302,23 @@ function ecraVoto() {
   ecra(null, 'grelha', `${topo('Votação')}${grelhaVoto(nomes(), r.impostores)}<footer>${botao('confirmarVoto', 'Revelar', 'claro', E.escolhas.length === r.impostores ? '' : 'disabled')}<small>Decidam em grupo e escolham aqui</small></footer>`);
 }
 
-function corpoFim(nomesL, imps, ganhouGrupo, palavra, perguntaImp, total) {
-  return `<h2 class="veredicto">${ganhouGrupo ? 'Os jogadores<br>vencem!' : imps.length > 1 ? 'Os impostores<br>vencem!' : 'O impostor<br>vence!'}</h2>
-    <div class="revelados">${imps.map((i) => `<figure><img src="${avatar(i)}" alt=""><figcaption>${esc(nomesL[i])}<b>IMPOSTOR</b></figcaption></figure>`).join('')}</div>
-    ${palavra ? `<div class="tut-palavra">Palavra secreta: <b>${esc(palavra)}</b></div>` : `<p class="centro">A pergunta do impostor era:<br><b>${esc(perguntaImp)}</b></p>`}
+// res: { impostores, apanhados, palavra, perguntaImp, total, palpite, reviravolta, porJogador }
+function corpoFim(nomesL, res) {
+  const { impostores: imps, total, palpite, reviravolta, porJogador } = res;
+  const titulo = reviravolta ? 'Reviravolta!' : res.apanhados ? 'Os jogadores<br>vencem!' : imps.length > 1 ? 'Os impostores<br>vencem!' : 'O impostor<br>vence!';
+  return `<h2 class="veredicto">${titulo}</h2>
+    ${reviravolta ? `<p class="centro grande">${REVIRAVOLTAS[reviravolta]}</p>` : ''}
+    ${palpite ? `<p class="centro">Palpite do impostor: <b>${esc(palpite.texto)}</b> ${palpite.certo ? '✓ certo' : '✗ errado'}</p>` : ''}
+    ${reviravolta ? '' : `<div class="revelados">${imps.map((i) => `<figure><img src="${avatar(i)}" alt=""><figcaption>${esc(nomesL[i])}<b>IMPOSTOR</b></figcaption></figure>`).join('')}</div>`}
+    ${porJogador ? `<ul class="respostas">${porJogador.map((p, i) => `<li><b>${esc(nomesL[i])}</b><span>${esc(p)}</span></li>`).join('')}</ul>`
+    : res.palavra ? `<div class="tut-palavra">Palavra secreta: <b>${esc(res.palavra)}</b></div>`
+    : `<p class="centro">A pergunta do impostor era:<br><b>${esc(res.perguntaImp)}</b></p>`}
     ${total ? `<ul class="respostas">${nomesL.slice(0, total.length).map((n, i) => `<li><b>${esc(n)}</b><span>${total[i]} voto${total[i] === 1 ? '' : 's'}</span></li>`).join('')}</ul>` : ''}`;
 }
 function ecraFim() {
   const r = E.ronda;
-  ecra(null, `grelha ${E.resultado ? 'ganhou' : 'perdeu'}`, `${topo()}${corpoFim(nomes(), impostores(r), E.resultado, r.palavra, r.perguntaImp)}<footer>${botao('comecar', 'Jogar outra vez', 'claro')}${botao('inicio', 'Início', 'fantasma')}</footer>`);
+  const res = { impostores: impostores(r), apanhados: E.resultado, palavra: r.palavra, perguntaImp: r.perguntaImp, palpite: E.palpite, reviravolta: r.reviravolta, porJogador: r.porJogador };
+  ecra(null, `grelha ${r.reviravolta ? '' : E.resultado ? 'ganhou' : 'perdeu'}`, `${topo()}${corpoFim(nomes(), res)}<footer>${botao('comecar', 'Jogar outra vez', 'claro')}${botao('inicio', 'Início', 'fantasma')}</footer>`);
 }
 
 /* ---------- multidispositivo ---------- */
@@ -280,6 +335,14 @@ function ligar(primeira) {
   s.onerror = () => aviso('Sem ligação ao servidor.');
   s.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
+    if (m.t === 'risco') {
+      const s = E.sala;
+      if (s?.fase !== 'desenho') return;
+      const ultimo = s.riscos.at(-1), x = $('#tela')?.getContext('2d');
+      if (m.novo || ultimo?.j !== m.j) { s.riscos.push({ j: m.j, c: corDe(m.j), p: m.pts }); if (x) traco(x, corDe(m.j), m.pts); }
+      else { if (x) traco(x, ultimo.c, [ultimo.p.at(-1), ...m.pts]); ultimo.p.push(...m.pts); }
+      return;
+    }
     if (m.t === 'erro') return aviso(m.msg);
     const antes = E.sala;
     E.sala = m.sala;
@@ -357,26 +420,44 @@ function ecraSala() {
   if (s.fase === 'papel') {
     const contar = () => { const el = $('#conta'); if (el) el.textContent = `${prontos}/${total}`; };
     if (eu.pronto) { ecra(`feito${s.ronda}`, 'grelha', `${cab('Sala ' + s.codigo)}<img class="boneco medio" src="${avatar(s.eu)}" alt=""><p class="centro grande">À espera dos outros…</p><footer>${conta}${forcar('Avançar sem esperar')}</footer>`); contar(); return; }
-    if (E.ecraDesenho === s.ronda) {
-      if (ecra(`dev${s.ronda}`, 'grelha', `${cab(esc(eu.nome))}${formEntrega(s.modo, s.papel.pergunta, 'enviarEntrega', 'Pronto')}`)) prepararTela();
+    if (E.aResponder === s.ronda) {
+      ecra(`resp${s.ronda}`, 'grelha', `${cab(esc(eu.nome))}${formPergunta(s.papel.pergunta, 'enviarResposta', 'Pronto')}`);
       return;
     }
-    const passo = s.modo === 'classico' ? botao('enviarPronto', 'Estou pronto', 'preto') : botao('irEntrega', s.modo === 'desenho' ? 'Desenhar' : 'Responder', 'preto');
+    const passo = s.modo === 'perguntas' ? botao('irResposta', 'Responder', 'preto') : botao('enviarPronto', 'Estou pronto', 'preto');
     ecraSegredo(`seg${s.ronda}`, s.eu, eu.nome, s.papel, s.modo, `<p>Já viste o teu segredo</p>${passo}<span class="chev">${icone('cima')}</span>`);
     return;
   }
+  const podeAdivinhar = s.papel.impostor ? botao('salaAdivinhar', 'Adivinhar a palavra', 'fantasma') : '';
+  if ((s.fase === 'conversa' || s.fase === 'desenho') && E.aAdivinhar === s.ronda && s.papel.impostor) {
+    ecra(`palpite${s.ronda}`, 'grelha', `${cab('Impostor')}${formPalpite('salaArriscar')}`);
+    return;
+  }
+  if (s.fase === 'desenho') {
+    const minha = s.vez === s.eu;
+    if (ecra(`des${s.ronda}-${s.turno}`, 'grelha', `<header class="topo">${sair}<h1>${minha ? 'É a tua vez!' : esc(n[s.vez])}</h1><b class="vez" id="vez"></b></header>
+      <p class="centro"><span class="ponto" style="--c:${corDe(s.vez)}"></span>${minha ? 'Acrescenta a tua pista ao desenho' : 'está a desenhar'}</p>${tela}
+      ${minha ? '<div class="tintas"><button class="apagar" data-a="salaApagar">Apagar o meu</button></div>' : ''}
+      <footer>${minha ? botao('salaFeito', 'Feito', 'claro') : forcar('Saltar a vez')}${botao('espreitar', 'Ver o meu segredo', 'fantasma')}${podeAdivinhar}</footer>`)) {
+      pintarTela(s.riscos);
+      if (minha) { vibrar(150); prepararTela(s.eu, s.riscos, (novo, pts) => enviar({ t: 'risco', novo, pts })); }
+      contarVez(Date.now() + s.falta);
+    } else if (!minha) pintarTela(s.riscos);
+    return;
+  }
   if (s.fase === 'conversa') {
-    if (ecra(`conv${s.ronda}`, 'grelha', `${cab(MODOS[s.modo].nome)}${corpoConversa(s.modo, n, s.comeca, s.pergunta, s.respostas ?? s.desenhos)}<footer>${forcar('Ir já para a votação')}${s.modo === 'perguntas' ? '' : botao('espreitar', 'Ver o meu segredo', 'fantasma')}</footer>`)) correr(Date.now() + s.falta);
+    if (ecra(`conv${s.ronda}`, 'grelha', `${cab(MODOS[s.modo].nome)}${corpoConversa(s.modo, n, s.comeca, s.pergunta, s.respostas)}<footer>${forcar('Ir já para a votação')}${s.modo === 'perguntas' ? '' : botao('espreitar', 'Ver o meu segredo', 'fantasma') + podeAdivinhar}</footer>`)) { pintarTela(s.riscos ?? []); correr(Date.now() + s.falta); }
     return;
   }
   if (s.fase === 'voto') {
     const votaram = s.votou.filter(Boolean).length;
     const rodape = `<footer>${s.votou[s.eu] ? '' : botao('enviarVoto', 'Votar', 'claro', E.escolhas.length === s.impostores ? '' : 'disabled')}<small>${votaram}/${total} votaram</small>${forcar('Fechar a votação')}</footer>`;
-    ecra(null, 'grelha', `${cab('Votação')}${s.votou[s.eu] ? '<p class="centro grande">Voto entregue!</p>' : grelhaVoto(n, s.impostores, s.eu)}${mural(s.modo, n, s.pergunta, s.respostas ?? s.desenhos)}${rodape}`);
+    ecra(null, 'grelha', `${cab('Votação')}${s.votou[s.eu] ? '<p class="centro grande">Voto entregue!</p>' : grelhaVoto(n, s.impostores, s.eu)}${mural(s.modo, n, s.pergunta, s.respostas)}${rodape}`);
+    pintarTela(s.riscos ?? []);
     return;
   }
   const r = s.resultado;
-  ecra(`fim${s.ronda}-${s.anfitriao}`, `grelha ${r.apanhados ? 'ganhou' : 'perdeu'}`, `${cab('Sala ' + s.codigo)}${corpoFim(n, r.impostores, r.apanhados, r.palavra, r.perguntaImp, r.total)}
+  ecra(`fim${s.ronda}-${s.anfitriao}`, `grelha ${r.reviravolta ? '' : r.apanhados ? 'ganhou' : 'perdeu'}`, `${cab('Sala ' + s.codigo)}${corpoFim(n, r)}
     <footer>${manda ? botao('iniciarSala', 'Jogar outra vez', 'claro') + botao('voltarSala', 'Voltar à sala', 'fantasma') : '<small>À espera do anfitrião…</small>'}</footer>`);
 }
 
@@ -401,11 +482,19 @@ const ACOES = {
   nimp: (d) => { E.cfg.impostores += Number(d.d); atualizarCfg(); },
   dur: (d) => { E.cfg.duracao += 30 * Number(d.d); atualizarCfg(); },
   dicas: () => { E.cfg.dicas = !E.cfg.dicas; atualizarCfg(); },
+  misterio: () => { E.cfg.misterio = !E.cfg.misterio; atualizarCfg(); },
   comecar: novaRonda,
-  aposVer: () => (E.ronda.modo === 'classico' ? proximoJogador() : ir('entrega')),
-  entregar: () => { const v = lerEntrega(E.ronda.modo); if (v == null) return; E.entregas[E.i] = v; proximoJogador(); },
-  tinta: (d, el) => { tinta = d.v; el.parentNode.querySelectorAll('button').forEach((b) => b.classList.toggle('on', b === el)); },
-  limparTela,
+  aposVer: () => (E.ronda.modo === 'perguntas' ? ir('entrega') : proximoJogador()),
+  entregar: () => { const v = lerResposta(); if (v == null) return; E.entregas[E.i] = v; proximoJogador(); },
+  apagar: () => { const i = vezDesenho(E.turno); E.riscos.splice(0, E.riscos.length, ...E.riscos.filter((r) => r.j !== i)); pintarTela(E.riscos); },
+  feito: fimDaVez,
+  irAdivinhar: () => ir('adivinhar'),
+  arriscar: () => {
+    const texto = $('#palpite').value.trim();
+    if (!texto) return aviso('Escreve a palavra.');
+    const certo = acertou(E.ronda, texto);
+    E.palpite = { texto, certo }; E.resultado = !certo; vibrar(80); ir('fim');
+  },
   votar: () => ir('voto', { escolhas: [] }),
   escolher: (d) => {
     const i = Number(d.i), k = Number(d.k);
@@ -431,8 +520,12 @@ const ACOES = {
   catSala: (d) => { E.cfg.cats = trocarCat(E.cfg.cats, d.v); atualizarCfg(); },
   iniciarSala: () => enviar({ t: 'comecar' }),
   enviarPronto: () => enviar({ t: 'pronto' }),
-  irEntrega: () => { E.ecraDesenho = E.sala.ronda; desenhar(); },
-  enviarEntrega: () => { const v = lerEntrega(E.sala.modo); if (v != null) enviar({ t: 'pronto', entrega: v }); },
+  irResposta: () => { E.aResponder = E.sala.ronda; desenhar(); },
+  enviarResposta: () => { const v = lerResposta(); if (v != null) enviar({ t: 'pronto', entrega: v }); },
+  salaApagar: () => { const s = E.sala; s.riscos.splice(0, s.riscos.length, ...s.riscos.filter((r) => r.j !== s.eu)); pintarTela(s.riscos); enviar({ t: 'apagar' }); },
+  salaFeito: () => enviar({ t: 'feito' }),
+  salaAdivinhar: () => { E.aAdivinhar = E.sala.ronda; desenhar(); },
+  salaArriscar: () => { const texto = $('#palpite').value.trim(); if (texto) enviar({ t: 'adivinhar', texto }); else aviso('Escreve a palavra.'); },
   enviarVoto: () => enviar({ t: 'voto', escolhas: E.escolhas }),
   forcar: () => enviar({ t: 'avancar' }),
   voltarSala: () => enviar({ t: 'sala' }),
@@ -456,8 +549,10 @@ function entrarNaSala(tipo) {
 function voltar() {
   if ($('#folha').innerHTML) return folha(null);
   const e = E.ecra;
+  if (e === 'sala' && E.aAdivinhar === E.sala.ronda && E.sala.fase !== 'fim') { E.aAdivinhar = null; return desenhar(); }
   if (e === 'sala') { if (E.sala.fase === 'sala' || confirm('Sair da sala?')) sairSala(); return; }
-  if (e === 'passar' || e === 'entrega' || e === 'conversa' || e === 'voto') { if (confirm('Abandonar esta ronda?')) ir('opcoes'); return; }
+  if (e === 'adivinhar') return ir('conversa');
+  if (e === 'passar' || e === 'desenhar' || e === 'entrega' || e === 'conversa' || e === 'voto') { if (confirm('Abandonar esta ronda?')) ir('opcoes'); return; }
   const destino = { jogadores: E.temHome ? 'inicio' : null, opcoes: 'inicio', fim: 'inicio', criar: 'jogadores', entrar: 'jogadores' }[e];
   if (destino) ir(destino);
 }
@@ -477,7 +572,7 @@ document.addEventListener('input', (e) => {
   $('[data-a=continuarNomes]').disabled = E.nomes.filter((n) => n.trim()).length < MIN_JOGADORES;
 });
 
-const ECRAS = { intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, conversa: ecraConversa, voto: ecraVoto, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
+const ECRAS = { intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 
 const convite = new URLSearchParams(location.search).get('sala');
 if (/^\d{4}$/.test(convite ?? '')) { history.replaceState(null, '', location.pathname); history.pushState(null, ''); ir('entrar', { codigoEntrar: convite, separador: 'multi' }); }

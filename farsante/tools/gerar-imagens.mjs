@@ -91,7 +91,7 @@ cena('modo-desenho', '0 0 240 220', () => `<g transform="rotate(-8 110 110)">${c
 cena('modo-perguntas', '0 0 240 220', () => caixa(22, 34, 116, 100, 26, '#f4efe4') + em(78, 108, 70, '❓') + caixa(84, 70, 132, 122, 30, '#f29b25') + `<path d="M172 186l18 28-44-24z" fill="${g('#f29b25')}"/>` + `<path d="M108 138q42-16 84 0q4 28-18 28q-14 0-24-10q-10 10-24 10q-22 0-18-28z" fill="#241b3a"/>${[132, 168].map((x) => `<circle cx="${x}" cy="148" r="7" fill="#fff"/><circle cx="${x + 2}" cy="149" r="3.5" fill="#241b3a"/>`).join('')}` + em(150, 126, 50, '❔'));
 
 /* categorias */
-const CATS = { festa: ['🪩', '🥤'], natal: ['🎅', '🎄'], lugares: ['🏥', '📍'], comida: ['🍣', '🍹'], celebridades: ['🎤', '⭐'], passatempos: ['🎨', '🩰'], familia: ['🏡', '❤️'], educacao: ['🚌', '📝'], futebol: ['⚽', '🏆'], natureza: ['🍄', '🍁'], personagens: ['🐉', '👸'], profissoes: ['👷', '🩺'] };
+const CATS = { festa: ['🪩', '🥤'], natal: ['🎅', '🎄'], lugares: ['🏥', '📍'], comida: ['🍣', '🍹'], celebridades: ['🎤', '⭐'], passatempos: ['🎨', '🩰'], familia: ['🏡', '❤️'], educacao: ['🚌', '📝'], futebol: ['⚽', '🏆'], natureza: ['🍄', '🍁'], personagens: ['🐉', '👸'], profissoes: ['👷', '🩺'], animais: ['🦁', '🐘'], cinema: ['🎬', '🍿'], marcas: ['🛍️', '🏷️'], atletas: ['🏅', '🏃'], halloween: ['🎃', '👻'], namoro: ['💘', '🌹'] };
 for (const [id, [a, b]] of Object.entries(CATS)) cena(`cat-${id}`, '0 0 120 100', () => em(70, 82, 66, a) + em(32, 52, 40, b));
 
 /* mão do "desliza" e ícone da aplicação */

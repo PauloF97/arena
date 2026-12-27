@@ -7,8 +7,18 @@ export const MODOS = {
   perguntas: { nome: 'Perguntas', titulo: 'Impostor das perguntas', lema: 'Descobre a resposta estranha' },
 };
 export const MIN_JOGADORES = 3;
-export const MAX_JOGADORES = 10;
-export const maxImpostores = (n) => Math.max(1, Math.floor((n - 1) / 2));
+export const MAX_JOGADORES = 20;
+export const MAX_IMPOSTORES = 6;
+export const SEGUNDOS_DESENHO = 20;
+export const CORES_TRACO = ['#241b3a', '#e4573d', '#2f7fd6', '#35a36b', '#f2a11f', '#8b3fd1', '#d92f7e', '#0b8a96', '#8a5a2b', '#7a8290'];
+export const maxImpostores = (n) => Math.max(1, Math.min(MAX_IMPOSTORES, Math.floor((n - 1) / 2)));
+// reviravolta: com a opção ligada, 1 em cada 4 rondas (em média) é diferente
+const PROB_REVIRAVOLTA = 0.25;
+export const REVIRAVOLTAS = {
+  todos: 'Eram todos impostores!',
+  diferentes: 'Cada um tinha uma palavra diferente!',
+  nenhum: 'Não havia nenhum impostor!',
+};
 
 const limitar = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
@@ -20,6 +30,7 @@ export function configurar(cfg = {}, n = MIN_JOGADORES) {
     impostores: limitar(Math.floor(Number(cfg.impostores)) || 1, 1, maxImpostores(n)),
     duracao: limitar(Math.round((Number(cfg.duracao) || 120) / 30) * 30, 30, 600),
     dicas: cfg.dicas !== false,
+    misterio: cfg.misterio === true,
   };
 }
 
@@ -48,12 +59,33 @@ export function distribuir(n, cfg, rng = Math.random, evita = new Set()) {
     const { p, d } = escolher(livres.length ? livres : cat.palavras, rng);
     ronda.chave = p; ronda.palavra = p; ronda.dica = d;
   }
+  if (c.misterio && rng() < PROB_REVIRAVOLTA) virar(ronda, cat, rng);
   return ronda;
 }
 
+function virar(ronda, cat, rng) {
+  const tipos = ronda.modo === 'perguntas' ? ['diferentes', 'nenhum'] : ['todos', 'diferentes', 'nenhum'];
+  ronda.reviravolta = escolher(tipos, rng);
+  ronda.imp = ronda.imp.map(() => ronda.reviravolta === 'todos');
+  if (ronda.reviravolta !== 'diferentes') return;
+  if (ronda.modo === 'perguntas') {
+    const todas = baralhar(cat.perguntas.flat(), rng);
+    ronda.porJogador = ronda.imp.map((_, i) => todas[i % todas.length]);
+    ronda.pergunta = ronda.porJogador[0];
+  } else {
+    const todas = baralhar(cat.palavras.map((x) => x.p), rng);
+    ronda.porJogador = ronda.imp.map((_, i) => todas[i % todas.length]);
+  }
+}
+
+const simples = (t) => String(t).normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export const acertou = (ronda, palpite) => !!ronda.palavra && simples(palpite) === simples(ronda.palavra);
+
 // O que o jogador i pode ver. No modo perguntas ninguém sabe se é o impostor.
 export function papel(ronda, i) {
-  if (ronda.modo === 'perguntas') return { pergunta: ronda.imp[i] ? ronda.perguntaImp : ronda.pergunta };
+  const propria = ronda.porJogador?.[i];
+  if (ronda.modo === 'perguntas') return { pergunta: propria ?? (ronda.imp[i] ? ronda.perguntaImp : ronda.pergunta) };
+  if (propria) return { impostor: false, palavra: propria };
   if (!ronda.imp[i]) return { impostor: false, palavra: ronda.palavra };
   return { impostor: true, dica: ronda.dicas ? ronda.dica : null, categoria: ronda.dicas ? ronda.catNome : null };
 }
