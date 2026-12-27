@@ -8,7 +8,7 @@ const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<
 const LETRA = "Fredoka,'Trebuchet MS',Verdana,sans-serif";
 
 const topo = () => (temLogo
-  ? `<img src="${site()}/img/logo.png" width="220" alt="Jogatana" style="display:block;margin:0 auto;max-width:220px;height:auto;border:0">`
+  ? `<img src="${site()}/img/logo.png" width="320" alt="Jogatana" style="display:block;margin:0 auto;max-width:100%;height:auto;border:0">`
   : `<img src="${site()}/img/icon-192.png" width="72" height="72" alt="" style="display:block;margin:0 auto 10px;border-radius:18px;border:0"><div style="font-size:34px;font-weight:700;color:#fff">Jogatana</div>`);
 
 // partes: { p } parágrafo, { codigo }, { linhas: [[rótulo, valor]] }, { nota }

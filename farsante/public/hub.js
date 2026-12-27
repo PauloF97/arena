@@ -88,7 +88,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       const ios = /iphone|ipad/i.test(navigator.userAgent);
       const dica = instalada() ? '' : instalar ? botao('instalar', 'Instalar no telemóvel', 'fantasma') : ios ? '<p class="centro nota">Para ficar em ecrã inteiro: Partilhar → "Adicionar ao ecrã principal".</p>' : '';
       const recado = cfg.aviso ? `<p class="recado">📣 ${esc(cfg.aviso)}</p>` : '';
-      ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo">Jogatana</h1>
+      ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo"><img src="img/logo.webp" alt="Jogatana"></h1>
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
         <p class="lema">Jogos para jogar com amigos</p>${recado}${prenda}${cartoes}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div>
@@ -200,7 +200,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
 
   // enquanto a conta não estiver ativada, qualquer ecrã leva ao código
   function ecraAtivar() {
-    ecra(null, 'hub', `<header class="topo hub-topo"><h1 class="logo">Jogatana</h1></header>
+    ecra(null, 'hub', `<header class="topo hub-topo"><h1 class="logo"><img src="img/logo.webp" alt="Jogatana"></h1></header>
       <h2 class="centro">Ativa a tua conta</h2>
       <p class="centro">Enviámos um código de 6 números para <b>${esc(conta.email)}</b>. Vê também o lixo do email.</p>
       <form class="lista" id="form"><input class="campo" name="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Código"><button class="btn claro" type="submit">Ativar</button></form>

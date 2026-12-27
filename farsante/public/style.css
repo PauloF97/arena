@@ -19,7 +19,8 @@ img { display: block; max-width: 100%; -webkit-user-drag: none; user-select: non
 
 .topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; }
 .topo h1 { font-size: 30px; font-weight: 700; text-align: center; text-shadow: 0 3px 0 #0004; }
-.topo h1.logo { font-size: 40px; transform: rotate(-3deg); }
+.topo h1.logo { font-size: 40px; line-height: 0; }
+.topo h1.logo img { width: 100%; max-width: 360px; margin: 0 auto; filter: drop-shadow(0 8px 14px #0005); }
 .icb { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
 .ic { width: 30px; height: 30px; flex: none; }
 
@@ -251,7 +252,8 @@ video { width: 100%; border-radius: 24px; }
 
 /* ---------- página principal e conta ---------- */
 .hub { background: radial-gradient(circle at 20% 0, #3f6df0aa, transparent 55%), radial-gradient(circle at 100% 40%, #e052b5aa, transparent 55%), #1c1740; }
-.hub-topo { justify-content: space-between; }
+.hub-topo { flex-direction: column-reverse; align-items: stretch; }
+.hub-topo .eu { align-self: flex-end; }
 .hub .logo { background: none; }
 .eu { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 16px; border-radius: 30px; background: #fff; color: var(--tinta); font-weight: 700; box-shadow: 0 5px 0 #b9aee0; }
 .eu span { width: 34px; height: 34px; margin-left: -10px; border-radius: 50%; background: var(--roxo); overflow: hidden; }
@@ -538,3 +540,4 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .guia li { display: flex; justify-content: space-between; gap: 12px; padding: 5px 0; border-bottom: 1px solid #fff2; font-size: 14px; }
 .guia li b { white-space: nowrap; } .guia li span { text-align: right; }
 .guia > b { display: block; margin-top: 10px; color: var(--ouro); }
+.hub .lema { text-align: center; }
