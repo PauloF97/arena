@@ -75,7 +75,7 @@ test('no site as salas exigem conta, e abrir a mesma caixa ao mesmo tempo sÃ³ dÃ
   ws.send(JSON.stringify({ t: 'criar', nome: 'Ana', id: 'id-muito-grande' }));
   assert.match((await resposta).msg, /conta/);
   ws.close();
-  const { sessao } = await api('registar', { nome: 'Ana', email: 'a@exemplo.pt', pass: 'segredo-123', consentimento: true });
+  const { sessao } = await api('registar', { nome: 'Ana', email: 'a@exemplo.pt', pass: 'segredo-123', consentimento: true, nasc: '1990-05-20' });
   assert.ok((await api('prenda', { sessao })).conta);
   const duas = await Promise.all([api('abrir', { sessao, tipo: 'bronze' }), api('abrir', { sessao, tipo: 'bronze' })]);
   assert.equal(duas.filter((x) => x.premio).length, 1);

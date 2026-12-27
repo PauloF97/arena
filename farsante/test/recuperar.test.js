@@ -9,7 +9,7 @@ after(() => { srv.close(); srv.closeAllConnections(); });
 const api = async (op, corpo) => (await fetch(`http://localhost:${srv.address().port}/api/${op}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })).json();
 
 test('recuperar a palavra-passe com o código do email', async () => {
-  const antiga = await api('registar', { nome: 'Rui', email: 'rui@exemplo.pt', pass: 'antiga-123', consentimento: true });
+  const antiga = await api('registar', { nome: 'Rui', email: 'rui@exemplo.pt', pass: 'antiga-123', consentimento: true, nasc: '1990-05-20' });
   assert.deepEqual(await api('recuperar', { email: 'ninguem@exemplo.pt' }), { ok: true });
   assert.equal(enviados.length, 0);
   assert.deepEqual(await api('recuperar', { email: 'Rui@exemplo.pt' }), { ok: true });
@@ -26,7 +26,7 @@ test('recuperar a palavra-passe com o código do email', async () => {
 });
 
 test('o código deixa de valer ao fim de 5 tentativas', async () => {
-  await api('registar', { nome: 'Eva', email: 'eva@exemplo.pt', pass: 'antiga-123', consentimento: true });
+  await api('registar', { nome: 'Eva', email: 'eva@exemplo.pt', pass: 'antiga-123', consentimento: true, nasc: '1990-05-20' });
   await api('recuperar', { email: 'eva@exemplo.pt' });
   const codigo = enviados.at(-1).texto.match(/\b\d{6}\b/)[0];
   for (let i = 0; i < 5; i++) await api('redefinir', { email: 'eva@exemplo.pt', codigo: 'x', pass: 'nova-12345' });

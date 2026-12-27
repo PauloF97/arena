@@ -33,12 +33,13 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function definir(c, s = sessao) {
     conta = c; sessao = c ? s : null;
     guardar('conta', conta); guardar('sessao', sessao);
-    if (!c) { premium = []; baralhos = []; guardar('premium', null); guardar('baralhos', null); }
-    else if (c.cats.length !== premium.length || (c.cats.length && !baralhos.length)) carregarPalavras();
+    if (!c) { premium = []; baralhos = []; guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
+    else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
+  const chaveDe = (c) => `${c.id ?? c.email}|${c.cats.length}|${!!c.adulto}`;
   async function carregarPalavras() {
     const r = await api('palavras');
-    if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; guardar('premium', premium); guardar('baralhos', baralhos); }
+    if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa') ir('testa'); }
   }
   const HUB = ['hub', 'perfil', 'caixas', 'loja', 'armario'];
   async function atualizar() {
@@ -84,6 +85,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
           ${novo ? '<input class="campo" name="nome" maxlength="14" autocomplete="nickname" placeholder="Nome de jogador">' : ''}
           <input class="campo" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Email">
           <input class="campo" name="pass" type="password" maxlength="72" autocomplete="${novo ? 'new-password' : 'current-password'}" placeholder="Palavra-passe${novo ? ' (8 ou mais)' : ''}">
+          ${novo ? '<label class="data">Data de nascimento<input class="campo" name="nasc" type="date" min="1900-01-01" autocomplete="bday" required></label>' : ''}
           ${novo ? '<label class="aceito"><input type="checkbox" name="consentimento"><span>Tenho 13 anos ou mais e aceito a <button type="button" class="ligacao" data-a="privacidade">política de privacidade</button></span></label>' : ''}
           <button class="btn claro" type="submit">${novo ? 'Criar conta' : 'Entrar'}</button>
         </form>
@@ -92,7 +94,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         e.preventDefault();
         const f = e.target, b = f.querySelector('[type=submit]');
         b.disabled = true; b.textContent = 'Um momento…';
-        const r = await api(novo ? 'registar' : 'entrar', { nome: f.nome?.value, email: f.email.value, pass: f.pass.value, consentimento: f.consentimento?.checked });
+        const r = await api(novo ? 'registar' : 'entrar', { nome: f.nome?.value, email: f.email.value, pass: f.pass.value, consentimento: f.consentimento?.checked, nasc: f.nasc?.value });
         b.disabled = false; b.textContent = novo ? 'Criar conta' : 'Entrar';
         if (r.erro) return aviso(r.erro);
         definir(r.conta, r.sessao);
@@ -129,6 +131,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         ${botao('armario', 'Personalizar', 'ouro')}
         <div class="escolha">${IMG.avatares.map((src, i) => `<button class="${!conta.eq.boneco && i === conta.avatar ? 'on' : ''}" data-a="boneco" data-v="${i}" aria-label="Boneco ${i + 1}"><img src="${src}" alt=""></button>`).join('')}</div>
         <div class="pilula nome"><input id="nomePerfil" maxlength="14" value="${esc(conta.nome)}" aria-label="Nome de jogador"><button class="ligacao" data-a="gravarNome">Guardar</button></div>
+        ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}
         <div class="numeros">${n(conta.jogos, 'jogos')}${n(conta.vitorias, 'vitórias')}${n(conta.impostor, 'vezes impostor')}</div>
         <p class="centro nota">${esc(conta.email)}</p>
         ${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button>${nav('perfil')}`);
@@ -140,7 +143,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     privacidade() {
       ecra(null, 'hub texto', `${cabecalho('Privacidade')}
         <p><b>Responsável pelos dados:</b> ${esc(quemVende())}</p>
-        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a palavra-passe cifrada (nunca em texto), moedas, itens, compras e o número de jogos e vitórias.</p>
+        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para mostrar só o que é adequado à tua idade), a palavra-passe cifrada (nunca em texto), moedas, itens, compras e o número de jogos e vitórias.</p>
         <p>Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
         <p>O email serve para entrar e para recuperar a palavra-passe; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados ficam no Supabase (União Europeia) e o servidor no Render (Frankfurt).</p>
@@ -178,6 +181,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       if (loja.aplicar(await api('perfil', { avatar: Number(d.v) }))) ir('perfil');
     },
     gravarNome: async () => { if (loja.aplicar(await api('perfil', { nome: $('#nomePerfil').value }))) { aviso('Nome guardado.'); ir('perfil'); } },
+    gravarData: async () => { if (loja.aplicar(await api('nascimento', { nasc: $('#nasc').value }))) { aviso('Data guardada.'); ir('perfil'); } },
     terminarSessao: async () => { if (!(await confirmar('Terminar a sessão?'))) return; await api('sair'); definir(null); ir('hub'); },
     apagarConta: () => ir('apagar'),
     confirmarApagar: async () => { const r = await api('apagar', { pass: $('#passApagar').value }); if (r.erro) return aviso(r.erro); definir(null); aviso('Conta apagada.'); ir('hub'); },

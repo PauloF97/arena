@@ -12,7 +12,7 @@ const api = async (op, corpo, tipo = 'application/json') => {
   const r = await fetch(`${base}/api/${op}`, { method: 'POST', headers: { 'content-type': tipo }, body: JSON.stringify(corpo) });
   return { estado: r.status, ...(await r.json()) };
 };
-const ana = { nome: 'Ana', email: 'Ana@Exemplo.pt', pass: 'segredo-123', consentimento: true };
+const ana = { nome: 'Ana', email: 'Ana@Exemplo.pt', pass: 'segredo-123', consentimento: true, nasc: '1990-05-20' };
 
 test('registo exige consentimento e palavra-passe decente, e não a guarda em claro', async () => {
   assert.ok((await api('registar', { ...ana, consentimento: false })).erro);

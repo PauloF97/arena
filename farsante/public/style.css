@@ -431,3 +431,5 @@ details.painel { display: block; } .painel summary { font-weight: 700; cursor: p
 }
 body:has(.palco-testa) #fechar { z-index: 9; }
 .toques[hidden] { display: none; }
+.data { display: flex; flex-direction: column; gap: 6px; text-align: center; font-size: 15px; }
+.data input { appearance: none; -webkit-appearance: none; }

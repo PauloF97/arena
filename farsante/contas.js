@@ -8,6 +8,8 @@ import * as pag from './pagamentos.js';
 import * as correio from './correio.js';
 import { PACKS, conteudoDoPack } from './public/catalogo.js';
 import { TESTA_PREMIUM } from './testa-premium.js';
+import { TESTA_ADULTOS } from './testa-adultos.js';
+import { idade } from './idade.js';
 import { PREMIUM } from './premium.js';
 
 const scryptP = promisify(scrypt);
@@ -84,7 +86,7 @@ const FALSA = `s1$${'00'.repeat(16)}$${'00'.repeat(32)}`;
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras } = eco.estado(structuredClone(c.dados ?? {}));
   return { nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
-    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
+    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
 }
 const erro = (msg) => ({ erro: msg });
 
@@ -179,10 +181,12 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       d.ultima = Date.now();
       return eco.premiarRonda(d, vitoria === true);
     }, 'Ronda demasiado rápida para dar prémio.'),
+    // contas antigas sem data: indica-se uma vez, no perfil, e não se muda
+    nascimento: ({ sessao, nasc }) => jogo(sessao, (d) => (d.nasc || idade(nasc) === null ? null : (d.nasc = nasc)), 'Essa data não é válida.'),
     async palavras({ sessao }) {
       const c = await utilizador(sessao);
       const cats = c?.dados?.cats ?? [];
-      return { categorias: PREMIUM.filter((x) => cats.includes(x.id)), testa: cats.length ? TESTA_PREMIUM : [] };
+      return { categorias: PREMIUM.filter((x) => cats.includes(x.id)), testa: [...(idade(c?.dados?.nasc) >= 18 ? TESTA_ADULTOS : []), ...(cats.length ? TESTA_PREMIUM : [])] };
     },
     async loja() { return { aberta: pag.ligados(), vendedor: pag.vendedor() }; },
     async checkout({ sessao, pack, aceito }, ip) {
@@ -205,15 +209,20 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       await entregar(p);
       return { conta: publico(await armazem.porId(c.id)) };
     },
-    async registar({ nome, email, pass, consentimento }, ip) {
+    async registar({ nome, email, pass, consentimento, nasc }, ip) {
       nome = limparNome(nome); email = String(email ?? '').trim().toLowerCase();
       if (!nome) return erro('Escreve o teu nome.');
       if (email.length > 120 || !EMAIL.test(email)) return erro('Esse email não parece válido.');
       if (!passValida(pass)) return erro('A palavra-passe tem de ter entre 8 e 72 caracteres.');
       if (consentimento !== true) return erro('Tens de aceitar a política de privacidade.');
+      const anos = idade(nasc);
+      if (anos === null) return erro('Indica a tua data de nascimento.');
+      if (anos < 13) return erro('Para criar conta é preciso ter 13 anos ou mais.');
       if (demais('reg|' + ip, 5, 60 * 60_000) || demais('reg', 200, 60 * 60_000)) return MUITAS;
       const c = await armazem.criar({ email, nome, pass: await cifrar(pass) });
-      return c ? abrirSessao(c) : erro('Já existe uma conta com esse email.');
+      if (!c) return erro('Já existe uma conta com esse email.');
+      const m = await mutar(c.id, (d) => (d.nasc = nasc));
+      return abrirSessao({ ...c, ...m.c });
     },
     async entrar({ email, pass }, ip) {
       email = String(email ?? '').trim().toLowerCase().slice(0, 120);
