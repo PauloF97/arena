@@ -42,6 +42,14 @@ export const REGRAS = {
     ['Depois de cada pergunta', 'Aparece o pódio com quem levou mais votos.'],
     ['No fim', 'Cada um recebe o seu prémio, conforme as perguntas que ganhou.'],
   ] },
+  numero: { nome: 'Adivinha o Número', seccoes: [
+    ['O objetivo', 'Descobrir o teu número antes do adversário.'],
+    ['Quem joga', '2 pessoas, num só telemóvel.'],
+    ['Preparar', ['Escrevam os dois nomes.', 'Escolham até que número: 50, 100 ou 1000.', 'Cada um vê, à vez, o número do outro. O teu nunca o vês.']],
+    ['Como se joga', ['À vez, fazes uma pergunta em voz alta: «É maior que 50?», «É par?», «Posso ter essa idade?».', 'O outro responde a verdade.', 'Depois passa a vez.']],
+    ['Arriscar', 'Na tua vez, quando achares que sabes, escreve o número. Se errares, perdes a vez.'],
+    ['Quem ganha', 'O primeiro a acertar no seu número.'],
+  ] },
 };
 
 export const corpoRegras = (id) => {

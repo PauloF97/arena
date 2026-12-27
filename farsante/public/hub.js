@@ -13,6 +13,7 @@ export const JOGOS = [
   { id: 'testa', nome: 'Na Testa', lema: 'Adivinha a palavra que só os outros veem', capa: IMG.jogos.testa, etiquetas: ['2 ou mais', 'mímica e pistas'] },
   { id: 'nunca', nome: 'Eu Nunca', lema: 'Confessa… ou perde uma vida', capa: IMG.jogos.nunca, etiquetas: ['2 a 20', 'confissões'] },
   { id: 'provavel', nome: 'Quem É Mais Provável', lema: 'O grupo vota e ninguém escapa', capa: IMG.jogos.provavel, etiquetas: ['3 a 20', 'votação'] },
+  { id: 'numero', nome: 'Adivinha o Número', lema: 'Pergunta e descobre o teu número', capa: IMG.jogos.numero, etiquetas: ['2 jogadores', 'duelo'] },
 ];
 
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };

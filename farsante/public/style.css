@@ -567,3 +567,4 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .conquistas i { font-style: normal; font-size: 30px; }
 .conquistas small { font-size: 12px; min-height: 30px; }
 .conquistas .barra { width: 100%; }
+.numero-grande { text-align: center; font-size: clamp(90px, 34vw, 170px); font-weight: 700; line-height: 1.1; }

@@ -72,7 +72,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
         if (typeof loja === 'boolean') c.loja = loja;
         if (typeof registos === 'boolean') c.registos = registos;
         if (typeof aviso === 'string') c.aviso = aviso.trim().slice(0, 140);
-        if (['farsante', 'testa', 'nunca', 'provavel'].includes(jogo)) c.jogos = { ...c.jogos, [jogo]: ativo === true };
+        if (['farsante', 'testa', 'nunca', 'provavel', 'numero'].includes(jogo)) c.jogos = { ...c.jogos, [jogo]: ativo === true };
         if (gestao.packs(c).some((p) => p.id === pack)) {
           const p = { ...c.packs[pack] };
           if (preco !== undefined) p.preco = preco;

@@ -1,6 +1,7 @@
 import { criarLigacao } from './ligacao.js';
 import { CATEGORIAS } from './words.js';
 import { sair, entrar, iniciarToque, marcarSentido } from './movimento.js';
+import { criarNumero } from './numero.js';
 import { criarGrupo } from './grupo.js';
 import { IMG } from './images.js';
 import { criarHub } from './hub.js';
@@ -89,18 +90,22 @@ function entrarNoJogo() {
   $('#fechar').hidden = false;
 }
 function abrirJogo(id) {
-  if (!['farsante', 'testa', 'nunca', 'provavel'].includes(id)) return;
+  if (!['farsante', 'testa', 'nunca', 'provavel', 'numero'].includes(id)) return;
   entrarNoJogo();
   ecraInteiro();
   E.jogo = id;
   if (id === 'testa') return ir('testa');
+  if (id === 'numero') {
+    if (!E.nomes[0]?.trim()) E.nomes[0] = hub.conta().nome;
+    return ir('numero');
+  }
   if (id !== 'farsante') return ir('grupo');
   E.temHome = false;
   if (!E.nomes[0]?.trim()) E.nomes[0] = hub.conta().nome;
   ir(ler('intro', false) ? 'jogadores' : 'intro', { passo: 0 });
 }
 async function fecharJogo() {
-  const aMeio = (E.ecra === 'sala' && E.sala && !['sala', 'fim'].includes(E.sala.fase)) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto', 'ultima', 'testaJogo'].includes(E.ecra) || grupo.aMeio();
+  const aMeio = (E.ecra === 'sala' && E.sala && !['sala', 'fim'].includes(E.sala.fase)) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto', 'ultima', 'testaJogo'].includes(E.ecra) || grupo.aMeio() || numero.aMeio();
   if (aMeio && !(await confirmar('Sair do jogo? A ronda perde-se.'))) return;
   if (E.sala) { ligacao.sair(); E.sala = null; }
   folha(null, false);
@@ -727,6 +732,7 @@ async function voltar() {
   const e = E.ecra;
   if (e.startsWith('testa')) { if (!(await testa.voltar())) fecharJogo(); return; }
   if (e.startsWith('grupo')) { if (!(await grupo.voltar())) fecharJogo(); return; }
+  if (e.startsWith('numero')) { if (!(await numero.voltar())) fecharJogo(); return; }
   if (e === 'sala') {
     if (E.aAdivinhar === E.sala.ronda && E.sala.fase !== 'fim') { E.aAdivinhar = null; return desenhar(); }
     if (E.sala.fase === 'sala' || (await confirmar('Sair da sala?'))) sairSala();
@@ -776,7 +782,9 @@ testa = criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis
 Object.assign(ACOES, testa.ACOES);
 grupo = criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis: (j) => hub.gratis(j), premiados: (j) => hub.baralhos(j), trancados: (j) => hub.trancados(j), guardarNomes: () => guardar('nomes', E.nomes), ganhar: () => hub.ronda(false, E.jogo) });
 Object.assign(ACOES, grupo.ACOES);
-const ECRAS = { ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
+const numero = criarNumero({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, guardarNomes: () => guardar('nomes', E.nomes) });
+Object.assign(ACOES, numero.ACOES);
+const ECRAS = { ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 
 const busca = new URLSearchParams(location.search);
 const convite = busca.get('sala'), compra = busca.get('compra');
