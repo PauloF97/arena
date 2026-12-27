@@ -7,8 +7,8 @@ import * as eco from './economia.js';
 import * as pag from './pagamentos.js';
 import * as correio from './correio.js';
 import { PACKS, conteudoDoPack } from './public/catalogo.js';
-import { TESTA_PREMIUM } from './testa-premium.js';
-import { TESTA_ADULTOS } from './testa-adultos.js';
+import { criarGestao } from './gestao.js';
+import { criarAdministracao } from './administracao.js';
 import { idade } from './idade.js';
 import { PREMIUM } from './premium.js';
 
@@ -22,10 +22,16 @@ export function emMemoria(ficheiro = null) {
   const gravarTudo = () => { if (!ficheiro) return; mkdirSync(dirname(ficheiro), { recursive: true }); writeFileSync(ficheiro, JSON.stringify([...contas.values()])); };
   const copia = (c) => (c ? structuredClone(c) : null);
   const porEmail = (email) => [...contas.values()].find((c) => c.email === email);
+  // definições e contadores: ao lado do ficheiro das contas
+  const extra = ficheiro ? ficheiro.replace(/\.json$/, '-extra.json') : null;
+  let guardado = { config: {}, estat: [] };
+  if (extra) try { guardado = JSON.parse(readFileSync(extra, 'utf8')); } catch { /* primeiro arranque */ }
+  const gravarExtra = () => { if (!extra) return; mkdirSync(dirname(extra), { recursive: true }); writeFileSync(extra, JSON.stringify(guardado)); };
+  const hoje = () => new Date().toISOString().slice(0, 10);
   return {
     async criar({ email, nome, pass }) {
       if (porEmail(email)) return null;
-      const c = { id: randomUUID(), email, nome, pass, avatar: 0, sessoes: [], jogos: 0, vitorias: 0, impostor: 0, dados: {}, versao: 0 };
+      const c = { id: randomUUID(), email, nome, pass, avatar: 0, sessoes: [], jogos: 0, vitorias: 0, impostor: 0, dados: {}, versao: 0, criado: new Date().toISOString() };
       contas.set(c.id, c); gravarTudo(); return copia(c);
     },
     async porEmail(email) { return copia(porEmail(email)); },
@@ -40,6 +46,25 @@ export function emMemoria(ficheiro = null) {
     async gravar(id, { nome, avatar, sessoes }) { const c = contas.get(id); if (c) Object.assign(c, { nome, avatar, sessoes }); gravarTudo(); },
     async somar(id, { vitoria, impostor }) { const c = contas.get(id); if (c) { c.jogos++; c.vitorias += vitoria ? 1 : 0; c.impostor += impostor ? 1 : 0; } gravarTudo(); },
     async apagar(id) { contas.delete(id); gravarTudo(); },
+    async configLer() { return structuredClone(guardado.config); },
+    async configGravar(valor) { guardado.config = structuredClone(valor); gravarExtra(); },
+    async contar(chave, n) {
+      const l = guardado.estat.find((x) => x.dia === hoje() && x.chave === chave);
+      if (l) l.n += n; else guardado.estat.push({ dia: hoje(), chave, n });
+      gravarExtra();
+    },
+    async estatLer(desde) { return guardado.estat.filter((x) => x.dia >= desde); },
+    async listar(q, salto) {
+      const t = q.toLowerCase(), l = [...contas.values()].filter((c) => c.email.includes(t) || c.nome.toLowerCase().includes(t)).reverse();
+      return { total: l.length, contas: l.slice(salto, salto + 20).map((c) => ({ id: c.id, email: c.email, nome: c.nome, jogos: c.jogos, criado: c.criado, visto: c.dados.visto, bloqueado: !!c.dados.bloqueado })) };
+    },
+    async totais() {
+      const l = [...contas.values()], d7 = new Date(Date.now() - 6 * 86_400_000).toISOString().slice(0, 10);
+      const compras = l.flatMap((c) => c.dados.compras ?? []);
+      return { contas: l.length, novasHoje: l.filter((c) => c.criado?.startsWith(hoje())).length, novas7: l.filter((c) => c.criado?.slice(0, 10) >= d7).length,
+        ativasHoje: l.filter((c) => c.dados.visto === hoje()).length, ativas7: l.filter((c) => c.dados.visto >= d7).length, bloqueadas: l.filter((c) => c.dados.bloqueado).length,
+        compras: compras.filter((x) => x.valor > 0).length, receita: compras.reduce((t, x) => t + x.valor, 0) };
+    },
   };
 }
 
@@ -62,6 +87,12 @@ export function noSupabase({ url, chave, segredo }) {
     gravar: (id, { nome, avatar, sessoes }) => rpc('gravar', { p_id: id, p_nome: nome, p_avatar: avatar, p_sessoes: sessoes }),
     somar: (id, { vitoria, impostor }) => rpc('somar', { p_id: id, p_vitoria: vitoria, p_impostor: impostor }),
     apagar: (id) => rpc('apagar', { p_id: id }),
+    configLer: () => rpc('config_ler', {}),
+    configGravar: (valor) => rpc('config_gravar', { p_valor: valor }),
+    contar: (chave, n) => rpc('contar', { p_chave: chave, p_n: n }),
+    estatLer: (desde) => rpc('estat_ler', { p_desde: desde }),
+    listar: (q, salto) => rpc('listar', { p_q: q, p_salto: salto }),
+    totais: () => rpc('totais', {}),
   };
 }
 
@@ -83,9 +114,13 @@ async function confere(pass, guardada) {
 }
 const FALSA = `s1$${'00'.repeat(16)}$${'00'.repeat(32)}`;
 // o que o próprio dono da conta vê
+// administrador: o email está na lista E a pessoa provou que o lê (código de recuperação)
+const admins = () => String(process.env.JOGATANA_ADMIN ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
+
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras } = eco.estado(structuredClone(c.dados ?? {}));
-  return { nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
+  return { admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
     moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
 }
 const erro = (msg) => ({ erro: msg });
@@ -110,7 +145,11 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     await armazem.gravar(c.id, { nome: c.nome, avatar: c.avatar, sessoes: [...c.sessoes, resumo(sessao)].slice(-5) });
     return { sessao, conta: publico(c) };
   }
-  const utilizador = async (sessao) => (typeof sessao === 'string' && /^[0-9a-f]{64}$/.test(sessao) ? armazem.porSessao(resumo(sessao)) : null);
+  const utilizador = async (sessao) => {
+    const c = typeof sessao === 'string' && /^[0-9a-f]{64}$/.test(sessao) ? await armazem.porSessao(resumo(sessao)) : null;
+    return c?.dados?.bloqueado ? null : c;
+  };
+  const gestao = criarGestao(armazem);
 
   // lê, altera e grava os dados; se alguém gravou entretanto, repete
   async function mutar(id, fn) {
@@ -130,7 +169,14 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     const m = await mutar(c.id, fn);
     return m?.r == null ? erro(msg) : { conta: publico(m.c), premio: m.r };
   }
-  const entregar = async (p) => (p ? mutar(p.conta, (d) => eco.entregarPack(d, p)) : null);
+  const entregar = async (p) => {
+    if (!p) return null;
+    const m = await mutar(p.conta, (d) => eco.entregarPack(d, p));
+    if (m?.r) { gestao.contar('compra'); gestao.contar('receita', p.valor); }
+    return m;
+  };
+  let salasAbertas = () => 0;
+  const administracao = criarAdministracao({ armazem, gestao, mutar, abertas: () => salasAbertas() });
 
   const OPS = {
     // responde sempre o mesmo, exista a conta ou não
@@ -162,12 +208,13 @@ export function criarContas(armazem = emMemoria(), email = correio) {
         if (!r || r.ate < Date.now() || r.n >= 5) return null;
         r.n++;
         const certo = r.h === resumo(c.id + String(codigo ?? '').trim());
-        if (certo) delete d.recup;
+        if (certo) { delete d.recup; d.emailOk = true; }
         return { certo };
       });
       if (!m?.r?.certo) return mau;
       await armazem.gravarPass(c.id, await cifrar(pass));
       tentativas.delete(`${ip}|${para}`);
+      if (m.c.dados?.bloqueado) return erro('Esta conta está bloqueada.');
       return abrirSessao({ ...m.c, sessoes: [] });
     },
     prenda: ({ sessao }) => jogo(sessao, (d) => eco.prenda(d), 'Já recebeste a prenda de hoje.'),
@@ -176,29 +223,43 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     comprar: ({ sessao, id }) => jogo(sessao, (d) => eco.comprar(d, id) || null, 'Não tens moedas suficientes.'),
     equipar: ({ sessao, tipo, id }) => jogo(sessao, (d) => eco.equipar(d, tipo, id) || null, 'Ainda não tens esse item.'),
     // ronda jogada num só telemóvel (o servidor não a vê, por isso há intervalo mínimo e limite diário)
-    ronda: ({ sessao, vitoria }) => jogo(sessao, (d) => {
+    ronda: ({ sessao, vitoria, jogo: qual }) => jogo(sessao, (d) => {
       if (Date.now() - (d.ultima ?? 0) < eco.INTERVALO_MS) return null;
       d.ultima = Date.now();
+      gestao.contar(qual === 'testa' ? 'ronda_testa' : 'ronda_farsante');
       return eco.premiarRonda(d, vitoria === true);
     }, 'Ronda demasiado rápida para dar prémio.'),
     // contas antigas sem data: indica-se uma vez, no perfil, e não se muda
     nascimento: ({ sessao, nasc }) => jogo(sessao, (d) => (d.nasc || idade(nasc) === null ? null : (d.nasc = nasc)), 'Essa data não é válida.'),
     async palavras({ sessao }) {
       const c = await utilizador(sessao);
-      const cats = c?.dados?.cats ?? [];
-      return { categorias: PREMIUM.filter((x) => cats.includes(x.id)), testa: [...(idade(c?.dados?.nasc) >= 18 ? TESTA_ADULTOS : []), ...(cats.length ? TESTA_PREMIUM : [])] };
+      const cats = c?.dados?.cats ?? [], cfg = await gestao.ler();
+      return {
+        categorias: PREMIUM.filter((x) => cats.includes(x.id)),
+        testa: [...(idade(c?.dados?.nasc) >= 18 ? gestao.visiveis(cfg, 'adultos') : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
+      };
     },
-    async loja() { return { aberta: pag.ligados(), vendedor: pag.vendedor() }; },
+    async loja() { return { aberta: pag.ligados() && (await gestao.ler()).loja, vendedor: pag.vendedor() }; },
+    config: () => gestao.publica(),
+    async admin({ sessao, acao, ...dados }) {
+      const c = await utilizador(sessao);
+      if (!c || !eAdmin(c)) return erro('Sem acesso.');
+      if (!Object.hasOwn(administracao, acao)) return erro('Não existe.');
+      return administracao[acao](dados, c);
+    },
     async checkout({ sessao, pack, aceito }, ip) {
       const c = await utilizador(sessao);
       if (!c) return erro('Volta a entrar na tua conta.');
-      if (!pag.ligados()) return erro('Os pagamentos ainda não estão ligados.');
-      if (!PACKS.some((x) => x.id === pack)) return erro('Esse pack não existe.');
+      const cfg = await gestao.ler();
+      if (!pag.ligados() || !cfg.loja) return erro('A loja está fechada.');
+      const escolhido = gestao.packs(cfg).find((x) => x.id === pack && x.ativo);
+      if (!escolhido) return erro('Esse pack não está à venda.');
       if (aceito !== true) return erro('Confirma que aceitas as condições de compra.');
       const q = conteudoDoPack(pack), d = eco.estado(structuredClone(c.dados ?? {}));
       if (q.itens.every((i) => d.inv.includes(i)) && q.cats.every((i) => d.cats.includes(i))) return erro('Já tens este pack.');
       if (demais('compra|' + c.id, 10, 60 * 60_000)) return MUITAS;
-      return { url: await pag.criarCompra(c.id, pack) };
+      gestao.contar('checkout');
+      return { url: await pag.criarCompra(c.id, escolhido) };
     },
     async confirmar({ sessao, compra }) {
       const c = await utilizador(sessao);
@@ -218,10 +279,12 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       const anos = idade(nasc);
       if (anos === null) return erro('Indica a tua data de nascimento.');
       if (anos < 13) return erro('Para criar conta é preciso ter 13 anos ou mais.');
+      if (!(await gestao.ler()).registos && !admins().includes(email)) return erro('Os registos estão fechados de momento.');
       if (demais('reg|' + ip, 5, 60 * 60_000) || demais('reg', 200, 60 * 60_000)) return MUITAS;
       const c = await armazem.criar({ email, nome, pass: await cifrar(pass) });
       if (!c) return erro('Já existe uma conta com esse email.');
-      const m = await mutar(c.id, (d) => (d.nasc = nasc));
+      gestao.contar('registo');
+      const m = await mutar(c.id, (d) => { d.nasc = nasc; d.visto = new Date().toISOString().slice(0, 10); return true; });
       return abrirSessao({ ...c, ...m.c });
     },
     async entrar({ email, pass }, ip) {
@@ -232,10 +295,13 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       const certa = await confere(String(pass ?? '').slice(0, 72), c?.pass ?? FALSA);
       if (!c || !certa) return erro('Email ou palavra-passe errados.');
       tentativas.delete(`${ip}|${email}`);
+      if (c.dados?.bloqueado) return erro('Esta conta está bloqueada.');
       return abrirSessao(c);
     },
     async eu({ sessao }) {
-      const c = await utilizador(sessao);
+      let c = await utilizador(sessao);
+      const hoje = new Date().toISOString().slice(0, 10);
+      if (c && c.dados?.visto !== hoje) c = (await mutar(c.id, (d) => (d.visto = hoje))).c;
       return c ? { conta: publico(c) } : { conta: null };
     },
     async perfil({ sessao, nome, avatar }) {
@@ -263,6 +329,8 @@ export function criarContas(armazem = emMemoria(), email = correio) {
 
   return {
     utilizador,
+    gestao,
+    contarSalas: (f) => (salasAbertas = f),
     premiar: async (id, vitoria) => (await mutar(id, (d) => eco.premiarRonda(d, vitoria)))?.r,
     async aviso(req, res) {
       let corpo = '';
@@ -282,7 +350,8 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       // exige JSON: um formulário de outro site não consegue fazer este pedido
       if (!String(req.headers['content-type']).startsWith('application/json')) return responder(415, erro('Pedido inválido.'));
       let texto = '';
-      for await (const bocado of req) { texto += bocado; if (texto.length > 4096) return responder(413, erro('Pedido demasiado grande.')); }
+      const limite = op === 'admin' ? 64_000 : 4096;
+      for await (const bocado of req) { texto += bocado; if (texto.length > limite) return responder(413, erro('Pedido demasiado grande.')); }
       let corpo;
       try { corpo = JSON.parse(texto); } catch { return responder(400, erro('Pedido inválido.')); }
       const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0].trim();

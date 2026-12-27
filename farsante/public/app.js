@@ -673,9 +673,9 @@ function retomar(para) {
   if (para.sala) { history.pushState(null, ''); entrarNoJogo(); ecraInteiro(); ir('entrar', { codigoEntrar: para.sala, separador: 'multi' }); }
   else abrirJogo(para);
 }
-const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar });
+const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, juntar: (a) => Object.assign(ACOES, a) });
 Object.assign(ACOES, hub.ACOES);
-testa = criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, premiados: () => hub.baralhos(), ganhar: (v) => hub.ronda(v) });
+testa = criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis: () => hub.gratis(), premiados: () => hub.baralhos(), escondidos: () => hub.escondidos(), ganhar: (v) => hub.ronda(v, 'testa') });
 Object.assign(ACOES, testa.ACOES);
 const ECRAS = { ...hub.ECRAS, ...testa.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 

@@ -3,6 +3,8 @@
 import { IMG } from './images.js';
 import { CATEGORIAS } from './words.js';
 import { criarLoja, figura, nomeTitulo } from './loja.js';
+import { PACKS } from './catalogo.js';
+import { BARALHOS } from './testa-palavras.js';
 
 export const JOGOS = [
   { id: 'farsante', nome: 'Farsante', lema: 'Descobre o impostor', capa: IMG.jogos.farsante, etiquetas: ['3 a 20 jogadores', '3 modos'] },
@@ -12,7 +14,7 @@ export const JOGOS = [
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const guardar = (k, v) => { try { v == null ? localStorage.removeItem('jogatana.' + k) : localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* modo privado */ } };
 
-export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar }) {
+export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, juntar }) {
   let vendedor = null; // quem vende, para as condições e a privacidade
   const quemVende = () => [vendedor?.nome, vendedor?.contacto].filter(Boolean).join(' · ');
   async function lerVendedor(nomeEcra) {
@@ -20,6 +22,10 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     const r = await api('loja');
     if (r.vendedor) { vendedor = r.vendedor; if (E.ecra === nomeEcra) ECRAS[nomeEcra](); }
   }
+  let cfg = ler('cfg') ?? { v: 0, jogos: {}, packs: {}, baralhos: [], escondidos: [], categorias: [], aviso: '' };
+  let painel = null;
+  const aplicarPacks = () => PACKS.forEach((p) => Object.assign(p, cfg.packs?.[p.id]));
+  aplicarPacks();
   let pedido = null;   // email para o qual se pediu o código
   let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], baralhos = ler('baralhos') ?? [], instalar = null, aba = 'criar', destino = null;
   if (conta && !conta.caixas) conta = null;   // guardada por uma versão antiga: volta a carregar
@@ -36,13 +42,21 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (!c) { premium = []; baralhos = []; guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
-  const chaveDe = (c) => `${c.id ?? c.email}|${c.cats.length}|${!!c.adulto}`;
+  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${cfg.v}`;
   async function carregarPalavras() {
     const r = await api('palavras');
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa') ir('testa'); }
   }
   const HUB = ['hub', 'perfil', 'caixas', 'loja', 'armario'];
+  async function lerConfig() {
+    const r = await api('config');
+    if (r.erro || r.v === cfg.v) return;
+    cfg = r; guardar('cfg', cfg); aplicarPacks();
+    if (conta && ler('chave') !== chaveDe(conta)) carregarPalavras();
+    if (HUB.includes(E.ecra) && !$('#folha').innerHTML) { const y = scrollY; ir(E.ecra); scrollTo(0, y); }
+  }
   async function atualizar() {
+    lerConfig();
     if (!sessao) return;
     const r = await api('eu');
     if (r.erro) return;
@@ -64,14 +78,15 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   const ECRAS = {
     ...loja.ECRAS,
     hub() {
-      const cartoes = JOGOS.map((j) => `<button class="jogo" data-a="jogar" data-id="${j.id}"><span class="palco"><img src="${j.capa}" alt=""></span><b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span><span class="jogar">${conta ? 'Jogar' : 'Criar conta e jogar'}</span></button>`).join('');
+      const cartoes = JOGOS.filter((j) => cfg.jogos[j.id] !== false).map((j) => `<button class="jogo" data-a="jogar" data-id="${j.id}"><span class="palco"><img src="${j.capa}" alt=""></span><b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span><span class="jogar">${conta ? 'Jogar' : 'Criar conta e jogar'}</span></button>`).join('');
       const hoje = new Date().toISOString().slice(0, 10);
       const prenda = conta && conta.prenda.dia !== hoje ? '<button class="prenda" data-a="prenda">🎁 <b>Prenda de hoje</b><span>Abrir</span></button>' : '';
       const ios = /iphone|ipad/i.test(navigator.userAgent);
       const dica = instalada() ? '' : instalar ? botao('instalar', 'Instalar no telemóvel', 'fantasma') : ios ? '<p class="centro nota">Para ficar em ecrã inteiro: Partilhar → "Adicionar ao ecrã principal".</p>' : '';
+      const recado = cfg.aviso ? `<p class="recado">📣 ${esc(cfg.aviso)}</p>` : '';
       ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo">Jogatana</h1>
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
-        <p class="lema">Jogos para jogar com amigos</p>${prenda}${cartoes}
+        <p class="lema">Jogos para jogar com amigos</p>${recado}${prenda}${cartoes}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div>
         <footer>${dica}<button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
     },
@@ -134,6 +149,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}
         <div class="numeros">${n(conta.jogos, 'jogos')}${n(conta.vitorias, 'vitórias')}${n(conta.impostor, 'vezes impostor')}</div>
         <p class="centro nota">${esc(conta.email)}</p>
+        ${conta.admin ? botao('admin', 'Painel de administração', 'ouro') : ''}
         ${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button>${nav('perfil')}`);
     },
     apagar() {
@@ -143,7 +159,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     privacidade() {
       ecra(null, 'hub texto', `${cabecalho('Privacidade')}
         <p><b>Responsável pelos dados:</b> ${esc(quemVende())}</p>
-        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para mostrar só o que é adequado à tua idade), a palavra-passe cifrada (nunca em texto), moedas, itens, compras e o número de jogos e vitórias.</p>
+        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para mostrar só o que é adequado à tua idade), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias e o último dia em que usaste a aplicação. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
         <p>Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
         <p>O email serve para entrar e para recuperar a palavra-passe; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados ficam no Supabase (União Europeia) e o servidor no Render (Frankfurt).</p>
@@ -165,8 +181,21 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     },
   };
 
+  // o painel só é descarregado pelo administrador (e o servidor confirma cada pedido)
+  ECRAS.admin = () => {
+    if (!conta?.admin) return ECRAS.hub();
+    if (painel) return painel.desenhar();
+    ecra(null, 'hub', `${cabecalho('Administração')}<p class="centro">A abrir…</p>`);
+    import('./admin.js').then((m) => {
+      painel = m.criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou: () => { cfg.v = -1; lerConfig(); } });
+      juntar(painel.ACOES);
+      if (E.ecra === 'admin') painel.desenhar();
+    }).catch(() => aviso('Sem ligação à internet.'));
+  };
+
   const ACOES = {
     ...loja.ACOES,
+    admin: () => ir('admin'),
     jogar: (d) => (conta ? abrirJogo(d.id) : pedirConta(d.id)),
     nav: (d) => { ir(d.v); if (d.v !== 'hub') atualizar(); },
     armario: () => ir('armario'),
@@ -189,6 +218,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
 
   function pedirConta(para) { destino = para; aba = 'criar'; ir('conta'); }
   const voltar = () => {
+    if (E.ecra === 'admin') { if (!painel?.voltar()) ir('perfil'); return; }
     if (E.ecra === 'apagar' || E.ecra === 'armario') ir('perfil');
     else if (E.ecra === 'recuperar') { aba = 'entrar'; ir('conta'); }
     else if (E.ecra === 'privacidade' || E.ecra === 'termos') ir(E.antes && E.antes !== E.ecra && !['privacidade', 'termos'].includes(E.antes) ? E.antes : 'hub');
@@ -196,8 +226,8 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   };
 
   // prémio de uma ronda jogada num só telemóvel
-  async function ronda(vitoria) {
-    const r = await api('ronda', { vitoria });
+  async function ronda(vitoria, jogo = 'farsante') {
+    const r = await api('ronda', { vitoria, jogo });
     if (r.erro) return;
     definir(r.conta);
     anunciar(r.premio);
@@ -216,6 +246,9 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   atualizar();
   return {
     ECRAS, ACOES, voltar, atualizar, ronda, anunciar, retornoDaCompra, pedirConta,
-    conta: () => conta, sessao: () => sessao, baralhos: () => baralhos, categorias: () => [...CATEGORIAS, ...premium],
+    conta: () => conta, sessao: () => sessao, baralhos: () => baralhos, categorias: () => [...CATEGORIAS, ...premium].filter((c) => !cfg.categorias.includes(c.id)),
+    // baralhos grátis como o painel os deixou
+    gratis: () => { const meus = new Map(cfg.baralhos.map((b) => [b.id, b])); return [...BARALHOS.map((b) => meus.get(b.id) ?? b), ...cfg.baralhos.filter((b) => !BARALHOS.some((o) => o.id === b.id))].filter((b) => !cfg.escondidos.includes(b.id)); },
+    escondidos: () => cfg.escondidos,
   };
 }

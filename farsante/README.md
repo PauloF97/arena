@@ -32,3 +32,7 @@ A loja mostra "em breve" até existirem todas estas variáveis no serviço do Re
 
 Antes de vender a sério: revê as condições em `public/hub.js`, trata da faturação e do IVA, e não há reembolso automático (um reembolso na Stripe não retira o pack).
 Se a aplicação for para a Google Play ou App Store, as compras têm de passar pelo pagamento da própria loja.
+
+## Administração
+
+`JOGATANA_ADMIN` = email(s) do administrador, separados por vírgulas. A conta com esse email só passa a administradora depois de definir a palavra-passe por «Esqueci a palavra-passe» (prova que lê o email). O painel está no Perfil: resumo e estatísticas, jogadores, loja, jogos e categorias, baralhos do Na Testa. Precisa da migração `jogatana_admin` (tabelas `jogatana_config` e `jogatana_estat`).

@@ -433,3 +433,17 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .toques[hidden] { display: none; }
 .data { display: flex; flex-direction: column; gap: 6px; text-align: center; font-size: 15px; }
 .data input { appearance: none; -webkit-appearance: none; }
+
+/* administração */
+.painel-admin { gap: 10px; }
+.painel-admin .campo { min-height: 48px; font-size: 16px; border-radius: 18px; padding: 8px 14px; text-align: left; min-width: 0; }
+.painel-admin .campo.curto { width: 110px; flex: none; }
+.painel-admin .mini { min-height: 40px; }
+.linha { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.linha .campo { flex: 1; width: auto; }
+.linha-admin { display: flex; flex-direction: column; gap: 6px; align-items: flex-start; width: 100%; padding: 12px 14px; border-radius: 20px; background: #1d153888; text-align: left; overflow-wrap: anywhere; }
+.linha-admin .campo { width: 100%; }
+.linha-admin small { opacity: .85; font-size: 13px; }
+.grafico { display: flex; align-items: flex-end; gap: 4px; height: 90px; padding: 6px; border-radius: 14px; background: #1d153877; }
+.grafico i { flex: 1; min-height: 2px; background: var(--ouro); border-radius: 4px 4px 0 0; }
+.recado { padding: 12px 16px; border-radius: 20px; background: #fff; color: var(--tinta); text-align: center; font-weight: 600; }

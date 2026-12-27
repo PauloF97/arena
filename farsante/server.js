@@ -59,6 +59,12 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
 
   const ligados = (s) => s.jogadores.filter((j) => j.ws);
   const enviar = (ws, m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
+  contas.contarSalas(() => salas.size);
+  // definições do painel, sempre à mão para as salas
+  let cfgAtual = { jogos: {}, categorias: [] };
+  const lerCfg = () => contas.gestao.ler().then((c) => (cfgAtual = c));
+  lerCfg();
+  const ligadas = (l) => l.filter((c) => !cfgAtual.categorias.includes(c.id));
   const nomeLimpo = (n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 14);
 
   function vista(s, i) {
@@ -143,7 +149,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
   // as categorias compradas pelo anfitrião valem para toda a sala
   function categoriasDe(s) {
     const dono = s.jogadores.find((j) => j.id === s.anfitriao);
-    return [...CATEGORIAS, ...PREMIUM.filter((c) => dono?.cats?.includes(c.id))];
+    return ligadas([...CATEGORIAS, ...PREMIUM.filter((c) => dono?.cats?.includes(c.id))]);
   }
 
   function iniciar(s) {
@@ -153,6 +159,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
     s.ronda = distribuir(s.jogadores.length, s.cfg, Math.random, s.usadas, todas);
     s.usadas.add(s.ronda.chave);
     s.numero++;
+    contas.gestao.contar('ronda_farsante');
     s.riscos = [];
     s.jogadores.forEach((j) => { j.entrega = null; j.voto = null; });
     mudar(s, 'papel');
@@ -201,8 +208,10 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
       if (!nome || !id) return enviar(ws, { t: 'erro', msg: 'Escreve o teu nome.' });
       if (exigeConta && !conta) return enviar(ws, { t: 'erro', msg: 'Entra na tua conta para jogar.' });
       sair(ws, true);
+      if (cfgAtual.jogos.farsante === false) return enviar(ws, { t: 'erro', msg: 'O Farsante está em manutenção.' });
       if (m.t === 'criar') {
-        const s = { codigo: novoCodigo(), jogadores: [], anfitriao: id, fase: 'sala', cfg: configurar(m.cfg, MAX_JOGADORES, [...CATEGORIAS, ...PREMIUM.filter((c) => conta?.dados?.cats?.includes(c.id))]), ronda: null, numero: 0, usadas: new Set() };
+        contas.gestao.contar('sala');
+        const s = { codigo: novoCodigo(), jogadores: [], anfitriao: id, fase: 'sala', cfg: configurar(m.cfg, MAX_JOGADORES, ligadas([...CATEGORIAS, ...PREMIUM.filter((c) => conta?.dados?.cats?.includes(c.id))])), ronda: null, numero: 0, usadas: new Set() };
         salas.set(s.codigo, s);
         return entrar(ws, s, id, nome, conta);
       }
@@ -277,6 +286,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
       if (!m || typeof m !== 'object') return;
       let conta = null;
       if ((m.t === 'criar' || m.t === 'entrar') && m.sessao) conta = await contas.utilizador(m.sessao).catch(() => null);
+      if (m.t === 'criar' || m.t === 'entrar' || m.t === 'comecar') await lerCfg();
       if (ws.readyState === 1) mensagem(ws, m, conta);
     });
     ws.on('close', () => sair(ws, false));

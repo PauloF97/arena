@@ -49,10 +49,10 @@ export function criarLoja({ $, ecra, ir, aviso, confirmar, botao, api, conta, de
     loja() {
       const c = conta();
       if (!loja) api('loja').then((r) => { if (!r.erro) { loja = r; redesenhar('loja'); } });
-      const packs = PACKS.map((p) => {
+      const packs = PACKS.filter((p) => p.ativo !== false).map((p) => {
         const q = conteudoDoPack(p.id), tem = q.itens.every((i) => c.inv.includes(i)) && q.cats.every((i) => c.cats.includes(i));
         const amostra = q.itens.slice(0, 5).map((i) => `<span>${previa(ITEM[i])}</span>`).join('');
-        return `<div class="pack ${p.id}"><b>${p.nome}</b><small>${p.lema}</small><div class="amostra">${amostra}</div>${q.cats.length ? `<small>${CATS_PREMIUM.map((x) => x.nome).join(' · ')}</small>` : ''}
+        return `<div class="pack ${p.id}"><b>${p.nome.replace(/[<>&"]/g, '')}</b><small>${p.lema}</small><div class="amostra">${amostra}</div>${q.cats.length ? `<small>${CATS_PREMIUM.map((x) => x.nome).join(' · ')}</small>` : ''}
           <button class="btn ${tem ? 'fantasma' : 'ouro'}" data-a="pack" data-v="${p.id}" ${tem || !loja?.aberta ? 'disabled' : ''}>${tem ? 'Já tens ✓' : loja?.aberta ? euros(p.preco) : `${euros(p.preco)} · em breve`}</button></div>`;
       }).join('');
       const itens = ITENS.filter((i) => i.preco).map((i) => cartao(i, c)).join('');

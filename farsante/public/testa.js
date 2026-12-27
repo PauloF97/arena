@@ -1,6 +1,4 @@
 // Na Testa: o telemóvel vai à testa, os outros dão pistas. Inclinar o ecrã para o teto = acertou, para o chão = passar.
-import { BARALHOS } from './testa-palavras.js';
-
 const DURACOES = [30, 60, 90, 120];
 const EQUIPAS = ['Laranjas', 'Azuis', 'Rosas', 'Roxos'];
 const MIN_PROPRIAS = 5;
@@ -15,14 +13,14 @@ export function fila(palavras, usadas, mistura = baralhar) {
   return [...mistura(novas), ...mistura(palavras.filter((p) => usadas.includes(p)))];
 }
 
-export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, premiados, ganhar }) {
+export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis, premiados, escondidos, ganhar }) {
   let esc0 = ler('escolha', ['animais']), dur = ler('duracao', 60), nEquipas = ler('equipas', 0);
   let proprias = ler('proprias', []);
   let editar = null, partida = null, ronda = null;
   const vibrar = (ms) => navigator.vibrate?.(ms);
 
   const meus = () => proprias.map((p) => ({ ...p, emoji: '✏️', cor: 5, lema: 'As vossas palavras', minha: true }));
-  const todos = () => [...meus(), ...BARALHOS, ...premiados()];
+  const todos = () => [...meus(), ...gratis(), ...premiados()];
   const escolhidos = () => todos().filter((b) => esc0.includes(b.id) && b.palavras.length >= MIN_PROPRIAS);
 
   /* ---------- som ---------- */
@@ -59,7 +57,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   /* ---------- ecrãs ---------- */
   const cabecalho = (t, direita = '<span class="icb"></span>') => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1>${direita}</header>`;
   const botaoSom = () => `<button class="icb som" data-a="testaSom" aria-label="Som">${mudo ? '🔇' : '🔊'}</button>`;
-  const carta = (b) => `<button class="baralho cor${b.cor} ${esc0.includes(b.id) ? 'on' : ''}" data-a="testaBaralho" data-v="${b.id}" aria-pressed="${esc0.includes(b.id)}"><span>${b.emoji}</span><b>${esc(b.nome)}</b><small>${b.lema}</small></button>`;
+  const carta = (b) => `<button class="baralho cor${Number(b.cor) || 0} ${esc0.includes(b.id) ? 'on' : ''}" data-a="testaBaralho" data-v="${b.id}" aria-pressed="${esc0.includes(b.id)}"><span>${esc(b.emoji)}</span><b>${esc(b.nome)}</b><small>${esc(b.lema)}</small></button>`;
 
   const ECRAS = {
     testa() {
@@ -67,7 +65,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       const tenho = new Set(premiados().map((b) => b.id));
       const trancados = ['📼 Anos 90 e 2000', '🎤 Canta e adivinha', '🇵🇹 Só em Portugal', '🎮 Videojogos', '🐉 Fantasia e terror', '📱 Internet']
         .map((t, i) => [['t-anos90', 't-musica', 't-portugal', 't-jogos', 't-fantasia', 't-internet'][i], t])
-        .filter(([id]) => !tenho.has(id))
+        .filter(([id]) => !tenho.has(id) && !escondidos().includes(id))
         .map(([, t]) => { const [e, ...r] = t.split(' '); return `<button class="baralho trancado" data-a="verLoja"><span>${e}</span><b>${r.join(' ')}</b><small>🔒 Pack Palavras</small></button>`; }).join('');
       ecra(null, 'grelha', `${cabecalho('Na Testa', botaoSom())}
         <button class="btn fantasma" data-a="testaComo">Como se joga?</button>
@@ -75,13 +73,13 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         <div class="baralhos">
           <button class="baralho novo" data-a="testaNovo"><span>➕</span><b>Criar baralho</b><small>Com as vossas palavras</small></button>
           ${meus().map((b) => `<div class="meu">${carta(b)}<button class="lapis" data-a="testaEditar" data-v="${b.id}" aria-label="Editar ${esc(b.nome)}">✏️</button></div>`).join('')}
-          ${[...BARALHOS, ...premiados()].map(carta).join('')}${trancados}
+          ${[...gratis(), ...premiados()].map(carta).join('')}${trancados}
         </div>
         <footer class="fixo">${botao('testaOpcoes', n ? `Continuar (${n})` : 'Escolhe um baralho', 'claro', n ? '' : 'disabled')}</footer>`);
     },
     testaOpcoes() {
       ecra(null, 'grelha', `${cabecalho('Preparar', botaoSom())}
-        <p class="centro grande">${escolhidos().map((b) => `${b.emoji} ${esc(b.nome)}`).join(' · ')}</p>
+        <p class="centro grande">${escolhidos().map((b) => `${esc(b.emoji)} ${esc(b.nome)}`).join(' · ')}</p>
         <p class="centro">Tempo por ronda</p>
         <div class="abas">${DURACOES.map((d) => `<button class="${d === dur ? 'on' : ''}" data-a="testaDur" data-v="${d}">${d} s</button>`).join('')}</div>
         <p class="centro">Equipas</p>

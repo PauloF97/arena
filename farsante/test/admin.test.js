@@ -1,0 +1,61 @@
+import { test, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { criarServidor } from '../server.js';
+
+process.env.JOGATANA_ADMIN = 'chefe@exemplo.pt';
+const enviados = [];
+const srv = criarServidor({ email: { ligado: () => true, enviar: async (m) => enviados.push(m) } });
+await new Promise((r) => srv.listen(0, r));
+after(() => { srv.close(); srv.closeAllConnections(); });
+const api = async (op, corpo = {}) => (await fetch(`http://localhost:${srv.address().port}/api/${op}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })).json();
+const criar = (email) => api('registar', { nome: email.split('@')[0], email, pass: 'segredo-123', consentimento: true, nasc: '1990-01-01' });
+
+test('painel: só o dono do email, e o que muda faz efeito', async () => {
+  const chefe = await criar('chefe@exemplo.pt'), rui = await criar('rui@exemplo.pt');
+  // ter o email na lista não chega: é preciso provar que se lê
+  assert.equal(chefe.conta.admin, false);
+  assert.ok((await api('admin', { sessao: chefe.sessao, acao: 'resumo' })).erro);
+  await api('recuperar', { email: 'chefe@exemplo.pt' });
+  const codigo = enviados.at(-1).texto.match(/\b\d{6}\b/)[0];
+  const { sessao, conta } = await api('redefinir', { email: 'chefe@exemplo.pt', codigo, pass: 'nova-12345' });
+  assert.equal(conta.admin, true);
+  assert.ok((await api('admin', { sessao: rui.sessao, acao: 'resumo' })).erro);
+  const adm = (acao, corpo) => api('admin', { sessao, acao, ...corpo });
+
+  await api('ronda', { sessao: rui.sessao, vitoria: true, jogo: 'testa' });
+  const resumo = await adm('resumo');
+  assert.equal(resumo.totais.contas, 2);
+  assert.equal(resumo.totais.ativas7, 2);
+  assert.equal(resumo.hoje.registo, 2);
+  assert.equal(resumo.hoje.ronda_testa, 1);
+
+  const id = (await adm('jogadores', { q: 'rui' })).contas[0].id;
+  const antes = (await adm('jogador', { id })).ficha.moedas;
+  assert.equal((await adm('dar', { id, moedas: 500 })).ficha.moedas, antes + 500);
+  assert.equal((await adm('dar', { id, pack: 'palavras' })).ficha.packsPalavras, true);
+  assert.equal((await adm('resumo')).totais.receita, 0, 'uma oferta não é venda');
+  await adm('bloquear', { id, bloqueado: true });
+  assert.equal((await api('eu', { sessao: rui.sessao })).conta, null);
+  assert.ok((await api('entrar', { email: 'rui@exemplo.pt', pass: 'segredo-123' })).erro);
+  await adm('bloquear', { id, bloqueado: false });
+  assert.ok((await api('entrar', { email: 'rui@exemplo.pt', pass: 'segredo-123' })).sessao);
+
+  await adm('guardar', { pack: 'arranque', preco: 149, ativo: true });
+  await adm('guardar', { aviso: 'Olá a todos', jogo: 'testa', ativo: false });
+  await adm('guardar', { categoria: 'natal', ativo: false });
+  await adm('guardar', { baralho: 'animais', escondido: true });
+  await adm('guardarBaralho', { dados: { nome: 'Do chefe', acesso: 'gratis', palavras: ['um', 'dois', 'três', 'quatro', 'cinco'] } });
+  await adm('guardarBaralho', { dados: { nome: 'Picante', acesso: 'adultos', palavras: ['a', 'b', 'c', 'd', 'e'] } });
+  const cfg = await api('config');
+  assert.equal(cfg.packs.arranque.preco, 149);
+  assert.equal(cfg.aviso, 'Olá a todos');
+  assert.equal(cfg.jogos.testa, false);
+  assert.deepEqual(cfg.categorias, ['natal']);
+  assert.deepEqual(cfg.escondidos, ['animais']);
+  assert.deepEqual(cfg.baralhos.map((b) => b.nome), ['Do chefe'], 'os +18 não vão na configuração pública');
+  assert.ok((await api('palavras', { sessao })).testa.some((b) => b.nome === 'Picante'));
+  assert.ok((await adm('guardar', { pack: 'arranque', preco: 10 })).erro);
+
+  await adm('guardar', { registos: false });
+  assert.ok((await criar('outro@exemplo.pt')).erro);
+});

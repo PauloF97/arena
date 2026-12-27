@@ -2,7 +2,6 @@
 // STRIPE_SECRET_KEY, JOGATANA_VENDEDOR (nome e NIF) e JOGATANA_CONTACTO (email).
 // STRIPE_WEBHOOK_SECRET garante a entrega mesmo que a pessoa feche o browser depois de pagar.
 import { createHmac, timingSafeEqual } from 'node:crypto';
-import { PACKS } from './public/catalogo.js';
 
 export const vendedor = (env = process.env) => ({ nome: env.JOGATANA_VENDEDOR ?? '', contacto: env.JOGATANA_CONTACTO ?? '' });
 export const ligados = (env = process.env) => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && env.JOGATANA_VENDEDOR && env.JOGATANA_CONTACTO);
@@ -19,8 +18,8 @@ async function stripe(caminho, campos, env) {
   return j;
 }
 
-export async function criarCompra(contaId, packId, env = process.env) {
-  const p = PACKS.find((x) => x.id === packId);
+// p: o pack com o nome e o preço atuais
+export async function criarCompra(contaId, p, env = process.env) {
   const s = await stripe('/checkout/sessions', {
     mode: 'payment', client_reference_id: contaId, 'payment_intent_data[statement_descriptor_suffix]': 'JOGATANA', 'metadata[app]': 'jogatana', 'metadata[pack]': p.id,
     'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(p.preco),

@@ -1,0 +1,145 @@
+// Painel de administração. O servidor confirma em cada pedido que a conta é a do administrador.
+const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
+const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['baralhos', 'Baralhos']];
+const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['sala', 'Salas criadas'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
+const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
+
+export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou }) {
+  let aba = 'resumo', dados = null, busca = '', salto = 0, ficha = null, editar = null, pedido = 0;
+
+  async function pedir(acao, corpo) {
+    const r = await api('admin', { acao, ...corpo });
+    if (r.erro) { aviso(r.erro); return null; }
+    return r;
+  }
+  const botao = (a, t, cls = '', extra = '') => `<button class="mini ${cls}" data-a="${a}" ${extra}>${t}</button>`;
+  const moldura = (corpo) => ecra(null, 'hub painel-admin', `${cabecalho('Administração')}<div class="filtros">${ABAS.map(([id, n]) => `<button class="${aba === id ? 'on' : ''}" data-a="adminAba" data-v="${id}">${n}</button>`).join('')}</div>${corpo}`);
+  const caixaNumero = (v, t) => `<div><b>${v}</b><small>${t}</small></div>`;
+
+  // cada separador: o que pedir e como mostrar
+  const VISTAS = {
+    resumo: {
+      pedir: () => pedir('resumo'),
+      html: (r) => {
+        const t = r.totais, max = Math.max(1, ...r.dias.map((d) => d.rondas));
+        return `<div class="numeros">${caixaNumero(t.contas, 'contas')}${caixaNumero(t.ativasHoje, 'ativas hoje')}${caixaNumero(t.ativas7, 'ativas 7 dias')}</div>
+          <div class="numeros">${caixaNumero(euros(t.receita), 'vendido')}${caixaNumero(t.compras, 'compras')}${caixaNumero(r.salas, 'salas abertas')}</div>
+          <table class="odds"><tr><th></th><th>Hoje</th><th>7 dias</th><th>30 dias</th></tr>${CHAVES.map(([k, n]) => `<tr><th>${n}</th><td>${r.hoje[k] ?? 0}</td><td>${r.semana[k] ?? 0}</td><td>${r.mes[k] ?? 0}</td></tr>`).join('')}</table>
+          <b>Rondas por dia (14 dias)</b><div class="grafico">${r.dias.map((d) => `<i style="height:${Math.round((100 * d.rondas) / max)}%" title="${d.dia}: ${d.rondas}"></i>`).join('')}</div>
+          <p class="nota centro">Máximo num dia: ${Math.max(...r.dias.map((d) => d.rondas))}</p>
+          ${botao('adminAtualizar', 'Atualizar')}`;
+      },
+    },
+    jogadores: {
+      pedir: () => pedir('jogadores', { q: busca, salto }),
+      html: (r) => `<form class="linha" id="procurar"><input class="campo" name="q" placeholder="Nome ou email" value="${esc(busca)}">${botao('adminNada', 'Procurar', 'ouro', 'type="submit"')}</form>
+        <p class="nota">${r.total} contas</p>
+        ${r.contas.map((c) => `<button class="linha-admin" data-a="adminJogador" data-v="${esc(c.id)}"><b>${esc(c.nome)}${c.bloqueado ? ' 🚫' : ''}</b><small>${esc(c.email)}</small><small>${c.jogos} jogos · visto ${esc(c.visto ?? '—')}</small></button>`).join('')}
+        <div class="linha">${salto ? botao('adminPagina', '‹ Anteriores', '', 'data-v="-20"') : ''}${salto + 20 < r.total ? botao('adminPagina', 'Seguintes ›', '', 'data-v="20"') : ''}</div>`,
+    },
+    loja: {
+      pedir: () => pedir('definicoes'),
+      html: (r) => `<div class="linha-admin"><b>Loja ${r.loja ? 'aberta' : 'fechada'}</b>${botao('adminLoja', r.loja ? 'Fechar loja' : 'Abrir loja', r.loja ? '' : 'ouro')}</div>
+        ${r.packs.map((p) => `<div class="linha-admin"><b>${esc(p.nome)}</b><small>${p.ativo ? 'À venda' : 'Escondido'} · ${euros(p.preco)}</small>
+          <div class="linha"><input class="campo" id="nome-${p.id}" value="${esc(p.nome)}" maxlength="30" aria-label="Nome"><input class="campo curto" id="preco-${p.id}" inputmode="decimal" value="${(p.preco / 100).toFixed(2)}" aria-label="Preço em euros"></div>
+          <div class="linha">${botao('adminPack', 'Guardar', 'ouro', `data-v="${p.id}"`)}${botao('adminPackAtivo', p.ativo ? 'Esconder' : 'Pôr à venda', '', `data-v="${p.id}" data-on="${p.ativo ? '' : '1'}"`)}</div></div>`).join('')}
+        <p class="nota">Os preços incluem IVA. Quem já comprou não é afetado.</p>`,
+    },
+    jogos: {
+      pedir: () => pedir('definicoes'),
+      html: (r) => `<div class="linha-admin"><b>Aviso na página principal</b><input class="campo" id="aviso-geral" maxlength="140" placeholder="Ex.: Novos baralhos de Natal!" value="${esc(r.aviso)}">${botao('adminAvisoGeral', 'Guardar aviso', 'ouro')}</div>
+        <div class="linha-admin"><b>Criar contas</b><small>${r.registos ? 'Abertas' : 'Fechadas'}</small>${botao('adminRegistos', r.registos ? 'Fechar registos' : 'Abrir registos')}</div>
+        ${[['farsante', 'Farsante'], ['testa', 'Na Testa']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>${botao('adminJogo', r.jogos[id] === false ? 'Ligar' : 'Desligar', '', `data-v="${id}" data-on="${r.jogos[id] === false ? '1' : ''}"`)}</div>`).join('')}
+        <b>Categorias do Farsante</b><div class="chips">${r.categorias.map((c) => `<button class="chip ${c.ativa ? 'on' : ''}" data-a="adminCategoria" data-v="${c.id}" data-on="${c.ativa ? '' : '1'}">${esc(c.nome)}</button>`).join('')}</div>`,
+    },
+    baralhos: {
+      pedir: () => pedir('definicoes'),
+      html: (r) => `${botao('adminBaralhoNovo', '➕ Novo baralho', 'ouro')}
+        ${r.baralhos.map((b) => `<div class="linha-admin"><b>${esc(b.emoji)} ${esc(b.nome)}</b><small>${ACESSO[b.acesso]} · ${b.palavras} palavras${b.escondido ? ' · escondido' : ''}</small>
+          <div class="linha">${botao('adminBaralho', 'Editar', '', `data-v="${b.id}"`)}${botao('adminEsconder', b.escondido ? 'Mostrar' : 'Esconder', '', `data-v="${b.id}" data-on="${b.escondido ? '' : '1'}"`)}${b.criado ? botao('adminBaralhoApagar', 'Apagar', '', `data-v="${b.id}"`) : ''}</div></div>`).join('')}`,
+    },
+  };
+
+  function mostrarFicha() {
+    const f = ficha;
+    moldura(`<div class="linha-admin"><b>${esc(f.nome)}${f.bloqueado ? ' 🚫 bloqueado' : ''}</b><small>${esc(f.email)}</small>
+        <small>${f.jogos} jogos · ${f.vitorias} vitórias · visto ${esc(f.visto || '—')} · nasceu ${esc(f.nascimento || '—')}</small>
+        <small>🪙 ${f.moedas} · ${f.itens} itens · caixas ${f.caixas.bronze}/${f.caixas.prata}/${f.caixas.ouro}${f.packsPalavras ? ' · tem palavras pagas' : ''}</small></div>
+      <div class="linha"><input class="campo curto" id="moedas" inputmode="numeric" placeholder="Moedas">${botao('adminMoedas', 'Dar (ou tirar com −)', 'ouro')}</div>
+      <b>Oferecer caixa</b><div class="linha">${['bronze', 'prata', 'ouro'].map((c) => botao('adminCaixa', c, '', `data-v="${c}"`)).join('')}</div>
+      <b>Oferecer pack</b><div class="linha">${['arranque', 'noite', 'palavras', 'tudo'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>
+      <b>Compras</b>${f.compras.length ? f.compras.map((c) => `<p class="nota">${new Date(c.quando).toLocaleDateString('pt-PT')} · ${esc(c.pack)} · ${c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>'}
+      <div class="linha">${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`);
+  }
+
+  function mostrarBaralho() {
+    const b = editar;
+    moldura(`<input class="campo" id="b-nome" maxlength="24" placeholder="Nome" value="${esc(b.nome)}">
+      <div class="linha"><input class="campo curto" id="b-emoji" maxlength="4" placeholder="🃏" value="${esc(b.emoji)}"><input class="campo" id="b-lema" maxlength="40" placeholder="Frase curta" value="${esc(b.lema)}"></div>
+      <b>Quem vê</b><select class="campo" id="b-acesso">${Object.entries(ACESSO).map(([id, n]) => `<option value="${id}" ${b.acesso === id ? 'selected' : ''}>${n}</option>`).join('')}</select>
+      <textarea class="campo area" id="b-palavras" rows="12" placeholder="Uma palavra por linha">${esc(b.palavras.join('\n'))}</textarea>
+      ${botao('adminBaralhoGravar', 'Guardar baralho', 'ouro')}`);
+  }
+
+  async function desenhar() {
+    if (ficha) return mostrarFicha();
+    if (editar) return mostrarBaralho();
+    const meu = ++pedido, qual = aba;
+    moldura(dados?.aba === qual ? VISTAS[qual].html(dados.r) : '<p class="centro">A carregar…</p>');
+    ligarFormulario();
+    const r = await VISTAS[qual].pedir();
+    // entretanto a pessoa pode ter mudado de separador ou de ecrã
+    if (!r || meu !== pedido || ficha || editar || !$('.painel-admin')) return;
+    dados = { aba: qual, r };
+    const y = scrollY; moldura(VISTAS[qual].html(r)); ligarFormulario(); scrollTo(0, y);
+  }
+  function ligarFormulario() {
+    $('#procurar')?.addEventListener('submit', (e) => { e.preventDefault(); busca = e.target.q.value.trim(); salto = 0; desenhar(); });
+  }
+  const guardar = async (corpo) => { const r = await pedir('guardar', corpo); if (r) { dados = { aba, r }; mudou(); aviso('Guardado.'); desenhar(); } };
+  const comFicha = async (acao, corpo) => { const r = await pedir(acao, { id: ficha.id, ...corpo }); if (r?.ficha) { ficha = r.ficha; aviso('Feito.'); mostrarFicha(); } };
+
+  const ACOES = {
+    adminNada: () => {},
+    adminAba: (d) => { aba = d.v; ficha = editar = null; desenhar(); },
+    adminAtualizar: () => desenhar(),
+    adminPagina: (d) => { salto = Math.max(0, salto + Number(d.v)); desenhar(); },
+    adminJogador: async (d) => { const r = await pedir('jogador', { id: d.v }); if (r) { ficha = r.ficha; mostrarFicha(); scrollTo(0, 0); } },
+    adminMoedas: () => { const n = parseInt($('#moedas').value.replace('−', '-'), 10); if (!n) return aviso('Escreve quantas moedas.'); comFicha('dar', { moedas: n }); },
+    adminCaixa: (d) => comFicha('dar', { caixa: d.v }),
+    adminOferecer: async (d) => { if (await confirmar(`Oferecer o pack "${d.v}" a ${ficha.nome}?`)) comFicha('dar', { pack: d.v }); },
+    adminBloquear: async (d) => { if (await confirmar(d.on ? `Bloquear ${ficha.nome}? Deixa de conseguir entrar.` : `Desbloquear ${ficha.nome}?`)) comFicha('bloquear', { bloqueado: !!d.on }); },
+    adminApagar: async () => {
+      if (!(await confirmar(`Apagar a conta de ${ficha.nome}? Não há volta atrás.`))) return;
+      if (await pedir('apagarJogador', { id: ficha.id })) { ficha = null; aviso('Conta apagada.'); desenhar(); }
+    },
+    adminLoja: async () => { const abrir = !dados.r.loja; if (await confirmar(abrir ? 'Abrir a loja?' : 'Fechar a loja? Ninguém consegue comprar.')) guardar({ loja: abrir }); },
+    adminPack: (d) => guardar({ pack: d.v, nome: $(`#nome-${d.v}`).value, preco: Math.round(Number($(`#preco-${d.v}`).value.replace(',', '.')) * 100) }),
+    adminPackAtivo: (d) => guardar({ pack: d.v, ativo: !!d.on }),
+    adminAvisoGeral: () => guardar({ aviso: $('#aviso-geral').value }),
+    adminRegistos: () => guardar({ registos: !dados.r.registos }),
+    adminJogo: (d) => guardar({ jogo: d.v, ativo: !!d.on }),
+    adminCategoria: (d) => guardar({ categoria: d.v, ativo: !!d.on }),
+    adminEsconder: (d) => guardar({ baralho: d.v, escondido: !!d.on }),
+    adminBaralhoNovo: () => { editar = { nome: '', emoji: '', lema: '', acesso: 'gratis', cor: Math.floor(Math.random() * 8), palavras: [] }; mostrarBaralho(); scrollTo(0, 0); },
+    adminBaralho: async (d) => { const r = await pedir('baralho', { id: d.v }); if (r) { editar = r.baralho; mostrarBaralho(); scrollTo(0, 0); } },
+    adminBaralhoGravar: async () => {
+      const b = { ...editar, nome: $('#b-nome').value, emoji: $('#b-emoji').value, lema: $('#b-lema').value, acesso: $('#b-acesso').value, palavras: $('#b-palavras').value.split(/[\n,;]+/) };
+      const r = await pedir('guardarBaralho', { dados: b });
+      if (r) { editar = null; dados = { aba, r }; mudou(); aviso('Baralho guardado.'); desenhar(); }
+    },
+    adminBaralhoApagar: async (d) => {
+      if (!(await confirmar('Apagar este baralho?'))) return;
+      const r = await pedir('apagarBaralho', { id: d.v });
+      if (r) { dados = { aba, r }; mudou(); desenhar(); }
+    },
+  };
+
+  // botão de voltar: sai primeiro da ficha ou do editor
+  function voltar() {
+    if (!ficha && !editar) return false;
+    ficha = editar = null; desenhar();
+    return true;
+  }
+  return { desenhar, voltar, ACOES };
+}

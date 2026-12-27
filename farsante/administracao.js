@@ -1,0 +1,106 @@
+// Ações do painel de administração. Quem chama já confirmou que é o administrador.
+import * as eco from './economia.js';
+import { conteudoDoPack } from './public/catalogo.js';
+import { todasCategorias } from './gestao.js';
+
+const erro = (msg) => ({ erro: msg });
+const dia = (antes = 0) => new Date(Date.now() - antes * 86_400_000).toISOString().slice(0, 10);
+const inteiro = (x, min, max) => (Number.isInteger(x) && x >= min && x <= max ? x : null);
+
+export function criarAdministracao({ armazem, gestao, mutar, abertas }) {
+  async function ficha(id) {
+    const c = await armazem.porId(id);
+    if (!c) return erro('Essa conta já não existe.');
+    const d = eco.estado(structuredClone(c.dados ?? {}));
+    return { ficha: {
+      id: c.id, email: c.email, nome: c.nome, jogos: c.jogos, vitorias: c.vitorias, moedas: d.moedas, caixas: d.caixas, itens: d.inv.length, packsPalavras: d.cats.length > 0,
+      compras: d.compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })), nascimento: d.nasc ?? '', visto: d.visto ?? '', bloqueado: !!d.bloqueado,
+    } };
+  }
+
+  const ACOES = {
+    async resumo() {
+      const [totais, linhas] = await Promise.all([armazem.totais(), armazem.estatLer(dia(29))]);
+      const somar = (desde) => linhas.filter((l) => l.dia >= desde).reduce((o, l) => ({ ...o, [l.chave]: (o[l.chave] ?? 0) + Number(l.n) }), {});
+      const dias = [...Array(14)].map((_, i) => { const x = dia(13 - i); return { dia: x, rondas: linhas.filter((l) => l.dia === x && l.chave.startsWith('ronda_')).reduce((t, l) => t + Number(l.n), 0) }; });
+      return { totais, hoje: somar(dia()), semana: somar(dia(6)), mes: somar(dia(29)), dias, salas: abertas() };
+    },
+    async jogadores({ q, salto }) {
+      return armazem.listar(String(q ?? '').trim().slice(0, 60), inteiro(salto, 0, 1_000_000) ?? 0);
+    },
+    jogador: ({ id }) => ficha(String(id)),
+    async dar({ id, moedas, caixa, pack }) {
+      const m = await mutar(String(id), (d) => {
+        if (moedas !== undefined) {
+          const n = inteiro(moedas, -100_000, 100_000);
+          if (!n) return null;
+          d.moedas = Math.max(0, d.moedas + n);
+        } else if (caixa !== undefined) {
+          if (!Object.hasOwn(d.caixas, caixa)) return null;
+          d.caixas[caixa]++;
+        } else if (!conteudoDoPack(pack) || !eco.entregarPack(d, { sessao: `admin-${Date.now()}`, pack, valor: 0 })) return null;
+        return true;
+      });
+      return m?.r ? ficha(String(id)) : erro('Não foi possível dar isso.');
+    },
+    async bloquear({ id, bloqueado }, eu) {
+      if (id === eu.id) return erro('Não podes bloquear a tua própria conta.');
+      const m = await mutar(String(id), (d) => { d.bloqueado = bloqueado === true; return true; });
+      return m ? ficha(String(id)) : erro('Essa conta já não existe.');
+    },
+    async apagarJogador({ id }, eu) {
+      if (id === eu.id) return erro('A tua conta apaga-se no perfil, não aqui.');
+      await armazem.apagar(String(id));
+      return { ok: true };
+    },
+
+    async definicoes() {
+      const c = await gestao.ler();
+      return {
+        loja: c.loja, registos: c.registos, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
+        baralhos: gestao.baralhos(c).map((b) => ({ id: b.id, nome: b.nome, emoji: b.emoji, acesso: b.acesso, palavras: b.palavras.length, escondido: c.escondidos.includes(b.id), criado: c.baralhos.some((x) => x.id === b.id) })),
+        categorias: todasCategorias().map((x) => ({ id: x.id, nome: x.nome, ativa: !c.categorias.includes(x.id) })),
+      };
+    },
+    async guardar({ loja, registos, aviso, jogo, ativo, pack, preco, nome, categoria, baralho: id, escondido }) {
+      if (preco !== undefined && inteiro(preco, 50, 100_000) === null) return erro('O preço tem de ser pelo menos 0,50 €.');
+      await gestao.gravar((c) => {
+        if (typeof loja === 'boolean') c.loja = loja;
+        if (typeof registos === 'boolean') c.registos = registos;
+        if (typeof aviso === 'string') c.aviso = aviso.trim().slice(0, 140);
+        if (['farsante', 'testa'].includes(jogo)) c.jogos = { ...c.jogos, [jogo]: ativo === true };
+        if (gestao.packs(c).some((p) => p.id === pack)) {
+          const p = { ...c.packs[pack] };
+          if (preco !== undefined) p.preco = preco;
+          if (typeof nome === 'string' && nome.trim()) p.nome = nome.trim().slice(0, 30);
+          if (typeof ativo === 'boolean') p.ativo = ativo;
+          c.packs = { ...c.packs, [pack]: p };
+        }
+        if (todasCategorias().some((x) => x.id === categoria)) {
+          c.categorias = c.categorias.filter((x) => x !== categoria);
+          // fica sempre pelo menos uma categoria grátis ligada
+          if (ativo === false) c.categorias.push(categoria);
+          if (todasCategorias().slice(0, -6).every((x) => c.categorias.includes(x.id))) c.categorias = c.categorias.filter((x) => x !== categoria);
+        }
+        if (typeof id === 'string') c.escondidos = [...c.escondidos.filter((x) => x !== id), ...(escondido === true ? [id] : [])];
+      });
+      return ACOES.definicoes();
+    },
+    async baralho({ id }) {
+      const b = gestao.baralhos(await gestao.ler()).find((x) => x.id === id);
+      return b ? { baralho: b } : erro('Esse baralho não existe.');
+    },
+    async guardarBaralho(dados) {
+      const b = gestao.baralho(dados.dados ?? {});
+      if (typeof b === 'string') return erro(b);
+      await gestao.gravar((c) => { c.baralhos = [...c.baralhos.filter((x) => x.id !== b.id), b]; });
+      return ACOES.definicoes();
+    },
+    // só apaga o que foi criado no painel; um baralho de origem editado volta a como era
+    async apagarBaralho({ id }) {
+      await gestao.gravar((c) => { c.baralhos = c.baralhos.filter((x) => x.id !== id); c.escondidos = c.escondidos.filter((x) => x !== id); });
+      return ACOES.definicoes();
+    },
+  };
+  return ACOES;
+}
