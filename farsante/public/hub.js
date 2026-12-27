@@ -85,7 +85,12 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     ...loja.ECRAS,
     hub() {
       const grelha = cfg.disposicao !== 'lista';
-      const cartoes = JOGOS.filter((j) => cfg.jogos[j.id] !== false).map((j) => `<button class="jogo" data-a="jogar" data-id="${j.id}"><span class="palco ${cfg.capas?.[j.id] ? 'foto' : ''}"><img src="${esc(cfg.capas?.[j.id] ?? j.capa)}" alt=""></span><b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span><span class="jogar">${conta || grelha ? 'Jogar' : 'Criar conta e jogar'}</span></button>`).join('');
+      // a capa escolhida no painel já traz o nome e a frase: fica só a imagem, maior, e o botão
+      const cartoes = JOGOS.filter((j) => cfg.jogos[j.id] !== false).map((j) => {
+        const foto = cfg.capas?.[j.id];
+        const texto = foto ? '' : `<b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span>`;
+        return `<button class="jogo ${foto ? 'com-foto' : ''}" data-a="jogar" data-id="${j.id}"><span class="palco"><img src="${esc(foto ?? j.capa)}" alt="${j.nome}"></span>${texto}<span class="jogar">${conta || grelha ? 'Jogar' : 'Criar conta e jogar'}</span></button>`;
+      }).join('');
       const hoje = new Date().toISOString().slice(0, 10);
       const prenda = conta && conta.prenda.dia !== hoje ? '<button class="prenda" data-a="prenda">🎁 <b>Prenda de hoje</b><span>Abrir</span></button>' : '';
       const ios = /iphone|ipad/i.test(navigator.userAgent);

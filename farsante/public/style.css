@@ -570,12 +570,8 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .numero-grande { text-align: center; font-size: clamp(90px, 34vw, 170px); font-weight: 700; line-height: 1.1; }
 /* página principal: os jogos em lista ou em grelha */
 .jogos { display: flex; flex-direction: column; gap: 22px; flex: none; }
-.palco.foto img { object-fit: contain; border-radius: 24px; margin-top: 14px; }
-/* as fotos não mexem nem aumentam: senão as margens do cartão cortavam-nas */
-.jogo .palco.foto img { translate: none; scale: 1; }
 .jogos.grelha-jogos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 12px; align-items: stretch; }
 .grelha-jogos .jogo { padding: 0 9px 12px; border-radius: 24px; gap: 3px; }
-.grelha-jogos .palco.foto img { border-radius: 16px; margin-top: 9px; }
 .grelha-jogos .jogo b { font-size: 19px; line-height: 1.15; }
 .grelha-jogos .jogo small { font-size: 13px; line-height: 1.25; }
 .grelha-jogos .etiquetas { display: none; }
@@ -588,3 +584,13 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .caixa3d:has(.mini.ouro) .bau-foto { animation: abanar 2.4s ease-in-out infinite; }
 .abertura .bau-foto { width: 180px; max-width: 180px; }
 .amostra-caixa { align-self: center; width: 130px; }
+/* capas e caixas com imagem própria: sem moldura, para a imagem ficar o maior possível */
+.jogos.grelha-jogos, .caixas:has(.com-foto) { margin-inline: -12px; gap: 14px 8px; }
+.jogo.com-foto, .grelha-jogos .jogo.com-foto { padding: 0; gap: 8px; background: none; border: 0; box-shadow: none; overflow: visible; }
+button.jogo.com-foto:active { box-shadow: none; }
+.jogo.com-foto::after { display: none; }
+.jogo.com-foto .palco { animation: none; }
+.jogo.com-foto .palco img { display: block; aspect-ratio: 900 / 560; object-fit: cover; translate: none; scale: 1; border-radius: 16px; }
+.jogo.com-foto .jogar { margin-top: auto; }
+.caixa3d.com-foto { padding: 0; background: none; box-shadow: none; }
+.caixa3d.com-foto .bau-foto { max-width: 170px; }

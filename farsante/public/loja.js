@@ -29,7 +29,7 @@ export function criarLoja({ fotoCaixa, $, ecra, ir, aviso, confirmar, botao, api
   const ECRAS = {
     caixas() {
       const c = conta();
-      const caixas = Object.entries(CAIXAS).map(([id, x]) => `<div class="caixa3d ${id}">${desenhoCaixa(id)}${fotoCaixa(id) ? '' : `<b>${x.nome.replace('Caixa de ', '')}</b>`}<small>× ${c.caixas[id]}</small><button class="mini ${c.caixas[id] ? 'ouro' : ''}" data-a="abrirCaixa" data-v="${id}" ${c.caixas[id] ? '' : 'disabled'}>Abrir</button></div>`).join('');
+      const caixas = Object.entries(CAIXAS).map(([id, x]) => `<div class="caixa3d ${id} ${fotoCaixa(id) ? 'com-foto' : ''}">${desenhoCaixa(id)}${fotoCaixa(id) ? '' : `<b>${x.nome.replace('Caixa de ', '')}</b>`}<small>× ${c.caixas[id]}</small><button class="mini ${c.caixas[id] ? 'ouro' : ''}" data-a="abrirCaixa" data-v="${id}" ${c.caixas[id] ? '' : 'disabled'}>Abrir</button></div>`).join('');
       const missoes = MISSOES.map((m) => {
         const n = Math.min(c.hoje[m.conta], m.meta), feita = c.hoje.feitas.includes(m.id);
         return `<div class="missao"><div><b>${m.nome}</b><span class="barra"><i style="width:${(100 * n) / m.meta}%"></i></span></div><button class="mini ${n >= m.meta && !feita ? 'ouro' : ''}" data-a="missao" data-v="${m.id}" ${n >= m.meta && !feita ? '' : 'disabled'}>${feita ? '✓' : `🪙 ${m.moedas}`}</button></div>`;
