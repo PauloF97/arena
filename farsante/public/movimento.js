@@ -20,7 +20,7 @@ export function sair(app, proxima) {
   dentro.querySelectorAll('[id], [data-a]').forEach((x) => { x.removeAttribute('id'); x.removeAttribute('data-a'); });
   fora.append(dentro);
   app.after(fora);
-  setTimeout(() => fora.remove(), 260);
+  setTimeout(() => fora.remove(), 170);
 }
 
 export function entrar(app) {
@@ -31,7 +31,7 @@ export function entrar(app) {
   app.classList.add('entra');
   // tira a classe no fim, para um redesenho do mesmo ecrã não voltar a animar
   clearTimeout(entrar.t);
-  entrar.t = setTimeout(() => app.classList.remove('entra'), 700);
+  entrar.t = setTimeout(() => app.classList.remove('entra'), 350);
 }
 
 const INCLINAM = '.jogo:not(.breve), .pack, .caixa3d, .baralho, .modo, .cartao, .item, .cat, .voto';

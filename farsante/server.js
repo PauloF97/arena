@@ -39,7 +39,9 @@ async function estatico(req, res) {
       f = { dados, etag: `"${createHash('sha1').update(dados).digest('base64url')}"` };
       emMemoriaFicheiros.set(ficheiro, f);
     }
-    const cab = { etag: f.etag, 'cache-control': 'no-cache', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', 'strict-transport-security': 'max-age=31536000' };
+    // imagens e letras mudam pouco: o navegador pode guardá-las um dia sem voltar a perguntar
+    const cab = { etag: f.etag,
+      'cache-control': /\.(webp|png|jpg|svg|woff2)$/.test(ficheiro) ? 'public, max-age=86400' : 'no-cache', 'x-content-type-options': 'nosniff', 'x-frame-options': 'DENY', 'referrer-policy': 'same-origin', 'strict-transport-security': 'max-age=31536000' };
     if (req.headers['if-none-match']?.replace(/^W\//, '') === f.etag) { res.writeHead(304, cab).end(); return; }
     res.writeHead(200, { ...cab, 'content-type': TIPOS[extname(ficheiro)] ?? 'application/octet-stream' });
     res.end(f.dados);

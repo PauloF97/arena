@@ -451,29 +451,29 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 
 /* ---------- movimento ---------- */
 /* o ecrã novo entra peça a peça; usa translate/scale para não estragar os transform de cada peça */
-#app.entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation: chegar .42s cubic-bezier(.2, .85, .25, 1.12) backwards; }
+#app.entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation: chegar .22s cubic-bezier(.2, .85, .25, 1.12) backwards; }
 #app[data-sentido=tras].entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation-name: chegar-tras; }
-#app.entra > :nth-child(2) { animation-delay: .04s; }
-#app.entra > :nth-child(3) { animation-delay: .08s; }
-#app.entra > :nth-child(4) { animation-delay: .12s; }
-#app.entra > :nth-child(5) { animation-delay: .15s; }
-#app.entra > :nth-child(n+6) { animation-delay: .18s; }
+#app.entra > :nth-child(2) { animation-delay: .016s; }
+#app.entra > :nth-child(3) { animation-delay: .032s; }
+#app.entra > :nth-child(4) { animation-delay: .048s; }
+#app.entra > :nth-child(5) { animation-delay: .060s; }
+#app.entra > :nth-child(n+6) { animation-delay: .072s; }
 #app.entra > .topo { animation-name: descer; }
 @keyframes chegar { from { opacity: 0; translate: 46px 14px; scale: .94; } }
 @keyframes chegar-tras { from { opacity: 0; translate: -46px 14px; scale: .94; } }
 @keyframes descer { from { opacity: 0; translate: 0 -14px; } }
 /* as grelhas entram carta a carta, a rodar */
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(-n+12) { animation: carta .45s cubic-bezier(.2, .85, .25, 1.2) backwards; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(-n+12) { animation: carta .24s cubic-bezier(.2, .85, .25, 1.2) backwards; }
 @keyframes carta { from { opacity: 0; scale: .7; rotate: x 55deg; translate: 0 22px; } }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(2) { animation-delay: .03s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(3) { animation-delay: .06s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(4) { animation-delay: .09s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(5) { animation-delay: .12s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(6) { animation-delay: .15s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(n+7) { animation-delay: .18s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(2) { animation-delay: .012s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(3) { animation-delay: .024s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(4) { animation-delay: .036s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(5) { animation-delay: .048s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(6) { animation-delay: .060s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(n+7) { animation-delay: .072s; }
 
 /* o ecrã antigo afasta-se para o fundo */
-.saida { position: fixed; z-index: 2; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; pointer-events: none; animation: partir .24s ease-in forwards; }
+.saida { position: fixed; z-index: 2; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; pointer-events: none; animation: partir .16s ease-in forwards; }
 .saida > div { display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 22px); }
 .saida.para-tras { animation-name: partir-tras; }
 /* apaga-se cedo, para os dois ecrãs não se misturarem */
@@ -491,7 +491,7 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 /* cartões de jogo: capa a flutuar, profundidade e reflexo */
 .jogo { position: relative; overflow: hidden; flex: none; }
 .jogo .palco { animation: flutuar 4.5s ease-in-out infinite alternate; }
-.jogo .palco img { translate: calc(var(--gx, 0) * 12px) calc(var(--gy, 0) * 8px); scale: 1.03; filter: drop-shadow(0 14px 14px #0006); }
+.jogo .palco img { translate: calc(var(--gx, 0) * 12px) calc(var(--gy, 0) * 8px); scale: 1.03; }
 @keyframes flutuar { to { translate: 0 -8px; } }
 .jogo:not(.breve)::after { content: ''; position: absolute; top: -20%; bottom: -20%; width: 34%; left: 0; background: linear-gradient(90deg, #fff0, #fff3, #fff0); transform: translateX(-160%) skewX(-18deg); animation: reflexo 6s ease-in-out infinite; pointer-events: none; }
 @keyframes reflexo { 0%, 62% { transform: translateX(-160%) skewX(-18deg); } 90%, 100% { transform: translateX(420%) skewX(-18deg); } }
