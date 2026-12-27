@@ -8,10 +8,14 @@ const srv = criarServidor({ email: { ligado: () => true, enviar: async (m) => en
 await new Promise((r) => srv.listen(0, r));
 after(() => { srv.close(); srv.closeAllConnections(); });
 const api = async (op, corpo = {}) => (await fetch(`http://localhost:${srv.address().port}/api/${op}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })).json();
-const criar = (email) => api('registar', { nome: email.split('@')[0], email, pass: 'segredo-123', consentimento: true, nasc: '1990-01-01' });
+const registar = (email) => api('registar', { nome: email.split('@')[0], email, pass: 'segredo-123', consentimento: true, nasc: '1990-01-01' });
+const criar = async (email) => {
+  const r = await registar(email), codigo = enviados.at(-1).texto.match(/\b\d{6}\b/)[0];
+  return { sessao: r.sessao, ...(await api('ativar', { sessao: r.sessao, codigo })) };
+};
 
 test('painel: só o dono do email, e o que muda faz efeito', async () => {
-  const chefe = await criar('chefe@exemplo.pt'), rui = await criar('rui@exemplo.pt');
+  const chefe = await registar('chefe@exemplo.pt'), rui = await criar('rui@exemplo.pt');
   // ter o email na lista não chega: é preciso provar que se lê
   assert.equal(chefe.conta.admin, false);
   assert.ok((await api('admin', { sessao: chefe.sessao, acao: 'resumo' })).erro);
@@ -58,5 +62,5 @@ test('painel: só o dono do email, e o que muda faz efeito', async () => {
   assert.ok((await adm('guardar', { pack: 'arranque', preco: 10 })).erro);
 
   await adm('guardar', { registos: false });
-  assert.ok((await criar('outro@exemplo.pt')).erro);
+  assert.ok((await registar('outro@exemplo.pt')).erro);
 });

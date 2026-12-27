@@ -46,7 +46,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
-  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${cfg.v}|9`;
+  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${!!c.porAtivar}|${cfg.v}|9`;
   async function carregarPalavras() {
     const r = await api('palavras');
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
@@ -117,6 +117,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         b.disabled = false; b.textContent = novo ? 'Criar conta' : 'Entrar';
         if (r.erro) return aviso(r.erro);
         definir(r.conta, r.sessao);
+        if (conta.porAtivar) return ir('hub');
         const d = destino; destino = null;
         if (d) retomar(d); else ir('hub');
       });
@@ -165,7 +166,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <p><b>Responsável pelos dados:</b> ${esc(quemVende())}</p>
         <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais e só mostrar conteúdo para adultos a maiores de 18), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias e o último dia em que usaste a aplicação. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
         <p>Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
-        <p>O email serve para entrar e para recuperar a palavra-passe; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
+        <p>O email serve para entrar, ativar a conta, recuperar a palavra-passe e enviar avisos sobre a conta e as compras; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados ficam no Supabase (União Europeia) e o servidor no Render (Frankfurt).</p>
         <p>Guardamos estes dados enquanto a conta existir. Podes apagar a conta no teu perfil, a qualquer momento.</p>
         <p>Tens direito a aceder, corrigir, apagar e receber os teus dados, e a opor-te ao seu uso: fala connosco pelo contacto acima. Podes também reclamar na <a href="https://www.cnpd.pt" target="_blank" rel="noopener">CNPD</a>.</p>
@@ -197,10 +198,33 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     }).catch(() => aviso('Sem ligação à internet.'));
   };
 
+  // enquanto a conta não estiver ativada, qualquer ecrã leva ao código
+  function ecraAtivar() {
+    ecra(null, 'hub', `<header class="topo hub-topo"><h1 class="logo">Jogatana</h1></header>
+      <h2 class="centro">Ativa a tua conta</h2>
+      <p class="centro">Enviámos um código de 6 números para <b>${esc(conta.email)}</b>. Vê também o lixo do email.</p>
+      <form class="lista" id="form"><input class="campo" name="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Código"><button class="btn claro" type="submit">Ativar</button></form>
+      <button class="ligacao" data-a="reenviar">Enviar outro código</button>
+      <button class="ligacao" data-a="terminarSessao">Sair desta conta</button>`);
+    $('#form').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const r = await api('ativar', { codigo: e.target.codigo.value });
+      if (r.erro) return aviso(r.erro);
+      definir(r.conta); aviso('Conta ativada!');
+      const d = destino; destino = null;
+      if (d) retomar(d); else ir('hub');
+    });
+  }
+  for (const k of Object.keys(ECRAS)) {
+    const f = ECRAS[k];
+    if (k !== 'privacidade' && k !== 'termos') ECRAS[k] = (...a) => (conta?.porAtivar ? ecraAtivar() : f(...a));
+  }
+
   const ACOES = {
     ...loja.ACOES,
+    reenviar: async () => { const r = await api('reenviar'); aviso(r.erro ?? 'Enviámos outro código.'); },
     admin: () => ir('admin'),
-    jogar: (d) => (conta ? abrirJogo(d.id) : pedirConta(d.id)),
+    jogar: (d) => (conta && !conta.porAtivar ? abrirJogo(d.id) : pedirConta(d.id)),
     nav: (d) => { ir(d.v); if (d.v !== 'hub') atualizar(); },
     armario: () => ir('armario'),
     entrarConta: () => { aba = 'entrar'; ir('conta'); },
@@ -250,7 +274,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   atualizar();
   return {
     ECRAS, ACOES, voltar, atualizar, ronda, anunciar, retornoDaCompra, pedirConta,
-    conta: () => conta, sessao: () => sessao, baralhos: (j) => baralhos.filter((b) => (b.jogo ?? 'testa') === j),
+    conta: () => (conta?.porAtivar ? null : conta), sessao: () => sessao, baralhos: (j) => baralhos.filter((b) => (b.jogo ?? 'testa') === j),
     // cartas com cadeado, com o preço do pack que as abre
     trancados: (j) => trancados.filter((b) => b.jogo === j).map((b) => {
       const p = PACKS.find((x) => x.id === b.pack);

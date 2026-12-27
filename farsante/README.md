@@ -48,3 +48,7 @@ Os jogos são todos grátis. Paga-se o Pack Palavras (mais 12 categorias e 18 ba
 O **Pack Tudo** desbloqueia 100% (itens, palavras e o que vier depois).
 
 **+18:** desligado por defeito; liga-se no painel (Jogos), é grátis para maiores de 18 e **nunca se vende** (a Stripe restringe conteúdo para adultos e a conta é partilhada com o Arena).
+
+## Emails e ativação
+
+Os modelos estão em `emails.js`: ativação, boas-vindas, recuperação, palavra-passe alterada, compra confirmada e conta apagada. Contas novas só jogam depois de escrever o código de ativação (as antigas continuam ativas; recuperar a palavra-passe também ativa). Quando houver logótipo, pôr em `public/img/logo.png`.

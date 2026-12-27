@@ -1,4 +1,5 @@
 // Contas (email + palavra-passe) e estatísticas. No Render guardam-se no Supabase; no computador, num ficheiro.
+import * as modelos from './emails.js';
 import { scrypt, randomBytes, randomInt, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -120,14 +121,16 @@ const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras } = eco.estado(structuredClone(c.dados ?? {}));
-  return { admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
+  return { porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
     moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
 }
 const erro = (msg) => ({ erro: msg });
 
 const CODIGO_MS = 15 * 60_000;
+const ATIVAR_MS = 30 * 60_000;
+const novoCodigo = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
-// email: { ligado(), enviar({ para, assunto, texto }) }
+// email: { ligado(), enviar({ para, assunto, texto, html }) }
 export function criarContas(armazem = emMemoria(), email = correio) {
   const tentativas = new Map();
   // conta a tentativa e diz se já passou do limite
@@ -145,11 +148,23 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     await armazem.gravar(c.id, { nome: c.nome, avatar: c.avatar, sessoes: [...c.sessoes, resumo(sessao)].slice(-5) });
     return { sessao, conta: publico(c) };
   }
-  const utilizador = async (sessao) => {
+  // uma conta por ativar só pode ativar-se, sair ou apagar-se
+  const utilizador = async (sessao, mesmoPorAtivar = false) => {
     const c = typeof sessao === 'string' && /^[0-9a-f]{64}$/.test(sessao) ? await armazem.porSessao(resumo(sessao)) : null;
-    return c?.dados?.bloqueado ? null : c;
+    return !c || c.dados?.bloqueado || (c.dados?.ativar && !mesmoPorAtivar) ? null : c;
   };
+  const correioLigado = () => email.ligado();
   const gestao = criarGestao(armazem);
+  // sem esperar: um email que falha não estraga a operação (nem revela se a conta existe)
+  const mandar = (para, modelo, dados) => {
+    if (email.ligado()) email.enviar({ para, ...modelo({ vendedor: pag.vendedor(), ...dados }) }).catch((e) => console.error(e.message));
+  };
+  async function mandarAtivacao(c) {
+    const codigo = novoCodigo();
+    const m = await mutar(c.id, (d) => (d.ativar = { h: resumo(c.id + codigo), ate: Date.now() + ATIVAR_MS, n: 0 }));
+    mandar(c.email, modelos.ativacao, { nome: c.nome, codigo });
+    return m;
+  }
 
   // lê, altera e grava os dados; se alguém gravou entretanto, repete
   async function mutar(id, fn) {
@@ -172,7 +187,11 @@ export function criarContas(armazem = emMemoria(), email = correio) {
   const entregar = async (p) => {
     if (!p) return null;
     const m = await mutar(p.conta, (d) => eco.entregarPack(d, p));
-    if (m?.r) { gestao.contar('compra'); gestao.contar('receita', p.valor); }
+    if (m?.r) {
+      gestao.contar('compra'); gestao.contar('receita', p.valor);
+      const pack = gestao.packs(await gestao.ler()).find((x) => x.id === p.pack);
+      mandar(m.c.email, modelos.compra, { nome: m.c.nome, pack: pack?.nome ?? p.pack, valor: p.valor, referencia: String(p.sessao).slice(-12), quando: new Date().toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon' }) });
+    }
     return m;
   };
   let salasAbertas = () => 0;
@@ -187,11 +206,9 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       if (demais('rec|' + ip, 10, 60 * 60_000) || demais('rec|' + para, 3, 60 * 60_000) || demais('rec', 200, 24 * 60 * 60_000)) return MUITAS;
       const c = await armazem.porEmail(para);
       if (c) {
-        const codigo = String(randomInt(0, 1_000_000)).padStart(6, '0');
+        const codigo = novoCodigo();
         await mutar(c.id, (d) => (d.recup = { h: resumo(c.id + codigo), ate: Date.now() + CODIGO_MS, n: 0 }));
-        // sem esperar, para o tempo de resposta não revelar se a conta existe
-        email.enviar({ para, assunto: `${codigo} é o teu código da Jogatana`, texto: `Olá ${c.nome},\n\nO teu código para definir uma palavra-passe nova é: ${codigo}\n\nVale durante 15 minutos. Se não foste tu a pedir, ignora este email: a tua palavra-passe continua igual.\n\nJogatana` })
-          .catch((e) => console.error(e.message));
+        mandar(para, modelos.recuperacao, { nome: c.nome, codigo });
       }
       return { ok: true };
     },
@@ -208,14 +225,40 @@ export function criarContas(armazem = emMemoria(), email = correio) {
         if (!r || r.ate < Date.now() || r.n >= 5) return null;
         r.n++;
         const certo = r.h === resumo(c.id + String(codigo ?? '').trim());
-        if (certo) { delete d.recup; d.emailOk = true; }
+        if (certo) { delete d.recup; delete d.ativar; d.emailOk = true; }
         return { certo };
       });
       if (!m?.r?.certo) return mau;
       await armazem.gravarPass(c.id, await cifrar(pass));
       tentativas.delete(`${ip}|${para}`);
       if (m.c.dados?.bloqueado) return erro('Esta conta está bloqueada.');
+      mandar(para, modelos.passeMudada, { nome: m.c.nome });
       return abrirSessao({ ...m.c, sessoes: [] });
+    },
+    async ativar({ sessao, codigo }, ip) {
+      const c = await utilizador(sessao, true);
+      if (!c) return erro('Volta a entrar na tua conta.');
+      if (!c.dados?.ativar) return { conta: publico(c) };
+      if (demais('atv|' + ip, 20) || demais('atv|' + c.id, 15)) return MUITAS;
+      // conta a tentativa antes de comparar: 5 por código
+      const m = await mutar(c.id, (d) => {
+        const r = d.ativar;
+        if (!r || r.ate < Date.now() || r.n >= 5) return null;
+        r.n++;
+        const certo = r.h === resumo(c.id + String(codigo ?? '').trim());
+        if (certo) { delete d.ativar; d.emailOk = true; }
+        return { certo };
+      });
+      if (!m?.r?.certo) return erro('Código errado ou fora de prazo. Pede um novo.');
+      mandar(c.email, modelos.boasVindas, { nome: c.nome });
+      return { conta: publico(m.c) };
+    },
+    async reenviar({ sessao }, ip) {
+      const c = await utilizador(sessao, true);
+      if (!c?.dados?.ativar) return erro('Volta a entrar na tua conta.');
+      if (demais('ree|' + ip, 10, 60 * 60_000) || demais('ree|' + c.id, 3, 60 * 60_000) || demais('ree', 200, 24 * 60 * 60_000)) return MUITAS;
+      await mandarAtivacao(c);
+      return { ok: true };
     },
     prenda: ({ sessao }) => jogo(sessao, (d) => eco.prenda(d), 'Já recebeste a prenda de hoje.'),
     missao: ({ sessao, id }) => jogo(sessao, (d) => eco.missao(d, id), 'Essa missão ainda não está feita.'),
@@ -285,7 +328,8 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       const c = await armazem.criar({ email, nome, pass: await cifrar(pass) });
       if (!c) return erro('Já existe uma conta com esse email.');
       gestao.contar('registo');
-      const m = await mutar(c.id, (d) => { d.nasc = nasc; d.visto = new Date().toISOString().slice(0, 10); return true; });
+      let m = await mutar(c.id, (d) => { d.nasc = nasc; d.visto = new Date().toISOString().slice(0, 10); return true; });
+      if (correioLigado()) m = await mandarAtivacao({ ...c, ...m.c });
       return abrirSessao({ ...c, ...m.c });
     },
     async entrar({ email, pass }, ip) {
@@ -300,7 +344,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       return abrirSessao(c);
     },
     async eu({ sessao }) {
-      let c = await utilizador(sessao);
+      let c = await utilizador(sessao, true);
       const hoje = new Date().toISOString().slice(0, 10);
       if (c && c.dados?.visto !== hoje) c = (await mutar(c.id, (d) => (d.visto = hoje))).c;
       return c ? { conta: publico(c) } : { conta: null };
@@ -314,16 +358,18 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       return { conta: publico(c) };
     },
     async sair({ sessao }) {
-      const c = await utilizador(sessao);
+      const c = await utilizador(sessao, true);
       if (c) await armazem.gravar(c.id, { ...c, sessoes: c.sessoes.filter((h) => h !== resumo(sessao)) });
       return { ok: true };
     },
     async apagar({ sessao, pass }, ip) {
-      const c = await utilizador(sessao);
+      const c = await utilizador(sessao, true);
       if (!c) return erro('Volta a entrar na tua conta.');
       if (demais(`apagar|${ip}|${c.id}`, 5)) return MUITAS;
       if (!(await confere(String(pass ?? '').slice(0, 72), c.pass))) return erro('Palavra-passe errada.');
       await armazem.apagar(c.id);
+      // só a quem confirmou que o email é seu
+      if (!c.dados?.ativar) mandar(c.email, modelos.contaApagada, { nome: c.nome });
       return { ok: true };
     },
   };
