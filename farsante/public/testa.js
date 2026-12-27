@@ -1,0 +1,287 @@
+// Na Testa: o telemóvel vai à testa, os outros dão pistas. Inclinar o ecrã para o teto = acertou, para o chão = passar.
+import { BARALHOS } from './testa-palavras.js';
+
+const DURACOES = [30, 60, 90, 120];
+const EQUIPAS = ['Laranjas', 'Azuis', 'Rosas', 'Roxos'];
+const MIN_PROPRIAS = 5;
+const ler = (k, v) => { try { return JSON.parse(localStorage.getItem('jogatana.testa.' + k)) ?? v; } catch { return v; } };
+const guardar = (k, v) => { try { localStorage.setItem('jogatana.testa.' + k, JSON.stringify(v)); } catch { /* modo privado */ } };
+export const baralhar = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// quanto o ecrã olha para o teto (1) ou para o chão (-1); na vertical dá 0, deitado ou de pé
+export const paraCima = (beta, gamma) => Math.cos((beta * Math.PI) / 180) * Math.cos((gamma * Math.PI) / 180);
+// palavras ainda não saídas primeiro; quando acabam, recomeça
+export function fila(palavras, usadas, mistura = baralhar) {
+  const novas = palavras.filter((p) => !usadas.includes(p));
+  return [...mistura(novas), ...mistura(palavras.filter((p) => usadas.includes(p)))];
+}
+
+export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, premiados, ganhar }) {
+  let esc0 = ler('escolha', ['animais']), dur = ler('duracao', 60), nEquipas = ler('equipas', 0);
+  let proprias = ler('proprias', []);
+  let editar = null, partida = null, ronda = null;
+  const vibrar = (ms) => navigator.vibrate?.(ms);
+
+  const meus = () => proprias.map((p) => ({ ...p, emoji: '✏️', cor: 5, lema: 'As vossas palavras', minha: true }));
+  const todos = () => [...meus(), ...BARALHOS, ...premiados()];
+  const escolhidos = () => todos().filter((b) => esc0.includes(b.id) && b.palavras.length >= MIN_PROPRIAS);
+
+  /* ---------- som ---------- */
+  let audio = null, mudo = ler('mudo', false);
+  function som(freqs, t = 0.11) {
+    if (mudo) return;
+    try {
+      audio ??= new (window.AudioContext || window.webkitAudioContext)();
+      audio.resume();
+      freqs.forEach((f, i) => {
+        const o = audio.createOscillator(), g = audio.createGain(), em = audio.currentTime + i * t;
+        o.frequency.value = f; o.type = 'triangle';
+        g.gain.setValueAtTime(0.25, em); g.gain.exponentialRampToValueAtTime(0.001, em + t);
+        o.connect(g).connect(audio.destination); o.start(em); o.stop(em + t);
+      });
+    } catch { /* sem som */ }
+  }
+
+  /* ---------- sensores, ecrã ligado, limpeza ---------- */
+  let timers = [], ouvinte = null, trava = null, turno = 0;
+  function parar() {
+    turno++;
+    timers.forEach(clearTimeout); timers.forEach(clearInterval); timers = [];
+    if (ouvinte) removeEventListener('deviceorientation', ouvinte);
+    ouvinte = null;
+    trava?.release?.().catch(() => {}); trava = null;
+    screen.orientation?.unlock?.();
+  }
+  // o iPhone só dá os sensores depois de um pedido feito num toque; sem autorização não chegam eventos e ficam os botões
+  async function pedirSensor() {
+    try { await window.DeviceOrientationEvent?.requestPermission?.(); } catch { /* sem sensores */ }
+  }
+
+  /* ---------- ecrãs ---------- */
+  const cabecalho = (t, direita = '<span class="icb"></span>') => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1>${direita}</header>`;
+  const botaoSom = () => `<button class="icb som" data-a="testaSom" aria-label="Som">${mudo ? '🔇' : '🔊'}</button>`;
+  const carta = (b) => `<button class="baralho cor${b.cor} ${esc0.includes(b.id) ? 'on' : ''}" data-a="testaBaralho" data-v="${b.id}" aria-pressed="${esc0.includes(b.id)}"><span>${b.emoji}</span><b>${esc(b.nome)}</b><small>${b.lema}</small></button>`;
+
+  const ECRAS = {
+    testa() {
+      const n = escolhidos().length;
+      const tenho = new Set(premiados().map((b) => b.id));
+      const trancados = ['📼 Anos 90 e 2000', '🎤 Canta e adivinha', '🇵🇹 Só em Portugal', '🎮 Videojogos', '🐉 Fantasia e terror', '📱 Internet']
+        .map((t, i) => [['t-anos90', 't-musica', 't-portugal', 't-jogos', 't-fantasia', 't-internet'][i], t])
+        .filter(([id]) => !tenho.has(id))
+        .map(([, t]) => { const [e, ...r] = t.split(' '); return `<button class="baralho trancado" data-a="verLoja"><span>${e}</span><b>${r.join(' ')}</b><small>🔒 Pack Palavras</small></button>`; }).join('');
+      ecra(null, 'grelha', `${cabecalho('Na Testa', botaoSom())}
+        <button class="btn fantasma" data-a="testaComo">Como se joga?</button>
+        <p class="centro">Escolham um ou vários baralhos</p>
+        <div class="baralhos">
+          <button class="baralho novo" data-a="testaNovo"><span>➕</span><b>Criar baralho</b><small>Com as vossas palavras</small></button>
+          ${meus().map((b) => `<div class="meu">${carta(b)}<button class="lapis" data-a="testaEditar" data-v="${b.id}" aria-label="Editar ${esc(b.nome)}">✏️</button></div>`).join('')}
+          ${[...BARALHOS, ...premiados()].map(carta).join('')}${trancados}
+        </div>
+        <footer class="fixo">${botao('testaOpcoes', n ? `Continuar (${n})` : 'Escolhe um baralho', 'claro', n ? '' : 'disabled')}</footer>`);
+    },
+    testaOpcoes() {
+      ecra(null, 'grelha', `${cabecalho('Preparar', botaoSom())}
+        <p class="centro grande">${escolhidos().map((b) => `${b.emoji} ${esc(b.nome)}`).join(' · ')}</p>
+        <p class="centro">Tempo por ronda</p>
+        <div class="abas">${DURACOES.map((d) => `<button class="${d === dur ? 'on' : ''}" data-a="testaDur" data-v="${d}">${d} s</button>`).join('')}</div>
+        <p class="centro">Equipas</p>
+        <div class="abas">${[0, 2, 3, 4].map((n) => `<button class="${n === nEquipas ? 'on' : ''}" data-a="testaEquipas" data-v="${n}">${n || 'Sem'}</button>`).join('')}</div>
+        <p class="centro nota">${nEquipas ? 'Jogam à vez. Ganha quem acertar mais ao fim das voltas que quiserem.' : 'Cada um joga a sua ronda e tenta bater o recorde.'}</p>
+        <footer>${botao('testaPartida', 'Jogar', 'claro')}</footer>`);
+    },
+    testaPronto() {
+      const eq = partida.equipas;
+      const marcador = eq ? `<ul class="marcador">${eq.map((p, i) => `<li class="${i === partida.vez ? 'on' : ''}"><span>${EQUIPAS[i]}</span><b>${p}</b></li>`).join('')}</ul>` : partida.recorde ? `<p class="centro">Recorde: <b>${partida.recorde}</b></p>` : '';
+      ecra(null, 'grelha testa-pronto', `${cabecalho(eq ? `Vez dos ${EQUIPAS[partida.vez]}` : 'Prontos?', botaoSom())}
+        <div class="na-testa">📱<span>🙂</span></div>
+        <p class="centro grande">Põe o telemóvel na testa, deitado, com o ecrã virado para os outros.</p>
+        <p class="centro"><b class="ok">⬆ para o teto: acertei</b><br><b class="nao">⬇ para o chão: passo</b></p>
+        ${marcador}
+        <footer>${botao('testaComecar', 'Começar', 'claro')}${eq && eq.some((p) => p > 0) ? botao('testaTerminar', 'Terminar jogo', 'fantasma') : ''}</footer>`);
+    },
+    testaJogo() {
+      ecra('testa-jogo', 'testa-jogo', `<div class="palco-testa" id="palco"><b id="tempo"></b><p id="palavra"></p><small id="pontos"></small>
+        <div class="toques" id="toques" hidden><button data-a="testaPassar">Passar</button><button data-a="testaCerto">Acertou</button></div></div>`);
+    },
+    testaFim() {
+      const certas = ronda.saidas.filter((s) => s.certo).length;
+      const eq = partida.equipas;
+      ecra(null, 'grelha', `${cabecalho('Resultado')}
+        <p class="centro pontuacao">${certas}</p>
+        <p class="centro grande">${certas === 1 ? 'palavra certa' : 'palavras certas'}${eq ? ` · ${EQUIPAS[partida.vez]}` : ''}</p>
+        ${ronda.saidas.length ? '<p class="centro nota">Toca numa palavra para corrigir.</p>' : ''}
+        <ul class="saidas">${ronda.saidas.map((s, i) => `<li><button class="${s.certo ? 'ok' : 'nao'}" data-a="testaCorrigir" data-v="${i}">${s.certo ? '✓' : '✕'} ${esc(s.p)}</button></li>`).join('')}</ul>
+        <footer class="fixo">${botao('testaSeguinte', eq ? 'Próxima equipa' : 'Outra ronda', 'claro')}${botao('testaBaralhos', 'Mudar baralhos', 'fantasma')}</footer>`);
+    },
+    testaFinal() {
+      const max = Math.max(...partida.equipas);
+      const vencedores = partida.equipas.flatMap((p, i) => (p === max ? [EQUIPAS[i]] : []));
+      ecra(null, 'grelha ganhou', `${cabecalho('Fim do jogo')}
+        <p class="centro trofeu">🏆</p>
+        <p class="centro grande">${vencedores.length > 1 ? `Empate: ${vencedores.join(' e ')}` : `Ganham os ${vencedores[0]}!`}</p>
+        <ul class="marcador">${partida.equipas.map((p, i) => `<li class="${p === max ? 'on' : ''}"><span>${EQUIPAS[i]}</span><b>${p}</b></li>`).join('')}</ul>
+        <footer>${botao('testaPartida', 'Desforra', 'claro')}${botao('testaBaralhos', 'Mudar baralhos', 'fantasma')}</footer>`);
+    },
+    testaBaralho() {
+      const b = editar;
+      ecra(null, 'grelha', `${cabecalho(b.id ? 'Editar' : 'Novo baralho')}
+        <input class="campo" id="nomeBaralho" maxlength="24" placeholder="Nome (ex.: A família)" value="${esc(b.nome)}">
+        <textarea class="campo area" id="palavrasBaralho" rows="10" placeholder="Uma palavra por linha, ou separadas por vírgulas">${esc(b.palavras.join('\n'))}</textarea>
+        <p class="centro nota">Pelo menos ${MIN_PROPRIAS} palavras. Ficam guardadas neste telemóvel.</p>
+        <footer>${botao('testaGravar', 'Guardar', 'claro')}${b.id ? botao('testaApagar', 'Apagar baralho', 'fantasma') : ''}</footer>`);
+    },
+    testaComo() {
+      ecra(null, 'grelha texto', `${cabecalho('Como se joga')}
+        <p>1. Escolham um ou vários baralhos.</p>
+        <p>2. Quem adivinha põe o telemóvel na testa, com o ecrã virado para os outros.</p>
+        <p>3. Os outros dão pistas, fazem mímica ou imitam, sem dizer a palavra.</p>
+        <p>4. Acertou? Inclina o ecrã para o teto. Não sabe? Inclina para o chão. Depois volta à testa.</p>
+        <p>5. Vence quem acertar mais palavras antes de o tempo acabar.</p>
+        <p class="nota">Se o telemóvel não tiver sensores, aparecem os botões "Passar" e "Acertou".</p>
+        <footer>${botao('testaBaralhos', 'Percebi', 'claro')}</footer>`);
+    },
+  };
+
+  /* ---------- a ronda ---------- */
+  function novaPartida() {
+    partida = { equipas: nEquipas ? Array(nEquipas).fill(0) : null, vez: 0, recorde: ler('recorde', 0) };
+    ir('testaPronto');
+  }
+
+  async function comecar() {
+    await pedirSensor();
+    if (E.ecra !== 'testaPronto') return;
+    som([0]);   // desbloqueia o som com o toque
+    ir('testaJogo');
+    const meu = turno;
+    screen.orientation?.lock?.('landscape').catch(() => {});
+    navigator.wakeLock?.request('screen').then((t) => { if (meu === turno) trava = t; else t.release(); }).catch(() => {});
+
+    const usadas = ler('usadas', []);
+    const palavras = [...new Set(escolhidos().flatMap((b) => b.palavras))];
+    ronda = { saidas: [], fila: fila(palavras, usadas), palavras, atual: null, aberta: false, armado: false, temSensor: false };
+
+    ouvinte = (e) => {
+      if (e.beta == null) return;
+      ronda.temSensor = true;
+      $('#toques').hidden = true;
+      const z = paraCima(e.beta, e.gamma);
+      if (Math.abs(z) < 0.35) ronda.armado = true;
+      else if (ronda.armado && Math.abs(z) > 0.7) { ronda.armado = false; responder(z > 0); }
+    };
+    addEventListener('deviceorientation', ouvinte);
+
+    let n = 3;
+    const palavra = $('#palavra');
+    const conta = () => {
+      if (n > 0) { palavra.classList.remove('longa'); palavra.textContent = n--; som([440]); timers.push(setTimeout(conta, 1000)); return; }
+      som([880]);
+      if (!ronda.temSensor) $('#toques').hidden = false;
+      const fim = Date.now() + dur * 1000;
+      let antes = 0;
+      const relogio = () => {
+        const s = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+        if (s !== antes) { antes = s; $('#tempo').textContent = s; if (s <= 5 && s > 0) som([660], 0.08); }
+        if (s === 0) acabar();
+      };
+      ronda.aberta = true; seguinte(); relogio();
+      timers.push(setInterval(relogio, 200));
+    };
+    // primeiro dá tempo para levar o telemóvel à testa
+    palavra.textContent = 'Na testa!'; palavra.classList.add('longa');
+    timers.push(setTimeout(conta, 1800));
+  }
+
+  function seguinte() {
+    if (!ronda.fila.length) ronda.fila = baralhar(ronda.palavras);
+    ronda.atual = ronda.fila.shift();
+    const el = $('#palavra');
+    el.textContent = ronda.atual;
+    el.classList.toggle('longa', ronda.atual.length > 14);
+    const certas = ronda.saidas.filter((s) => s.certo).length;
+    $('#pontos').textContent = `${certas} ${certas === 1 ? 'certa' : 'certas'}`;
+  }
+
+  function responder(certo) {
+    if (!ronda?.aberta) return;
+    ronda.aberta = false;
+    ronda.saidas.push({ p: ronda.atual, certo });
+    vibrar(certo ? 120 : [60, 60, 60]);
+    som(certo ? [660, 990] : [300, 220]);
+    const palco = $('#palco');
+    palco.classList.add(certo ? 'certo' : 'passou');
+    $('#palavra').textContent = certo ? 'Certo!' : 'Passo';
+    $('#palavra').classList.remove('longa');
+    timers.push(setTimeout(() => { palco.classList.remove('certo', 'passou'); ronda.aberta = true; seguinte(); }, 700));
+  }
+
+  function acabar() {
+    const r = ronda;
+    // a palavra que estava no ecrã quando o tempo acabou não conta
+    som([520, 390, 260], 0.22); vibrar(500);
+    const usadas = [...ler('usadas', []).filter((p) => !r.saidas.some((s) => s.p === p)), ...r.saidas.map((s) => s.p)];
+    guardar('usadas', usadas.slice(-1500));
+    ir('testaFim');
+  }
+
+  // conta a ronda (pontos, recorde, moedas) só quando se sai do resultado, já com as correções
+  function fechar() {
+    const certas = ronda.saidas.filter((s) => s.certo).length;
+    if (partida.equipas) { partida.equipas[partida.vez] += certas; partida.vez = (partida.vez + 1) % partida.equipas.length; }
+    else if (certas > partida.recorde) { partida.recorde = certas; guardar('recorde', certas); }
+    if (ronda.saidas.length >= 3) ganhar(certas >= 5);
+    ronda = null;
+  }
+
+  const ACOES = {
+    testaSom: () => { mudo = !mudo; guardar('mudo', mudo); $('.som').textContent = mudo ? '🔇' : '🔊'; },
+    testaComo: () => ir('testaComo'),
+    testaBaralho: (d, el) => {
+      esc0 = esc0.includes(d.v) ? esc0.filter((x) => x !== d.v) : [...esc0, d.v];
+      guardar('escolha', esc0);
+      el.classList.toggle('on', esc0.includes(d.v)); el.setAttribute('aria-pressed', esc0.includes(d.v));
+      const n = escolhidos().length, b = $('[data-a=testaOpcoes]');
+      b.disabled = !n; b.textContent = n ? `Continuar (${n})` : 'Escolhe um baralho';
+    },
+    testaOpcoes: () => ir('testaOpcoes'),
+    testaDur: (d) => { dur = Number(d.v); guardar('duracao', dur); ir('testaOpcoes'); },
+    testaEquipas: (d) => { nEquipas = Number(d.v); guardar('equipas', nEquipas); ir('testaOpcoes'); },
+    testaPartida: novaPartida,
+    testaComecar: comecar,
+    testaCerto: () => responder(true),
+    testaPassar: () => responder(false),
+    testaCorrigir: (d) => { const s = ronda.saidas[Number(d.v)]; s.certo = !s.certo; const y = scrollY; ir('testaFim'); scrollTo(0, y); },
+    testaSeguinte: () => { fechar(); ir('testaPronto'); },
+    testaBaralhos: () => { if (ronda) fechar(); ir('testa'); },
+    testaTerminar: () => ir('testaFinal'),
+    testaNovo: () => { editar = { id: null, nome: '', palavras: [] }; ir('testaBaralho'); },
+    testaEditar: (d) => { editar = structuredClone(proprias.find((p) => p.id === d.v)); ir('testaBaralho'); },
+    testaGravar: () => {
+      const nome = $('#nomeBaralho').value.trim();
+      const palavras = [...new Set($('#palavrasBaralho').value.split(/[\n,;]+/).map((p) => p.trim().slice(0, 40)).filter(Boolean))].slice(0, 500);
+      if (!nome) return aviso('Dá um nome ao baralho.');
+      if (palavras.length < MIN_PROPRIAS) return aviso(`Faltam palavras: pelo menos ${MIN_PROPRIAS}.`);
+      const id = editar.id ?? `meu-${Date.now().toString(36)}`;
+      proprias = [...proprias.filter((p) => p.id !== id), { id, nome, palavras }];
+      guardar('proprias', proprias);
+      if (!esc0.includes(id)) { esc0.push(id); guardar('escolha', esc0); }
+      ir('testa');
+    },
+    testaApagar: async () => {
+      if (!(await confirmar('Apagar este baralho?'))) return;
+      proprias = proprias.filter((p) => p.id !== editar.id); guardar('proprias', proprias);
+      ir('testa');
+    },
+  };
+
+  // botão de voltar; devolve false quando é para sair do jogo
+  async function voltar() {
+    if (E.ecra === 'testa') return false;
+    if (E.ecra === 'testaJogo') { if (await confirmar('Parar esta ronda?')) { parar(); ronda = null; ir('testaPronto'); } return true; }
+    if (E.ecra === 'testaFim') { ACOES.testaBaralhos(); return true; }
+    ir(E.ecra === 'testaPronto' ? 'testaOpcoes' : 'testa');
+    return true;
+  }
+
+  return { ECRAS, ACOES, voltar, parar };
+}

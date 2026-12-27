@@ -6,6 +6,7 @@ import { criarLoja, figura, nomeTitulo } from './loja.js';
 
 export const JOGOS = [
   { id: 'farsante', nome: 'Farsante', lema: 'Descobre o impostor', capa: IMG.jogos.farsante, etiquetas: ['3 a 20 jogadores', '3 modos'] },
+  { id: 'testa', nome: 'Na Testa', lema: 'Adivinha a palavra que só os outros veem', capa: IMG.jogos.testa, etiquetas: ['2 ou mais', 'mímica e pistas'] },
 ];
 
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
@@ -20,7 +21,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (r.vendedor) { vendedor = r.vendedor; if (E.ecra === nomeEcra) ECRAS[nomeEcra](); }
   }
   let pedido = null;   // email para o qual se pediu o código
-  let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], instalar = null, aba = 'criar', destino = null;
+  let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], baralhos = ler('baralhos') ?? [], instalar = null, aba = 'criar', destino = null;
   if (conta && !conta.caixas) conta = null;   // guardada por uma versão antiga: volta a carregar
 
   async function api(op, corpo) {
@@ -32,12 +33,12 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function definir(c, s = sessao) {
     conta = c; sessao = c ? s : null;
     guardar('conta', conta); guardar('sessao', sessao);
-    if (!c) { premium = []; guardar('premium', null); }
-    else if (c.cats.length !== premium.length) carregarPalavras();
+    if (!c) { premium = []; baralhos = []; guardar('premium', null); guardar('baralhos', null); }
+    else if (c.cats.length !== premium.length || (c.cats.length && !baralhos.length)) carregarPalavras();
   }
   async function carregarPalavras() {
     const r = await api('palavras');
-    if (r.categorias) { premium = r.categorias; guardar('premium', premium); }
+    if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; guardar('premium', premium); guardar('baralhos', baralhos); }
   }
   const HUB = ['hub', 'perfil', 'caixas', 'loja', 'armario'];
   async function atualizar() {
@@ -211,6 +212,6 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   atualizar();
   return {
     ECRAS, ACOES, voltar, atualizar, ronda, anunciar, retornoDaCompra, pedirConta,
-    conta: () => conta, sessao: () => sessao, categorias: () => [...CATEGORIAS, ...premium],
+    conta: () => conta, sessao: () => sessao, baralhos: () => baralhos, categorias: () => [...CATEGORIAS, ...premium],
   };
 }

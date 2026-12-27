@@ -7,6 +7,7 @@ import * as eco from './economia.js';
 import * as pag from './pagamentos.js';
 import * as correio from './correio.js';
 import { PACKS, conteudoDoPack } from './public/catalogo.js';
+import { TESTA_PREMIUM } from './testa-premium.js';
 import { PREMIUM } from './premium.js';
 
 const scryptP = promisify(scrypt);
@@ -180,7 +181,8 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     }, 'Ronda demasiado rápida para dar prémio.'),
     async palavras({ sessao }) {
       const c = await utilizador(sessao);
-      return { categorias: c ? PREMIUM.filter((x) => c.dados?.cats?.includes(x.id)) : [] };
+      const cats = c?.dados?.cats ?? [];
+      return { categorias: PREMIUM.filter((x) => cats.includes(x.id)), testa: cats.length ? TESTA_PREMIUM : [] };
     },
     async loja() { return { aberta: pag.ligados(), vendedor: pag.vendedor() }; },
     async checkout({ sessao, pack, aceito }, ip) {

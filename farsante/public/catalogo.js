@@ -45,7 +45,7 @@ export const CATS_PREMIUM = [
 export const PACKS = [
   { id: 'arranque', nome: 'Pack Arranque', preco: 199, lema: '2 bonecos, moldura, cortina e título exclusivos' },
   { id: 'noite', nome: 'Pack Noite', preco: 249, lema: '2 bonecos, moldura, cortina, título e festejo' },
-  { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '6 categorias novas, também para quem entra na tua sala', cats: true },
+  { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '6 categorias no Farsante e 6 baralhos no Na Testa', cats: true },
   { id: 'tudo', nome: 'Pack Tudo', preco: 599, lema: 'Os três packs com desconto', junta: ['arranque', 'noite', 'palavras'] },
 ];
 export const conteudoDoPack = (id) => {

@@ -390,3 +390,44 @@ details.painel { display: block; } .painel summary { font-weight: 700; cursor: p
 .confetis i.emo { background: none; font-style: normal; font-size: 22px; width: auto; height: auto; }
 .voto.on { outline: 4px solid var(--ouro); outline-offset: 3px; }
 .resultado[hidden] { display: none; }
+
+/* Na Testa */
+.baralhos { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.baralho { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 100%; min-height: 132px; padding: 10px 8px; border-radius: 26px; border: 4px solid #0000; background: linear-gradient(var(--a, #3a2f78), var(--b, #241b3a)); box-shadow: 0 6px 0 #0004; text-align: center; }
+.baralho span { font-size: 40px; line-height: 1.1; }
+.baralho b { font-size: 17px; line-height: 1.15; }
+.baralho small { font-size: 12px; opacity: .9; line-height: 1.2; }
+.baralho.on { border-color: #fff; box-shadow: 0 0 0 4px var(--ouro), 0 6px 0 #0004; }
+.baralho.novo { background: #1d153866; border: 2px dashed #fffa; }
+.baralho.trancado { background: #1d153899; opacity: .8; }
+.meu { position: relative; display: flex; }
+.lapis { position: absolute; top: 4px; right: 4px; width: 40px; height: 40px; border-radius: 50%; background: #0006; }
+.som { font-size: 24px; }
+.area { border-radius: 24px; padding: 16px; font-size: 18px; text-align: left; resize: vertical; border: 0; font-family: inherit; }
+.na-testa { font-size: 76px; line-height: .9; text-align: center; }
+.na-testa span { display: block; }
+.ok { color: #7dffb0; } .nao { color: #ffb3b3; }
+.marcador { list-style: none; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+.marcador li { min-width: 84px; padding: 8px 12px; border-radius: 20px; background: #1d153877; text-align: center; border: 3px solid #0000; }
+.marcador li.on { border-color: var(--ouro); }
+.marcador b { display: block; font-size: 30px; }
+.pontuacao { font-size: 92px; font-weight: 700; line-height: 1; }
+.trofeu { font-size: 110px; }
+.saidas { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.saidas button { padding: 10px 14px; border-radius: 20px; font-weight: 600; min-height: 44px; }
+.saidas .ok { background: #17825c; color: #fff; } .saidas .nao { background: #b23a52; color: #fff; }
+/* a ronda ocupa o ecrã todo, sempre deitada: se o telemóvel não rodar sozinho, rodamos nós */
+.palco-testa { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2vmin; padding: 16px 40px; background: #1f7ae0; text-align: center; touch-action: none; user-select: none; }
+.palco-testa.certo { background: #17a864; } .palco-testa.passou { background: #d9433b; }
+.palco-testa p { font-size: clamp(48px, 17vmin, 120px); font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; }
+.palco-testa p.longa { font-size: clamp(36px, 12vmin, 80px); }
+.palco-testa b { font-size: 34px; }
+.palco-testa small { font-size: 18px; opacity: .85; }
+.toques { display: flex; gap: 16px; width: 100%; max-width: 620px; }
+.toques button { flex: 1; min-height: 64px; border-radius: 32px; font-size: 24px; font-weight: 700; background: #0004; border: 3px solid #fff8; }
+@media (orientation: portrait) {
+  .palco-testa { inset: auto; top: 50%; left: 50%; width: 100vh; width: 100dvh; height: 100vw; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg); }
+  .palco-testa p { font-size: clamp(48px, 17vw, 120px); } .palco-testa p.longa { font-size: clamp(36px, 12vw, 80px); }
+}
+body:has(.palco-testa) #fechar { z-index: 9; }
+.toques[hidden] { display: none; }

@@ -6,6 +6,7 @@ Jogos para jogar com amigos no telemóvel. Primeiro jogo: **Farsante** (descobri
     npm start          # http://localhost:3000
     npm test
 
+- **Na Testa:** `public/testa.js`; baralhos grátis em `public/testa-palavras.js`, pagos em `testa-premium.js`.
 - **Página principal:** `public/hub.js`. Para acrescentar um jogo, junta-o a `JOGOS` e trata o seu id em `abrirJogo` (`public/app.js`).
 - **Ecrã inteiro:** o jogo pede ecrã inteiro ao abrir e fecha no X. No iPhone só fica em ecrã inteiro se for adicionado ao ecrã principal.
 - **Contas (obrigatórias no site):** `contas.js`. Sem variáveis de ambiente guardam-se em `data/contas.json`; no Render usam o Supabase

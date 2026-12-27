@@ -171,6 +171,7 @@ export function cenas() {
   for (const [id, fazer] of Object.entries(ICONES)) l.push({ nome: `cat-${id}`, w: 260, h: 220, obj: () => em(fazer(), 0, 0, 0, 1, -0.3), alvo: [0, 0.02, 0], alt: 2.45 });
   l.push({ nome: 'icone', w: 512, h: 512, png: true, fundo: '#5b3fd1', obj: () => boneco(MASCOTE), alvo: [0, 2.35, 0], alt: 2.9 });
   l.push({ nome: 'jogo-farsante', w: 900, h: 560, obj: () => grupo(em(boneco(AVATARES[2]), -1.75, -0.1, -0.7, 0.92, 0.4), em(boneco(AVATARES[1]), 1.75, -0.1, -0.7, 0.92, -0.4), em(boneco(MASCOTE), 0, 0, 0.3, 1.05)), alvo: [0, 2.05, 0], alt: 4.1 });
+  l.push({ nome: 'jogo-testa', w: 900, h: 560, obj: () => grupo(em(boneco({ ...AVATARES[0], braco: 'cima' }), -1.9, -0.1, -0.6, 0.9, 0.45), em(boneco({ ...AVATARES[3], boca: 'o' }), 1.9, -0.1, -0.6, 0.9, -0.45), em(boneco({ camisola: '#7a52d6', calcas: '#2b2740', braco: 'cima' }), 0, 0, 0.3, 1.05), caixa(1.7, 0.82, 0.16, '#171326', 0, 3.5, 1.25, { canto: 0.16 }), caixa(1.5, 0.64, 0.05, '#35a8ff', 0, 3.5, 1.35, { canto: 0.1 }), em(interrogacao('#ffffff'), 0, 3.5, 1.45, 0.34)), alvo: [0, 2.2, 0], alt: 4.3 });
   return l;
 }
 

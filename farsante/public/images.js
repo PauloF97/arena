@@ -8,7 +8,7 @@ export const IMG = {
   intro: ['intro1', 'intro2', 'intro3'].map(webp),
   modos: { classico: webp('modo-classico'), desenho: webp('modo-desenho'), perguntas: webp('modo-perguntas') },
   categorias: Object.fromEntries(CATS.map((id) => [id, webp(`cat-${id}`)])),
-  jogos: { farsante: webp('jogo-farsante') },
+  jogos: { farsante: webp('jogo-farsante'), testa: webp('jogo-testa') },
   mao: 'img/mao.svg',
   icone: 'img/icon-192.png',
 };
