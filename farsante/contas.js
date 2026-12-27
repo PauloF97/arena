@@ -1,5 +1,7 @@
 // Contas (email + palavra-passe) e estatísticas. No Render guardam-se no Supabase; no computador, num ficheiro.
 import * as modelos from './emails.js';
+import { Buffer } from 'node:buffer';
+import { env } from './ambiente.js';
 import { scrypt, randomBytes, randomInt, randomUUID, timingSafeEqual, createHash } from 'node:crypto';
 import { promisify } from 'node:util';
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
@@ -18,8 +20,9 @@ const scryptP = promisify(scrypt);
 const resumo = (t) => createHash('sha256').update(t).digest('hex');
 
 /* ---------- armazenamento ---------- */
+const SALA_PARADA_MS = 2 * 60 * 60 * 1000;
 export function emMemoria(ficheiro = null) {
-  const contas = new Map();
+  const contas = new Map(), salas = new Map(), tentativas = new Map();
   if (ficheiro) try { for (const c of JSON.parse(readFileSync(ficheiro, 'utf8'))) contas.set(c.id, c); } catch { /* primeiro arranque */ }
   const gravarTudo = () => { if (!ficheiro) return; mkdirSync(dirname(ficheiro), { recursive: true }); writeFileSync(ficheiro, JSON.stringify([...contas.values()])); };
   const copia = (c) => (c ? structuredClone(c) : null);
@@ -48,6 +51,26 @@ export function emMemoria(ficheiro = null) {
     async gravar(id, { nome, avatar, sessoes }) { const c = contas.get(id); if (c) Object.assign(c, { nome, avatar, sessoes }); gravarTudo(); },
     async somar(id, { vitoria, impostor }) { const c = contas.get(id); if (c) { c.jogos++; c.vitorias += vitoria ? 1 : 0; c.impostor += impostor ? 1 : 0; } gravarTudo(); },
     async apagar(id) { contas.delete(id); gravarTudo(); },
+    async salaLer(codigo) { return structuredClone(salas.get(codigo) ?? null); },
+    async salaCriar(codigo, estado) {
+      for (const [k, v] of salas) if (Date.now() - v.atividade > SALA_PARADA_MS) salas.delete(k);
+      if (salas.has(codigo)) return false;
+      salas.set(codigo, { estado: structuredClone(estado), versao: 0, atividade: Date.now() }); return true;
+    },
+    async salaGravar(codigo, estado, versao) {
+      const g = salas.get(codigo);
+      if (!g || g.versao !== versao) return false;
+      salas.set(codigo, { estado: structuredClone(estado), versao: versao + 1, atividade: Date.now() }); return true;
+    },
+    async salaApagar(codigo) { salas.delete(codigo); },
+    async salasContar() { return salas.size; },
+    // conta mais uma tentativa e diz quantas houve nesta janela
+    async limite(chave, janela) {
+      const agora = Date.now(), l = (tentativas.get(chave) ?? []).filter((t) => agora - t < janela);
+      if (tentativas.size > 10_000) tentativas.clear();
+      l.push(agora); tentativas.set(chave, l); return l.length;
+    },
+    async limiteApagar(chave) { tentativas.delete(chave); },
     async mercadoLer() { return structuredClone(guardado.mercado ??= { valor: {}, versao: 0 }); },
     // grava o mercado e as contas de uma vez; se alguma coisa mudou entretanto, não grava nada
     async mercadoGravar(valor, versao, lista) {
@@ -97,6 +120,14 @@ export function noSupabase({ url, chave, segredo }) {
     gravar: (id, { nome, avatar, sessoes }) => rpc('gravar', { p_id: id, p_nome: nome, p_avatar: avatar, p_sessoes: sessoes }),
     somar: (id, { vitoria, impostor }) => rpc('somar', { p_id: id, p_vitoria: vitoria, p_impostor: impostor }),
     apagar: (id) => rpc('apagar', { p_id: id }),
+    salaLer: (codigo) => rpc('sala_ler', { p_codigo: codigo }),
+    salaCriar: (codigo, estado) => rpc('sala_criar', { p_codigo: codigo, p_estado: estado }),
+    salaGravar: (codigo, estado, versao) => rpc('sala_gravar', { p_codigo: codigo, p_estado: estado, p_versao: versao }),
+    salaApagar: (codigo) => rpc('sala_apagar', { p_codigo: codigo }),
+    salasContar: () => rpc('salas_contar', {}),
+    limite: (chave, janela) => rpc('limite', { p_chave: chave, p_segundos: Math.round(janela / 1000) }),
+    limiteApagar: (chave) => rpc('limite_apagar', { p_chave: chave }),
+    ambienteLer: () => rpc('ambiente_ler', {}),
     configLer: () => rpc('config_ler', {}),
     mercadoLer: () => rpc('mercado_ler', {}),
     mercadoGravar: (valor, versao, lista) => rpc('mercado_gravar', { p_valor: valor, p_versao: versao, p_contas: lista }),
@@ -108,7 +139,7 @@ export function noSupabase({ url, chave, segredo }) {
   };
 }
 
-export function armazemDoAmbiente(env = process.env) {
+export function armazemDoAmbiente(env = env) {
   const { JOGATANA_SUPABASE_URL: url, JOGATANA_SUPABASE_KEY: chave, JOGATANA_DB_SECRET: segredo } = env;
   if (url && chave && segredo) return noSupabase({ url, chave, segredo });
   return emMemoria(new URL('./data/contas.json', import.meta.url).pathname);
@@ -127,7 +158,7 @@ async function confere(pass, guardada) {
 const FALSA = `s1$${'00'.repeat(16)}$${'00'.repeat(32)}`;
 // o que o próprio dono da conta vê
 // administrador: o email está na lista E a pessoa provou que o lê (código de recuperação)
-const admins = () => String(process.env.JOGATANA_ADMIN ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
+const admins = () => String(env.JOGATANA_ADMIN ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
 const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 
 function publico(c) {
@@ -142,16 +173,10 @@ const ATIVAR_MS = 30 * 60_000;
 const novoCodigo = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
 // email: { ligado(), enviar({ para, assunto, texto, html }) }
-export function criarContas(armazem = emMemoria(), email = correio) {
-  const tentativas = new Map();
+// adiar: trabalho que não atrasa a resposta (no Supabase é preciso avisar que ainda está a correr)
+export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p) => p } = {}) {
   // conta a tentativa e diz se já passou do limite
-  function demais(chave, max, janela = 15 * 60_000) {
-    const agora = Date.now();
-    if (tentativas.size > 10_000) tentativas.clear();
-    const l = (tentativas.get(chave) ?? []).filter((t) => agora - t < janela);
-    l.push(agora); tentativas.set(chave, l);
-    return l.length > max;
-  }
+  const demais = async (chave, max, janela = 15 * 60_000) => (await armazem.limite(resumo(chave), janela)) > max;
   const MUITAS = erro('Muitas tentativas. Espera um pouco.');
 
   async function abrirSessao(c) {
@@ -165,10 +190,10 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     return !c || c.dados?.bloqueado || (c.dados?.ativar && !mesmoPorAtivar) ? null : c;
   };
   const correioLigado = () => email.ligado();
-  const gestao = criarGestao(armazem);
+  const gestao = criarGestao(armazem, adiar);
   // sem esperar: um email que falha não estraga a operação (nem revela se a conta existe)
   const mandar = (para, modelo, dados) => {
-    if (email.ligado()) email.enviar({ para, ...modelo({ vendedor: pag.vendedor(), ...dados }) }).catch((e) => console.error(e.message));
+    if (email.ligado()) adiar(email.enviar({ para, ...modelo({ vendedor: pag.vendedor(), ...dados }) }).catch((e) => console.error(e.message)));
   };
   async function mandarAtivacao(c) {
     const codigo = novoCodigo();
@@ -205,7 +230,6 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     }
     return m;
   };
-  let salasAbertas = () => 0;
   // lê o mercado, aplica a operação e grava tudo junto; se alguém mexeu entretanto, repete
   async function negociar(fn, eu, args) {
     for (let i = 0; i < 8; i++) {
@@ -230,13 +254,13 @@ export function criarContas(armazem = emMemoria(), email = correio) {
   const noMercado = (fn) => async (args) => {
     const c = await utilizador(args.sessao);
     if (!c) return erro('Volta a entrar na tua conta.');
-    if (demais('merc|' + c.id, 60, 60_000)) return MUITAS;
+    if (await demais('merc|' + c.id, 60, 60_000)) return MUITAS;
     const r = await negociar(fn, c, args);
     return r.erro ? r : verMercado(c);
   };
   const esquecer = (c) => negociar(mercado.esquecer, c, {});
 
-  const administracao = criarAdministracao({ armazem, gestao, mutar, esquecer, abertas: () => salasAbertas() });
+  const administracao = criarAdministracao({ armazem, gestao, mutar, esquecer, abertas: () => armazem.salasContar() });
 
   const OPS = {
     // responde sempre o mesmo, exista a conta ou não
@@ -244,7 +268,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       if (!email.ligado()) return erro('A recuperação por email ainda não está ligada.');
       para = String(para ?? '').trim().toLowerCase().slice(0, 120);
       if (!EMAIL.test(para)) return erro('Esse email não parece válido.');
-      if (demais('rec|' + ip, 10, 60 * 60_000) || demais('rec|' + para, 3, 60 * 60_000) || demais('rec', 200, 24 * 60 * 60_000)) return MUITAS;
+      if (await demais('rec|' + ip, 10, 60 * 60_000) || await demais('rec|' + para, 3, 60 * 60_000) || await demais('rec', 200, 24 * 60 * 60_000)) return MUITAS;
       const c = await armazem.porEmail(para);
       if (c) {
         const codigo = novoCodigo();
@@ -256,7 +280,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     async redefinir({ email: para, codigo, pass }, ip) {
       para = String(para ?? '').trim().toLowerCase().slice(0, 120);
       if (!passValida(pass)) return erro('A palavra-passe tem de ter entre 8 e 72 caracteres.');
-      if (demais('red|' + ip, 20) || demais('red|' + para, 10)) return MUITAS;
+      if (await demais('red|' + ip, 20) || await demais('red|' + para, 10)) return MUITAS;
       const mau = erro('Código errado ou fora de prazo. Pede um novo.');
       const c = await armazem.porEmail(para);
       if (!c) return mau;
@@ -271,7 +295,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       });
       if (!m?.r?.certo) return mau;
       await armazem.gravarPass(c.id, await cifrar(pass));
-      tentativas.delete(`${ip}|${para}`);
+      await armazem.limiteApagar(resumo(`${ip}|${para}`));
       if (m.c.dados?.bloqueado) return erro('Esta conta está bloqueada.');
       mandar(para, modelos.passeMudada, { nome: m.c.nome });
       return abrirSessao({ ...m.c, sessoes: [] });
@@ -280,7 +304,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       const c = await utilizador(sessao, true);
       if (!c) return erro('Volta a entrar na tua conta.');
       if (!c.dados?.ativar) return { conta: publico(c) };
-      if (demais('atv|' + ip, 20) || demais('atv|' + c.id, 15)) return MUITAS;
+      if (await demais('atv|' + ip, 20) || await demais('atv|' + c.id, 15)) return MUITAS;
       // conta a tentativa antes de comparar: 5 por código
       const m = await mutar(c.id, (d) => {
         const r = d.ativar;
@@ -297,7 +321,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     async reenviar({ sessao }, ip) {
       const c = await utilizador(sessao, true);
       if (!c?.dados?.ativar) return erro('Volta a entrar na tua conta.');
-      if (demais('ree|' + ip, 10, 60 * 60_000) || demais('ree|' + c.id, 3, 60 * 60_000) || demais('ree', 200, 24 * 60 * 60_000)) return MUITAS;
+      if (await demais('ree|' + ip, 10, 60 * 60_000) || await demais('ree|' + c.id, 3, 60 * 60_000) || await demais('ree', 200, 24 * 60 * 60_000)) return MUITAS;
       await mandarAtivacao(c);
       return { ok: true };
     },
@@ -353,14 +377,14 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       if (aceito !== true) return erro('Confirma que aceitas as condições de compra.');
       const q = conteudoDoPack(pack), d = eco.estado(structuredClone(c.dados ?? {}));
       if (q.itens.every((i) => d.inv.includes(i)) && q.cats.every((i) => d.cats.includes(i))) return erro('Já tens este pack.');
-      if (demais('compra|' + c.id, 10, 60 * 60_000)) return MUITAS;
+      if (await demais('compra|' + c.id, 10, 60 * 60_000)) return MUITAS;
       gestao.contar('checkout');
       return { url: await pag.criarCompra(c.id, escolhido) };
     },
     async confirmar({ sessao, compra }) {
       const c = await utilizador(sessao);
       if (!c || !pag.ligados()) return erro('Volta a entrar na tua conta.');
-      if (demais('conf|' + c.id, 20)) return MUITAS;
+      if (await demais('conf|' + c.id, 20)) return MUITAS;
       const p = pag.paga(await pag.procurarSessao(String(compra)));
       if (!p || p.conta !== c.id) return erro('O pagamento ainda não está confirmado.');
       await entregar(p);
@@ -376,7 +400,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       if (anos === null) return erro('Indica a tua data de nascimento.');
       if (anos < 13) return erro('Para criar conta é preciso ter 13 anos ou mais.');
       if (!(await gestao.ler()).registos && !admins().includes(email)) return erro('Os registos estão fechados de momento.');
-      if (demais('reg|' + ip, 5, 60 * 60_000) || demais('reg', 200, 60 * 60_000)) return MUITAS;
+      if (await demais('reg|' + ip, 5, 60 * 60_000) || await demais('reg', 200, 60 * 60_000)) return MUITAS;
       const c = await armazem.criar({ email, nome, pass: await cifrar(pass) });
       if (!c) return erro('Já existe uma conta com esse email.');
       gestao.contar('registo');
@@ -386,12 +410,12 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     },
     async entrar({ email, pass }, ip) {
       email = String(email ?? '').trim().toLowerCase().slice(0, 120);
-      if (demais(`${ip}|${email}`, 5) || demais('email|' + email, 25)) return MUITAS;
+      if (await demais(`${ip}|${email}`, 5) || await demais('email|' + email, 25)) return MUITAS;
       const c = await armazem.porEmail(email);
       // calcula sempre, para o tempo de resposta não revelar se o email existe
       const certa = await confere(String(pass ?? '').slice(0, 72), c?.pass ?? FALSA);
       if (!c || !certa) return erro('Email ou palavra-passe errados.');
-      tentativas.delete(`${ip}|${email}`);
+      await armazem.limiteApagar(resumo(`${ip}|${email}`));
       if (c.dados?.bloqueado) return erro('Esta conta está bloqueada.');
       return abrirSessao(c);
     },
@@ -417,7 +441,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
     async apagar({ sessao, pass }, ip) {
       const c = await utilizador(sessao, true);
       if (!c) return erro('Volta a entrar na tua conta.');
-      if (demais(`apagar|${ip}|${c.id}`, 5)) return MUITAS;
+      if (await demais(`apagar|${ip}|${c.id}`, 5)) return MUITAS;
       if (!(await confere(String(pass ?? '').slice(0, 72), c.pass))) return erro('Palavra-passe errada.');
       await esquecer(c);
       await armazem.apagar(c.id);
@@ -430,35 +454,20 @@ export function criarContas(armazem = emMemoria(), email = correio) {
   return {
     utilizador,
     gestao,
-    contarSalas: (f) => (salasAbertas = f),
+    demais,
+    existe: (op) => Object.hasOwn(OPS, op),
+    executar: (op, corpo, ip) => OPS[op](corpo, ip),
     premiar: async (id, vitoria, extra) => (await mutar(id, (d) => eco.premiarRonda(d, vitoria, Date.now(), extra)))?.r,
-    async aviso(req, res) {
-      let corpo = '';
-      for await (const b of req) { corpo += b; if (corpo.length > 200_000) return res.writeHead(413).end(); }
-      const ev = pag.verificarAviso(corpo, req.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET);
-      if (!ev) return res.writeHead(400).end();
+    somar: (id, r) => armazem.somar(id, r).catch((e) => console.error('estatísticas:', e.message)),
+    // aviso da Stripe: devolve o código HTTP
+    async aviso(corpo, assinatura) {
+      if (corpo.length > 200_000) return 413;
+      const ev = pag.verificarAviso(corpo, assinatura, env.JOGATANA_STRIPE_WEBHOOK ?? env.STRIPE_WEBHOOK_SECRET);
+      if (!ev) return 400;
       try {
         if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') await entregar(pag.paga(ev.data.object));
-        res.writeHead(200).end();
-      } catch (e) { console.error('stripe:', e.message); res.writeHead(500).end(); }
-    },
-    somar: (id, r) => armazem.somar(id, r).catch((e) => console.error('estatísticas:', e.message)),
-    // pedidos POST /api/<op> com JSON
-    async pedido(req, res, op) {
-      const responder = (estado, corpo) => res.writeHead(estado, { 'content-type': 'application/json', 'cache-control': 'no-store' }).end(JSON.stringify(corpo));
-      if (req.method !== 'POST' || !Object.hasOwn(OPS, op)) return responder(404, erro('Não existe.'));
-      // exige JSON: um formulário de outro site não consegue fazer este pedido
-      if (!String(req.headers['content-type']).startsWith('application/json')) return responder(415, erro('Pedido inválido.'));
-      let texto = '';
-      const limite = op === 'admin' ? 64_000 : 4096;
-      for await (const bocado of req) { texto += bocado; if (texto.length > limite) return responder(413, erro('Pedido demasiado grande.')); }
-      let corpo;
-      try { corpo = JSON.parse(texto); } catch { return responder(400, erro('Pedido inválido.')); }
-      const ip = String(req.headers['x-forwarded-for'] ?? req.socket.remoteAddress).split(',')[0].trim();
-      try {
-        const r = await OPS[op](corpo ?? {}, ip);
-        responder(r.erro ? 400 : 200, r);
-      } catch (e) { console.error(op, e.message); responder(503, erro('As contas estão indisponíveis. Tenta daqui a pouco.')); }
+        return 200;
+      } catch (e) { console.error('stripe:', e.message); return 500; }
     },
   };
 }

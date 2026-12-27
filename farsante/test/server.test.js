@@ -9,12 +9,33 @@ const porta = srv.address().port;
 const abertos = [];
 after(() => { abertos.forEach((w) => w.terminate()); srv.close(); });
 
+// um «telemóvel»: pede por HTTP, um de cada vez, e escuta o seu canal como o Realtime
 async function cliente() {
-  const ws = new WebSocket(`ws://localhost:${porta}/ws`);
-  abertos.push(ws);
-  const c = { ws, sala: null, erro: null, enviar: (m) => ws.send(JSON.stringify(m)) };
-  ws.on('message', (b) => { const m = JSON.parse(b); if (m.t === 'sala') c.sala = m.sala; else c.erro = m.msg; });
-  await new Promise((r) => ws.on('open', r));
+  const c = { ws: null, sala: null, erro: null, riscos: [], chave: null, codigo: null, n: -1, fila: Promise.resolve() };
+  const tratar = (m) => {
+    if (m.t === 'risco') return c.riscos.push(m);
+    if (m.t !== 'sala' || m.n < c.n) return;
+    c.n = m.n; c.sala = m.sala;
+  };
+  const pedir = async (corpo) => (await fetch(`http://localhost:${porta}/api/sala`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })).json();
+  c.enviar = (m) => (c.fila = c.fila.then(async () => {
+    const entra = m.t === 'criar' || m.t === 'entrar';
+    const r = await pedir(entra ? m : { ...m, codigo: c.codigo, chave: c.chave });
+    if (r.erro) c.erro = r.erro;
+    if (entra && r.chave) {
+      Object.assign(c, { chave: r.chave, codigo: r.sala.codigo, n: -1 });
+      const ws = new WebSocket(`ws://localhost:${porta}/realtime/v1/websocket`);
+      abertos.push(ws); c.ws = ws;
+      ws.on('message', (b) => { const x = JSON.parse(b); if (x.event === 'broadcast') tratar(x.payload.payload); });
+      await new Promise((ok) => ws.on('open', ok));
+      await new Promise((ok) => { ws.once('message', ok); ws.send(JSON.stringify({ topic: `realtime:${r.chave}`, event: 'phx_join', payload: {}, ref: '1' })); });
+      // o que aconteceu antes de haver canal
+      const e = await pedir({ t: 'vivo', codigo: c.codigo, chave: c.chave });
+      tratar({ t: 'sala', n: e.n, sala: e.sala });
+    }
+    if (r.sala) tratar({ t: 'sala', n: r.n, sala: r.sala });
+  }));
+  c.fechar = () => c.enviar({ t: 'ausente' });
   return c;
 }
 async function ate(f) {
@@ -81,7 +102,7 @@ test('respostas ficam escondidas até todos entregarem, e quem cai pode voltar',
   await ate(() => cs[1].sala.jogadores[0].pronto);
   assert.equal(cs[1].sala.respostas, undefined);
 
-  cs[2].ws.close();
+  cs[2].fechar();
   await ate(() => !cs[0].sala.jogadores[2].ligado);
   const volta = await cliente();
   volta.enviar({ t: 'entrar', codigo, nome: 'C', id: 'id-33333333' });
@@ -94,8 +115,6 @@ test('respostas ficam escondidas até todos entregarem, e quem cai pode voltar',
 
 test('desenho por turnos na mesma tela e palpite do impostor', async () => {
   const cs = [await cliente(), await cliente(), await cliente()];
-  const riscos = [[], [], []];
-  cs.forEach((c, i) => c.ws.on('message', (b) => { const m = JSON.parse(b); if (m.t === 'risco') riscos[i].push(m); }));
   cs[0].enviar({ t: 'criar', nome: 'A', id: 'id-44444444', cfg: { modo: 'desenho' } });
   await ate(() => cs[0].sala);
   cs[1].enviar({ t: 'entrar', codigo: cs[0].sala.codigo, nome: 'B', id: 'id-55555555' });
@@ -109,7 +128,7 @@ test('desenho por turnos na mesma tela e palpite do impostor', async () => {
   const vez = cs[0].sala.vez, outro = (vez + 1) % 3;
   cs[outro].enviar({ t: 'risco', novo: true, pts: [[1, 1]] }); // fora da vez: ignorado
   cs[vez].enviar({ t: 'risco', novo: true, pts: [[10, 10], [20, 20]] });
-  await ate(() => riscos[outro].length === 1);
+  await ate(() => cs[outro].riscos.length === 1);
   cs[vez].enviar({ t: 'feito' });
   await ate(() => cs[0].sala.turno === 1);
   assert.equal(cs[0].sala.riscos.length, 1);

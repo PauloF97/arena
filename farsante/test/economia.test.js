@@ -8,7 +8,6 @@ import { PREMIUM } from '../premium.js';
 import { criarServidor } from '../server.js';
 import { emMemoria } from '../contas.js';
 import { IMG } from '../public/images.js';
-import { WebSocket } from 'ws';
 
 test('catálogo coerente: probabilidades, sacos das caixas, packs e palavras pagas', () => {
   for (const c of Object.values(CAIXAS)) assert.equal(Object.values(c.odds).reduce((a, b) => a + b), 100);
@@ -84,12 +83,7 @@ test('no site as salas exigem conta, e abrir a mesma caixa ao mesmo tempo só d�
   await new Promise((r) => srv.listen(0, r));
   const base = `localhost:${srv.address().port}`;
   const api = async (op, corpo) => (await fetch(`http://${base}/api/${op}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })).json();
-  const ws = new WebSocket(`ws://${base}/ws`);
-  await new Promise((r) => ws.on('open', r));
-  const resposta = new Promise((r) => ws.once('message', (m) => r(JSON.parse(m))));
-  ws.send(JSON.stringify({ t: 'criar', nome: 'Ana', id: 'id-muito-grande' }));
-  assert.match((await resposta).msg, /conta/);
-  ws.close();
+  assert.match((await api('sala', { t: 'criar', nome: 'Ana', id: 'id-muito-grande' })).erro, /conta/);
   const { sessao } = await api('registar', { nome: 'Ana', email: 'a@exemplo.pt', pass: 'segredo-123', consentimento: true, nasc: '1990-05-20' });
   assert.ok((await api('prenda', { sessao })).conta);
   const duas = await Promise.all([api('abrir', { sessao, tipo: 'bronze' }), api('abrir', { sessao, tipo: 'bronze' })]);

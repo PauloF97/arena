@@ -2,15 +2,17 @@
 // STRIPE_SECRET_KEY, JOGATANA_VENDEDOR (nome e NIF) e JOGATANA_CONTACTO (email).
 // STRIPE_WEBHOOK_SECRET garante a entrega mesmo que a pessoa feche o browser depois de pagar.
 import { createHmac, timingSafeEqual } from 'node:crypto';
+import { Buffer } from 'node:buffer';
+import { env as ambiente } from './ambiente.js';
 
-export const vendedor = (env = process.env) => ({ nome: env.JOGATANA_VENDEDOR ?? '', contacto: env.JOGATANA_CONTACTO ?? '' });
-export const ligados = (env = process.env) => !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET && env.JOGATANA_VENDEDOR && env.JOGATANA_CONTACTO);
+export const vendedor = (env = ambiente) => ({ nome: env.JOGATANA_VENDEDOR ?? '', contacto: env.JOGATANA_CONTACTO ?? '' });
+export const ligados = (env = ambiente) => !!((env.JOGATANA_STRIPE_KEY || env.STRIPE_SECRET_KEY) && (env.JOGATANA_STRIPE_WEBHOOK || env.STRIPE_WEBHOOK_SECRET) && env.JOGATANA_VENDEDOR && env.JOGATANA_CONTACTO);
 const base = (env) => (env.PUBLIC_URL || env.RENDER_EXTERNAL_URL || `http://localhost:${env.PORT || 3000}`).replace(/\/$/, '');
 
 async function stripe(caminho, campos, env) {
   const r = await fetch(`https://api.stripe.com/v1${caminho}`, {
     method: campos ? 'POST' : 'GET',
-    headers: { authorization: `Bearer ${env.STRIPE_SECRET_KEY}`, ...(campos && { 'content-type': 'application/x-www-form-urlencoded' }) },
+    headers: { authorization: `Bearer ${env.JOGATANA_STRIPE_KEY || env.STRIPE_SECRET_KEY}`, ...(campos && { 'content-type': 'application/x-www-form-urlencoded' }) },
     body: campos ? new URLSearchParams(campos).toString() : undefined, signal: AbortSignal.timeout(15000),
   });
   const j = await r.json().catch(() => ({}));
@@ -19,7 +21,7 @@ async function stripe(caminho, campos, env) {
 }
 
 // p: o pack com o nome e o preço atuais
-export async function criarCompra(contaId, p, env = process.env) {
+export async function criarCompra(contaId, p, env = ambiente) {
   const s = await stripe('/checkout/sessions', {
     mode: 'payment', client_reference_id: contaId, 'payment_intent_data[statement_descriptor_suffix]': 'JOGATANA', 'metadata[app]': 'jogatana', 'metadata[pack]': p.id,
     'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(p.preco),
@@ -36,7 +38,7 @@ export function paga(s) {
   if (s?.metadata?.app !== 'jogatana' || s.mode !== 'payment' || s.payment_status !== 'paid' || !s.client_reference_id || !s.metadata?.pack) return null;
   return { conta: s.client_reference_id, sessao: s.id, pack: s.metadata.pack, valor: s.amount_total };
 }
-export const procurarSessao = async (id, env = process.env) => (/^cs_[A-Za-z0-9_]{8,200}$/.test(id) ? stripe(`/checkout/sessions/${id}`, null, env) : null);
+export const procurarSessao = async (id, env = ambiente) => (/^cs_[A-Za-z0-9_]{8,200}$/.test(id) ? stripe(`/checkout/sessions/${id}`, null, env) : null);
 
 export function verificarAviso(corpo, cabecalho, segredo, agora = Date.now()) {
   const partes = String(cabecalho ?? '').split(',').map((x) => x.split('='));

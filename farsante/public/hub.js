@@ -1,3 +1,4 @@
+import { API, CABECALHOS } from './config.js';
 // Página principal com os jogos, conta, perfil e navegação.
 // Para acrescentar um jogo: junta uma entrada a JOGOS e trata o seu id em abrirJogo (app.js).
 import { IMG } from './images.js';
@@ -35,7 +36,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
 
   async function api(op, corpo) {
     try {
-      const r = await fetch(`/api/${op}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ sessao, ...corpo }) });
+      const r = await fetch(`${API}/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: JSON.stringify({ sessao, ...corpo }) });
       return await r.json();
     } catch { return { erro: 'Sem ligação à internet.' }; }
   }
@@ -165,7 +166,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais e só mostrar conteúdo para adultos a maiores de 18), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias, nível e conquistas, os anúncios e propostas de troca, e o último dia em que usaste a aplicação. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
         <p>No mercado e nas trocas, os outros jogadores veem o teu nome de jogador e o item. Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
         <p>O email serve para entrar, ativar a conta, recuperar a palavra-passe e enviar avisos sobre a conta e as compras; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
-        <p>Os dados ficam no Supabase (União Europeia) e o servidor no Render (Frankfurt).</p>
+        <p>Os dados e o servidor estão no Supabase (União Europeia) e o site na Hostinger.</p>
         <p>Guardamos estes dados enquanto a conta existir. Podes apagar a conta no teu perfil, a qualquer momento.</p>
         <p>Tens direito a aceder, corrigir, apagar e receber os teus dados, e a opor-te ao seu uso: fala connosco pelo contacto acima. Podes também reclamar na <a href="https://www.cnpd.pt" target="_blank" rel="noopener">CNPD</a>.</p>
         <button class="ligacao" data-a="termos">Condições de compra</button>`);

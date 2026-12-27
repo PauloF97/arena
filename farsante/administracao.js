@@ -24,7 +24,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
       const [totais, linhas] = await Promise.all([armazem.totais(), armazem.estatLer(dia(29))]);
       const somar = (desde) => linhas.filter((l) => l.dia >= desde).reduce((o, l) => ({ ...o, [l.chave]: (o[l.chave] ?? 0) + Number(l.n) }), {});
       const dias = [...Array(14)].map((_, i) => { const x = dia(13 - i); return { dia: x, rondas: linhas.filter((l) => l.dia === x && l.chave.startsWith('ronda_')).reduce((t, l) => t + Number(l.n), 0) }; });
-      return { totais, hoje: somar(dia()), semana: somar(dia(6)), mes: somar(dia(29)), dias, salas: abertas() };
+      return { totais, hoje: somar(dia()), semana: somar(dia(6)), mes: somar(dia(29)), dias, salas: await abertas() };
     },
     async jogadores({ q, salto }) {
       return armazem.listar(String(q ?? '').trim().slice(0, 60), inteiro(salto, 0, 1_000_000) ?? 0);

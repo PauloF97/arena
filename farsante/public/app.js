@@ -1,3 +1,4 @@
+import { criarLigacao } from './ligacao.js';
 import { CATEGORIAS } from './words.js';
 import { sair, entrar, iniciarToque, marcarSentido } from './movimento.js';
 import { criarGrupo } from './grupo.js';
@@ -95,8 +96,7 @@ function abrirJogo(id) {
 async function fecharJogo() {
   const aMeio = (E.ecra === 'sala' && E.sala && !['sala', 'fim'].includes(E.sala.fase)) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto', 'ultima', 'testaJogo'].includes(E.ecra) || grupo.aMeio();
   if (aMeio && !(await confirmar('Sair do jogo? A ronda perde-se.'))) return;
-  clearTimeout(religar);
-  if (ws) { enviar({ t: 'sair' }); E.sala = null; ws.close(); ws = null; }
+  if (E.sala) { ligacao.sair(); E.sala = null; }
   folha(null, false);
   E.noJogo = false;
   document.body.classList.remove('a-jogar');
@@ -459,45 +459,41 @@ function ecraFim() {
 }
 
 /* ---------- multidispositivo ---------- */
-let ws = null, religar = null;
 const meuId = ler('id', null) ?? (() => { const id = crypto.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`; guardar('id', id); return id; })();
-const enviar = (m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
 const meuNome = () => hub.conta()?.nome || ler('meuNome', '') || E.nomes[0] || '';
 
+let vistaAntes = '';
+function receber(m) {
+  if (m.t === 'risco') {
+    const s = E.sala;
+    if (s?.fase !== 'desenho') return;
+    const ultimo = s.riscos.at(-1), x = $('#tela')?.getContext('2d');
+    if (m.novo || ultimo?.j !== m.j) { s.riscos.push({ j: m.j, c: corDe(m.j), p: m.pts }); if (x) traco(x, corDe(m.j), m.pts); }
+    else { if (x) traco(x, ultimo.c, [ultimo.p.at(-1), ...m.pts]); ultimo.p.push(...m.pts); }
+    return;
+  }
+  if (m.t === 'premio') { hub.anunciar(m); hub.atualizar(); return; }
+  // sem novidades (só o tempo a passar) não se redesenha
+  const agora = JSON.stringify({ ...m.sala, falta: 0 });
+  if (agora === vistaAntes && E.ecra === 'sala') return;
+  vistaAntes = agora;
+  const antes = E.sala;
+  // quem está a desenhar tem a tela mais atual do que o servidor
+  if (antes?.fase === 'desenho' && m.sala.fase === 'desenho' && antes.ronda === m.sala.ronda && antes.turno === m.sala.turno && m.sala.vez === m.sala.eu) m.sala.riscos = antes.riscos;
+  E.sala = m.sala;
+  if (antes?.ronda !== m.sala.ronda || antes?.fase !== m.sala.fase) E.escolhas = [];
+  E.ecra = 'sala';
+  desenhar();
+}
+const ligacao = criarLigacao({ receber, falhou: (msg) => aviso(msg), semSala: (msg) => { E.sala = null; aviso(msg ?? 'Saíste da sala.'); ir('jogadores'); } });
+const enviar = (m) => ligacao.enviar(m);
 function ligar(primeira) {
-  ws?.close();
-  const s = new WebSocket(`${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`);
-  ws = s;
-  s.onopen = () => s.send(JSON.stringify({ ...primeira, sessao: hub.sessao() }));
-  s.onerror = () => aviso('Sem ligação ao servidor.');
-  s.onmessage = (ev) => {
-    const m = JSON.parse(ev.data);
-    if (m.t === 'risco') {
-      const s = E.sala;
-      if (s?.fase !== 'desenho') return;
-      const ultimo = s.riscos.at(-1), x = $('#tela')?.getContext('2d');
-      if (m.novo || ultimo?.j !== m.j) { s.riscos.push({ j: m.j, c: corDe(m.j), p: m.pts }); if (x) traco(x, corDe(m.j), m.pts); }
-      else { if (x) traco(x, ultimo.c, [ultimo.p.at(-1), ...m.pts]); ultimo.p.push(...m.pts); }
-      return;
-    }
-    if (m.t === 'erro') return aviso(m.msg);
-    if (m.t === 'premio') { hub.anunciar(m); hub.atualizar(); return; }
-    const antes = E.sala;
-    E.sala = m.sala;
-    if (antes?.ronda !== m.sala.ronda || antes?.fase !== m.sala.fase) E.escolhas = [];
-    E.ecra = 'sala';
-    desenhar();
-  };
-  s.onclose = () => {
-    if (ws !== s || !E.sala) return;
-    aviso('A religar…');
-    religar = setTimeout(() => ligar({ t: 'entrar', codigo: E.sala.codigo, nome: meuNome(), id: meuId }), 1500);
-  };
+  vistaAntes = '';
+  ligacao.entrar({ ...primeira, sessao: hub.sessao() });
 }
 function sairSala() {
-  clearTimeout(religar);
-  enviar({ t: 'sair' });
-  E.sala = null; ws?.close(); ws = null;
+  ligacao.sair();
+  E.sala = null;
   ir('jogadores');
 }
 

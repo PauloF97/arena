@@ -1,9 +1,9 @@
+import { env as ambiente } from './ambiente.js';
 // Todos os emails da Jogatana, com a identidade do site. Cada um devolve { assunto, texto, html }.
 // Quando houver logótipo, basta pôr o ficheiro em public/img/logo.png (PNG, horizontal) que aparece aqui.
-import { existsSync } from 'node:fs';
 
-const site = () => (process.env.PUBLIC_URL || 'https://jogatana.com').replace(/\/$/, '');
-const temLogo = existsSync(new URL('./public/img/logo.png', import.meta.url));
+const site = () => (ambiente.PUBLIC_URL || 'https://jogatana.com').replace(/\/$/, '');
+const temLogo = true;
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const LETRA = "Fredoka,'Trebuchet MS',Verdana,sans-serif";
 

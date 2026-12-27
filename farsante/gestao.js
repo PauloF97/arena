@@ -18,7 +18,7 @@ const DE_ORIGEM = [...com([...BARALHOS, ...CARTAS], 'gratis'), ...com([...TESTA_
 export const todasCategorias = () => [...CATEGORIAS, ...PREMIUM];
 const texto = (x, n) => String(x ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 
-export function criarGestao(armazem) {
+export function criarGestao(armazem, adiar = (p) => p) {
   let config = null, lida = 0;
   async function ler() {
     if (!config || Date.now() - lida > 60_000) {
@@ -35,7 +35,7 @@ export function criarGestao(armazem) {
     config = nova; lida = Date.now();
     return nova;
   }
-  const contar = (chave, n = 1) => armazem.contar(chave, n).catch((e) => console.error('contador:', e.message));
+  const contar = (chave, n = 1) => adiar(armazem.contar(chave, n).catch((e) => console.error('contador:', e.message)));
 
   // baralhos do Na Testa: os de origem mais os criados no painel (que podem substituir um de origem)
   function baralhos(c) {
