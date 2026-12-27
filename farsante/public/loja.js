@@ -59,7 +59,7 @@ export function criarLoja({ $, ecra, ir, aviso, confirmar, botao, api, conta, de
       };
       const linha = (t, x) => `<li><b>${t}</b><span>${x}</span></li>`;
       const guia = `<details class="painel guia"><summary>O que é grátis e o que é pago</summary>
-        <b>Grátis para sempre</b><ul>${linha('Jogos', 'os 4 completos')}${linha('Farsante', '12 categorias')}${linha('Na Testa', '12 baralhos')}${linha('Eu Nunca', `3 baralhos${c.adulto ? ' e os +18' : ''}`)}${linha('Mais Provável', `2 baralhos${c.adulto ? ' e os +18' : ''}`)}${linha('Os vossos', 'criem baralhos à vontade')}${linha('Prémios', 'moedas, caixas e missões')}</ul>
+        <b>Grátis para sempre</b><ul>${linha('Jogos', 'os 4 completos')}${linha('Farsante', '12 categorias')}${linha('Na Testa', '12 baralhos')}${linha('Eu Nunca', `3 baralhos${c.adulto ? ' e o +18' : ''}`)}${linha('Mais Provável', `2 baralhos${c.adulto ? ' e o +18' : ''}`)}${linha('Os vossos', 'criem baralhos à vontade')}${linha('Prémios', 'moedas, caixas e missões')}</ul>
         <b>Pago (uma vez, sem mensalidades)</b><ul>${linha('Pack Palavras', 'mais temas nos 4 jogos')}${linha('Aspeto', 'bonecos, molduras, cortinas e títulos exclusivos')}</ul></details>`;
       const itens = ITENS.filter((i) => i.preco).map((i) => cartao(i, c)).join('');
       ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${guia}${cartaoPack('tudo')}

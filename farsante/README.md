@@ -45,4 +45,4 @@ Código em `public/grupo.js`. Cartas grátis em `public/grupo-cartas.js`; as do 
 
 Os jogos são todos grátis. Paga-se o Pack Palavras (mais 12 categorias e 18 baralhos) e o aspeto (Arranque, Noite; o Tudo junta os três).
 
-**O conteúdo +18 nunca se vende**: a Stripe restringe a venda de conteúdo para adultos e a conta é partilhada com o Arena. Os baralhos +18 são grátis para maiores de 18.
+**O conteúdo +18 nunca se vende**: a Stripe restringe a venda de conteúdo para adultos e a conta é partilhada com o Arena. Há um baralho +18 leve em três jogos, grátis para maiores de 18.
