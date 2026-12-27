@@ -87,7 +87,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       const hoje = new Date().toISOString().slice(0, 10);
       const prenda = conta && conta.prenda.dia !== hoje ? '<button class="prenda" data-a="prenda">🎁 <b>Prenda de hoje</b><span>Abrir</span></button>' : '';
       const ios = /iphone|ipad/i.test(navigator.userAgent);
-      const dica = instalada() ? '' : instalar ? botao('instalar', 'Instalar no telemóvel', 'fantasma') : ios ? '<p class="centro nota">Para usar como aplicação: Partilhar → "Adicionar ao ecrã principal".</p>' : '';
+      const dica = instalada() ? '' : instalar ? botao('instalar', 'Instalar no telemóvel', 'fantasma') : ios ? '<p class="centro nota">Para ficar em ecrã inteiro: Partilhar → "Adicionar ao ecrã principal".</p>' : '';
       const recado = cfg.aviso ? `<p class="recado">📣 ${esc(cfg.aviso)}</p>` : '';
       ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo"><img src="img/logo.webp" alt="Jogatana"></h1>
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>

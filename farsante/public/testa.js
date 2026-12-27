@@ -48,7 +48,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     if (ouvinte) removeEventListener('deviceorientation', ouvinte);
     ouvinte = null;
     trava?.release?.().catch(() => {}); trava = null;
-    screen.orientation?.unlock?.();
+    screen.orientation?.lock?.('portrait')?.catch(() => {});
   }
   // o iPhone só dá os sensores depois de um pedido feito num toque; sem autorização não chegam eventos e ficam os botões
   async function pedirSensor() {
