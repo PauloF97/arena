@@ -47,15 +47,20 @@ export const PACKS = [
   { id: 'arranque', nome: 'Pack Arranque', preco: 199, lema: '2 bonecos, moldura, cortina e título exclusivos' },
   { id: 'noite', nome: 'Pack Noite', preco: 249, lema: '2 bonecos, moldura, cortina, título e festejo' },
   { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '12 categorias no Farsante e 18 baralhos nos outros jogos', cats: true },
-  // desbloqueia 100%: todos os itens (também os das caixas e os das moedas) e todas as palavras, incluindo o que vier depois
-  { id: 'tudo', nome: 'Pack Tudo', preco: 999, lema: 'Desbloqueia tudo, a 100%', tudo: true },
+  // tudo o que existe no jogo base (itens e palavras) no momento da compra. O que vier depois em expansões não está incluído.
+  // Uma expansão nova leva expansao: true (e cats: [ids] se trouxer palavras); quem tem o Pack Tudo paga metade.
+  { id: 'tudo', nome: 'Pack Tudo', preco: 999, lema: 'Tudo o que há no jogo hoje', tudo: true },
 ];
 export const conteudoDoPack = (id) => {
   const p = PACKS.find((x) => x.id === id);
   if (!p) return null;
-  const tudo = !!p.tudo;
-  return { itens: ITENS.filter((i) => tudo || i.pack === id).map((i) => i.id), cats: tudo || p.cats ? CATS_PREMIUM.map((c) => c.id) : [], tudo };
+  const tudo = !!p.tudo, expansoes = PACKS.filter((x) => x.expansao);
+  const itens = ITENS.filter((i) => i.pack === id || (tudo && !expansoes.some((x) => x.id === i.pack))).map((i) => i.id);
+  const todas = CATS_PREMIUM.map((c) => c.id);
+  const cats = tudo ? todas.filter((c) => !expansoes.some((x) => x.cats?.includes?.(c))) : p.cats === true ? todas.filter((c) => !expansoes.some((x) => x.cats?.includes?.(c))) : p.cats ?? [];
+  return { itens, cats, tudo };
 };
+export const precoPara = (p, temTudo) => (p.expansao && temTudo ? Math.round(p.preco / 2) : p.preco);
 
 export const CAIXAS = {
   bronze: { nome: 'Caixa de bronze', odds: { com: 68, rar: 25, epi: 6, len: 1 } },

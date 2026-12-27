@@ -176,6 +176,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       ecra(null, 'hub texto', `${cabecalho('Condições')}
         <p><b>Vendedor:</b> ${esc(quemVende())}</p>
         <p>Os packs são conteúdo digital (aparência e categorias de palavras), com preço fixo em euros e IVA incluído. Não dão vantagem no jogo e não são convertíveis em dinheiro.</p>
+        <p>O Pack Tudo inclui o conteúdo que existe no jogo na data da compra. Não garante atualizações futuras: novos packs e expansões são vendidos à parte, e quem tem o Pack Tudo compra as expansões a metade do preço.</p>
         <p>São entregues na tua conta logo após o pagamento. Ao comprar pedes essa entrega imediata e reconheces que perdes o direito de livre resolução de 14 dias. Se algo não chegar ou não funcionar, contacta o vendedor.</p>
         <p>As caixas e as moedas ganham-se a jogar. Não se compram, não se vendem e não valem dinheiro. No mercado e nas trocas só se usam moedas e itens saídos das caixas; é proibido vendê-los por dinheiro, e podemos fechar contas que o façam ou que usem contas falsas para acumular itens.</p>
         <p>Menores de 18 anos só podem comprar com autorização de quem tem a sua guarda.</p>

@@ -18,11 +18,6 @@ export function estado(d = {}, agora = Date.now()) {
   if (!d.troc) { d.troc = {}; d.fixo = [...d.inv]; }
   d.xp ??= 0; d.stats ??= {}; d.favoritos ??= [];
   d.tot ??= { rondas: 0, vitorias: 0, caixas: 0, vendas: 0, trocas: 0, impostor: 0 };
-  // quem tem o Pack Tudo recebe também o que for acrescentado depois
-  if (d.tudo) {
-    for (const i of ITENS) fixar(d, i.id);
-    for (const c of CATS_PREMIUM) if (!d.cats.includes(c.id)) d.cats.push(c.id);
-  }
   return d;
 }
 

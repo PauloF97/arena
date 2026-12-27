@@ -1,7 +1,7 @@
 // Ecrãs de caixas, loja e armário (tudo o que é personalização e compras).
 import { IMG } from './images.js';
 import { criarMercado, abasLoja } from './mercado.js';
-import { ITENS, ITEM, TIPOS, RARIDADES, CAIXAS, MISSOES, PACKS, CATS_PREMIUM, conteudoDoPack } from './catalogo.js';
+import { ITENS, ITEM, TIPOS, RARIDADES, CAIXAS, MISSOES, PACKS, CATS_PREMIUM, conteudoDoPack, precoPara } from './catalogo.js';
 
 export const figura = (avatar, eq) => IMG.extras[eq?.boneco] ?? IMG.avatares[avatar ?? 0];
 export const nomeTitulo = (eq) => ITEM[eq?.titulo]?.nome ?? '';
@@ -48,12 +48,12 @@ export function criarLoja({ $, ecra, ir, aviso, confirmar, botao, api, conta, de
         const q = conteudoDoPack(p.id), tem = q.itens.every((i) => c.inv.includes(i)) && q.cats.every((i) => c.cats.includes(i));
         const amostra = q.itens.slice(0, 5).map((i) => `<span>${previa(ITEM[i])}</span>`).join('');
         return `<div class="pack ${p.id}"><b>${p.nome.replace(/[<>&"]/g, '')}</b><small>${p.lema}</small>${amostra ? `<div class="amostra">${amostra}</div>` : ''}${q.cats.length ? `<small>${CATS_PREMIUM.map((x) => x.nome).join(' · ')}</small>` : ''}
-          <button class="btn ${tem ? 'fantasma' : 'ouro'}" data-a="pack" data-v="${p.id}" ${tem || !loja?.aberta ? 'disabled' : ''}>${tem ? 'Já tens ✓' : loja?.aberta ? euros(p.preco) : `${euros(p.preco)} · em breve`}</button></div>`;
+          <button class="btn ${tem ? 'fantasma' : 'ouro'}" data-a="pack" data-v="${p.id}" ${tem || !loja?.aberta ? 'disabled' : ''}>${tem ? 'Já tens ✓' : loja?.aberta ? euros(precoPara(p, c.temTudo)) : `${euros(precoPara(p, c.temTudo))} · em breve`}</button></div>`;
       };
       const linha = (t, x) => `<li><b>${t}</b><span>${x}</span></li>`;
       const guia = `<details class="painel guia"><summary>O que é grátis e o que é pago</summary>
         <b>Grátis para sempre</b><ul>${linha('Jogos', 'os 4 completos')}${linha('Farsante', '12 categorias')}${linha('Na Testa', '12 baralhos')}${linha('Eu Nunca', '3 baralhos')}${linha('Mais Provável', '2 baralhos')}${linha('Os vossos', 'criem baralhos à vontade')}${linha('Prémios', 'moedas, caixas e missões')}</ul>
-        <b>Pago (uma vez, sem mensalidades)</b><ul>${linha('Pack Tudo', 'desbloqueia 100%')}${linha('Pack Palavras', 'mais temas nos 4 jogos')}${linha('Aspeto', 'bonecos, molduras, cortinas e títulos exclusivos')}</ul></details>`;
+        <b>Pago (uma vez, sem mensalidades)</b><ul>${linha('Pack Tudo', 'tudo o que há hoje (expansões futuras à parte, a metade do preço para quem o tem)')}${linha('Pack Palavras', 'mais temas nos 4 jogos')}${linha('Aspeto', 'bonecos, molduras, cortinas e títulos exclusivos')}</ul></details>`;
       ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}${guia}${cartaoPack('tudo')}
         <h2>Mais jogo</h2>${cartaoPack('palavras')}
         <h2>O teu aspeto</h2>${cartaoPack('arranque')}${cartaoPack('noite')}

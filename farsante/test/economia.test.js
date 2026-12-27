@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { createHmac } from 'node:crypto';
 import * as eco from '../economia.js';
 import { paga, verificarAviso, ligados } from '../pagamentos.js';
-import { ITENS, ITEM, VENDA, CAIXAS, PACKS, conteudoDoPack, CATS_PREMIUM } from '../public/catalogo.js';
+import { ITENS, ITEM, VENDA, CAIXAS, PACKS, conteudoDoPack, CATS_PREMIUM, precoPara } from '../public/catalogo.js';
+import { estado, entregarPack } from '../economia.js';
 import { PREMIUM } from '../premium.js';
 import { criarServidor } from '../server.js';
 import { emMemoria } from '../contas.js';
@@ -96,4 +97,22 @@ test('no site as salas exigem conta, e abrir a mesma caixa ao mesmo tempo só d�
   assert.doesNotMatch(await (await fetch(`http://${base}/sw.js`)).text(), /__VERSAO__/);
   assert.equal((await fetch(`http://${base}/premium.js`)).status, 404);
   srv.close(); srv.closeAllConnections();
+});
+
+test('o Pack Tudo não inclui expansões futuras, e quem o tem paga-as a metade', () => {
+  const antes = conteudoDoPack('tudo');
+  const d = {};
+  entregarPack(d, { sessao: 's1', pack: 'tudo', valor: 999 });
+  const exp = { id: 'exp-teste', nome: 'Expansão', preco: 299, expansao: true, cats: ['cat-nova'] };
+  PACKS.push(exp); ITENS.push({ id: 'item-novo', nome: 'Novo', tipo: 'titulo', r: 'com', pack: 'exp-teste' }); CATS_PREMIUM.push({ id: 'cat-nova', nome: 'Nova' });
+  try {
+    estado(d);
+    assert.ok(!d.inv.includes('item-novo') && !d.cats.includes('cat-nova'));
+    assert.deepEqual(conteudoDoPack('tudo'), antes);
+    assert.deepEqual(conteudoDoPack('exp-teste'), { itens: ['item-novo'], cats: ['cat-nova'], tudo: false });
+    assert.ok(!conteudoDoPack('palavras').cats.includes('cat-nova'));
+    assert.equal(precoPara(exp, true), 150);
+    assert.equal(precoPara(exp, false), 299);
+    assert.equal(precoPara(PACKS[0], true), PACKS[0].preco);
+  } finally { PACKS.pop(); ITENS.pop(); CATS_PREMIUM.pop(); }
 });

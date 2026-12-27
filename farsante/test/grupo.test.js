@@ -35,12 +35,12 @@ test('baralhos: ids únicos, os trancados batem certo e não há nada +18', asyn
   assert.ok(menor.trancados.some((b) => b.pack === 'palavras'));
 });
 
-test('nada +18 à venda, e o Pack Tudo desbloqueia 100%', () => {
+test('nada +18 à venda, e o Pack Tudo desbloqueia tudo o que há', () => {
   assert.ok(PACKS.every((p) => !/\+18|filtros|adult/i.test(p.nome + p.lema)));
   const d = {};
   entregarPack(d, { sessao: 's1', pack: 'tudo', valor: 999 });
   assert.equal(d.inv.length, ITENS.length);
   assert.equal(d.cats.length, 12);
   d.inv = []; d.cats = [];
-  assert.equal(estado(d).inv.length, ITENS.length, 'o que vier depois também entra');
+  assert.equal(estado(d).inv.length, 0, 'entrega uma vez: nada é acrescentado depois');
 });

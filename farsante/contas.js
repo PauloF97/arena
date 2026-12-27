@@ -9,7 +9,7 @@ import { dirname } from 'node:path';
 import * as eco from './economia.js';
 import * as pag from './pagamentos.js';
 import * as correio from './correio.js';
-import { PACKS, conteudoDoPack, MAX_FAVORITOS } from './public/catalogo.js';
+import { PACKS, conteudoDoPack, precoPara, MAX_FAVORITOS } from './public/catalogo.js';
 import * as mercado from './mercado.js';
 import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
@@ -164,7 +164,7 @@ const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras, fixo, troc, xp, stats, tot, favoritos } = eco.estado(structuredClone(c.dados ?? {}));
   return { fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
-    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
+    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
 }
 const erro = (msg) => ({ erro: msg });
 
@@ -379,7 +379,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (q.itens.every((i) => d.inv.includes(i)) && q.cats.every((i) => d.cats.includes(i))) return erro('Já tens este pack.');
       if (await demais('compra|' + c.id, 10, 60 * 60_000)) return MUITAS;
       gestao.contar('checkout');
-      return { url: await pag.criarCompra(c.id, escolhido) };
+      return { url: await pag.criarCompra(c.id, { ...escolhido, preco: precoPara(escolhido, d.tudo) }) };
     },
     async confirmar({ sessao, compra }) {
       const c = await utilizador(sessao);
