@@ -2,8 +2,8 @@ import { test, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { criarServidor } from '../server.js';
 import { premios } from '../public/grupo.js';
-import { conteudoDoPack, PACKS } from '../public/catalogo.js';
-import { entregarPack } from '../economia.js';
+import { PACKS, ITENS } from '../public/catalogo.js';
+import { entregarPack, estado } from '../economia.js';
 import { CARTAS } from '../public/grupo-cartas.js';
 import { GRUPO_PREMIUM } from '../grupo-premium.js';
 
@@ -35,10 +35,12 @@ test('baralhos: ids únicos, os trancados batem certo e não há nada +18', asyn
   assert.ok(menor.trancados.some((b) => b.pack === 'palavras'));
 });
 
-test('não há nada +18 à venda', () => {
-  assert.equal(conteudoDoPack('picante'), null);
+test('nada +18 à venda, e o Pack Tudo desbloqueia 100%', () => {
   assert.ok(PACKS.every((p) => !/\+18|filtros|adult/i.test(p.nome + p.lema)));
   const d = {};
-  entregarPack(d, { sessao: 's1', pack: 'tudo', valor: 599 });
+  entregarPack(d, { sessao: 's1', pack: 'tudo', valor: 999 });
+  assert.equal(d.inv.length, ITENS.length);
   assert.equal(d.cats.length, 12);
+  d.inv = []; d.cats = [];
+  assert.equal(estado(d).inv.length, ITENS.length, 'o que vier depois também entra');
 });

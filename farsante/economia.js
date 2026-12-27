@@ -1,6 +1,6 @@
 // Regras de moedas, caixas, missões e compras. Funções puras sobre os "dados" de uma conta.
 import { randomInt } from 'node:crypto';
-import { ITENS, ITEM, TIPOS, CAIXAS, REPETIDO, MISSOES, conteudoDoPack } from './public/catalogo.js';
+import { ITENS, ITEM, TIPOS, CAIXAS, REPETIDO, MISSOES, CATS_PREMIUM, conteudoDoPack } from './public/catalogo.js';
 
 export const PONTOS_CAIXA = 6;       // ronda = 1 ponto, vitória = 2
 export const RONDAS_DIA = 20;        // rondas por dia que dão prémio
@@ -13,6 +13,11 @@ export function estado(d = {}, agora = Date.now()) {
   d.caixas ??= { bronze: 0, prata: 0, ouro: 0 };
   d.pontos ??= 0; d.seguidas ??= 0; d.prenda ??= { dia: '', serie: 0 };
   if (d.hoje?.dia !== dia(agora)) d.hoje = { dia: dia(agora), rondas: 0, vitorias: 0, caixas: 0, feitas: [] };
+  // quem tem o Pack Tudo recebe também o que for acrescentado depois
+  if (d.tudo) {
+    for (const i of ITENS) if (!d.inv.includes(i.id)) d.inv.push(i.id);
+    for (const c of CATS_PREMIUM) if (!d.cats.includes(c.id)) d.cats.push(c.id);
+  }
   return d;
 }
 
@@ -89,5 +94,6 @@ export function entregarPack(d, { sessao, pack, valor }, agora = Date.now()) {
   d.compras.push({ sessao, pack, valor, quando: agora });
   for (const id of c.itens) if (!d.inv.includes(id)) d.inv.push(id);
   for (const id of c.cats) if (!d.cats.includes(id)) d.cats.push(id);
+  if (c.tudo) d.tudo = true;
   return true;
 }

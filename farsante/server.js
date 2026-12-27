@@ -60,6 +60,7 @@ export function criarServidor({ armazem = emMemoria(), exigeConta = false, email
   const ligados = (s) => s.jogadores.filter((j) => j.ws);
   const enviar = (ws, m) => ws?.readyState === 1 && ws.send(JSON.stringify(m));
   contas.contarSalas(() => salas.size);
+  http.gestao = contas.gestao;
   // definições do painel, sempre à mão para as salas
   let cfgAtual = { jogos: {}, categorias: [] };
   const lerCfg = () => contas.gestao.ler().then((c) => (cfgAtual = c));

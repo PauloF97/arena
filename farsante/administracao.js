@@ -58,14 +58,16 @@ export function criarAdministracao({ armazem, gestao, mutar, abertas }) {
     async definicoes() {
       const c = await gestao.ler();
       return {
-        loja: c.loja, registos: c.registos, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
+        loja: c.loja, registos: c.registos, adultos: c.adultos, semFiltros: c.semFiltros, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
         baralhos: gestao.baralhos(c).map((b) => ({ id: b.id, jogo: b.jogo ?? 'testa', nome: b.nome, emoji: b.emoji, acesso: b.acesso, palavras: b.palavras.length, escondido: c.escondidos.includes(b.id), criado: c.baralhos.some((x) => x.id === b.id) })),
         categorias: todasCategorias().map((x) => ({ id: x.id, nome: x.nome, ativa: !c.categorias.includes(x.id) })),
       };
     },
-    async guardar({ loja, registos, aviso, jogo, ativo, pack, preco, nome, categoria, baralho: id, escondido }) {
+    async guardar({ adultos, semFiltros, loja, registos, aviso, jogo, ativo, pack, preco, nome, categoria, baralho: id, escondido }) {
       if (preco !== undefined && inteiro(preco, 50, 100_000) === null) return erro('O preço tem de ser pelo menos 0,50 €.');
       await gestao.gravar((c) => {
+        if (typeof adultos === 'boolean') c.adultos = adultos;
+        if (typeof semFiltros === 'boolean') c.semFiltros = semFiltros;
         if (typeof loja === 'boolean') c.loja = loja;
         if (typeof registos === 'boolean') c.registos = registos;
         if (typeof aviso === 'string') c.aviso = aviso.trim().slice(0, 140);

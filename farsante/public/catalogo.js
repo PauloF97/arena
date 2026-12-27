@@ -48,13 +48,14 @@ export const PACKS = [
   { id: 'arranque', nome: 'Pack Arranque', preco: 199, lema: '2 bonecos, moldura, cortina e título exclusivos' },
   { id: 'noite', nome: 'Pack Noite', preco: 249, lema: '2 bonecos, moldura, cortina, título e festejo' },
   { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '12 categorias no Farsante e 18 baralhos nos outros jogos', cats: true },
-  { id: 'tudo', nome: 'Pack Tudo', preco: 599, lema: 'Os três packs com desconto', junta: ['arranque', 'noite', 'palavras'] },
+  // desbloqueia 100%: todos os itens (também os das caixas e os das moedas) e todas as palavras, incluindo o que vier depois
+  { id: 'tudo', nome: 'Pack Tudo', preco: 999, lema: 'Desbloqueia tudo, a 100%', tudo: true },
 ];
 export const conteudoDoPack = (id) => {
   const p = PACKS.find((x) => x.id === id);
   if (!p) return null;
-  const ids = p.junta ?? [id];
-  return { itens: ITENS.filter((i) => ids.includes(i.pack)).map((i) => i.id), cats: ids.includes('palavras') ? CATS_PREMIUM.map((c) => c.id) : [] };
+  const tudo = !!p.tudo;
+  return { itens: ITENS.filter((i) => tudo || i.pack === id).map((i) => i.id), cats: tudo || p.cats ? CATS_PREMIUM.map((c) => c.id) : [], tudo };
 };
 
 export const CAIXAS = {

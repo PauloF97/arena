@@ -236,7 +236,7 @@ export function criarContas(armazem = emMemoria(), email = correio) {
       const cats = c?.dados?.cats ?? [], cfg = await gestao.ler();
       return {
         categorias: PREMIUM.filter((x) => cats.includes(x.id)),
-        testa: [...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
+        testa: [...(idade(c?.dados?.nasc) >= 18 ? gestao.adultos(cfg) : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
         trancados: c ? gestao.trancados(cfg, cats.length > 0) : [],
       };
     },

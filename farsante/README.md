@@ -43,6 +43,8 @@ Código em `public/grupo.js`. Cartas grátis em `public/grupo-cartas.js`; as do 
 
 ## O que é grátis e o que é pago
 
-Os jogos são todos grátis. Paga-se o Pack Palavras (mais 12 categorias e 18 baralhos) e o aspeto (Arranque, Noite; o Tudo junta os três).
+Os jogos são todos grátis. Paga-se o Pack Palavras (mais 12 categorias e 18 baralhos) e o aspeto (Arranque, Noite; o Tudo desbloqueia tudo).
 
-**Não há conteúdo +18**: a Stripe restringe conteúdo para adultos e a conta é partilhada com o Arena.
+O **Pack Tudo** desbloqueia 100% (itens, palavras e o que vier depois).
+
+**+18:** desligado por defeito; liga-se no painel (Jogos), é grátis para maiores de 18 e **nunca se vende** (a Stripe restringe conteúdo para adultos e a conta é partilhada com o Arena).
