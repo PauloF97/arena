@@ -47,17 +47,17 @@ export const CATEGORIAS = [
 
 // Modo difícil: dicas mais indiretas, pela mesma ordem das palavras de cada categoria.
 const DIFICEIS = {
-  festa: 'leveza,contagem,cabeça,coragem,limpeza,anos setenta,celebração,compromisso,identidade,atraso,pontaria,sapatos,desejo,surpresa,madrugada,saúde,enrolar,último,calendário,bairro',
-  lugares: 'guarda-sol,espera,partidas,campainha,guia,fila,escuro,multa,balcão,multidão,reserva,domingo,rotina,itinerante,famílias,balneário,madrugada,fila,natureza,pressa',
-  comida: 'partilhar,precisão,Porto,cone,escorregar,Belém,rápido,constipação,derreter,frigideira,domingo,verão,cura,discussão,estalar,petisco,colher,forno,conversa,tropical',
-  passatempos: 'silêncio,antecipar,instante,estações,disciplina,maré,avó,botas,horas,museu,receita,capacete,correio,paciência,estrelas,respiração,contar,marcador,confiança,domingo',
-  familia: 'histórias,promessa,noites,cerimónia,exemplo,cumplicidade,padrinhos,nostalgia,companhia,fim do mês,hábito,Páscoa,confusão,balanço,advogado,cansaço,reflexão,trânsito,disputa,sábado',
-  educacao: 'apagar,peso,véspera,autoridade,intervalo,praxe,atalho,arrependimento,manhã,fila,moldura,boleia,discrição,autocarro,raciocínio,vírgula,organização,calor,margem,chamada',
-  futebol: 'pressão,reflexos,polémica,passo,expulsão,quina,fundo,domingo,conferência,vitrine,relva,abraço,muro,bandeiras,repetição,vizinhos,liderança,antes,contrato,bar',
-  natureza: 'outono,cinzas,depois,ruído,fresco,susto,miragem,manhã,ponte,altitude,colmeia,sabedoria,inteligente,resistência,calendário,silêncio,escuridão,mudança,medo,sombra',
-  personagens: 'gruta,espera,mentira,identidade,noite,espelho,canto,tesouro,floresta,avó,laboratório,desejo,máscara,dedução,antiguidade,degraus,honra,transformação,três,silêncio',
-  profissoes: 'urgência,plantão,cedo,fuso,conversa,autoridade,época,rotina,orçamento,treino,cadeira,defesa,estações,paciência,medida,sentença,consulta,quadro,plateia,desenho',
-  animais: 'memória,altura,independência,fidelidade,fraque,realeza,corrida,imitação,salto,vagar,imitação,disfarce,paciência,pasto,madrugada,escuridão,travessia,defesa,passadeira,de lado',
-  cinema: 'discurso,flashes,intervalo,decisão,anonimato,motivo,ambiente,rodapé,expectativa,bocejo,ilusão,transformação,espera,regresso,ensaio,enquadramento,convite,infância,almofada,alívio',
+  festa: 'leveza,contagem,cabeça,coragem,limpeza,teto,pressão,compromisso,identidade,cães,pontaria,centro,romance,talão,volume,cruzar,arremesso,último,balanço,bairro',
+  lugares: 'horizonte,espera,despedida,horário,vigilante,lista,intervalo,multa,balcão,portões,reserva,eco,rotina,aplausos,famílias,mensalidade,madrugada,senha,vizinhos,pressa',
+  comida: 'partilhar,precisão,peso,pressa,lanche,turistas,altura,constipação,consolo,ponto,domingo,piquenique,cura,entrada,escuro,julho,validade,travessa,conversa,digestão',
+  passatempos: 'silêncio,antecipar,memória,estações,disciplina,equilíbrio,contagem,domingo,horas,manchas,cheiro,subida,lupa,mesa,mosquitos,descalço,contar,óculos,confiança,respiração',
+  familia: 'histórias,lugares,noites,cerimónia,exemplo,cumplicidade,convidados,sótão,despesa,responsabilidade,hábito,Páscoa,confusão,balanço,silêncio,cansaço,reflexão,trânsito,disputa,sábado',
+  educacao: 'frente,peso,silêncio,paciência,joelhos,independência,atalho,arrependimento,manhã,fila,moldura,boleia,discrição,autorização,medo,lentidão,organização,calor,capa,chamada',
+  futebol: 'pressão,solidão,polémica,passo,balneário,quina,fundo,domingo,conferência,vitrine,número,abraço,distância,bandeiras,espera,vizinhos,moeda,antes,contrato,pulso',
+  natureza: 'outono,ilha,depois,ruído,fresco,susto,extremos,óleo,percurso,paciência,alergia,celeiro,sorriso,resistência,calendário,silêncio,humidade,fragilidade,medo,sombra',
+  personagens: 'gruta,espera,consciência,identidade,noite,convite,escolha,código,impostos,atalho,rejeição,meia-noite,justiça,pormenor,pano,vista,honra,calendário,três,silêncio',
+  profissoes: 'calor,privacidade,cedo,fuso,conversa,rádio,época,rotina,orçamento,treino,semestre,prazo,estações,previsão,medida,silêncio,consulta,quadro,sapatos,luz',
+  animais: 'circo,tensão,caixa,carteiro,fraque,preguiça,potência,curiosidade,murro,idade,companhia,disfarce,paciência,sino,quintal,fruta,travessia,jardim,manada,rocha',
+  cinema: 'discurso,flashes,partilha,decisão,anonimato,motivo,ambiente,atenção,expectativa,táxi,orçamento,cadeira,espera,lucro,ensaio,ângulo,convite,infância,almofada,alívio',
 };
 for (const x of CATEGORIAS) DIFICEIS[x.id].split(',').forEach((dd, i) => (x.palavras[i].dd = dd));
