@@ -92,7 +92,7 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
       const id = typeof m.id === 'string' && m.id.length >= 8 && m.id.length <= 64 ? m.id : null;
       if (!nome || !id) return erro('Escreve o teu nome.');
       if (temPalavrao(nome)) return erro('Escolhe outro nome.');
-      const conta = m.sessao ? await contas.utilizador(m.sessao) : null;
+      const conta = m.sessao ? await contas.jogador(m.sessao) : null;
       if (exigeConta && !conta) return erro('Entra na tua conta para jogar.');
       const painel = await contas.gestao.ler();
       const jogo = Object.hasOwn(JOGOS_SALA, m.jogo) ? m.jogo : 'farsante';

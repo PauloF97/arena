@@ -36,11 +36,11 @@ function montar({ assunto, titulo, nome, partes, botao = 'Abrir a Jogatana', ven
   return { assunto, texto, html };
 }
 
-export const ativacao = ({ nome, codigo, vendedor }) => montar({ vendedor, nome, assunto: `${codigo} é o teu código para ativar a conta`, titulo: 'Ativa a tua conta', botao: 'Abrir e ativar',
-  partes: [{ p: 'Falta um passo para começares a jogar. Escreve este código na aplicação:' }, { codigo }, { p: 'Vale durante 30 minutos.' }, { nota: 'Se não criaste nenhuma conta na Jogatana, ignora este email.' }] });
+export const ativacao = ({ nome, codigo, vendedor }) => montar({ vendedor, nome, assunto: `${codigo} é o teu código para confirmar o email`, titulo: 'Confirma o teu email', botao: 'Abrir a Jogatana',
+  partes: [{ p: 'Escreve este código na aplicação:' }, { codigo }, { p: 'Vale durante 30 minutos.' }, { nota: 'Se não criaste nenhuma conta na Jogatana, ignora este email.' }] });
 
-export const boasVindas = ({ nome, vendedor }) => montar({ vendedor, nome, assunto: 'Bem-vindo à Jogatana 🎉', titulo: 'Conta ativada!', botao: 'Começar a jogar',
-  partes: [{ p: 'Já podes jogar: Farsante, Na Testa, Eu Nunca, Quem É Mais Provável e Adivinha o Número.' }, { p: 'Entra todos os dias para abrires a tua prenda, e ganha moedas e caixas a jogar.' }] });
+export const boasVindas = ({ nome, vendedor }) => montar({ vendedor, nome, assunto: 'Bem-vindo à Jogatana 🎉', titulo: 'Email confirmado!', botao: 'Começar a jogar',
+  partes: [{ p: 'Já podes usar o mercado, os amigos, as prendas e as compras.' }, { p: 'Entra todos os dias para abrires a tua prenda, e ganha moedas e caixas a jogar.' }] });
 
 export const recuperacao = ({ nome, codigo, vendedor }) => montar({ vendedor, nome, assunto: `${codigo} é o teu código da Jogatana`, titulo: 'Nova palavra-passe', botao: 'Abrir a Jogatana',
   partes: [{ p: 'Pediste para definir uma palavra-passe nova. Este é o teu código:' }, { codigo }, { p: 'Vale durante 15 minutos.' }, { nota: 'Se não foste tu a pedir, ignora este email: a tua palavra-passe continua igual.' }] });

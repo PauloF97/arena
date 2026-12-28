@@ -238,11 +238,12 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     await armazem.gravar(c.id, { nome: c.nome, avatar: c.avatar, sessoes: [...c.sessoes, resumo(sessao)].slice(-5) });
     return { sessao, conta: publico(c) };
   }
-  // uma conta por ativar só pode ativar-se, sair ou apagar-se
+  // uma conta por ativar pode jogar (`jogador`); o mercado, os amigos, as prendas e as compras pedem o email confirmado
   const utilizador = async (sessao, mesmoPorAtivar = false) => {
     const c = typeof sessao === 'string' && /^[0-9a-f]{64}$/.test(sessao) ? await armazem.porSessao(resumo(sessao)) : null;
     return !c || c.dados?.bloqueado || (c.dados?.ativar && !mesmoPorAtivar) ? null : c;
   };
+  const jogador = (sessao) => utilizador(sessao, true);
   const correioLigado = () => email.ligado();
   const gestao = criarGestao(armazem, adiar);
   // sem esperar: um email que falha não estraga a operação (nem revela se a conta existe)
@@ -268,8 +269,8 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     }
     throw new Error('demasiadas gravações ao mesmo tempo');
   }
-  async function jogo(sessao, fn, msg) {
-    const c = await utilizador(sessao);
+  async function jogo(sessao, fn, msg, quem = jogador) {
+    const c = await quem(sessao);
     if (!c) return erro('Volta a entrar na tua conta.');
     const m = await mutar(c.id, fn);
     return m?.r == null ? erro(msg) : { conta: publico(m.c), premio: m.r };
@@ -353,8 +354,8 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (dono) notificar(dono.id, 'admin', aviso);
     }
   }
-  const moderacao = criarModeracao({ armazem, utilizador, mutar, demais, codigoDe: mercado.codigoDe, avisarDonos });
-  const sugestoes = criarSugestoes({ utilizador, mutar, demais, avisarDonos });
+  const moderacao = criarModeracao({ armazem, utilizador: jogador, mutar, demais, codigoDe: mercado.codigoDe, avisarDonos });
+  const sugestoes = criarSugestoes({ utilizador: jogador, mutar, demais, avisarDonos });
 
   // trocas e vendas: além de fazer a operação, avisa a outra pessoa
   const proporNoMercado = noMercado(mercado.propor), aceitarNoMercado = noMercado(mercado.aceitar), comprarNoMercado = noMercado(mercado.comprar);
@@ -464,11 +465,11 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     async reenviar({ sessao }, ip) {
       const c = await utilizador(sessao, true);
       if (!c?.dados?.ativar) return erro('Volta a entrar na tua conta.');
-      if (await demais('ree|' + ip, 10, 60 * 60_000) || await demais('ree|' + c.id, 3, 60 * 60_000) || await demais('ree', 200, 24 * 60 * 60_000)) return MUITAS;
+      if (await demais('ree|' + ip, 20, 60 * 60_000) || await demais('ree|' + c.id, 3, 60 * 60_000) || await demais('ree', 200, 24 * 60 * 60_000)) return MUITAS;
       await mandarAtivacao(c);
       return { ok: true };
     },
-    prenda: ({ sessao }) => jogo(sessao, (d) => eco.prenda(d), 'Já recebeste a prenda de hoje.'),
+    prenda: ({ sessao }) => jogo(sessao, (d) => eco.prenda(d), 'Já recebeste a prenda de hoje.', utilizador),
     missao: ({ sessao, id }) => jogo(sessao, (d) => eco.missao(d, id), 'Essa missão ainda não está feita.'),
     abrir: ({ sessao, tipo }) => jogo(sessao, (d) => eco.abrirCaixa(d, tipo), 'Não tens caixas desse tipo.'),
     async mercado({ sessao }) {
@@ -494,13 +495,13 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       return eco.premiarRonda(d, vitoria === true, Date.now(), { jogo: ['testa', 'nunca', 'provavel'].includes(qual) ? qual : 'farsante', impostor: impostor === true });
       }, 'Ronda demasiado rápida para dar prémio.');
       if (r.erro) return r;
-      const c = await utilizador(sessao), boasVindas = await amigos.primeiraRonda(c.id);
+      const c = await jogador(sessao), boasVindas = await amigos.primeiraRonda(c.id);
       return boasVindas ? { conta: publico(await armazem.porId(c.id)), premio: { ...r.premio, caixas: [...r.premio.caixas, boasVindas.caixa] } } : r;
     },
     // contas antigas sem data: indica-se uma vez, no perfil, e não se muda
     nascimento: ({ sessao, nasc }) => jogo(sessao, (d) => (d.nasc || idade(nasc) === null ? null : (d.nasc = nasc)), 'Essa data não é válida.'),
     async palavras({ sessao, loja }) {
-      const c = await utilizador(sessao);
+      const c = await jogador(sessao);
       const cats = c?.dados?.cats ?? [], cfg = await gestao.ler();
       return {
         categorias: PREMIUM.filter((x) => cats.includes(x.id)),
@@ -552,13 +553,13 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (anos === null) return erro('Indica a tua data de nascimento.');
       if (anos < 13) return erro('Para criar conta é preciso ter 13 anos ou mais.');
       if (!(await gestao.ler()).registos && !admins().includes(email)) return erro('Os registos estão fechados de momento.');
-      if (await demais('reg|' + ip, 5, 60 * 60_000) || await demais('reg', 200, 60 * 60_000)) return MUITAS;
+      if (await demais('reg|' + ip, 20, 60 * 60_000) || await demais('reg', 200, 60 * 60_000)) return MUITAS;
       const c = await armazem.criar({ email, nome, pass: await cifrar(pass) });
       if (!c) return erro('Já existe uma conta com esse email.');
       gestao.contar('registo');
       const quem = await amigos.convidante(convite);
       let m = await mutar(c.id, (d) => { d.nasc = nasc; d.visto = new Date().toISOString().slice(0, 10); if (quem && quem !== c.id) d.convidadoPor = quem; return true; });
-      if (correioLigado()) m = await mandarAtivacao({ ...c, ...m.c });
+      if (correioLigado()) m = await mutar(c.id, (d) => (d.ativar = { h: '', ate: 0, n: 0 }));
       return abrirSessao({ ...c, ...m.c });
     },
     async entrar({ email, pass, codigo }, ip) {
@@ -596,7 +597,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       return c ? { conta: publico(c) } : { conta: null };
     },
     async perfil({ sessao, nome, avatar }) {
-      const c = await utilizador(sessao);
+      const c = await jogador(sessao);
       if (!c) return erro('Volta a entrar na tua conta.');
       if (temPalavrao(limparNome(nome))) return erro('Escolhe outro nome.');
       c.nome = limparNome(nome) || c.nome;
@@ -625,6 +626,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
 
   return {
     utilizador,
+    jogador,
     gestao,
     demais,
     moderacao,

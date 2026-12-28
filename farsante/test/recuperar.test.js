@@ -11,8 +11,8 @@ const api = async (op, corpo) => (await fetch(`http://localhost:${srv.address().
 test('recuperar a palavra-passe com o código do email', async () => {
   const antiga = await api('registar', { nome: 'Rui', email: 'rui@exemplo.pt', pass: 'antiga-123', consentimento: true, nasc: '1990-05-20' });
   assert.deepEqual(await api('recuperar', { email: 'ninguem@exemplo.pt' }), { ok: true });
-  const jaForam = enviados.length; // o email de ativação
-  assert.equal(jaForam, 1);
+  const jaForam = enviados.length;
+  assert.equal(jaForam, 0, 'registar não envia email');
   assert.deepEqual(await api('recuperar', { email: 'Rui@exemplo.pt' }), { ok: true });
   const codigo = enviados.at(-1).texto.match(/\b\d{6}\b/)[0];
   const errado = codigo === '000000' ? '111111' : '000000';
@@ -34,11 +34,16 @@ test('o código deixa de valer ao fim de 5 tentativas', async () => {
   assert.ok((await api('redefinir', { email: 'eva@exemplo.pt', codigo, pass: 'nova-12345' })).erro);
 });
 
-test('ativar a conta: sem o código não se joga, e cada momento tem o seu email', async () => {
+test('conta por ativar: joga logo, mas prendas, mercado, amigos e compras pedem o email', async () => {
   const antes = enviados.length;
   const r = await api('registar', { nome: '<b>Ze', email: 'ze@exemplo.pt', pass: 'segredo-123', consentimento: true, nasc: '1990-05-20' });
   assert.equal(r.conta.porAtivar, true);
-  assert.ok((await api('prenda', { sessao: r.sessao })).erro, 'por ativar não joga');
+  assert.equal(enviados.length, antes, 'o registo não gasta um email');
+  assert.ok((await api('perfil', { sessao: r.sessao, avatar: 1 })).conta, 'joga sem ativar');
+  assert.ok((await api('ronda', { sessao: r.sessao, vitoria: true })).conta);
+  assert.ok((await api('sala', { t: 'criar', nome: 'Ze', id: 'telefone-ze-1', sessao: r.sessao })).sala?.codigo, 'cria salas sem ativar');
+  for (const op of ['prenda', 'mercado', 'amigos', 'mensagens', 'checkout', 'confirmar']) assert.ok((await api(op, { sessao: r.sessao })).erro, `${op} pede o email`);
+  assert.deepEqual(await api('reenviar', { sessao: r.sessao }), { ok: true });
   const email = enviados[antes];
   assert.equal(email.para, 'ze@exemplo.pt');
   assert.ok(email.html.includes('&lt;b&gt;Ze') && !email.html.includes('<b>Ze'), 'o nome vai escapado');

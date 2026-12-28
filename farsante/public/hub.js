@@ -48,7 +48,10 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   async function api(op, corpo) {
     try {
       const r = await fetch(`${API}/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: JSON.stringify({ sessao, ...corpo }) });
-      return await r.json();
+      const resposta = await r.json();
+      // conta por ativar a tentar usar algo que pede o email confirmado
+      if (conta?.porAtivar && resposta.erro === 'Volta a entrar na tua conta.') { ir('ativar'); return { erro: 'Confirma o teu email para usares isto.' }; }
+      return resposta;
     } catch { return { erro: 'Sem ligação à internet.' }; }
   }
   function definir(c, s = sessao) {
@@ -162,7 +165,6 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         }
         definir(r.conta, r.sessao);
         guardar('convidado', null);
-        if (conta.porAtivar) return ir('hub');
         const d = destino; destino = null;
         if (d) retomar(d); else ir('hub');
       });
@@ -195,6 +197,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       ecra(null, 'hub com-nav perfil-novo', `${cabecalho('Perfil', moedas())}
         <button class="cartao-eu" data-a="pPersonalizar"><span class="retrato moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>
           <span class="quem"><b>${esc(conta.nome)}</b>${nomeTitulo(conta.eq) ? `<em>${nomeTitulo(conta.eq)}</em>` : ''}${p.nivel}<small>Mudar boneco e nome ›</small></span></button>
+        ${conta.porAtivar ? botao('pAtivar', '✉️ Confirmar o email', 'claro') : ''}
         ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}
         <div class="azulejos">${azulejo('armario', '🎒', 'Inventário', p.itens)}${azulejo('amigos', '👥', 'Amigos', conta.nAmigos || '', conta.nPedidos)}${azulejo('mensagens', '📬', 'Mensagens', '', caixaCorreio.porVer())}</div>
         ${p.montra ? `<h2 class="centro">A minha montra</h2><div class="itens">${p.montra}</div>` : ''}
@@ -248,36 +251,37 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     }).catch(() => aviso('Sem ligação à internet.'));
   };
 
-  // enquanto a conta não estiver ativada, qualquer ecrã leva ao código
-  function ecraAtivar() {
-    ecra(null, 'hub', `<header class="topo hub-topo"><h1 class="logo"><img src="${IMG.logo}" alt="Jogatana"></h1></header>
-      <h2 class="centro">Ativa a tua conta</h2>
-      <p class="centro">Enviámos um código de 6 números para <b>${esc(conta.email)}</b>. Vê também o lixo do email.</p>
-      <form class="lista" id="form"><input class="campo" name="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Código"><button class="btn claro" type="submit">Ativar</button></form>
-      <button class="ligacao" data-a="reenviar">Enviar outro código</button>
+  // o que pede o email confirmado: estes ecrãs levam ao código; o resto joga-se logo
+  let enviado = false;
+  ECRAS.ativar = () => {
+    if (!conta?.porAtivar) return ECRAS.hub();
+    ecra(null, 'hub', `${cabecalho('Confirmar email')}
+      <p class="centro">Para usares o mercado, os amigos, as prendas e as compras, confirma que <b>${esc(conta.email)}</b> é teu. Podes jogar à vontade sem isso.</p>
+      ${enviado ? `<p class="centro nota">Enviámos um código de 6 números. Vê também o lixo do email.</p>
+      <form class="lista" id="form"><input class="campo" name="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Código"><button class="btn claro" type="submit">Confirmar</button></form>
+      <button class="ligacao" data-a="reenviar">Enviar outro código</button>` : botao('reenviar', 'Enviar código', 'claro')}
       <button class="ligacao" data-a="terminarSessao">Sair desta conta</button>`);
-    $('#form').addEventListener('submit', async (e) => {
+    $('#form')?.addEventListener('submit', async (e) => {
       e.preventDefault();
       const r = await api('ativar', { codigo: e.target.codigo.value });
       if (r.erro) return aviso(r.erro);
-      definir(r.conta); aviso('Conta ativada!');
-      const d = destino; destino = null;
-      if (d) retomar(d); else ir('hub');
+      enviado = false; definir(r.conta); aviso('Email confirmado!'); ir('hub');
     });
-  }
-  for (const k of Object.keys(ECRAS)) {
+  };
+  for (const k of ['amigos', 'amigo', 'definicoes', 'mensagens', 'mercado', 'trocas', 'propor', 'codigo']) {
     const f = ECRAS[k];
-    if (k !== 'privacidade' && k !== 'termos') ECRAS[k] = (...a) => (conta?.porAtivar ? ecraAtivar() : f(...a));
+    if (f) ECRAS[k] = (...a) => (conta?.porAtivar ? ECRAS.ativar() : f(...a));
   }
 
   const ACOES = {
     ...caixaCorreio.ACOES,
     ...loja.ACOES,
     ...amigos.ACOES,
-    reenviar: async () => { const r = await api('reenviar'); aviso(r.erro ?? 'Enviámos outro código.'); },
+    reenviar: async () => { const r = await api('reenviar'); if (r.erro) return aviso(r.erro); enviado = true; ir('ativar'); aviso('Enviámos um código.'); },
+    pAtivar: () => ir('ativar'),
     admin: () => ir('admin'),
     pPersonalizar: () => ir('pPersonalizar'), pEstatisticas: () => ir('pEstatisticas'), pConquistas: () => ir('pConquistas'), pDefinicoes: () => ir('pDefinicoes'),
-    jogar: (d) => (conta && !conta.porAtivar ? abrirJogo(d.id) : pedirConta(d.id)),
+    jogar: (d) => (conta ? abrirJogo(d.id) : pedirConta(d.id)),
     nav: (d) => { ir(d.v); if (d.v !== 'hub') atualizar(); },
     armario: () => ir('armario'),
     entrarConta: () => { aba = 'entrar'; ir('conta'); },
@@ -347,7 +351,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     // abriu a ligação de alguém: sem conta, fica guardada para o registo
     ligacaoDeAmigo: (codigo) => { if (conta) return amigos.chegou(codigo); guardar('convidado', codigo); pedirConta(null); },
     ECRAS, ACOES, voltar, atualizar, ronda, anunciar, retornoDaCompra, pedirConta,
-    conta: () => (conta?.porAtivar ? null : conta), sessao: () => sessao, baralhos: (j) => baralhos.filter((b) => (b.jogo ?? 'testa') === j),
+    conta: () => conta, sessao: () => sessao, baralhos: (j) => baralhos.filter((b) => (b.jogo ?? 'testa') === j),
     // cartas com cadeado, com o preço do pack que as abre
     trancados: (j) => (NA_LOJA ? [] : trancados).filter((b) => b.jogo === j).map((b) => {
       const p = PACKS.find((x) => x.id === b.pack);

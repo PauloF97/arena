@@ -11,7 +11,9 @@ after(() => { srv.close(); srv.closeAllConnections(); });
 const api = async (op, corpo = {}) => (await fetch(`http://localhost:${srv.address().port}/api/${op}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(corpo) })).json();
 const registar = (email) => api('registar', { nome: email.split('@')[0], email, pass: 'segredo-123', consentimento: true, nasc: '1990-01-01' });
 const criar = async (email) => {
-  const r = await registar(email), codigo = enviados.at(-1).texto.match(/\b\d{6}\b/)[0];
+  const r = await registar(email);
+  await api('reenviar', { sessao: r.sessao });
+  const codigo = enviados.at(-1).texto.match(/\b\d{6}\b/)[0];
   return { sessao: r.sessao, ...(await api('ativar', { sessao: r.sessao, codigo })) };
 };
 
