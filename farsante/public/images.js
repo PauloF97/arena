@@ -15,6 +15,7 @@ export const IMG = {
   baralhos: {},
   colecoes: {}, packs: {},
   icone: 'img/icon-192.png',
+  manutencao: null, mensagem: null,
 };
 
 // bonecos trocados no painel: muda as listas no próprio sítio, para valer em toda a aplicação
@@ -31,6 +32,7 @@ export function trocarImagens(capas = {}) {
   IMG.logo = capas.logo ?? ORIGEM.logo;
   IMG.cartao = capas.cartao ?? null;
   IMG.mao = capas.mao ?? ORIGEM.mao;
+  IMG.mensagem = capas.mensagem ?? null;
   ORIGEM.intro.forEach((src, i) => (IMG.intro[i] = capas[`intro-${i + 1}`] ?? src));
   Object.entries(ORIGEM.modos).forEach(([id, src]) => (IMG.modos[id] = capas[`modo-${id}`] ?? src));
   const com = (prefixo) => Object.fromEntries(Object.entries(capas).filter(([k]) => k.startsWith(prefixo)).map(([k, v]) => [k.slice(prefixo.length), v]));

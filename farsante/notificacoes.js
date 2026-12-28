@@ -105,5 +105,5 @@ export function criarNotificacoes({ armazem, utilizador, mutar, demais, gestao, 
       return n ? { ok: true } : { erro: 'Não consegui enviar. Desliga e volta a ligar as notificações.' };
     }),
   };
-  return { OPS, notificar };
+  return { OPS, notificar, mandar };
 }

@@ -2,12 +2,13 @@
 import { SONS, tocar, trocarSons, semSom } from './sons.js';
 import { IMG, BONECOS_ORIGEM } from './images.js';
 import { CATEGORIAS } from './words.js';
-import { ITEM, ITENS, TIPOS, PACKS, CATS_PREMIUM, COLECOES } from './catalogo.js';
+import { ITEM, ITENS, TIPOS, PACKS, CATS_PREMIUM, COLECOES, CAIXAS } from './catalogo.js';
+import { textoOferta } from './mensagens.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const MOTIVOS = { insultos: 'Insultos', sexual: 'Conteúdo sexual', nome: 'Nome impróprio', outro: 'Outro' };
-const ABAS = [['resumo', 'Resumo'], ['sugestoes', 'Sugestões'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['produtos', 'Produtos'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos'], ['sons', 'Sons']];
-const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['ronda_stop', 'Jogos de Stop'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
+const ABAS = [['resumo', 'Resumo'], ['mensagens', 'Mensagens'], ['manutencao', 'Manutenção'], ['partilhar', 'Partilhar'], ['sugestoes', 'Sugestões'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['produtos', 'Produtos'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos'], ['sons', 'Sons']];
+const CHAVES = [['visitante', 'Visitantes'], ['visitante_novo', 'Visitantes pela 1.ª vez'], ['abertura', 'Aberturas do site'], ['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['ronda_stop', 'Jogos de Stop'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
 
@@ -123,6 +124,12 @@ const AJUSTES = {
 
 export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou }) {
   const abertos = new Set();
+  let para = '';
+  const paraCampo = (t) => (t ? new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : '');
+  const doCampo = (id) => ($(id).value ? new Date($(id).value).getTime() : null);
+  const mensagem = () => `${$('#p-texto').value.trim()} ${$('#p-link').value}`;
+  const copiar = async (t) => { try { await navigator.clipboard.writeText(t); aviso('Copiado.'); } catch { aviso('Não deu para copiar.'); } };
+  const comDados = async (acao, corpo, feito) => { const r = await pedir(acao, corpo); if (r) { dados = { aba, r }; mudou(); aviso(feito); desenhar(); } };
   let aba = 'resumo', dados = null, busca = '', salto = 0, ficha = null, editar = null, pedido = 0;
 
   async function pedir(acao, corpo) {
@@ -140,7 +147,11 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       pedir: () => pedir('resumo'),
       html: (r) => {
         const t = r.totais, max = Math.max(1, ...r.dias.map((d) => d.rondas));
-        return `<div class="numeros">${caixaNumero(t.contas, 'contas')}${caixaNumero(t.ativasHoje, 'ativas hoje')}${caixaNumero(t.ativas7, 'ativas 7 dias')}</div>
+        const maxV = Math.max(1, ...r.dias.map((d) => d.visitantes));
+        return `<div class="numeros">${caixaNumero(r.hoje.visitante ?? 0, 'visitantes hoje')}${caixaNumero(r.semana.visitante ?? 0, 'em 7 dias*')}${caixaNumero(r.online, 'online agora')}</div>
+          <b>Visitantes por dia (14 dias)</b><div class="grafico">${r.dias.map((d) => `<i style="height:${Math.round((100 * d.visitantes) / maxV)}%" title="${d.dia}: ${d.visitantes}"></i>`).join('')}</div>
+          <p class="nota centro">Máximo num dia: ${Math.max(...r.dias.map((d) => d.visitantes))}. *Quem volta em dias diferentes conta uma vez por dia. «Online agora» são só os que têm sessão iniciada. A tua conta não conta.</p>
+          <div class="numeros">${caixaNumero(t.contas, 'contas')}${caixaNumero(t.ativasHoje, 'ativas hoje')}${caixaNumero(t.ativas7, 'ativas 7 dias')}</div>
           <div class="numeros">${caixaNumero(euros(t.receita), 'vendido')}${caixaNumero(t.compras, 'compras')}${caixaNumero(r.salas, 'salas abertas')}</div>
           <table class="odds"><tr><th></th><th>Hoje</th><th>7 dias</th><th>30 dias</th></tr>${CHAVES.map(([k, n]) => `<tr><th>${n}</th><td>${r.hoje[k] ?? 0}</td><td>${r.semana[k] ?? 0}</td><td>${r.mes[k] ?? 0}</td></tr>`).join('')}</table>
           <b>Rondas por dia (14 dias)</b><div class="grafico">${r.dias.map((d) => `<i style="height:${Math.round((100 * d.rondas) / max)}%" title="${d.dia}: ${d.rondas}"></i>`).join('')}</div>
@@ -149,6 +160,42 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           ${botao('adminCopia', '💾 Descarregar cópia de segurança', 'ouro')}
           <p class="nota centro">Guarda o ficheiro num sítio teu (tem os emails dos jogadores, não o partilhes). Faz uma de vez em quando.</p>`;
       },
+    },
+    mensagens: {
+      pedir: () => pedir('mensagens'),
+      html: (r) => `<div class="linha-admin"><b>Nova mensagem</b>
+          <input class="campo" id="m-para" type="email" placeholder="Para quem? (vazio = toda a gente)" value="${esc(para)}">
+          <input class="campo" id="m-titulo" maxlength="50" placeholder="Título">
+          <textarea class="campo area" id="m-texto" rows="4" maxlength="500" placeholder="Mensagem"></textarea>
+          <small>Oferta (opcional)</small>
+          <input class="campo" id="m-moedas" inputmode="numeric" placeholder="Moedas">
+          <select class="campo" id="m-caixa"><option value="">Sem caixa</option>${Object.entries(CAIXAS).map(([id, c]) => `<option value="${id}">${esc(c.nome)}</option>`).join('')}</select>
+          <select class="campo" id="m-item"><option value="">Sem item</option>${ITENS.filter((i) => !i.premio).map((i) => `<option value="${i.id}">${esc(i.nome)}</option>`).join('')}</select>
+          <label class="linha"><span>Fica durante</span><input class="campo curto" id="m-dias" inputmode="numeric" value="14"><span>dias</span></label>
+          <label class="linha"><input type="checkbox" id="m-push" checked> Avisar também no telemóvel (quem ligou as notificações)</label>
+          ${botao('adminEnviarMensagem', 'Enviar', 'ouro')}</div>
+        ${r.mensagens.map((m) => `<div class="linha-admin"><b>${esc(m.titulo)}</b><small>${new Date(m.quando).toLocaleDateString('pt-PT')} · ${m.destino ? esc(m.destino) : 'toda a gente'}${m.expira < Date.now() ? ' · terminou' : ''}</small><p>${esc(m.texto)}</p>
+          ${m.oferta ? `<small>${esc(textoOferta(m.oferta))} · ${m.recebidas} receberam</small>` : ''}<small>${m.lidas} leram</small>${botao('adminApagarMensagem', 'Apagar', '', `data-v="${esc(m.id)}"`)}</div>`).join('')}
+        <p class="nota">«Toda a gente» são as contas que já existem no momento do envio. Apagar uma mensagem não tira o que já foi recebido.</p>`,
+    },
+    manutencao: {
+      pedir: () => pedir('manutencao'),
+      html: ({ manutencao: m }) => `<div class="linha-admin"><b>${m.ligada ? '🔴 Em manutenção agora' : m.de && m.ate > Date.now() ? (m.de <= Date.now() ? '🔴 Em manutenção (marcada)' : '🟡 Marcada') : '🟢 Site a funcionar'}</b>
+          <input class="campo" id="man-texto" maxlength="200" placeholder="O que dizer às pessoas (opcional)" value="${esc(m.texto)}">
+          <small>Marcar para mais tarde (avisa com até 48 horas de antecedência)</small>
+          <label class="data">Começa<input class="campo" id="man-de" type="datetime-local" value="${paraCampo(m.de)}"></label>
+          <label class="data">Acaba<input class="campo" id="man-ate" type="datetime-local" value="${paraCampo(m.ate)}"></label>
+          ${botao('adminMarcarManutencao', 'Guardar marcação', 'ouro')}
+          ${m.ligada ? botao('adminManutencao', 'Desligar manutenção', 'ouro', 'data-on=""') : botao('adminManutencao', 'Pôr em manutenção agora', '', 'data-on="1"')}
+          ${m.de ? botao('adminDesmarcar', 'Cancelar a marcação') : ''}</div>
+        <p class="nota">Em manutenção, só tu consegues usar o site. Quem o tiver aberto vê o aviso em cerca de 2 minutos. A imagem do ecrã troca-se em Itens.</p>`,
+    },
+    partilhar: {
+      pedir: () => pedir('resumo'),
+      html: (r) => `<div class="linha-admin"><b>Link para partilhar</b><input class="campo" id="p-link" readonly value="https://jogatana.com">
+          <textarea class="campo area" id="p-texto" rows="3">Jogos para jogar com amigos, no telemóvel e de graça 🎉 Experimentem:</textarea>
+          ${botao('adminCopiarLink', '📋 Copiar o link', 'ouro')}${botao('adminCopiarTexto', 'Copiar texto e link')}${botao('adminWhatsApp', 'Enviar no WhatsApp')}${navigator.share ? botao('adminPartilharOutro', 'Partilhar noutra aplicação') : ''}</div>
+        <p class="nota centro">Visitantes de hoje: ${r.hoje.visitante ?? 0} · em 7 dias: ${r.semana.visitante ?? 0}</p>`,
     },
     denuncias: {
       pedir: () => pedir('denuncias'),
@@ -285,6 +332,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       + grupo('Packs da loja', 'Imagem ao largo no cimo de cada pack.', PACKS.map((p) => cartao(`pack-${p.id}`, r.packs?.find((x) => x.id === p.id)?.nome ?? p.nome, null, '📦')).join(''))
       + grupo('Cartão de partilha', 'O fundo da imagem que se partilha no fim dos jogos. Imagem ao alto.', cartao('cartao', 'Fundo do cartão', null, '🖼️'))
       + grupo('Ícone das notificações', 'Quadrado. Aparece nas notificações do telemóvel.', cartao('notificacao', 'Ícone', 'img/icon-192.png'))
+      + grupo('Manutenção e mensagens', 'Imagem do ecrã de manutenção e das mensagens aos jogadores.', cartao('manutencao', 'Manutenção', IMG.logo) + cartao('mensagem', 'Mensagem', 'img/icon-192.png'))
       + grupo('Mão do gesto', 'A mão que mostra como deslizar. Com fundo transparente.', cartao('mao', 'Mão', 'img/mao.svg'));
   }
 
@@ -298,6 +346,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       <b>Desbloqueio completo</b><div class="linha">${botao('adminOferecer', 'Dar o Pack Tudo', 'ouro', 'data-v="tudo"')}</div>
       <b>Oferecer outro pack</b><div class="linha">${['arranque', 'noite', 'palavras'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>
       <b>Compras</b>${f.compras.length ? f.compras.map((c) => `<p class="nota">${new Date(c.quando).toLocaleDateString('pt-PT')} · ${esc(c.pack)} · ${c.devolvida !== undefined ? 'devolvida' : c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>'}
+      ${botao('adminEscrever', '📬 Enviar mensagem', 'ouro')}
       <div class="linha">${botao('adminMudarNome', 'Apagar o nome')}${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`);
   }
 
@@ -346,6 +395,26 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
 
   const ACOES = {
     adminNada: () => {},
+    adminEnviarMensagem: async () => {
+      const quem = $('#m-para').value.trim(), moedas = Number($('#m-moedas').value) || 0;
+      if (!(await confirmar(quem ? `Enviar a ${quem}?` : 'Enviar a toda a gente?'))) return;
+      const corpo = { para: quem, titulo: $('#m-titulo')?.value, texto: $('#m-texto')?.value, moedas, caixa: $('#m-caixa')?.value, item: $('#m-item')?.value, dias: Number($('#m-dias')?.value), notificar: $('#m-push')?.checked };
+      para = '';
+      comDados('enviarmensagem', corpo, 'Mensagem enviada.');
+    },
+    adminApagarMensagem: async (d) => { if (await confirmar('Apagar esta mensagem?')) comDados('apagarmensagem', { id: d.v }, 'Apagada.'); },
+    adminEscrever: () => { para = ficha.email; ficha = null; aba = 'mensagens'; desenhar(); },
+    adminManutencao: async (d) => {
+      const texto = $('#man-texto').value, m = dados.r.manutencao;
+      if (d.on && !(await confirmar('Pôr o site em manutenção agora? Só tu o consegues usar.'))) return;
+      comDados('guardarmanutencao', { ligada: !!d.on, texto, de: d.on ? m.de : null, ate: d.on ? m.ate : null }, d.on ? 'Manutenção ligada.' : 'Manutenção desligada.');
+    },
+    adminMarcarManutencao: () => comDados('guardarmanutencao', { ligada: dados.r.manutencao.ligada, texto: $('#man-texto').value, de: doCampo('#man-de'), ate: doCampo('#man-ate') }, 'Guardado.'),
+    adminDesmarcar: () => comDados('guardarmanutencao', { ligada: dados.r.manutencao.ligada, texto: $('#man-texto').value, de: null, ate: null }, 'Marcação cancelada.'),
+    adminCopiarLink: () => copiar($('#p-link').value),
+    adminCopiarTexto: () => copiar(mensagem()),
+    adminWhatsApp: () => window.open(`https://wa.me/?text=${encodeURIComponent(mensagem())}`, '_blank', 'noopener'),
+    adminPartilharOutro: () => navigator.share({ text: mensagem() }).catch(() => {}),
     adminFisica: async (d) => { if (d.v === 'todos' && !(await confirmar('Mostrar os produtos a toda a gente? As compras são a sério.'))) return; fisica('guardarfisica', { modo: d.v }); },
     adminPortes: () => fisica('guardarfisica', { portes: centimos($('#portes').value) }),
     adminProduto: (d) => fisica('guardarproduto', { id: d.v, nome: $(`#pn-${d.v}`).value, desc: $(`#pd-${d.v}`).value, preco: centimos($(`#pp-${d.v}`).value), item: $(`#pi-${d.v}`).value, ativo: !!d.on }),

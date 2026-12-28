@@ -21,7 +21,13 @@ export function criarNucleo({ armazem, email, difundir, exigeConta = false, adia
       try { corpo = JSON.parse(texto); } catch { return resposta(400, erro('Pedido inválido.')); }
       if (!corpo || typeof corpo !== 'object') return resposta(400, erro('Pedido inválido.'));
       // as salas respondem sempre 200: o telemóvel lê o que vier
-      if (op === 'sala') return resposta(200, await sala(corpo, ip));
+      if (op === 'sala') {
+        if (['criar', 'entrar'].includes(corpo.t) && (await contas.emManutencao())) {
+          const c = corpo.sessao ? await contas.utilizador(corpo.sessao) : null;
+          if (!c || !contas.eAdmin(c)) return resposta(200, erro('A Jogatana está em manutenção. Volta daqui a pouco.'));
+        }
+        return resposta(200, await sala(corpo, ip));
+      }
       const r = await contas.executar(op, corpo, ip);
       return resposta(r.erro ? 400 : 200, r);
     } catch (e) {

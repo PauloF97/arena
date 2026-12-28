@@ -10,6 +10,8 @@ import { CATEGORIAS } from './words.js';
 import { criarLoja, figura, nomeTitulo } from './loja.js';
 import { PACKS } from './catalogo.js';
 import { criarAmigos } from './amigos.js';
+import { criarMensagensJogador } from './mensagens.js';
+import { criarEstado } from './estado.js';
 import { BARALHOS } from './testa-palavras.js';
 import { CARTAS } from './grupo-cartas.js';
 
@@ -52,7 +54,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function definir(c, s = sessao) {
     conta = c; sessao = c ? s : null;
     guardar('conta', conta); guardar('sessao', sessao);
-    if (!c) { loja?.esquecer(); amigos?.esquecer(); premium = []; baralhos = []; trancados = []; guardar('trancados', null); guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
+    if (!c) { loja?.esquecer(); amigos?.esquecer(); caixaCorreio?.esquecer(); premium = []; baralhos = []; trancados = []; guardar('trancados', null); guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
@@ -62,7 +64,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
   }
   let tipoSugestao = 'ideia';
-  const HUB = ['hub', 'perfil', 'caixas', 'loja', 'produtos', 'mercado', 'trocas'];
+  const HUB = ['hub', 'perfil', 'caixas', 'loja', 'produtos', 'mercado', 'trocas', 'mensagens'];
   // chegaram dados novos: redesenha sem saltos e sem piscar
   function refrescar() {
     if (!HUB.includes(E.ecra) || $('#folha').innerHTML) return;
@@ -72,7 +74,9 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   }
   async function lerConfig() {
     const r = await api('config');
-    if (r.erro || r.v === cfg.v) return;
+    if (r.erro) return;
+    estado.aplicar(r.manutencao);
+    if (r.v === cfg.v) return;
     cfg = r; guardar('cfg', cfg); aplicarPacks();
     if (conta && ler('chave') !== chaveDe(conta)) carregarPalavras();
     refrescar();
@@ -84,6 +88,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (r.erro) return;
     definir(r.conta);
     refrescar();
+    caixaCorreio.atualizar();
   }
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; if (E.ecra === 'hub') ir('hub'); });
 
@@ -91,7 +96,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   const moedas = () => `<span class="moedas">🪙 ${conta?.moedas ?? 0}</span>`;
   const NAV = [['hub', '🎮', 'Jogos'], ['caixas', '🎁', 'Caixas'], ['loja', '🛍️', 'Loja'], ['perfil', '🙂', 'Perfil']];
   const nav = (atual) => `<nav class="barra-nav">${NAV.map(([id, ic, n]) => {
-    const marca = id === 'caixas' && conta && Object.values(conta.caixas).some(Boolean) ? '<u></u>' : '';
+    const marca = id === 'caixas' && conta && Object.values(conta.caixas).some(Boolean) ? '<u></u>' : id === 'perfil' && caixaCorreio?.porVer() ? '<i></i>' : '';
     return `<button class="${id === atual ? 'on' : ''}" data-a="nav" data-v="${id}"><span>${ic}${marca}</span>${n}</button>`;
   }).join('')}</nav>`;
   const instalada = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
@@ -100,7 +105,11 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   const amigos = criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api, cabecalho, definir, conta: () => (conta?.porAtivar ? null : conta),
     aoMudar: () => { if (E.ecra === 'hub') refrescar(); }, entrarNaSala: entrarPorConvite, nomeTitulo, trocar: (t) => loja.abrirTroca(t) });
 
+  const caixaCorreio = criarMensagensJogador({ E, ecra, ir, aviso, confirmar, api, cabecalho, definir, conta: () => (conta?.porAtivar ? null : conta), aoMudar: () => { if (E.ecra === 'hub' || E.ecra === 'perfil') refrescar(); } });
+  const estado = criarEstado({ api, config: () => cfg, conta: () => conta, reler: () => { lerConfig(); caixaCorreio.atualizar(); } });
+
   const ECRAS = {
+    ...caixaCorreio.ECRAS,
     ...loja.ECRAS,
     ...amigos.ECRAS,
     hub() {
@@ -187,6 +196,8 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <div class="pilula nome"><input id="nomePerfil" maxlength="14" value="${esc(conta.nome)}" aria-label="Nome de jogador"><button class="ligacao" data-a="gravarNome">Guardar</button></div>
         ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}
         <button class="btn claro" data-a="amigos">👥 Amigos${conta.nAmigos ? ` (${conta.nAmigos})` : ''}${conta.nPedidos ? ` <span class="bolha">${conta.nPedidos}</span>` : ''}</button>
+        ${botao('mensagens', `📬 Mensagens${caixaCorreio.porVer() ? ` <span class="bolha">${caixaCorreio.porVer()}</span>` : ''}`, 'claro')}
+        ${botao('amigoPartilhar', '📣 Partilhar a Jogatana', 'fantasma')}
         ${loja.resumoPerfil(conta)}
         ${loja.verProdutos() ? botao('codigo', '🎟️ Tenho um código', 'fantasma') : ''}
         ${botao('definicoes', '⚙️ Privacidade e notificações', 'fantasma')}
@@ -252,6 +263,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   }
 
   const ACOES = {
+    ...caixaCorreio.ACOES,
     ...loja.ACOES,
     ...amigos.ACOES,
     reenviar: async () => { const r = await api('reenviar'); aviso(r.erro ?? 'Enviámos outro código.'); },
@@ -288,7 +300,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function pedirConta(para) { destino = para; aba = 'criar'; ir('conta'); }
   const voltar = () => {
     if (E.ecra === 'admin') { if (!painel?.voltar()) ir('perfil'); return; }
-    if (E.ecra === 'sugestao' || E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos' || E.ecra === 'definicoes') ir('perfil');
+    if (E.ecra === 'sugestao' || E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos' || E.ecra === 'definicoes' || E.ecra === 'mensagens') ir('perfil');
     else if (E.ecra === 'amigo') ir('amigos');
     else if (E.ecra === 'colecoes') ir('armario');
     else if (E.ecra === 'codigo') ir(loja.voltarCodigo());

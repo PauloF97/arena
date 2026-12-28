@@ -1,5 +1,5 @@
 // O que cada pessoa escolheu mostrar e receber. Sem escolha, vale o valor daqui.
-export const PRIVACIDADE = { inventario: true, online: true, soAmigos: false, pedidos: true, n_convites: true, n_amigos: true, n_trocas: true, n_admin: true };
+export const PRIVACIDADE = { inventario: true, online: true, soAmigos: false, pedidos: true, n_convites: true, n_amigos: true, n_trocas: true, n_admin: true, n_avisos: true };
 export const privacidade = (dados) => ({ ...PRIVACIDADE, ...dados?.priv });
 // há sinal da aplicação aberta há menos de 2 minutos e meio
 export const ONLINE_MS = 150_000;

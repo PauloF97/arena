@@ -871,6 +871,7 @@ async function abrirAviso(para, sala) {
   folha(null, false);
   if (paraSala) return entrarPorConvite(sala);
   if (para === 'amigos') return ACOES.amigos();
+  if (para === 'mensagens') return ir('mensagens');
   if (para === 'trocas' || para === 'mercado') return ACOES.irLoja({ v: para });
   ir('hub');
 }

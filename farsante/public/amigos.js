@@ -134,7 +134,8 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
       <h2>Notificações</h2><div class="opcoes-lista">${aparelho}
         ${s('n_convites', 'Convites para jogar', 'Quando um amigo te chama para uma sala.')}
         ${s('n_amigos', 'Amigos', 'Pedidos de amizade e amigos novos.')}
-        ${s('n_trocas', 'Trocas e mercado', 'Propostas, trocas feitas e vendas.')}</div>
+        ${s('n_trocas', 'Trocas e mercado', 'Propostas, trocas feitas e vendas.')}
+        ${s('n_avisos', 'Avisos e ofertas da Jogatana', 'Novidades e prendas enviadas pela equipa.')}</div>
       <h2>Pessoas bloqueadas</h2><div id="bloqueados"><p class="centro nota">A ver…</p></div>`);
     pintarBloqueados();
   }
@@ -165,7 +166,7 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
   async function partilharLigacao() {
     const url = ligacaoDe(dados?.codigo ?? conta().codigo);
     try {
-      if (navigator.share) await navigator.share({ title: 'Jogatana', text: 'Anda jogar comigo na Jogatana!', url });
+      if (navigator.share) await navigator.share({ title: 'Jogatana', text: 'Anda jogar comigo na Jogatana! Jogos para jogar com amigos, no telemóvel:', url });
       else { await navigator.clipboard.writeText(url); aviso('Ligação copiada.'); }
     } catch (e) { if (e.name !== 'AbortError') aviso(url); }
   }

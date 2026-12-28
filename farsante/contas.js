@@ -13,6 +13,7 @@ import { PACKS, ITEM, conteudoDoPack, precoPara, MAX_FAVORITOS } from './public/
 import * as mercado from './mercado.js';
 import { criarAmigos } from './amigos.js';
 import { criarNotificacoes } from './notificacoes.js';
+import { criarMensagens, emManutencao, SEM_MANUTENCAO } from './mensagens.js';
 import { privacidade } from './privacidade.js';
 import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
@@ -58,6 +59,8 @@ export function emMemoria(ficheiro = null) {
     async gravarPass(id, pass) { const c = contas.get(id); if (c) Object.assign(c, { pass, sessoes: [] }); gravarTudo(); },
     async porSessao(h) { return copia([...contas.values()].find((c) => c.sessoes.includes(h))); },
     async gravar(id, { nome, avatar, sessoes }) { const c = contas.get(id); if (c) Object.assign(c, { nome, avatar, sessoes }); gravarTudo(); },
+    async online() { const agora = Date.now(); return [...contas.values()].filter((c) => agora - (c.dados.online ?? 0) < 150_000).length; },
+    async comPush() { return [...contas.values()].filter((c) => c.dados.push?.length).map((c) => c.id); },
     async somar(id, { vitoria, impostor }) { const c = contas.get(id); if (c) { c.jogos++; c.vitorias += vitoria ? 1 : 0; c.impostor += impostor ? 1 : 0; } gravarTudo(); },
     async apagar(id) { contas.delete(id); gravarTudo(); },
     async salaLer(codigo) { return structuredClone(salas.get(codigo) ?? null); },
@@ -157,6 +160,8 @@ export function noSupabase({ url, chave, segredo }) {
     porCodigo: (codigo) => rpc('por_codigo', { p_codigo: codigo }),
     gravarDados: (id, dados, versao) => rpc('gravar_dados', { p_id: id, p_dados: dados, p_versao: versao }),
     gravar: (id, { nome, avatar, sessoes }) => rpc('gravar', { p_id: id, p_nome: nome, p_avatar: avatar, p_sessoes: sessoes }),
+    online: () => rpc('online'),
+    comPush: () => rpc('com_push'),
     somar: (id, { vitoria, impostor }) => rpc('somar', { p_id: id, p_vitoria: vitoria, p_impostor: impostor }),
     apagar: (id) => rpc('apagar', { p_id: id }),
     salaLer: (codigo) => rpc('sala_ler', { p_codigo: codigo }),
@@ -378,7 +383,19 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     return r;
   }
 
-  const administracao = criarAdministracao({ armazem, gestao, mutar, esquecer, abertas: () => armazem.salasContar() });
+  // avisa no telemóvel quem escolheu receber (de 20 em 20, sem atrasar o painel)
+  async function avisarTodos(ids, aviso) {
+    const lista = ids ?? (await armazem.comPush());
+    adiar((async () => {
+      for (let i = 0; i < lista.length; i += 20) {
+        await Promise.all(lista.slice(i, i + 20).map(async (id) => {
+          const c = await armazem.porId(id);
+          if (c && privacidade(c.dados).n_avisos) await notificacoes.mandar(id, aviso);
+        }));
+      }
+    })().catch((e) => console.error('push:', e.message)));
+  }
+  const administracao = criarAdministracao({ armazem, gestao, mutar, esquecer, avisarTodos, abertas: () => armazem.salasContar() });
 
   const erros = criarErros({ armazem, demais });
   const OPS = {
@@ -388,6 +405,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     ...amigos.OPS,
     ...moderacao.OPS,
     ...notificacoes.OPS,
+    ...criarMensagens({ gestao, utilizador, mutar, demais, publico }).OPS,
     // responde sempre o mesmo, exista a conta ou não
     async recuperar({ email: para }, ip) {
       if (!email.ligado()) return erro('A recuperação por email ainda não está ligada.');
@@ -613,7 +631,16 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     erros,
     porId: (id) => armazem.porId(id),
     existe: (op) => Object.hasOwn(OPS, op),
-    executar: (op, corpo, ip) => OPS[op](corpo, ip),
+    executar: async (op, corpo, ip) => {
+      // em manutenção só passa o essencial; o administrador continua a poder usar tudo
+      if (!SEM_MANUTENCAO.includes(op) && emManutencao(await gestao.ler())) {
+        const c = await utilizador(corpo.sessao);
+        if (!c || !eAdmin(c)) return { erro: 'A Jogatana está em manutenção. Volta daqui a pouco.', manutencao: true };
+      }
+      return OPS[op](corpo, ip);
+    },
+    eAdmin,
+    emManutencao: async () => emManutencao(await gestao.ler()),
     premiar: async (id, vitoria, extra) => {
       const r = (await mutar(id, (d) => eco.premiarRonda(d, vitoria, Date.now(), extra)))?.r, extraCaixa = await amigos.primeiraRonda(id);
       return r && extraCaixa ? { ...r, caixas: [...r.caixas, extraCaixa.caixa] } : r;

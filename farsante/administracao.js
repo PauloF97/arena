@@ -4,6 +4,7 @@ import * as eco from './economia.js';
 import { MODOS, fisicaDe, novoCodigo } from './produtos.js';
 import { conteudoDoPack, CAIXAS, ITEM, ITENS, PACKS, CATS_PREMIUM, COLECOES } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
+import { acoesMensagens } from './mensagens.js';
 import { CATEGORIAS } from './public/words.js';
 import { SONS } from './public/sons.js';
 
@@ -16,7 +17,7 @@ const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}
   // itens das caixas e packs com imagem (os títulos são texto)
   ...ITENS.filter((i) => i.tipo !== 'titulo').map((i) => `${i.tipo}-${i.id}`),
   // o resto das imagens da aplicação (os baralhos confirmam-se à parte, porque se criam no painel)
-  'logo', 'mao', 'cartao', 'notificacao', 'intro-1', 'intro-2', 'intro-3', 'modo-classico', 'modo-desenho', 'modo-perguntas',
+  'logo', 'mao', 'cartao', 'notificacao', 'manutencao', 'mensagem', 'intro-1', 'intro-2', 'intro-3', 'modo-classico', 'modo-desenho', 'modo-perguntas',
   ...[...new Set([...CATEGORIAS, ...CATS_PREMIUM].map((c) => `cat-${c.id}`))],
   ...PACKS.map((p) => `pack-${p.id}`), ...COLECOES.map((c) => `colecao-${c.id}`)];
 const MAX_FOTO = 300_000;
@@ -46,7 +47,7 @@ function lerFoto(imagem) {
 const dia = (antes = 0) => new Date(Date.now() - antes * 86_400_000).toISOString().slice(0, 10);
 const inteiro = (x, min, max) => (Number.isInteger(x) && x >= min && x <= max ? x : null);
 
-export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }) {
+export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, avisarTodos }) {
   async function ficha(id) {
     const c = await armazem.porId(id);
     if (!c) return erro('Essa conta já não existe.');
@@ -79,6 +80,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
   const limpo = (x, n) => String(x ?? '').replace(/[<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 
   const ACOES = {
+    ...acoesMensagens({ armazem, gestao, avisarTodos }),
     fisica,
     async guardarfisica({ modo, portes }) {
       if (portes !== undefined && inteiro(portes, 0, 5000) === null) return erro('Os portes têm de ser entre 0 e 50 €.');
@@ -139,10 +141,10 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
       return ficha(c.id);
     },
     async resumo() {
-      const [totais, linhas] = await Promise.all([armazem.totais(), armazem.estatLer(dia(29))]);
+      const [totais, linhas, online] = await Promise.all([armazem.totais(), armazem.estatLer(dia(29)), armazem.online()]);
       const somar = (desde) => linhas.filter((l) => l.dia >= desde).reduce((o, l) => ({ ...o, [l.chave]: (o[l.chave] ?? 0) + Number(l.n) }), {});
-      const dias = [...Array(14)].map((_, i) => { const x = dia(13 - i); return { dia: x, rondas: linhas.filter((l) => l.dia === x && l.chave.startsWith('ronda_')).reduce((t, l) => t + Number(l.n), 0) }; });
-      return { totais, hoje: somar(dia()), semana: somar(dia(6)), mes: somar(dia(29)), dias, salas: await abertas() };
+      const dias = [...Array(14)].map((_, i) => { const x = dia(13 - i); return { dia: x, visitantes: linhas.filter((l) => l.dia === x && l.chave === 'visitante').reduce((t, l) => t + Number(l.n), 0), rondas: linhas.filter((l) => l.dia === x && l.chave.startsWith('ronda_')).reduce((t, l) => t + Number(l.n), 0) }; });
+      return { totais, hoje: somar(dia()), semana: somar(dia(6)), mes: somar(dia(29)), dias, online, salas: await abertas() };
     },
     async jogadores({ q, salto }) {
       return armazem.listar(String(q ?? '').trim().slice(0, 60), inteiro(salto, 0, 1_000_000) ?? 0);
