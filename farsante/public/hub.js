@@ -19,6 +19,7 @@ export const JOGOS = [
   { id: 'nunca', nome: 'Eu Nunca', lema: 'Confessa… ou perde uma vida', capa: IMG.jogos.nunca, etiquetas: ['2 a 20', 'confissões'] },
   { id: 'provavel', nome: 'Quem É Mais Provável', lema: 'O grupo vota e ninguém escapa', capa: IMG.jogos.provavel, etiquetas: ['3 a 20', 'votação'] },
   { id: 'numero', nome: 'Adivinha o Número', lema: 'Pergunta e descobre o teu número', capa: IMG.jogos.numero, etiquetas: ['2 jogadores', 'duelo'] },
+  { id: 'stop', nome: 'Stop', lema: 'Uma letra e muitas palavras, contra o relógio', capa: IMG.jogos.stop, etiquetas: ['2 a 20', 'um telemóvel cada'] },
 ];
 
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
@@ -112,7 +113,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
         <p class="lema">Jogos para jogar com amigos</p>${amigos.faixa()}${recado}${prenda}${cfg.jogos.noite === false ? '' : `<button class="noite-cartao ${cfg.capas?.noite ? 'com-foto' : ''}" data-a="jogar" data-id="noite">${cfg.capas?.noite ? `<img src="${esc(cfg.capas.noite)}" alt="Noite de Jogos">` : '<span>🌙</span><div><b>Noite de Jogos</b><small>Vários jogos, um campeão</small></div><i>Jogar</i>'}</button>`}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div></div>
-        <footer>${dica}<p class="centro nota saber">Como se joga: <a href="/jogos/farsante/">Farsante</a> · <a href="/jogos/na-testa/">Na Testa</a> · <a href="/jogos/eu-nunca/">Eu Nunca</a> · <a href="/jogos/quem-e-mais-provavel/">Mais Provável</a> · <a href="/jogos/adivinha-o-numero/">Adivinha o Número</a></p><button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
+        <footer>${dica}<p class="centro nota saber">Como se joga: <a href="/jogos/farsante/">Farsante</a> · <a href="/jogos/na-testa/">Na Testa</a> · <a href="/jogos/eu-nunca/">Eu Nunca</a> · <a href="/jogos/quem-e-mais-provavel/">Mais Provável</a> · <a href="/jogos/adivinha-o-numero/">Adivinha o Número</a> · <a href="/jogos/stop/">Stop</a></p><button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
     },
     conta() {
       if (conta) return ECRAS.perfil();

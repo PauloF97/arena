@@ -2,7 +2,7 @@
 import { ITENS, ITEM, TIPOS, RARIDADES, VENDA, PRECOS, TAXA, PACKS, CONQUISTAS, MAX_FAVORITOS, nivel, xpDoNivel } from './catalogo.js';
 import { filtroNovo, filtrar, grelha, barra, ligarBarra, casa } from './inventario.js';
 
-const NOMES_JOGOS = { farsante: 'Farsante', testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Mais Provável' };
+const NOMES_JOGOS = { farsante: 'Farsante', testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Mais Provável', stop: 'Stop' };
 const MAX_LADO = 6;
 const copias = (c, id) => (c.troc[id] ?? 0) + (c.fixo.includes(id) ? 1 : 0);
 export const abasLoja = (on) => `<div class="abas">${[['loja', 'Packs'], ['mercado', 'Mercado'], ['trocas', 'Trocas']].map(([v, n]) => `<button class="${on === v ? 'on' : ''}" data-a="irLoja" data-v="${v}">${n}</button>`).join('')}</div>`;

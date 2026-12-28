@@ -19,7 +19,7 @@ Ainda não é para publicar nas lojas: fica para o futuro. Mas cada atualizaçã
 
 | Exigência | Onde está |
 |---|---|
-| Filtro de linguagem ofensiva | `moderacao.js` (nomes, conversa, pistas, respostas, perguntas, baralhos criados) |
+| Filtro de linguagem ofensiva | `moderacao.js` (nomes, conversa, pistas, respostas, perguntas, baralhos criados, Stop) |
 | Denunciar | salas (nome do jogador ou 🚩 na conversa), perfil do amigo, pedidos, trocas |
 | Bloquear e desbloquear | os mesmos sítios; lista em Perfil → Privacidade |
 | Responder às denúncias | painel → Denúncias (mudar nome, bloquear, apagar) |

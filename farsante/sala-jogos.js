@@ -1,9 +1,11 @@
+import { STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, LETRAS, nomeCat, respostaServe } from './public/stop.js';
 import { censurar } from './moderacao.js';
 // Os jogos de sala em que cada um joga no seu telemóvel: Eu Nunca, Quem É Mais Provável,
 // Na Testa e Adivinha o Número. Funções puras sobre o estado da sala, como em sala.js.
 // A partida está em s.m; os jogadores da partida são identificados pelo id (s.m.ids).
-export const JOGOS_SALA = { farsante: { nome: 'Farsante', min: 3 }, nunca: { nome: 'Eu Nunca', min: 2 }, provavel: { nome: 'Quem É Mais Provável', min: 3 }, testa: { nome: 'Na Testa', min: 2 }, numero: { nome: 'Adivinha o Número', min: 2 } };
+export const JOGOS_SALA = { farsante: { nome: 'Farsante', min: 3 }, nunca: { nome: 'Eu Nunca', min: 2 }, provavel: { nome: 'Quem É Mais Provável', min: 3 }, testa: { nome: 'Na Testa', min: 2 }, numero: { nome: 'Adivinha o Número', min: 2 }, stop: { nome: 'Stop', min: 2 } };
 export const SEGUNDOS_RESPOSTA = 45, MIN_PARA_PREMIO_MS = 90_000;
+const MS_LETRA = 3500, MS_ACABAR = 5000, MS_GUARDAR = 2500, MS_VALIDAR = 60_000;
 const EMOJIS = ['😂', '😮', '🔥', '👏', '🤔', '😈', '❤️', '💀'];
 
 export const simples = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -12,6 +14,21 @@ export const pontuar = (brutos) => brutos.map((v) => (v > 0 ? Math.max(0, 3 - br
 const um = (v, lista, defeito) => (lista.includes(v) ? v : defeito);
 const ids = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string' && x.length <= 40).slice(0, 20) : []);
 
+const catsStop = (l) => {
+  const vistas = new Set(), c = [];
+  for (const x of ids(l)) {
+    let cat = Object.hasOwn(STOP_CATS, x) ? x : null;
+    if (!cat && x[0] === '+') {
+      const nome = censurar(linha(x.slice(1), STOP_LETRAS_CAT));
+      if (nome.length >= 2) cat = `+${nome}`;
+    }
+    if (!cat || vistas.has(simples(nomeCat(cat)))) continue;
+    vistas.add(simples(nomeCat(cat))); c.push(cat);
+    if (c.length === STOP_MAX) break;
+  }
+  return c.length >= STOP_MIN ? c : [...STOP_DEFEITO];
+};
+
 export function opcoes(o = {}) {
   return {
     farsante: { longe: o.farsante?.longe === true },
@@ -19,6 +36,7 @@ export function opcoes(o = {}) {
     provavel: { rondas: um(o.provavel?.rondas, [5, 10, 15, 20], 10), decks: ids(o.provavel?.decks) },
     testa: { dur: um(o.testa?.dur, [30, 60, 90], 60), voltas: um(o.testa?.voltas, [1, 2, 3], 1), decks: ids(o.testa?.decks) },
     numero: { max: um(o.numero?.max, [50, 100, 1000], 100) },
+    stop: { cats: catsStop(o.stop?.cats), rondas: um(o.stop?.rondas, [3, 5, 8], 5), tempo: um(o.stop?.tempo, [60, 90, 120], 90) },
   };
 }
 
@@ -76,6 +94,35 @@ function palavraSeguinte(s, certo, ctx) {
 }
 const fimDaVez = (s) => { s.m.fase = 'resumo'; s.m.palavra = null; s.fim = null; };
 
+/* ---------- Stop ---------- */
+function rondaStop(s, ctx) {
+  const m = s.m, livres = [...LETRAS].filter((l) => !m.letras.includes(l));
+  m.letra = baralhar(livres)[0];
+  m.letras.push(m.letra);
+  m.n++; m.fase = 'letra'; m.resp = {}; m.parou = null; m.cat = 0; m.vetos = {}; m.vistos = [];
+  m.ronda = Object.fromEntries(m.ids.map((id) => [id, 0]));
+  s.fim = ctx.agora + MS_LETRA;
+}
+const respostas = (m, lista) => m.cats.map((_, i) => censurar(String(Array.isArray(lista) ? lista[i] ?? '' : '').replace(/\s+/g, ' ').trim().slice(0, 30)));
+
+// quanto vale cada resposta da categoria que se está a ver
+function avaliar(s) {
+  const m = s.m, todas = m.ids.map((id) => {
+    const texto = m.resp[id]?.[m.cat] ?? '', vetos = m.vetos[id] ?? [], outros = ativos(s).filter((x) => x !== id).length;
+    const serve = respostaServe(texto, m.letra);
+    const recusada = serve && outros > 0 && vetos.filter((x) => x !== id).length > outros / 2;
+    return { id, texto, vetos, serve, motivo: !texto ? 'vazio' : !serve ? 'letra' : recusada ? 'recusada' : null };
+  });
+  return todas.map((x) => ({ ...x, pts: x.motivo ? 0 : todas.filter((o) => !o.motivo && simples(o.texto) === simples(x.texto)).length > 1 ? 5 : 10 }));
+}
+function fecharCategoria(s, ctx) {
+  const m = s.m;
+  for (const x of avaliar(s)) { m.pontos[x.id] += x.pts; m.ronda[x.id] += x.pts; }
+  m.cat++; m.vetos = {}; m.vistos = [];
+  if (m.cat >= m.cats.length) { m.fase = 'parcial'; s.fim = null; } else s.fim = ctx.agora + MS_VALIDAR;
+}
+function pararStop(s, quem, ms, ctx) { s.m.fase = 'parou'; s.m.parou = quem; s.fim = ctx.agora + ms; }
+
 /* ---------- começo e fim ---------- */
 export function comecar(s, ctx) {
   const jogo = s.jogo, o = s.opc[jogo];
@@ -92,6 +139,7 @@ export function comecar(s, ctx) {
   if (jogo === 'nunca') { Object.assign(s.m, { total: o.rondas, vidas: Object.fromEntries(lista.map((id) => [id, o.vidas])) }); proximaCarta(s, ctx); }
   else if (jogo === 'provavel') { s.m.total = o.rondas; proximaCarta(s, ctx); }
   else if (jogo === 'testa') { s.m.voltas = o.voltas; s.m.dur = o.dur; vezTesta(s, 0, ctx); }
+  else if (jogo === 'stop') { Object.assign(s.m, { total: o.rondas, tempo: o.tempo, cats: [...o.cats], letras: [] }); rondaStop(s, ctx); }
   else {
     const a = 1 + Math.floor(Math.random() * o.max), b = 1 + Math.floor(Math.random() * (o.max - 1));
     Object.assign(s.m, { max: o.max, numeros: [a, b >= a ? b + 1 : b], vez: Math.floor(Math.random() * 2), fase: 'perguntar', hist: [], falhados: [[], []], vencedor: null });
@@ -100,11 +148,11 @@ export function comecar(s, ctx) {
 
 export function terminar(s, ctx) {
   const m = s.m, brutos = m.ids.map((id, i) => (m.jogo === 'nunca' ? m.vidas[id] : m.jogo === 'numero' ? (m.vencedor === i ? 1 : 0) : m.pontos[id]));
-  const jogou = m.jogo === 'testa' ? brutos.some(Boolean) || m.turno > 0 : m.jogo === 'numero' ? m.vencedor !== null : m.n >= 1;
+  const jogou = m.jogo === 'testa' ? brutos.some(Boolean) || m.turno > 0 : m.jogo === 'numero' ? m.vencedor !== null : m.jogo === 'stop' ? brutos.some(Boolean) : m.n >= 1;
   s.fase = 'fim'; s.fim = null;
   const noite = jogou ? (m.jogo === 'numero' ? brutos.map((v) => v * 3) : pontuar(brutos)) : brutos.map(() => 0);
   noite.forEach((p, i) => (s.noite[m.ids[i]] = (s.noite[m.ids[i]] ?? 0) + p));
-  const valor = (v) => (m.jogo === 'nunca' ? (v ? `${v} ${v === 1 ? 'vida' : 'vidas'}` : 'sem vidas') : m.jogo === 'provavel' ? `${v} ${v === 1 ? 'voto' : 'votos'}` : m.jogo === 'testa' ? `${v} ${v === 1 ? 'palavra' : 'palavras'}` : v ? 'acertou!' : 'não acertou');
+  const valor = (v) => (m.jogo === 'nunca' ? (v ? `${v} ${v === 1 ? 'vida' : 'vidas'}` : 'sem vidas') : m.jogo === 'provavel' ? `${v} ${v === 1 ? 'voto' : 'votos'}` : m.jogo === 'testa' ? `${v} ${v === 1 ? 'palavra' : 'palavras'}` : m.jogo === 'stop' ? `${v} pontos` : v ? 'acertou!' : 'não acertou');
   s.resultado = { jogo: m.jogo, linhas: m.ids.map((id, i) => ({ id, nome: m.nomes[id], bruto: brutos[i], valor: valor(brutos[i]), noite: noite[i], ...(m.numeros && { numero: m.numeros[i] }) })).sort((a, b) => b.bruto - a.bruto) };
   if (!jogou) return;
   // moedas e caixas só com 3 contas diferentes e um jogo que durou o suficiente
@@ -127,11 +175,18 @@ export function avancar(s, ctx) {
     const faltam = ativos(s).filter((id) => !(id in m.resp) && (m.jogo !== 'nunca' || m.vidas[id] > 0));
     if (m.fase === 'responder' && !faltam.length) revelar(s);
   } else if (m.jogo === 'testa' && m.fase !== 'resumo' && !ligado(s, m.quem)) vezTesta(s, m.turno + 1, ctx);
+  else if (m.jogo === 'stop' && m.fase === 'validar' && ativos(s).every((id) => m.vistos.includes(id))) fecharCategoria(s, ctx);
 }
 
 export function tempo(s, ctx) {
-  if (s.m.jogo === 'testa') fimDaVez(s);
-  else revelar(s);
+  const m = s.m;
+  if (m.jogo === 'testa') return fimDaVez(s);
+  if (m.jogo !== 'stop') return revelar(s);
+  if (m.fase === 'letra') { m.fase = 'escrever'; s.fim = ctx.agora + m.tempo * 1000; }
+  else if (m.fase === 'escrever') pararStop(s, null, MS_GUARDAR, ctx);
+  else if (m.fase === 'parou') { m.fase = 'validar'; s.fim = ctx.agora + MS_VALIDAR; }
+  else if (m.fase === 'validar') fecharCategoria(s, ctx);
+  else s.fim = null;
 }
 
 // mensagem de um jogador durante a partida; devolve true se mudou alguma coisa
@@ -153,6 +208,28 @@ export function mensagem(s, j, msg, ctx) {
     // com chamada de voz, quem dá as pistas é que confirma
     if (msg.t === 'certo' && m.fase === 'jogar' && !eu && i >= 0) { if (msg.p !== m.palavra) return false; palavraSeguinte(s, true, ctx); return true; }
     if (msg.t === 'avancar' && (manda || eu)) { if (m.fase === 'jogar') fimDaVez(s); else vezTesta(s, m.turno + 1, ctx); return true; }
+  } else if (m.jogo === 'stop') {
+    const aEscrever = i >= 0 && (m.fase === 'escrever' || m.fase === 'parou');
+    // o que se vai escrevendo guarda-se sem avisar os outros
+    if (msg.t === 'respostas' && aEscrever) { m.resp[j.id] = respostas(m, msg.r); return false; }
+    if (msg.t === 'stop' && aEscrever && m.fase === 'escrever') {
+      m.resp[j.id] = respostas(m, msg.r);
+      if (!m.resp[j.id].every((x) => respostaServe(x, m.letra))) return false;
+      pararStop(s, j.id, MS_ACABAR, ctx); return true;
+    }
+    if (m.fase === 'validar' && i >= 0 && msg.cat === m.cat) {
+      if (msg.t === 'veto') {
+        const autor = m.ids[msg.de];
+        if (!autor || autor === j.id) return false;
+        const sem = (m.vetos[autor] ?? []).filter((x) => x !== j.id);
+        m.vetos[autor] = msg.sim === true ? [...sem, j.id] : sem; return true;
+      }
+      if (msg.t === 'visto' && !m.vistos.includes(j.id)) { m.vistos.push(j.id); return true; }
+    }
+    if (msg.t === 'avancar' && manda) {
+      if (m.fase === 'validar') { fecharCategoria(s, ctx); return true; }
+      if (m.fase === 'parcial') { if (m.n >= m.total) terminar(s, ctx); else rondaStop(s, ctx); return true; }
+    }
   } else {
     const minha = i === m.vez;
     if (msg.t === 'perguntar' && m.fase === 'perguntar' && minha) {
@@ -191,6 +268,14 @@ export function vista(s, id, agora) {
     if (m.fase === 'jogar' && !eleAdivinha) v.palavra = m.palavra;
     if (m.fase === 'resumo' || (m.fase === 'jogar' && !eleAdivinha)) v.saidas = m.saidas;
     v.certas = m.saidas.filter((x) => x.certo).length;
+  } else if (m.jogo === 'stop') {
+    v.letra = m.letra; v.cats = m.cats.map(nomeCat); v.pontos = m.ids.map((x) => m.pontos[x]); v.ronda = m.ids.map((x) => m.ronda[x]);
+    // enquanto se escreve, cada um só recebe o que é seu
+    if (m.fase === 'escrever' || m.fase === 'parou') { v.minhas = m.resp[id] ?? []; v.parou = m.parou ? m.ids.indexOf(m.parou) : null; }
+    if (m.fase === 'validar') {
+      v.cat = m.cat; v.quantos = ativos(s).length; v.vistos = ativos(s).filter((x) => m.vistos.includes(x)).length; v.euVi = m.vistos.includes(id);
+      v.itens = avaliar(s).map((x, k) => ({ j: k, texto: x.texto, pts: x.pts, motivo: x.motivo, podeVetar: x.serve, vetei: x.vetos.includes(id) }));
+    }
   } else {
     v.max = m.max; v.vez = m.vez; v.pergunta = m.fase === 'responder' ? m.pergunta : null; v.hist = m.hist; v.falhados = m.falhados;
     // cada um vê o número do outro, nunca o seu; quem assiste vê os dois

@@ -96,13 +96,15 @@ function entrarNoJogo() {
   $('#fechar').hidden = false;
 }
 function abrirJogo(id) {
-  if (!['farsante', 'testa', 'nunca', 'provavel', 'numero', 'noite'].includes(id)) return;
+  if (!['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'noite'].includes(id)) return;
   entrarNoJogo();
   ecraInteiro();
   E.jogo = id;
   noite.parar();
   if (id === 'noite') { if (!E.nomes[0]?.trim()) E.nomes[0] = hub.conta().nome; return ir('noite'); }
   if (id === 'testa') return ir('testa');
+  // o Stop só se joga com um telemóvel cada um
+  if (id === 'stop') return abrirOnline('hub');
   if (id === 'numero') {
     if (!E.nomes[0]?.trim()) E.nomes[0] = hub.conta().nome;
     return ir('numero');
@@ -540,14 +542,15 @@ function sairSala() {
 const depoisDaSala = () => ir(E.salaDe ?? 'jogadores');
 // «cada um no seu telemóvel», a partir de qualquer jogo
 function ecraOnline() {
-  ecra(null, 'grelha', `${topo('À distância')}<p class="centro grande">Cada um no seu telemóvel,<br>mesmo em casas diferentes.</p>
+  const s = E.jogo === 'stop';
+  ecra(null, 'grelha', `${s ? topo('Stop', botaoAjuda('stop')) : topo('À distância')}<p class="centro grande">Cada um no seu telemóvel,<br>${s ? 'juntos ou em casas diferentes.' : 'mesmo em casas diferentes.'}</p>
     <button class="cartao" data-a="criar"><img src="${avatar(2)}" alt=""><span><b>Criar uma sala</b><small>Sê o anfitrião e convida amigos</small></span><i>${icone('seta')}</i></button>
     <button class="cartao" data-a="irEntrar"><span class="qrmini">▦<em>7248</em></span><span><b>Entrar na sala</b><small>Escreve um código ou lê o QR</small></span><i>${icone('seta')}</i></button>
     <p class="centro nota">Dentro da sala há conversa e reações, e o anfitrião muda de jogo sem ninguém sair.</p>`);
 }
 function abrirOnline(origem) {
   E.origem = { ecra: origem, jogo: E.jogo };
-  E.jogo = ['nunca', 'provavel', 'testa', 'numero'].includes(E.jogo) ? E.jogo : 'farsante';
+  E.jogo = ['nunca', 'provavel', 'testa', 'numero', 'stop'].includes(E.jogo) ? E.jogo : 'farsante';
   ir('online');
 }
 
@@ -792,7 +795,7 @@ async function voltar() {
     return;
   }
   if (e === 'noite') return fecharJogo();
-  if (e === 'online') { E.jogo = E.origem.jogo; return ir(E.origem.ecra); }
+  if (e === 'online') { if (E.origem.ecra === 'hub') return fecharJogo(); E.jogo = E.origem.jogo; return ir(E.origem.ecra); }
   if (e === 'criar' || e === 'entrar') return ir(E.salaDe ?? 'jogadores');
   if (e.startsWith('testa')) { if (!(await testa.voltar())) fecharJogo(); return; }
   if (e.startsWith('grupo')) { if (!(await grupo.voltar())) fecharJogo(); return; }
@@ -914,7 +917,7 @@ if (/^\d{4}$/.test(convite ?? '')) {
   if (compra) hub.retornoDaCompra(compra);
   if (abrir) abrirAviso(abrir, busca.get('codigo'));
   if (/^[0-9a-f]{8}$/i.test(amigo ?? '')) hub.ligacaoDeAmigo(amigo.toUpperCase());
-  if (['farsante', 'testa', 'nunca', 'provavel', 'numero'].includes(pedido)) {
+  if (['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop'].includes(pedido)) {
     if (!hub.conta()) hub.pedirConta(pedido);
     else { history.pushState(null, ''); pedirEcra = true; abrirJogo(pedido); }
   }

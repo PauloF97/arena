@@ -1,0 +1,54 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { comecar, mensagem, tempo, avancar, vista, opcoes } from '../sala-jogos.js';
+import { STOP_DEFEITO } from '../public/stop.js';
+
+const sala = () => ({ jogo: 'stop', opc: opcoes({ stop: { cats: ['nome', 'animal', 'cor'], rondas: 3 } }), noite: {}, anfitriao: 'a', jogadores: ['a', 'b', 'c'].map((id) => ({ id, nome: id.toUpperCase(), ligado: true, conta: `c${id}`, chave: id })) });
+const eu = (s, id) => s.jogadores.find((j) => j.id === id);
+
+test('o Stop: escrever, parar, validar e pontuar', () => {
+  assert.deepEqual(opcoes({ stop: { cats: ['nome', 'x'] } }).stop.cats, STOP_DEFEITO);
+  const s = sala(), ctx = { agora: 1000, efeitos: [] };
+  const diz = (id, msg) => { const r = mensagem(s, eu(s, id), msg, ctx); if (r) avancar(s, ctx); return r; };
+  comecar(s, ctx);
+  assert.equal(s.m.fase, 'letra');
+  tempo(s, ctx);
+  const l = s.m.letra;
+  assert.equal(diz('a', { t: 'stop', r: [`${l}na`, '', ''] }), false, 'só para com tudo preenchido');
+  diz('b', { t: 'respostas', r: [`${l}na`, `${l}rso`, 'zzz'] });
+  assert.equal(vista(s, 'a').minhas[1], '', 'ninguém vê as respostas dos outros');
+  assert.equal(diz('a', { t: 'stop', r: [`${l}ná`, `${l}sga`, `${l}zul`] }), true);
+  assert.equal(s.m.fase, 'parou');
+  diz('c', { t: 'respostas', r: [`${l}to`, '', ''] });
+  tempo(s, ctx);
+  assert.equal(s.m.fase, 'validar');
+  const pts = () => vista(s, 'a').itens.map((x) => x.pts);
+  assert.deepEqual(pts(), [5, 5, 10], 'repetida vale 5 (sem contar acentos)');
+  diz('a', { t: 'veto', cat: 0, de: 2, sim: true });
+  assert.deepEqual(pts(), [5, 5, 10], 'um só 👎 em dois não chega');
+  diz('b', { t: 'veto', cat: 0, de: 2, sim: true });
+  assert.deepEqual(pts(), [5, 5, 0]);
+  assert.equal(diz('c', { t: 'veto', cat: 0, de: 2, sim: true }), false, 'não se vota na própria');
+  for (const id of ['a', 'b', 'c']) diz(id, { t: 'visto', cat: 0 });
+  assert.equal(s.m.cat, 1);
+  diz('a', { t: 'avancar' }); diz('a', { t: 'avancar' });
+  assert.equal(s.m.fase, 'parcial');
+  assert.deepEqual([s.m.pontos.a, s.m.pontos.b, s.m.pontos.c], [25, 15, 0]);
+  const primeira = s.m.letra;
+  diz('a', { t: 'avancar' });
+  assert.equal(s.m.n, 2);
+  assert.notEqual(s.m.letra, primeira);
+  diz('a', { t: 'terminar' });
+  assert.equal(s.fase, 'fim');
+  assert.equal(s.resultado.linhas[0].valor, '25 pontos');
+  assert.equal(s.noite.a, 3);
+});
+
+test('o Stop aceita categorias criadas, limpas e sem repetições', () => {
+  const cats = opcoes({ stop: { cats: ['+  Cidade ', '+cidade', 'animal', '+Animal', '+x', '+Clube de futebol'] } }).stop.cats;
+  assert.deepEqual(cats, ['+Cidade', 'animal', '+Clube de futebol']);
+  const s = sala(), ctx = { agora: 1, efeitos: [] };
+  s.opc = opcoes({ stop: { cats } });
+  comecar(s, ctx);
+  assert.deepEqual(vista(s, 'a').cats, ['Cidade', 'Animal', 'Clube de futebol']);
+});

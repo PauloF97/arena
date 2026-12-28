@@ -155,7 +155,7 @@ export function tempo(s, ctx) {
 
 // os baralhos que esta sala pode usar (só os nomes vão para os telemóveis)
 export function atualizarBaralhos(s, ctx) {
-  s.decks = s.jogo === 'farsante' || s.jogo === 'numero' || !ctx.baralhos ? [] : ctx.baralhos(s, s.jogo).map(({ id, nome, emoji }) => ({ id, nome, emoji }));
+  s.decks = ['farsante', 'numero', 'stop'].includes(s.jogo) || !ctx.baralhos ? [] : ctx.baralhos(s, s.jogo).map(({ id, nome, emoji }) => ({ id, nome, emoji }));
 }
 
 export function entrar(s, { id, nome, conta, chave, adulto }, ctx) {

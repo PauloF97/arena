@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400">
+  <defs><linearGradient id="f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#2fb6a8"/><stop offset="1" stop-color="#3a5bd9"/></linearGradient></defs>
+  <rect width="640" height="400" rx="36" fill="url(#f)"/>
+  <g font-family="Fredoka, Arial Rounded MT Bold, Arial, sans-serif" font-weight="700" text-anchor="middle">
+    <g transform="rotate(-9 190 195)"><rect x="80" y="85" width="220" height="220" rx="48" fill="#1d1538" opacity=".25" transform="translate(8 14)"/><rect x="80" y="85" width="220" height="220" rx="48" fill="#fff"/><text x="190" y="252" font-size="165" fill="#1d1538">A</text></g>
+    <g transform="rotate(6 440 205)"><path d="M394 92h92l65 65v92l-65 65h-92l-65-65v-92z" fill="#1d1538" opacity=".25" transform="translate(8 14)"/><path d="M394 92h92l65 65v92l-65 65h-92l-65-65v-92z" fill="#e8364f" stroke="#fff" stroke-width="12"/><text x="440" y="229" font-size="72" fill="#fff" letter-spacing="3">STOP</text></g>
+  </g>
+</svg>

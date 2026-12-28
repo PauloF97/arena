@@ -744,3 +744,30 @@ body.com-conversa footer.fixo { bottom: calc(env(safe-area-inset-bottom) + 84px)
 .erro-app b{overflow-wrap:anywhere}.erro-app pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;text-align:left;margin:6px 0 0}
 textarea.caixa-texto{width:100%;resize:vertical;border-radius:20px;line-height:1.4;text-align:left;font-family:inherit}
 .sugestao p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
+
+/* ---------- Stop ---------- */
+.st-letra { flex: none; width: 170px; height: 170px; margin: 8px auto; border-radius: 44px; background: #fff; color: var(--tinta); display: flex; align-items: center; justify-content: center; font-size: 118px; font-weight: 700; box-shadow: 0 10px 0 #0003, 0 18px 34px #0005; transform: rotate(-5deg); }
+.st-letra.parou { animation: virar .6s cubic-bezier(.2, .9, .3, 1.2); }
+.st-letra.mini { width: 52px; height: 52px; margin: 0; font-size: 32px; border-radius: 16px; box-shadow: 0 4px 0 #0003; }
+.st-topo { display: flex; align-items: center; justify-content: center; gap: 14px; }
+.st-cat { display: block; }
+.st-cat span { display: block; font-size: 14px; font-weight: 600; margin: 0 0 3px 16px; }
+.st-cat input { width: 100%; min-height: 50px; border: 0; border-radius: 30px; padding: 0 18px; background: #fff; color: var(--tinta); font: inherit; font-size: 19px; font-weight: 600; }
+.st-cat input:focus { outline: 4px solid var(--ouro); }
+.st-stop { display: block; width: 100%; min-height: 74px; border: 0; border-radius: 40px; background: #e8364f; color: #fff; font-size: 34px; font-weight: 700; letter-spacing: 3px; box-shadow: 0 7px 0 #9e1f33; }
+.st-stop:disabled { opacity: .45; }
+.st-stop[hidden] { display: none; }
+.st-aviso { background: #e8364f; border-radius: 26px; text-align: center; padding: 14px; font-weight: 700; font-size: 22px; }
+.st-aviso small { display: block; font-size: 15px; font-weight: 500; }
+.st-resp { flex: none; display: flex; align-items: center; gap: 10px; background: #1d153877; border-radius: 22px; padding: 10px 12px 10px 16px; }
+.st-resp > b { flex: 1; min-width: 0; font-size: 19px; overflow-wrap: anywhere; }
+.st-resp small { display: block; font-size: 12px; font-weight: 500; opacity: .8; }
+.st-resp small .quem { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; }
+.st-resp i { font-style: normal; font-weight: 700; background: var(--ouro); color: var(--tinta); border-radius: 20px; padding: 3px 10px; font-size: 15px; }
+.st-resp i.meio { background: #cfc6ff; }
+.st-resp i.zero { background: #0006; color: #fff; }
+.st-resp > button, .st-sem { flex: none; width: 44px; height: 44px; border-radius: 50%; border: 0; background: #fff3; font-size: 20px; }
+.st-resp > button.on { background: #e8364f; }
+.st-sem { background: none; }
+.st-minha { display: inline-flex; align-items: center; }
+.st-apagar { width: 30px; height: 30px; margin-left: -6px; border: 0; border-radius: 50%; background: #0006; color: #fff; font-size: 13px; }

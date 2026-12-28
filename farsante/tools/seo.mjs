@@ -41,6 +41,10 @@ export const JOGOS = [
     titulo: 'Adivinha o Número: jogo para duas pessoas',
     resumo: 'Cada um vê o número do outro e, com perguntas, descobre o seu primeiro. Um jogo rápido para dois, num só telemóvel.',
     extra: '', faq: [['Quantos jogadores?', 'Dois.'], ['Até que número?', '50, 100 ou 1000.']] },
+  { id: 'stop', url: 'stop', imagem: 'jogo-stop.svg',
+    titulo: 'Stop online: o jogo das letras e categorias',
+    resumo: 'Sai uma letra e cada um preenche as categorias no seu telemóvel. O primeiro a acabar diz STOP! Joga grátis com amigos.',
+    extra: '', faq: [['Quantas pessoas são precisas?', 'Pelo menos 2.'], ['É preciso um telemóvel cada um?', 'Sim. Podem estar juntos ou em casas diferentes.']] },
 ];
 
 const ESTILO = `body{margin:0;font-family:Fredoka,system-ui,sans-serif;background:#241b3a;color:#fff;line-height:1.6}

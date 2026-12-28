@@ -1,6 +1,7 @@
 // Salas à distância: cada um no seu telemóvel. A sala de espera é a mesma para todos os jogos
 // (o anfitrião escolhe qual jogar e pode mudar sem sair), há conversa e reações, e aqui estão
-// os ecrãs do Eu Nunca, Quem É Mais Provável, Na Testa e Adivinha o Número.
+// os ecrãs do Eu Nunca, Quem É Mais Provável, Na Testa e Adivinha o Número (o Stop está em stop.js).
+import { criarStop, nomeCat, STOP_CATS, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT } from './stop.js';
 import { tocar } from './sons.js';
 import { botaoAjuda } from './regras.js';
 import { IMG } from './images.js';
@@ -13,6 +14,7 @@ export const JOGOS_ONLINE = {
   provavel: { nome: 'Quem É Mais Provável', min: 3, lema: 'Voto secreto, todos ao mesmo tempo' },
   testa: { nome: 'Na Testa', min: 2, lema: 'Os outros veem a palavra e dão pistas' },
   numero: { nome: 'Adivinha o Número', min: 2, lema: 'Duelo de 2, os outros assistem' },
+  stop: { nome: 'Stop', min: 2, lema: 'Uma letra, várias categorias. Quem acabar primeiro diz STOP!' },
 };
 const REACOES = ['😂', '😮', '🔥', '👏', '🤔', '😈', '❤️', '💀'];
 
@@ -28,6 +30,8 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   const tempo = () => '<div class="cronometro pequeno" id="crono"></div>';
   const acabar = () => (manda() ? botao('onlineTerminar', 'Terminar o jogo', 'fantasma') : '');
 
+  const stop = criarStop({ $, esc, botao, enviar, sala, manda, cab, desenho, acabar, vibrar });
+
   /* ---------- os baralhos criados neste telemóvel ---------- */
   const COM_MEUS = { nunca: 'jogatana.grupo.proprias', provavel: 'jogatana.grupo.proprias', testa: 'jogatana.testa.proprias' };
   let enviados = '';
@@ -42,6 +46,33 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     enviar({ t: 'meus', baralhos: meus });
   }
 
+  /* ---------- categorias do Stop: as de origem e as criadas neste telemóvel ---------- */
+  const MINHAS_CATS = 'jogatana.stop.cats', MAX_MINHAS = 30;
+  const minhasCats = () => { try { return JSON.parse(localStorage.getItem(MINHAS_CATS)).filter((x) => typeof x === 'string'); } catch { return []; } };
+  const guardarCats = (l) => { try { localStorage.setItem(MINHAS_CATS, JSON.stringify(l.slice(-MAX_MINHAS))); } catch { /* sem espaço */ } };
+  let novaCat = '';
+  document.addEventListener('input', (e) => { if (e.target.id === 'novaCat') novaCat = e.target.value; });
+  function categoriasStop(o) {
+    const chip = (v, n) => `<button class="chip ${o.cats.includes(v) ? 'on' : ''}" data-a="onlineStopCat" data-v="${esc(v)}">${esc(n)}</button>`;
+    const minhas = [...new Set([...minhasCats().map((n) => `+${n}`), ...o.cats.filter((c) => c[0] === '+')])];
+    return `<p class="centro">Categorias (${o.cats.length} de ${STOP_MAX}, mínimo ${STOP_MIN})</p>
+      <div class="chips">${Object.entries(STOP_CATS).map(([id, n]) => chip(id, n)).join('')}</div>
+      ${minhas.length ? `<p class="centro nota">As tuas categorias</p><div class="chips">${minhas.map((c) => `<span class="st-minha">${chip(c, nomeCat(c))}<button class="st-apagar" data-a="onlineStopApagar" data-v="${esc(c)}" aria-label="Apagar ${esc(nomeCat(c))}">✕</button></span>`).join('')}</div>` : ''}
+      <form class="enviar" data-envio="categoria"><input class="campo" id="novaCat" maxlength="${STOP_LETRAS_CAT}" autocomplete="off" placeholder="Criar categoria (ex.: Cidade)" aria-label="Nova categoria" value="${esc(novaCat)}"><button class="btn claro" aria-label="Acrescentar">＋</button></form>`;
+  }
+  function criarCategoria(texto) {
+    const nome = texto.replace(/\s+/g, ' ').trim().slice(0, STOP_LETRAS_CAT), igual = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' }) === 0;
+    if (nome.length < 2) return aviso('Escreve o nome da categoria.');
+    const origem = Object.keys(STOP_CATS).find((id) => igual(STOP_CATS[id], nome));
+    const guardada = minhasCats().find((n) => igual(n, nome));
+    if (!origem && !guardada) guardarCats([...minhasCats(), nome]);
+    const v = origem ?? `+${guardada ?? nome}`, atuais = sala().opc.stop.cats;
+    novaCat = '';
+    if (atuais.includes(v)) return espera();
+    if (atuais.length >= STOP_MAX) { espera(); return aviso(`Já tens ${STOP_MAX}. Tira uma para escolher esta.`); }
+    opcao((o) => (o.cats = [...atuais, v]));
+  }
+
   /* ---------- sala de espera ---------- */
   function opcoesDoJogo() {
     const s = sala(), o = s.opc?.[s.jogo];
@@ -52,6 +83,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     if (s.jogo === 'nunca') return linha('Vidas de cada um', 'vidas', [[3, '3 ❤️'], [5, '5 ❤️'], [10, '10 ❤️']]) + linha('Frases', 'rondas', [[10, '10'], [20, '20'], [30, '30']]) + baralhos;
     if (s.jogo === 'provavel') return linha('Perguntas', 'rondas', [[5, '5'], [10, '10'], [15, '15'], [20, '20']]) + baralhos;
     if (s.jogo === 'testa') return linha('Tempo de cada vez', 'dur', [[30, '30 s'], [60, '60 s'], [90, '90 s']]) + linha('Voltas', 'voltas', [[1, '1'], [2, '2'], [3, '3']]) + baralhos;
+    if (s.jogo === 'stop') return categoriasStop(o) + linha('Rondas', 'rondas', [[3, '3'], [5, '5'], [8, '8']]) + linha('Tempo máximo', 'tempo', [[60, '60 s'], [90, '90 s'], [120, '120 s']]);
     return linha('Números de 1 até', 'max', [[50, '50'], [100, '100'], [1000, '1000']]);
   }
   function espera() {
@@ -171,7 +203,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     const s = sala();
     if (s.fase === 'sala') return espera();
     if (s.fase === 'fim') return fim();
-    return ({ nunca: cartas, provavel: cartas, testa, numero })[s.m.jogo]();
+    return ({ nunca: cartas, provavel: cartas, testa, numero, stop: stop.desenhar })[s.m.jogo]();
   }
 
   /* ---------- conversa e reações (por cima de qualquer ecrã da sala) ---------- */
@@ -235,6 +267,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     e.preventDefault();
     const campo = $('input', e.target), texto = campo.value.trim();
     if (!texto) return;
+    if (tipo === 'categoria') return criarCategoria(texto);
     if (tipo === 'arriscar') {
       const n = Number(texto);
       if (!Number.isInteger(n) || n < 1 || n > sala().m.max) return aviso(`Escreve um número de 1 a ${sala().m.max}.`);
@@ -263,6 +296,20 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
       const base = atuais.length ? atuais : [s.decks[0].id];
       o.decks = base.includes(d.v) ? base.filter((x) => x !== d.v) : [...base, d.v];
     }),
+    ...stop.ACOES,
+    onlineStopCat: (d) => {
+      const atuais = sala().opc.stop.cats, tem = atuais.includes(d.v);
+      if (tem && atuais.length <= STOP_MIN) return aviso(`São precisas pelo menos ${STOP_MIN} categorias.`);
+      if (!tem && atuais.length >= STOP_MAX) return aviso(`No máximo ${STOP_MAX} categorias.`);
+      opcao((o) => (o.cats = tem ? atuais.filter((x) => x !== d.v) : [...atuais, d.v]));
+    },
+    onlineStopApagar: (d) => {
+      guardarCats(minhasCats().filter((n) => `+${n}` !== d.v));
+      const atuais = sala().opc.stop.cats;
+      if (!atuais.includes(d.v)) return espera();
+      // se ficar com poucas, o servidor volta às de origem
+      opcao((o) => (o.cats = atuais.filter((x) => x !== d.v)));
+    },
     onlineExpulsar: async (d) => { const j = sala().jogadores[d.v]; if (j && (await confirmar(`Retirar ${j.nome} da sala?`))) enviar({ t: 'expulsar', quem: Number(d.v) }); },
     onlineFiz: (d) => { vibrar(30); enviar({ t: 'responder', v: d.v === '1' }); },
     onlineVoto: (d) => { vibrar(30); enviar({ t: 'responder', v: Number(d.v) }); },

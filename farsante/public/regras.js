@@ -55,6 +55,15 @@ export const REGRAS = {
     ['Arriscar', 'Na tua vez, quando achares que sabes, escreve o número. Se errares, perdes a vez.'],
     ['Quem ganha', 'O primeiro a acertar no seu número.'],
   ] },
+  stop: { nome: 'Stop', seccoes: [
+    ['O objetivo', 'Fazer mais pontos, escrevendo palavras que começam pela letra sorteada.'],
+    ['Quem joga', '2 a 20 pessoas, cada uma no seu telemóvel. Juntas ou em casas diferentes.'],
+    ['Preparar', ['Um cria a sala e os outros entram com o código ou o QR.', 'O anfitrião escolhe as categorias (de 3 a 8), as rondas e o tempo máximo.', 'Pode criar categorias próprias (Cidade, Clube, Coisas que há no frigorífico…): ficam guardadas no telemóvel.']],
+    ['Como se joga', ['Sai uma letra, igual para todos.', 'Cada um preenche as categorias com palavras que começam por essa letra.', 'Quem tiver tudo preenchido carrega em STOP!, e os outros ficam com 5 segundos para acabar.', 'Se ninguém carregar, acaba quando o tempo chegar ao fim.']],
+    ['Validar', ['Vê-se uma categoria de cada vez.', 'Toca em 👎 numa resposta que não vale. Se a maioria dos outros recusar, fica com zero.']],
+    ['Pontos', ['Resposta única: 10 pontos.', 'Resposta repetida: 5 pontos.', 'Vazia, recusada ou com a letra errada: 0.']],
+    ['Quem ganha', 'Quem tiver mais pontos no fim das rondas.'],
+  ] },
 };
 
 export const corpoRegras = (id) => {

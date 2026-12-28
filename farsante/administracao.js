@@ -7,7 +7,7 @@ import { CATEGORIAS } from './public/words.js';
 import { SONS } from './public/sons.js';
 
 const erro = (msg) => ({ erro: msg });
-const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero', 'noite'];
+const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'noite'];
 // o que pode ter uma imagem escolhida no painel
 const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
   // os 8 bonecos de origem e os que saem em caixas e packs
