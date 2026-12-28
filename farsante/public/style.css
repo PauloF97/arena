@@ -858,12 +858,12 @@ textarea.caixa-texto{width:100%;resize:vertical;border-radius:20px;line-height:1
   button:not(:disabled) { cursor: pointer; }
 
   /* página principal: jogos em 4 colunas */
-  #app.com-nav .hub-topo { align-items: center; }
-  #app.com-nav .hub-topo .eu { position: absolute; top: 22px; right: 24px; }
-  #app.com-nav .hub-topo h1.logo img { max-width: 300px; }
-  #app.com-nav .prenda, #app.com-nav .noite-cartao, #app.com-nav .recado { width: 100%; max-width: 560px; align-self: center; flex: none; }
-  #app.com-nav .jogos.grelha-jogos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 18px; margin-inline: 0; }
-  #app.com-nav button.jogo:hover { translate: 0 -5px; }
+  #app.hub:has(.jogos) .hub-topo { align-items: center; }
+  #app.hub:has(.jogos) .hub-topo .eu { position: absolute; top: 22px; right: 24px; }
+  #app.hub:has(.jogos) .hub-topo h1.logo img { max-width: 300px; }
+  #app.hub:has(.jogos) .prenda, #app.hub:has(.jogos) .noite-cartao, #app.hub:has(.jogos) .recado { width: 100%; max-width: 560px; align-self: center; flex: none; }
+  #app.hub:has(.jogos) .jogos.grelha-jogos { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px 18px; margin-inline: 0; }
+  #app.hub:has(.jogos) button.jogo:hover { translate: 0 -5px; }
   .jogo { transition: translate .2s; }
 
   /* loja, caixas, inventário e perfil */
