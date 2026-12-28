@@ -9,6 +9,7 @@ import { partilharResultado } from './partilhar.js';
 import { criarGrupo } from './grupo.js';
 import { criarOnline } from './online.js';
 import { NA_LOJA } from './lojas.js';
+import { criarInstalar } from './instalar.js';
 import { IMG } from './images.js';
 import { criarHub } from './hub.js';
 import { criarTesta } from './testa.js';
@@ -793,7 +794,7 @@ function entrarNaSala(tipo) {
 /* ---------- navegação ---------- */
 async function voltar() {
   if ($('#dialogo').innerHTML) return fecharDialogo(false);
-  if ($('#folha').innerHTML) return folha(null, !$('.folha.regras'));
+  if ($('#folha').innerHTML) return folha(null, !$('.folha.regras, .folha.instalar'));
   if (!E.noJogo) return hub.voltar();
   if (online.fechar()) return;
   const e = E.ecra;
@@ -893,7 +894,7 @@ noite = criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, partil
     E.cfg = { ...E.cfg, ...configurar(E.cfg, lista.length, hub.categorias()) };
     novaRonda();
   } });
-Object.assign(ACOES, noite.ACOES);
+Object.assign(ACOES, noite.ACOES, criarInstalar({ E, $, aviso, esbater }).ACOES);
 online = criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar: (m) => ligacao.perguntar(m), ligado: (j) => hub.ligado(j), qr: qrSvg, correr, partilhar, farsante: opcoesFarsante });
 Object.assign(ACOES, online.ACOES);
 const ECRAS = { online: ecraOnline, ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, ...noite.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };

@@ -105,3 +105,11 @@ test('noite de jogos: pontos do Stop num só telemóvel', async () => {
   assert.deepEqual(pontosStop(r, 'A'), [[5, 10], [5, 0], [0, 0]]);
   assert.deepEqual(pontosStop(r, 'A', new Set(['1:0'])), [[10, 10], [0, 0], [0, 0]]);
 });
+
+test('aviso de instalar: reconhece o iPhone e os navegadores de dentro de outras aplicações', async () => {
+  const { eIPhone, dentroDeApp } = await import('../public/instalar.js');
+  const safari = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Mobile/15E148 Safari/604.1';
+  const insta = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 Instagram 350.0';
+  assert.ok(eIPhone(safari) && eIPhone(insta) && !eIPhone('Mozilla/5.0 (Linux; Android 15) Chrome/130 Safari/537.36'));
+  assert.ok(!dentroDeApp(safari) && dentroDeApp(insta));
+});

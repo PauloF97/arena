@@ -881,3 +881,13 @@ textarea.caixa-texto{width:100%;resize:vertical;border-radius:20px;line-height:1
   /* janelas que sobem: no computador abrem ao meio */
   .folha { top: 50%; bottom: auto; translate: 0 -50%; max-height: 86dvh; border-radius: 34px; }
 }
+
+/* aviso para pôr no ecrã principal (iPhone) */
+.folha.instalar { display: flex; flex-direction: column; gap: 12px; text-align: center; }
+.folha.instalar > * { flex: none; margin: 0; }
+.folha.instalar > img { width: 78px; height: 78px; border-radius: 20px; align-self: center; }
+.folha.instalar ol { list-style: none; padding: 0; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.folha.instalar li { display: flex; align-items: center; gap: 12px; background: #ffffff14; border-radius: 22px; padding: 12px 14px; font-size: 16px; line-height: 1.3; }
+.folha.instalar li > b { flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--ouro); color: var(--tinta); display: grid; place-items: center; }
+.folha.instalar li > span { flex: 1; }
+.folha.instalar li > i { flex: none; width: 44px; height: 44px; border-radius: 14px; background: #fff; color: #2b6fff; display: grid; place-items: center; font: 700 22px Fredoka, sans-serif; font-style: normal; }
