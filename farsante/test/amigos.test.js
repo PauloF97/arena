@@ -98,3 +98,10 @@ test('estado online, inventário do amigo e privacidade', async () => {
   assert.match((await api('propor', { sessao: zeca.sessao, para: rui.codigo, dou: ['b-rei'], quero: ['m-fogo'] })).erro, /só aceita trocas de amigos/);
   assert.match((await api('propor', { sessao: ana.sessao, para: 'FFFFFFFF', dou: ['b-rei'], quero: ['m-fogo'] })).erro, /Não há ninguém/);
 });
+
+test('noite de jogos: pontos do Stop num só telemóvel', async () => {
+  const { pontosStop } = await import('../public/noite.js');
+  const r = [['Ana', 'Águia'], ['ana', 'Burro'], ['Rui', '']];
+  assert.deepEqual(pontosStop(r, 'A'), [[5, 10], [5, 0], [0, 0]]);
+  assert.deepEqual(pontosStop(r, 'A', new Set(['1:0'])), [[10, 10], [0, 0], [0, 0]]);
+});

@@ -2,6 +2,7 @@
 // e há uma pontuação geral. Cada desafio dá 3, 2 e 1 pontos aos três melhores.
 import { tocar } from './sons.js';
 import { IMG } from './images.js';
+import { LETRAS, STOP_DEFEITO, nomeCat, respostaServe } from './stop.js';
 
 export const MIN_NOITE = 3, MAX_NOITE = 12;
 export const DESAFIOS = {
@@ -9,10 +10,19 @@ export const DESAFIOS = {
   testa: { nome: 'Na Testa', emoji: '📱', como: 'Cada um joga 30 segundos com o telemóvel na testa.' },
   nunca: { nome: 'Eu Nunca', emoji: '🙊', como: '6 frases. Quem ficar com mais vidas ganha.' },
   provavel: { nome: 'Quem É Mais Provável', emoji: '👑', como: '5 perguntas. Ganha quem levar mais votos.' },
+  stop: { nome: 'Stop', emoji: '✋', como: 'A mesma letra para todos: cada um escreve à vez, às escondidas.' },
 };
 
 // 3, 2 e 1 pontos pelos lugares; empatados ficam no mesmo lugar e quem fez zero não ganha nada
 export const pontuar = (brutos) => brutos.map((v) => (v > 0 ? Math.max(0, 3 - brutos.filter((o) => o > v).length) : 0));
+// Stop num só telemóvel: respostas[jogador][categoria]; fora = «jogador:categoria» recusadas pelo grupo.
+// Vale 10 se for única, 5 se repetida e 0 se vazia, com outra letra ou recusada.
+export const STOP_SEGUNDOS = 60;
+const igual = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+export function pontosStop(respostas, letra, fora = new Set()) {
+  const vale = (j, c) => respostaServe(respostas[j][c], letra) && !fora.has(`${j}:${c}`);
+  return respostas.map((r, j) => r.map((t, c) => (!vale(j, c) ? 0 : respostas.some((o, k) => k !== j && vale(k, c) && igual(o[c]) === igual(t)) ? 5 : 10)));
+}
 // os jogadores por ordem, com o lugar de cada um
 export const classificacao = (nomes, pontos) => nomes.map((nome, i) => ({ nome, i, pontos: pontos[i] }))
   .sort((a, b) => b.pontos - a.pontos || a.i - b.i)
@@ -21,8 +31,8 @@ export const classificacao = (nomes, pontos) => nomes.map((nome, i) => ({ nome, 
 const ler = () => { try { return JSON.parse(localStorage.getItem('jogatana.noite')); } catch { return null; } };
 const guardar = (v) => { try { v ? localStorage.setItem('jogatana.noite', JSON.stringify(v)) : localStorage.removeItem('jogatana.noite'); } catch { /* modo privado */ } };
 
-export function criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, guardarNomes, ligado, iniciar, partilhar }) {
-  let n = ler(), escolhidos = ['farsante', 'testa', 'nunca', 'provavel'], total = 6, aCorrer = null;
+export function criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, guardarNomes, ligado, iniciar, partilhar, ganhar }) {
+  let n = ler(), escolhidos = ['farsante', 'testa', 'nunca', 'provavel', 'stop'], total = 6, aCorrer = null, st = null, relogio = null;
   const vibrar = (ms) => navigator.vibrate?.(ms);
   const retrato = (i) => `<img src="${IMG.avatares[i % IMG.avatares.length]}" alt="">`;
   const cabecalho = (t) => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1><span class="icb"></span></header>`;
@@ -59,7 +69,77 @@ export function criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       <footer>${botao('noitePartilhar', '📸 Partilhar o resultado', 'ouro')}${botao('noiteOutra', 'Nova noite com os mesmos', 'claro')}${botao('noiteNova', 'Terminar', 'fantasma')}</footer>`);
   }
 
+  // ---------- o desafio de Stop ----------
+  const cats = STOP_DEFEITO.map(nomeCat);
+  const comecarStop = () => {
+    st = { nomes: [...n.nomes], letra: LETRAS[Math.floor(Math.random() * LETRAS.length)], i: 0, fase: 'vez', respostas: n.nomes.map(() => cats.map(() => '')), fora: new Set() };
+    ir('stopNoite');
+  };
+  function guardarEscrito() {
+    document.querySelectorAll('#app [data-stn]').forEach((c) => { st.respostas[st.i][Number(c.dataset.stn)] = c.value.trim(); });
+  }
+  function acabarVez() {
+    clearInterval(relogio);
+    if (!st) return;
+    guardarEscrito();
+    if (st.i + 1 < st.nomes.length) { st.i++; st.fase = 'vez'; } else st.fase = 'validar';
+    ir('stopNoite');
+  }
+  function contar() {
+    clearInterval(relogio);
+    const ate = Date.now() + STOP_SEGUNDOS * 1000;
+    let antes = null;
+    const pintar = () => {
+      const el = document.querySelector('#app #stn-tempo');
+      if (!el || !st) return clearInterval(relogio);
+      const s = Math.max(0, Math.ceil((ate - Date.now()) / 1000));
+      el.textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+      el.classList.toggle('fim', s <= 10);
+      if (s !== antes && antes !== null && s <= 5) tocar(s ? 'tique' : 'tempo');
+      antes = s;
+      if (!s) { vibrar([200, 100, 200]); acabarVez(); }
+    };
+    relogio = setInterval(pintar, 200);
+    pintar();
+  }
+  const letraMini = () => `<div class="st-letra mini">${st.letra}</div>`;
+  function ecraStop() {
+    if (!st) return ir('noite');
+    const quem = esc(st.nomes[st.i]);
+    if (st.fase === 'vez') {
+      ecra(null, 'grelha', `${cabecalho('Stop')}<img class="boneco medio" src="${IMG.avatares[st.i % IMG.avatares.length]}" alt="">
+        <p class="centro grande">Passa o telemóvel a <b>${quem}</b></p>
+        <p class="centro">Tens ${STOP_SEGUNDOS} segundos para escrever uma palavra em cada categoria. Os outros não espreitam.</p>
+        <footer>${botao('stnComecar', `Sou ${quem}, começar`, 'claro')}<small>Jogador ${st.i + 1} de ${st.nomes.length}</small></footer>`);
+      return;
+    }
+    if (st.fase === 'escrever') {
+      if (!ecra(`stn-${st.i}`, 'grelha', `${cabecalho(quem)}<div class="st-topo">${letraMini()}<div class="cronometro pequeno" id="stn-tempo"></div></div>
+        ${cats.map((c, i) => `<label class="st-cat"><span>${esc(c)}</span><input data-stn="${i}" maxlength="30" autocomplete="off" enterkeyhint="next" placeholder="Começa por ${st.letra}"></label>`).join('')}
+        <footer>${botao('stnFeito', 'Feito', 'claro')}</footer>`)) return;
+      document.querySelectorAll('#app [data-stn]').forEach((c) => c.addEventListener('keydown', (e) => {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        const seguinte = document.querySelector(`#app [data-stn="${Number(c.dataset.stn) + 1}"]`);
+        if (seguinte) seguinte.focus(); else c.blur();
+      }));
+      contar();
+      return;
+    }
+    const pts = pontosStop(st.respostas, st.letra, st.fora);
+    const linha = (c, j) => {
+      const texto = st.respostas[j][c], k = `${j}:${c}`, veta = respostaServe(texto, st.letra);
+      return `<div class="st-resp"><b>${texto ? esc(texto) : '—'}<small>${esc(st.nomes[j])}${texto && !veta ? ` · Não começa por ${st.letra}` : st.fora.has(k) ? ' · Recusada' : ''}</small></b>
+        <i class="${pts[j][c] === 10 ? '' : pts[j][c] ? 'meio' : 'zero'}">${pts[j][c] ? `+${pts[j][c]}` : '0'}</i>${veta ? `<button class="${st.fora.has(k) ? 'on' : ''}" data-a="stnVeto" data-v="${k}" aria-label="Não vale">👎</button>` : '<span class="st-sem"></span>'}</div>`;
+    };
+    ecra(null, 'grelha', `${cabecalho('Stop')}<div class="st-topo">${letraMini()}<span>Vejam as respostas</span></div>
+      <p class="centro nota">Toquem em 👎 no que não vale. Única vale 10, repetida vale 5.</p>
+      ${cats.map((c, i) => `<h2 class="centro">${esc(c)}</h2>${st.nomes.map((_, j) => linha(i, j)).join('')}`).join('')}
+      <footer>${botao('stnPontuar', 'Dar os pontos', 'claro')}</footer>`);
+  }
+
   const ECRAS = {
+    stopNoite: ecraStop,
     noite() {
       if (!n) return preparar();
       if (n.feitos >= n.total) return final();
@@ -104,7 +184,11 @@ export function criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       if (!escolhidos.length) return aviso('Escolhe pelo menos um jogo.');
       nova(nomes, Object.keys(DESAFIOS).filter((j) => escolhidos.includes(j)), total);
     },
-    noiteDesafio: () => { aCorrer = seguinte(); E.nomes = [...n.nomes]; guardarNomes(); iniciar(aCorrer, [...n.nomes]); },
+    noiteDesafio: () => { aCorrer = seguinte(); E.nomes = [...n.nomes]; guardarNomes(); if (aCorrer === 'stop') return comecarStop(); iniciar(aCorrer, [...n.nomes]); },
+    stnComecar: () => { st.fase = 'escrever'; ir('stopNoite'); },
+    stnFeito: () => acabarVez(),
+    stnVeto: (d) => { const y = scrollY; vibrar(30); if (!st.fora.delete(d.v)) st.fora.add(d.v); ir('stopNoite'); scrollTo(0, y); },
+    stnPontuar: () => { const totais = pontosStop(st.respostas, st.letra, st.fora).map((l) => l.reduce((a, b) => a + b, 0)); st = null; ganhar?.(); receber(totais); },
     noiteSaltar: () => {
       // passa ao jogo seguinte sem gastar um desafio
       n.ordem.push(...n.ordem.splice(n.feitos % n.ordem.length, 1));
@@ -116,5 +200,5 @@ export function criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     noitePartilhar: () => partilhar({ titulo: 'Noite de Jogos', subtitulo: `${n.total} desafios`, lista: classificacao(n.nomes, n.pontos).map((p) => ({ nome: p.nome, valor: `${p.pontos} pontos`, img: IMG.avatares[p.i % IMG.avatares.length] })) }),
   };
 
-  return { ECRAS, ACOES, receber, aCorrer: () => aCorrer, parar: () => { aCorrer = null; } };
+  return { ECRAS, ACOES, receber, aCorrer: () => aCorrer, parar: () => { aCorrer = null; st = null; clearInterval(relogio); } };
 }

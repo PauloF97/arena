@@ -885,7 +885,7 @@ grupo = criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis
 Object.assign(ACOES, grupo.ACOES);
 const numero = criarNumero({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, guardarNomes: () => guardar('nomes', E.nomes), partilhar });
 Object.assign(ACOES, numero.ACOES);
-noite = criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, partilhar, guardarNomes: () => guardar('nomes', E.nomes), ligado: (j) => hub.ligado(j),
+noite = criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, partilhar, ganhar: () => hub.ronda(false, 'stop'), guardarNomes: () => guardar('nomes', E.nomes), ligado: (j) => hub.ligado(j),
   iniciar: (jogo, lista) => {
     E.jogo = jogo;
     if (jogo === 'testa') return testa.noite(lista);
