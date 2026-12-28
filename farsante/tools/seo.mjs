@@ -24,7 +24,7 @@ export const JOGOS = [
     faq: [['Quantas pessoas são precisas?', 'De 3 a 20.'], ['É preciso um telemóvel por pessoa?', 'Não. Podem passar um telemóvel de mão em mão ou entrar numa sala com código, cada um no seu.']] },
   { id: 'testa', url: 'na-testa', imagem: 'jogo-testa.webp',
     titulo: 'Na Testa: adivinha a palavra com o telemóvel na testa',
-    resumo: 'Põe o telemóvel na testa e adivinha a palavra pelas pistas e mímicas dos amigos. Sozinhos ou em equipas.',
+    resumo: 'Põe o telemóvel na testa e adivinha a palavra pelas pistas e mímicas dos amigos. Sozinhos, em equipas ou cada um em sua casa.',
     extra: `<h2>Baralhos grátis</h2>${lista(BARALHOS.map((b) => b.nome))}`,
     faq: [['É preciso cartas?', 'Não, as palavras aparecem no ecrã.'], ['Dá para jogar em equipas?', 'Sim, de 2 a 4 equipas.']] },
   { id: 'nunca', url: 'eu-nunca', imagem: 'jogo-nunca.webp',
@@ -39,9 +39,9 @@ export const JOGOS = [
     faq: [['Quantas pessoas são precisas?', 'Pelo menos 3.'], ['O voto é secreto?', 'Podem escolher: em segredo ou todos ao mesmo tempo.']] },
   { id: 'numero', url: 'adivinha-o-numero', imagem: 'jogo-numero.svg',
     titulo: 'Adivinha o Número: jogo para duas pessoas',
-    resumo: 'Cada um vê o número do outro e, com perguntas, descobre o seu primeiro. Um jogo rápido para dois, num só telemóvel.',
+    resumo: 'Cada um vê o número do outro e, com perguntas, descobre o seu primeiro. Um jogo para dois, num só telemóvel ou cada um no seu.',
     extra: '', faq: [['Quantos jogadores?', 'Dois.'], ['Até que número?', '50, 100 ou 1000.']] },
-  { id: 'stop', url: 'stop', imagem: 'jogo-stop.svg',
+  { id: 'stop', url: 'stop', imagem: 'jogo-stop.svg', partilha: 'jogo-stop.png',
     titulo: 'Stop online: o jogo das letras e categorias',
     resumo: 'Sai uma letra e cada um preenche as categorias no seu telemóvel. O primeiro a acabar diz STOP! Joga grátis com amigos.',
     extra: '', faq: [['Quantas pessoas são precisas?', 'Pelo menos 2.'], ['É preciso um telemóvel cada um?', 'Sim. Podem estar juntos ou em casas diferentes.']] },
@@ -56,7 +56,7 @@ const ligacoes = (menos) => JOGOS.filter((j) => j.id !== menos).map((j) => `<a h
 function pagina(j, capa) {
   const nome = REGRAS[j.id].nome, endereco = `${SITE}/jogos/${j.url}/`;
   const imagem = capa ? `/jogos/${j.url}/${capa}` : `/img/${j.imagem}`;
-  const partilha = capa ? `${SITE}${imagem}` : `${SITE}/img/partilha.png`;
+  const partilha = capa ? `${SITE}${imagem}` : `${SITE}/img/${j.partilha ?? 'partilha.png'}`;
   const dados = [
     { '@context': 'https://schema.org', '@type': 'WebApplication', name: `${nome} — Jogatana`, url: endereco, description: j.resumo, applicationCategory: 'GameApplication', operatingSystem: 'Android, iOS', inLanguage: 'pt-PT', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Jogatana', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: nome, item: endereco }] },
@@ -106,6 +106,9 @@ const paginaLegal = (url, titulo, corpo) => `<!doctype html>
 <title>${titulo} | Jogatana</title>
 <meta name="description" content="${titulo} da Jogatana, os jogos de grupo para o telemóvel.">
 <link rel="canonical" href="${SITE}/${url}/">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_PT">
+<meta property="og:title" content="${titulo} | Jogatana"><meta property="og:url" content="${SITE}/${url}/"><meta property="og:image" content="${SITE}/img/partilha.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/img/icon-192.png">
 <style>${ESTILO}</style>
 </head>
@@ -116,6 +119,27 @@ ${corpo}
 <footer><p>${LEGAIS.map(([u, t]) => `<a href="/${u}/">${t}</a>`).join(' ')}</p></footer>
 </main></body></html>
 `;
+
+// a lista de todos os jogos, e a página de quem segue uma ligação que já não existe
+const RESUMO_LISTA = 'Todos os jogos da Jogatana para jogar com amigos no telemóvel: impostor, palavras na testa, confissões, votações, números e Stop.';
+const simples = (titulo, corpo, cabeca) => `<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${titulo} | Jogatana</title>
+${cabeca}
+<link rel="icon" href="/img/icon-192.png">
+<meta name="theme-color" content="#5b3fd1">
+<style>${ESTILO}</style>
+</head>
+<body><main>
+<nav><a href="/">← Jogatana</a></nav>
+<h1>${titulo}</h1>
+${corpo}
+</main></body></html>
+`;
+const listaJogos = () => JOGOS.map((j) => `<h2><a href="/jogos/${j.url}/">${esc(REGRAS[j.id].nome)}</a></h2><p>${esc(j.resumo)}</p>`).join('');
 
 async function vendedor(chave) {
   try {
@@ -145,12 +169,17 @@ export async function gerar(saida, chave, hoje = new Date().toISOString().slice(
     }
     writeFileSync(join(saida, 'jogos', j.url, 'index.html'), pagina(j, capa));
   }
+  writeFileSync(join(saida, 'jogos', 'index.html'), simples('Jogos para jogar com amigos', listaJogos(), `<meta name="description" content="${RESUMO_LISTA}">
+<link rel="canonical" href="${SITE}/jogos/">
+<meta property="og:type" content="website"><meta property="og:title" content="Jogos para jogar com amigos | Jogatana"><meta property="og:description" content="${RESUMO_LISTA}">
+<meta property="og:url" content="${SITE}/jogos/"><meta property="og:image" content="${SITE}/img/partilha.png">`));
+  writeFileSync(join(saida, '404.html'), simples('Esta página não existe', `<a class="jogar" href="/">Ir para os jogos</a>${listaJogos()}`, '<meta name="robots" content="noindex">'));
   const quem = await vendedor(chave);
   for (const [url, titulo, texto] of LEGAIS) {
     mkdirSync(join(saida, url), { recursive: true });
     writeFileSync(join(saida, url, 'index.html'), paginaLegal(url, titulo, texto(quem)));
   }
   writeFileSync(join(saida, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /testar3d.html\n\nSitemap: ${SITE}/sitemap.xml\n`);
-  const enderecos = ['/', ...JOGOS.map((j) => `/jogos/${j.url}/`), ...LEGAIS.map(([u]) => `/${u}/`)];
+  const enderecos = ['/', '/jogos/', ...JOGOS.map((j) => `/jogos/${j.url}/`), ...LEGAIS.map(([u]) => `/${u}/`)];
   writeFileSync(join(saida, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${enderecos.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 }

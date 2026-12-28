@@ -26,6 +26,7 @@ writeFileSync(join(saida, '.htaccess'), `AddDefaultCharset utf-8
 AddType application/manifest+json .webmanifest
 AddType font/woff2 .woff2
 AddType text/javascript .js
+ErrorDocument 404 /404.html
 RewriteEngine On
 RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
