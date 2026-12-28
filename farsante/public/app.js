@@ -727,7 +727,6 @@ const ACOES = {
   criar: () => { E.salaDe = E.ecra; ir('criar'); },
   irEntrar: () => { E.salaDe = E.ecra; ir('entrar'); },
   online: () => abrirOnline(E.ecra),
-  entrarSalaHub: () => (hub.conta() ? abrirSalaDoHub() : hub.pedirConta('online')),
   longe: (d) => enviar({ t: 'opcoes', o: { ...E.sala.opc, farsante: { longe: !!d.v } } }),
   salaPista: () => { const texto = $('#pista').value.trim(); if (texto) enviar({ t: 'pista', texto }); else aviso('Escreve uma pista.'); },
   lerQr,
@@ -785,7 +784,7 @@ async function voltar() {
     return;
   }
   if (e === 'noite') return fecharJogo();
-  if (e === 'online') { if (E.origem.ecra === 'hub') return fecharJogo(); E.jogo = E.origem.jogo; return ir(E.origem.ecra); }
+  if (e === 'online') { E.jogo = E.origem.jogo; return ir(E.origem.ecra); }
   if (e === 'criar' || e === 'entrar') return ir(E.salaDe ?? 'jogadores');
   if (e.startsWith('testa')) { if (!(await testa.voltar())) fecharJogo(); return; }
   if (e.startsWith('grupo')) { if (!(await grupo.voltar())) fecharJogo(); return; }
@@ -829,12 +828,7 @@ document.addEventListener('input', (e) => {
 });
 
 // depois de criar conta, continua para onde a pessoa ia
-function abrirSalaDoHub() {
-  history.pushState(null, ''); entrarNoJogo(); ecraInteiro(); E.jogo = 'farsante';
-  abrirOnline('hub');
-}
 function retomar(para) {
-  if (para === 'online') return abrirSalaDoHub();
   if (para.sala) { history.pushState(null, ''); entrarNoJogo(); ecraInteiro(); E.jogo = 'farsante'; ir('entrar', { codigoEntrar: para.sala, separador: 'multi', salaDe: 'jogadores' }); }
   else abrirJogo(para);
 }
