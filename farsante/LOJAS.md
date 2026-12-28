@@ -2,6 +2,19 @@
 
 Estado em 2026-12-28. As regras das lojas mudam: confirmar antes de submeter.
 
+Ainda não é para publicar nas lojas: fica para o futuro. Mas cada atualização tem de contar com isso.
+
+## Em cada atualização
+
+- Texto novo que outras pessoas veem passa pelo filtro (`censurar` ou `temPalavrao`, em `moderacao.js`).
+- Sítio novo onde aparecem outras pessoas tem de dar para denunciar e bloquear, e respeitar os bloqueios.
+- Compra ou preço novo fica escondido dentro da app (`NA_LOJA`), sem ligações nem avisos para comprar no site.
+- Conteúdo +18 nunca aparece dentro da app.
+- Caixas ou sorteios novos mostram as probabilidades antes de abrir; nunca se compram com dinheiro.
+- Dado pessoal novo entra na política de privacidade (`public/legal.js`) e é apagado com a conta.
+- Login com Google, Facebook ou outro obriga a ter também o da Apple no iOS: perguntar antes.
+- Permissão nova no telemóvel (câmara, localização, contactos) só se for mesmo precisa.
+
 ## Feito na aplicação
 
 | Exigência | Onde está |
