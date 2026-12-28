@@ -175,7 +175,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           return carta(k, ITEM[id]?.nome ?? `Boneco ${id}`, img(r.capas?.[k] ?? BONECOS_ORIGEM[k], 'am-boneco'));
         }).join(''))
           + grupo('Molduras', 'Um aro redondo, transparente por dentro e por fora. Nas listas de votação fica o brilho de origem.', de('moldura').map((i) => carta(`moldura-${i.id}`, i.nome,
-            `<span class="pv-moldura ${r.capas?.[`moldura-${i.id}`] ? '' : i.id}"><img src="${esc(IMG.avatares[0])}" alt="">${r.capas?.[`moldura-${i.id}`] ? img(r.capas[`moldura-${i.id}`], 'aro') : ''}</span>`)).join(''))
+            `<span class="pv-moldura ${i.id}"><img src="${esc(IMG.avatares[0])}" alt=""></span>`)).join(''))
           + grupo('Cortinas', 'O fundo que se desliza para ver o segredo. Imagem ao alto.', de('cortina').map((i) => carta(`cortina-${i.id}`, i.nome,
             r.capas?.[`cortina-${i.id}`] ? img(r.capas[`cortina-${i.id}`], 'am-cortina') : `<span class="pv-cortina ${i.id}"></span>`)).join(''))
           + grupo('Festejos', 'O que cai do ecrã quando ganhas. Um só objeto, com fundo transparente.', de('festa').map((i) => carta(`festa-${i.id}`, i.nome,
