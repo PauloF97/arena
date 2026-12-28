@@ -285,6 +285,7 @@ button.jogo:active { transform: translateY(6px); box-shadow: 0 4px 0 #1d1055; }
 .numeros small { font-size: 13px; }
 .texto p { line-height: 1.5; }
 .texto a { color: var(--ouro); }
+.saber a { color: inherit; }
 .painel-admin .odds td, .painel-admin .odds th { text-transform: none; }
 @media (prefers-reduced-motion: reduce) { .confetis { display: none; } }
 

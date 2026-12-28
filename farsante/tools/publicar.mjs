@@ -3,6 +3,7 @@
 import { cpSync, mkdirSync, readFileSync, writeFileSync, readdirSync, statSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { join } from 'node:path';
+import { gerar } from './seo.mjs';
 
 const chave = process.argv[2];
 if (!/^sb_publishable_|^eyJ/.test(chave ?? '')) { console.error('Falta a chave publicável do Supabase.'); process.exit(1); }
@@ -12,6 +13,8 @@ cpSync(join(raiz, 'public'), saida, { recursive: true });
 const editar = (f, de, para) => writeFileSync(join(saida, f), readFileSync(join(saida, f), 'utf8').replace(de, para));
 editar('config.js', '__CHAVE_PUBLICA__', chave);
 editar('config.js', '__REGIAO__', 'eu-west-1');
+
+await gerar(saida, chave);
 
 const h = createHash('sha256');
 for (const f of readdirSync(saida, { recursive: true }).map(String).sort()) if (statSync(join(saida, f)).isFile()) h.update(f).update(readFileSync(join(saida, f)));

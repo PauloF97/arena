@@ -101,7 +101,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
         <p class="lema">Jogos para jogar com amigos</p>${recado}${prenda}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div></div>
-        <footer>${dica}<button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
+        <footer>${dica}<p class="centro nota saber">Como se joga: <a href="/jogos/farsante/">Farsante</a> · <a href="/jogos/na-testa/">Na Testa</a> · <a href="/jogos/eu-nunca/">Eu Nunca</a> · <a href="/jogos/quem-e-mais-provavel/">Mais Provável</a> · <a href="/jogos/adivinha-o-numero/">Adivinha o Número</a></p><button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
     },
     conta() {
       if (conta) return ECRAS.perfil();

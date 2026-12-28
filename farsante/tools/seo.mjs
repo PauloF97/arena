@@ -1,0 +1,117 @@
+// Páginas para o Google: uma por jogo, mais robots.txt e sitemap.xml. São geradas ao publicar,
+// a partir das mesmas regras e cartas grátis que a aplicação usa (nunca do conteúdo pago).
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { REGRAS } from '../public/regras.js';
+import { CARTAS } from '../public/grupo-cartas.js';
+import { BARALHOS } from '../public/testa-palavras.js';
+import { CATEGORIAS } from '../public/words.js';
+
+const SITE = 'https://jogatana.com';
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const lista = (l) => `<ul>${l.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+const cartas = (jogo, inicio, fim) => CARTAS.filter((b) => b.jogo === jogo).map((b) => {
+  const frases = (Array.isArray(b.palavras) ? b.palavras : b.palavras.split('\n')).filter(Boolean).slice(0, 12);
+  return `<h3>${esc(b.nome)}</h3>${lista(frases.map((f) => `${inicio} ${f}${fim}`))}`;
+}).join('');
+
+export const JOGOS = [
+  { id: 'farsante', url: 'farsante', imagem: 'jogo-farsante.webp',
+    titulo: 'Farsante: o jogo do impostor para jogar com amigos',
+    resumo: 'Há um impostor que não sabe a palavra secreta. Joga grátis no telemóvel, com 3 a 20 pessoas, num só telemóvel ou cada um no seu.',
+    extra: `<h2>Categorias grátis</h2>${lista(CATEGORIAS.map((c) => c.nome))}`,
+    faq: [['Quantas pessoas são precisas?', 'De 3 a 20.'], ['É preciso um telemóvel por pessoa?', 'Não. Podem passar um telemóvel de mão em mão ou entrar numa sala com código, cada um no seu.']] },
+  { id: 'testa', url: 'na-testa', imagem: 'jogo-testa.webp',
+    titulo: 'Na Testa: adivinha a palavra com o telemóvel na testa',
+    resumo: 'Põe o telemóvel na testa e adivinha a palavra pelas pistas e mímicas dos amigos. Sozinhos ou em equipas.',
+    extra: `<h2>Baralhos grátis</h2>${lista(BARALHOS.map((b) => b.nome))}`,
+    faq: [['É preciso cartas?', 'Não, as palavras aparecem no ecrã.'], ['Dá para jogar em equipas?', 'Sim, de 2 a 4 equipas.']] },
+  { id: 'nunca', url: 'eu-nunca', imagem: 'jogo-nunca.webp',
+    titulo: 'Eu Nunca: perguntas para jogar com amigos',
+    resumo: 'Frases de «Eu nunca» para noites com amigos. Quem já fez perde uma vida. Joga grátis no telemóvel.',
+    extra: `<h2>Exemplos de frases «Eu nunca»</h2>${cartas('nunca', 'Eu nunca', '.')}`,
+    faq: [['Quantas pessoas são precisas?', 'Pelo menos 2.'], ['É preciso beber?', 'Não. Aqui joga-se com vidas.']] },
+  { id: 'provavel', url: 'quem-e-mais-provavel', imagem: 'jogo-provavel.webp',
+    titulo: 'Quem é mais provável: perguntas para jogar em grupo',
+    resumo: 'Perguntas de «Quem é mais provável» para rir em grupo. Votem em segredo ou ao mesmo tempo, grátis no telemóvel.',
+    extra: `<h2>Exemplos de perguntas «Quem é mais provável»</h2>${cartas('provavel', 'Quem é mais provável', '?')}`,
+    faq: [['Quantas pessoas são precisas?', 'Pelo menos 3.'], ['O voto é secreto?', 'Podem escolher: em segredo ou todos ao mesmo tempo.']] },
+  { id: 'numero', url: 'adivinha-o-numero', imagem: 'jogo-numero.svg',
+    titulo: 'Adivinha o Número: jogo para duas pessoas',
+    resumo: 'Cada um vê o número do outro e, com perguntas, descobre o seu primeiro. Um jogo rápido para dois, num só telemóvel.',
+    extra: '', faq: [['Quantos jogadores?', 'Dois.'], ['Até que número?', '50, 100 ou 1000.']] },
+];
+
+const ESTILO = `body{margin:0;font-family:Fredoka,system-ui,sans-serif;background:#241b3a;color:#fff;line-height:1.6}
+main{max-width:680px;margin:0 auto;padding:20px}a{color:#ffc21c}img{max-width:100%;height:auto;border-radius:18px;display:block;margin:0 auto}
+h1{font-size:30px;line-height:1.2}.jogar{display:block;text-align:center;background:#ffc21c;color:#241b3a;font-weight:700;font-size:22px;padding:14px;border-radius:40px;text-decoration:none;margin:20px 0}
+nav a,footer a{margin-right:12px;display:inline-block}`;
+const ligacoes = (menos) => JOGOS.filter((j) => j.id !== menos).map((j) => `<a href="/jogos/${j.url}/">${esc(REGRAS[j.id].nome)}</a>`).join(' ');
+
+function pagina(j, capa) {
+  const nome = REGRAS[j.id].nome, endereco = `${SITE}/jogos/${j.url}/`;
+  const imagem = capa ? `/jogos/${j.url}/${capa}` : `/img/${j.imagem}`;
+  const partilha = capa ? `${SITE}${imagem}` : `${SITE}/img/partilha.png`;
+  const dados = [
+    { '@context': 'https://schema.org', '@type': 'WebApplication', name: `${nome} — Jogatana`, url: endereco, description: j.resumo, applicationCategory: 'GameApplication', operatingSystem: 'Android, iOS', inLanguage: 'pt-PT', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } },
+    { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Jogatana', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: nome, item: endereco }] },
+  ];
+  const regras = REGRAS[j.id].seccoes.map(([t, x]) => `<h3>${esc(t)}</h3>${Array.isArray(x) ? lista(x) : `<p>${esc(x)}</p>`}`).join('');
+  return `<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(j.titulo)} | Jogatana</title>
+<meta name="description" content="${esc(j.resumo)}">
+<link rel="canonical" href="${endereco}">
+<meta property="og:type" content="website"><meta property="og:locale" content="pt_PT">
+<meta property="og:title" content="${esc(j.titulo)}"><meta property="og:description" content="${esc(j.resumo)}">
+<meta property="og:url" content="${endereco}"><meta property="og:image" content="${partilha}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/img/icon-192.png">
+<meta name="theme-color" content="#5b3fd1">
+<style>${ESTILO}</style>
+<script type="application/ld+json">${JSON.stringify(dados).replace(/</g, '\\u003c')}</script>
+</head>
+<body><main>
+<nav><a href="/">← Jogatana</a></nav>
+<h1>${esc(j.titulo)}</h1>
+<p>${esc(j.resumo)}</p>
+<img src="${imagem}" alt="${esc(nome)}, jogo da Jogatana" width="480">
+<a class="jogar" href="/?jogo=${j.id}">Jogar ${esc(nome)} grátis</a>
+<h2>Como se joga</h2>${regras}
+${j.extra}
+<h2>Perguntas frequentes</h2>${j.faq.map(([p, r]) => `<h3>${esc(p)}</h3><p>${esc(r)}</p>`).join('')}
+<h3>É grátis?</h3><p>Sim. Só precisas de criar uma conta (13 anos ou mais). Há packs pagos com mais conteúdo.</p>
+<a class="jogar" href="/?jogo=${j.id}">Jogar agora</a>
+<h2>Outros jogos</h2><nav>${ligacoes(j.id)}</nav>
+<footer><p><a href="/">Página principal</a></p></footer>
+</main></body></html>
+`;
+}
+
+// as capas escolhidas no painel: copiam-se para o site (as do painel apagam-se quando se troca)
+async function capas(chave) {
+  try {
+    const r = await fetch('https://butumvharhbfdudtfwkv.supabase.co/functions/v1/jogatana/config', { method: 'POST', headers: { apikey: chave, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
+    return (await r.json()).capas ?? {};
+  } catch (e) { console.error('capas do painel:', e.message); return {}; }
+}
+
+export async function gerar(saida, chave, hoje = new Date().toISOString().slice(0, 10)) {
+  const escolhidas = await capas(chave);
+  for (const j of JOGOS) {
+    mkdirSync(join(saida, 'jogos', j.url), { recursive: true });
+    let capa = null;
+    const origem = escolhidas[j.id];
+    if (origem) {
+      const r = await fetch(origem, { signal: AbortSignal.timeout(30000) }).catch(() => null);
+      if (r?.ok) { capa = `capa.${origem.split('.').pop()}`; writeFileSync(join(saida, 'jogos', j.url, capa), Buffer.from(await r.arrayBuffer())); }
+    }
+    writeFileSync(join(saida, 'jogos', j.url, 'index.html'), pagina(j, capa));
+  }
+  writeFileSync(join(saida, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /testar3d.html\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  const enderecos = ['/', ...JOGOS.map((j) => `/jogos/${j.url}/`)];
+  writeFileSync(join(saida, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${enderecos.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}\n</urlset>\n`);
+}

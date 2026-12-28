@@ -791,7 +791,7 @@ Object.assign(ACOES, numero.ACOES);
 const ECRAS = { ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 
 const busca = new URLSearchParams(location.search);
-const convite = busca.get('sala'), compra = busca.get('compra');
+const convite = busca.get('sala'), compra = busca.get('compra'), pedido = busca.get('jogo');
 if (location.search) history.replaceState(null, '', location.pathname);
 if (/^\d{4}$/.test(convite ?? '')) {
   if (!hub.conta()) hub.pedirConta({ sala: convite });
@@ -799,6 +799,10 @@ if (/^\d{4}$/.test(convite ?? '')) {
 } else {
   ir('hub');
   if (compra) hub.retornoDaCompra(compra);
+  if (['farsante', 'testa', 'nunca', 'provavel', 'numero'].includes(pedido)) {
+    if (!hub.conta()) hub.pedirConta(pedido);
+    else { history.pushState(null, ''); pedirEcra = true; abrirJogo(pedido); }
+  }
 }
 // descodifica as imagens com o telemóvel parado, para os ecrãs abrirem sem atraso
 (window.requestIdleCallback ?? setTimeout)(() => [...IMG.avatares, ...IMG.intro, ...Object.values(IMG.modos), ...Object.values(IMG.categorias)].forEach((src) => { const i = new Image(); i.src = src; i.decode?.().catch(() => {}); }));
