@@ -1,0 +1,20 @@
+// Aplicação Android da Jogatana: abre https://jogatana.com em ecrã inteiro (Trusted Web Activity).
+// A chave de assinatura fica fora do repositório:
+//   CHAVE=/caminho/jogatana.jks SENHA=... gradle assembleRelease bundleRelease
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.jogatana.app'
+    compileSdk 35
+    defaultConfig { applicationId 'com.jogatana.app'; minSdk 21; targetSdk 35; versionCode 1; versionName '1.0' }
+    signingConfigs {
+        release {
+            if (System.getenv('CHAVE')) {
+                storeFile file(System.getenv('CHAVE')); storePassword System.getenv('SENHA')
+                keyAlias 'jogatana'; keyPassword System.getenv('SENHA')
+            }
+        }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    lint { checkReleaseBuilds false }
+}
+dependencies { implementation 'com.google.androidbrowserhelper:androidbrowserhelper:2.5.0' }

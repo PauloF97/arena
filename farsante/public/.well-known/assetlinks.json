@@ -1,0 +1,8 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.jogatana.app",
+    "sha256_cert_fingerprints": ["E1:4E:7F:BF:31:5F:7D:AB:79:96:22:0D:87:4E:1C:3A:0E:EC:0D:C0:38:C9:F1:98:66:07:C3:1C:3E:57:3C:B0"]
+  }
+}]
