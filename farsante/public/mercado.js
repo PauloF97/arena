@@ -1,8 +1,11 @@
 // Inventário, mercado, trocas e o perfil completo. Tudo em moedas; o servidor é que decide.
-import { ITENS, ITEM, TIPOS, RARIDADES, VENDA, PRECOS, TAXA, PACKS, CONQUISTAS, MAX_FAVORITOS, nivel, xpDoNivel } from './catalogo.js';
+import { ITENS, ITEM, TIPOS, RARIDADES, VENDA, PRECOS, TAXA, PACKS, CONQUISTAS, COLECOES, MAX_FAVORITOS, nivel, xpDoNivel } from './catalogo.js';
+import { IMG } from './images.js';
 import { filtroNovo, filtrar, grelha, barra, ligarBarra, casa } from './inventario.js';
 
-const NOMES_JOGOS = { farsante: 'Farsante', testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Mais Provável', stop: 'Stop' };
+const NOMES_JOGOS = { farsante: 'Farsante', testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Mais Provável', numero: 'Adivinha o Número', stop: 'Stop' };
+// jogos em que há quem ganhe
+const COM_VITORIAS = ['farsante', 'testa', 'numero', 'stop'];
 const MAX_LADO = 6;
 const copias = (c, id) => (c.troc[id] ?? 0) + (c.fixo.includes(id) ? 1 : 0);
 export const abasLoja = (on) => `<div class="abas">${[['loja', 'Packs'], ['mercado', 'Mercado'], ['trocas', 'Trocas']].map(([v, n]) => `<button class="${on === v ? 'on' : ''}" data-a="irLoja" data-v="${v}">${n}</button>`).join('')}</div>`;
@@ -35,7 +38,7 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
     const n = copias(c, i.id);
     return `<div class="item r-${i.r} ${classe}"><em>${RARIDADES[i.r]}</em>${n > 1 ? `<span class="qtd">×${n}</span>` : ''}<div class="pv">${previa(i)}</div><b>${i.nome}</b>${dentro}</div>`;
   }
-  const origem = (i) => (i.pack ? PACKS.find((p) => p.id === i.pack).nome : 'Nas caixas ou no mercado');
+  const origem = (i) => (i.premio ? `Prémio da coleção ${COLECOES.find((x) => x.id === i.premio).nome}` : i.pack ? PACKS.find((p) => p.id === i.pack).nome : 'Nas caixas ou no mercado');
 
   function folhaItem(id) {
     const c = conta(), i = ITEM[id], usa = c.eq[i.tipo] === id, troc = c.troc[id] ?? 0, [min, max] = PRECOS[i.r];
@@ -48,7 +51,7 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
         <p class="nota">No mercado recebes o preço menos ${TAXA * 100}% de taxa.</p>
         ${botao('proporTroca', 'Trocar com um amigo', 'claro', `data-id="${id}"`)}
         ${botao('vender', `Vender à loja por 🪙 ${VENDA[i.r]}`, 'fantasma', `data-id="${id}"`)}`
-    : `<p class="nota">${i.pack ? 'Os itens dos packs não se vendem nem trocam.' : 'Esta cópia não se pode vender nem trocar. As próximas que te saírem sim.'}</p>`}`);
+    : `<p class="nota">${i.premio ? 'Os prémios das coleções não se vendem nem trocam.' : i.pack ? 'Os itens dos packs não se vendem nem trocam.' : 'Esta cópia não se pode vender nem trocar. As próximas que te saírem sim.'}</p>`}`);
   }
 
   // o meu inventário
@@ -101,11 +104,25 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
       ecra(null, 'hub', `${cabecalho('Inventário', moedas())}
         <div class="painel colecao"><b>Nível ${n} · ${meus.length} de ${ITENS.length} itens</b><span class="barra"><i style="width:${(100 * meus.length) / ITENS.length}%"></i></span>
           <div class="por-raridade">${Object.entries(RARIDADES).map(([r, nome]) => `<span class="r-${r}"><b>${meus.filter((i) => i.r === r).length}</b><small>${nome}</small></span>`).join('')}</div></div>
+        ${botaoColecoes(c)}
         ${barra(inv)}
         <div class="filtros"><button class="${!faltam && !soTrocaveis ? 'on' : ''}" data-a="invVer" data-v="">Os meus</button><button class="${soTrocaveis ? 'on' : ''}" data-a="invVer" data-v="troca">Para trocar ⇄</button><button class="${faltam ? 'on' : ''}" data-a="invVer" data-v="faltam">Que me faltam</button></div>
         <div id="grelha">${grelhaMinha()}</div>
         ${botao('trocaNova', 'Propor uma troca', 'claro')}`);
       ligarBarra(inv, redesenharMinha);
+    },
+    colecoes() {
+      const c = conta();
+      const cartoes = COLECOES.map((col) => {
+        const tenho = col.itens.filter((i) => c.inv.includes(i)).length, completa = tenho === col.itens.length, recebido = c.inv.includes(col.premio), premio = ITEM[col.premio];
+        const desenho = IMG.colecoes[col.id] ? `<img src="${esc(IMG.colecoes[col.id])}" alt="">` : col.emoji;
+        const casas = col.itens.map((id) => casa(previa, { item: ITEM[id], falta: !c.inv.includes(id) }, `data-a="item" data-id="${id}"`)).join('');
+        return `<div class="painel conjunto ${recebido ? 'feito' : ''}"><div class="c-topo"><i>${desenho}</i><div><b>${col.nome}</b><small>${tenho} de ${col.itens.length}</small><span class="barra"><i style="width:${(100 * tenho) / col.itens.length}%"></i></span></div></div>
+          <div class="casas">${casas}</div>
+          <div class="c-premio"><small>Prémio</small>${casa(previa, { item: premio, falta: !recebido }, `data-a="item" data-id="${premio.id}"`)}
+          ${recebido ? '<span>Recebido ✓</span>' : `<button class="mini ${completa ? 'ouro' : ''}" data-a="receberColecao" data-v="${col.id}" ${completa ? '' : 'disabled'}>${completa ? 'Receber' : `Faltam ${col.itens.length - tenho}`}</button>`}</div></div>`;
+      }).join('');
+      ecra(null, 'hub', `${cabecalho('Coleções', moedas())}<p class="centro nota">Completa uma coleção para receberes o prémio. Os itens saem nas caixas ou arranjam-se no mercado e nas trocas. O prémio fica teu para sempre.</p>${cartoes}`);
     },
     propor() {
       if (!troca) return ECRAS.armario();
@@ -150,16 +167,18 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
   };
 
   const ACOES = {
+    colecoes: () => ir('colecoes'),
+    receberColecao: async (d) => { await pedir('colecao', { id: d.v }, 'colecoes', 'Prémio recebido! Está no teu inventário.'); },
     irLoja: (d) => { if (d.v !== 'loja') dados = null; ir(d.v); },
     item: (d) => folhaItem(d.id),
     fecharItem: fecharFolha,
     invVer: (d) => { faltam = d.v === 'faltam'; soTrocaveis = d.v === 'troca'; redesenhar('armario'); },
     filtroMercado: (d) => { tipoMercado = d.v; redesenhar('mercado'); },
-    equipar: async (d) => { await pedir('equipar', { tipo: d.tipo, id: d.id ?? null }, 'armario'); },
-    favorito: async (d) => { await pedir('favorito', { id: d.id }, 'armario'); if (conta().inv.includes(d.id)) folhaItem(d.id); },
+    equipar: async (d) => { await pedir('equipar', { tipo: d.tipo, id: d.id ?? null }, E.ecra); },
+    favorito: async (d) => { await pedir('favorito', { id: d.id }, E.ecra); if (conta().inv.includes(d.id)) folhaItem(d.id); },
     vender: async (d) => {
       const i = ITEM[d.id];
-      if (await confirmar(`Vender "${i.nome}" à loja por ${VENDA[i.r]} moedas? Não dá para voltar atrás.`)) await pedir('vender', { id: d.id }, 'armario', `+${VENDA[i.r]} moedas`);
+      if (await confirmar(`Vender "${i.nome}" à loja por ${VENDA[i.r]} moedas? Não dá para voltar atrás.`)) await pedir('vender', { id: d.id }, E.ecra, `+${VENDA[i.r]} moedas`);
     },
     anunciar: async (d) => {
       const preco = Number($('#preco').value), i = ITEM[d.id], [min, max] = PRECOS[i.r];
@@ -199,15 +218,28 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
     copiarCodigo: async () => { try { await navigator.clipboard.writeText(conta().codigo); aviso('Código copiado.'); } catch { aviso(conta().codigo); } },
   };
 
+  const botaoColecoes = (c) => botao('colecoes', `🧩 Coleções · ${COLECOES.filter((x) => c.inv.includes(x.premio)).length} de ${COLECOES.length}`, 'fantasma');
+
+  function numeros(c) {
+    const preferido = Object.entries(c.stats).filter(([id]) => NOMES_JOGOS[id]).sort((a, b) => b[1].rondas - a[1].rondas)[0];
+    const linhas = [['Jogo preferido', preferido ? NOMES_JOGOS[preferido[0]] : '–'], ['Vitórias como impostor', c.tot.escapou ?? 0], ['Melhor série de vitórias', c.tot.melhor ?? 0],
+      ['Caixas abertas', c.tot.caixas], ['Vendas e trocas', c.tot.vendas + c.tot.trocas],
+      ...(c.desde ? [['Na Jogatana desde', new Date(c.desde).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })]] : [])];
+    return `<ul class="respostas">${linhas.map(([n, v]) => `<li><b>${n}</b><span>${v}</span></li>`).join('')}</ul>`;
+  }
+  const porJogo = (id, s) => `${s.rondas} ${s.rondas === 1 ? 'ronda' : 'rondas'}${COM_VITORIAS.includes(id) ? ` · ${s.vitorias} ${s.vitorias === 1 ? 'ganha' : 'ganhas'} (${Math.round((100 * s.vitorias) / s.rondas)}%)` : ''}`;
+
   // o que aparece no perfil: nível, coleção, favoritos, estatísticas e conquistas
   function resumoPerfil(c) {
     const n = nivel(c.xp), de = xpDoNivel(n), ate = xpDoNivel(n + 1);
     const feitas = CONQUISTAS.filter((q) => q.conta(c) >= q.meta).length;
     const favoritos = c.favoritos.filter((id) => c.inv.includes(id)).map((id) => cartaoItem(ITEM[id], c)).join('');
-    const jogos = Object.entries(NOMES_JOGOS).filter(([id]) => c.stats[id]).map(([id, nome]) => `<li><b>${nome}</b><span>${c.stats[id].rondas} rondas${id === 'farsante' || id === 'testa' ? ` · ${c.stats[id].vitorias} ganhas` : ''}</span></li>`).join('');
+    const jogos = Object.entries(NOMES_JOGOS).filter(([id]) => c.stats[id]).map(([id, nome]) => `<li><b>${nome}</b><span>${porJogo(id, c.stats[id])}</span></li>`).join('');
     return `<div class="painel"><b>Nível ${n}</b><span class="barra"><i style="width:${(100 * (c.xp - de)) / (ate - de)}%"></i></span><small>${c.xp - de} de ${ate - de} XP para o nível ${n + 1}</small></div>
       <div class="numeros"><div><b>${c.tot.rondas}</b><small>rondas</small></div><div><b>${c.tot.vitorias}</b><small>vitórias</small></div><div><b>${c.tot.impostor}</b><small>vezes impostor</small></div></div>
       ${botao('armario', `Inventário · ${ITENS.filter((i) => c.inv.includes(i.id)).length} de ${ITENS.length}`, 'claro')}
+      ${botaoColecoes(c)}
+      <h2 class="centro">Estatísticas</h2>${numeros(c)}
       <h2 class="centro">Favoritos</h2>${favoritos ? `<div class="itens">${favoritos}</div>` : `<p class="centro nota">Escolhe até ${MAX_FAVORITOS} no inventário.</p>`}
       ${jogos ? `<h2 class="centro">Os teus jogos</h2><ul class="respostas">${jogos}</ul>` : ''}
       <h2 class="centro">Conquistas ${feitas}/${CONQUISTAS.length}</h2><div class="conquistas">${CONQUISTAS.map((q) => { const v = Math.min(q.conta(c), q.meta); return `<div class="${v >= q.meta ? 'feita' : ''}"><i>${q.emoji}</i><b>${q.nome}</b><small>${q.texto}</small><span class="barra"><i style="width:${(100 * v) / q.meta}%"></i></span></div>`; }).join('')}</div>`;

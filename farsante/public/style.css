@@ -377,6 +377,7 @@ details.painel { display: block; } .painel summary { font-weight: 700; cursor: p
 .moldura.m-fogo, .pv-moldura.m-fogo, .voto.m-fogo, .chip.m-fogo, figure.m-fogo { box-shadow: 0 0 0 3px #ffd23c, 0 -4px 14px 6px #ff5a1f; }
 .moldura.m-gelo, .pv-moldura.m-gelo, .voto.m-gelo, .chip.m-gelo, figure.m-gelo { box-shadow: 0 0 0 4px #bfefff, 0 0 14px 6px #3fa9ff99; }
 .moldura.m-toxico, .pv-moldura.m-toxico, .voto.m-toxico, .chip.m-toxico, figure.m-toxico { box-shadow: 0 0 0 4px #9dff3f, 0 0 14px 6px #2f7d1faa; }
+.moldura.m-colecao, .pv-moldura.m-colecao, .voto.m-colecao, .chip.m-colecao, figure.m-colecao { box-shadow: 0 0 0 3px #ffe08a, 0 0 0 6px #7b4dff, 0 0 0 9px #ffc21c, 0 0 16px 10px #ffc21c88; }
 .c-bolas { background: radial-gradient(#fff4 18%, transparent 20%) 0 0 / 28px 28px, #e05a9a !important; }
 .c-riscas { background: repeating-linear-gradient(-45deg, #2f7fd6 0 18px, #1a5fb0 18px 36px) !important; }
 .c-oceano { background: repeating-radial-gradient(circle at 50% 120%, #0b8a96 0 30px, #0c6f8f 30px 60px) !important; }
@@ -776,3 +777,13 @@ textarea.caixa-texto{width:100%;resize:vertical;border-radius:20px;line-height:1
 .st-sem { background: none; }
 .st-minha { display: inline-flex; align-items: center; }
 .st-apagar { width: 30px; height: 30px; margin-left: -6px; border: 0; border-radius: 50%; background: #0006; color: #fff; font-size: 13px; }
+
+/* ---------- coleções ---------- */
+.conjunto { display: flex; flex-direction: column; gap: 10px; text-align: left; }
+.conjunto.feito { border: 2px solid var(--ouro); }
+.c-topo { display: flex; align-items: center; gap: 12px; }
+.c-topo > i { flex: none; width: 54px; height: 54px; display: grid; place-items: center; font-size: 34px; font-style: normal; }
+.c-topo > i img { width: 100%; height: 100%; object-fit: contain; }
+.c-topo > div { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.c-premio { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.c-premio .casa { width: 96px; }

@@ -2,7 +2,7 @@
 import { SONS, tocar, trocarSons, semSom } from './sons.js';
 import { IMG, BONECOS_ORIGEM } from './images.js';
 import { CATEGORIAS } from './words.js';
-import { ITEM, ITENS, PACKS, CATS_PREMIUM } from './catalogo.js';
+import { ITEM, ITENS, PACKS, CATS_PREMIUM, COLECOES } from './catalogo.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const MOTIVOS = { insultos: 'Insultos', sexual: 'Conteúdo sexual', nome: 'Nome impróprio', outro: 'Outro' };
@@ -213,7 +213,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           <label class="mini ouro">📷 Trocar<input type="file" accept="image/*" data-capa="${k}" hidden></label>${r.capas?.[k] ? botao('adminCapaOriginal', 'Original', '', `data-v="${k}"`) : ''}</div>`;
         const img = (src, cls = '') => `<img class="${cls}" src="${esc(src)}" alt="">`;
         const grupo = (titulo, nota, cartas) => `<details class="grupo-img" data-g="${titulo}" ${abertos.has(titulo) ? 'open' : ''}><summary>${titulo}</summary><p class="nota">${nota}</p><div class="itens-admin">${cartas}</div></details>`;
-        const de = (tipo) => ITENS.filter((i) => i.tipo === tipo);
+        // os prémios das coleções vão no fim, para não mudar os números dos outros
+        const de = (tipo) => ITENS.filter((i) => i.tipo === tipo && !i.premio);
         return `<a class="ligacao" href="testar3d.html">🧊 Testar um modelo 3D (GLB)</a>` + grupo('Bonecos', 'Corpo inteiro, com fundo transparente.', Object.keys(BONECOS_ORIGEM).map((k) => {
           const id = k.slice(7);
           return carta(k, ITEM[id]?.nome ?? `Boneco ${id}`, img(r.capas?.[k] ?? BONECOS_ORIGEM[k], 'am-boneco'));
@@ -225,7 +226,10 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           + grupo('Festejos', 'O que cai do ecrã quando ganhas. Um só objeto, com fundo transparente.', de('festa').map((i) => carta(`festa-${i.id}`, i.nome,
             r.capas?.[`festa-${i.id}`] ? img(r.capas[`festa-${i.id}`], 'am-festa') : `<span class="pv-festa">${i.emoji}</span>`)).join(''))
           + outras(r, carta, img, grupo)
-          + `<b>Títulos</b><p class="nota">São texto: escreve o nome novo. Vazio volta ao de origem.</p>${de('titulo').map((i) => `<div class="linha"><input class="campo" id="titulo-${i.id}" maxlength="24" value="${esc(r.titulos?.[i.id] ?? '')}" placeholder="${esc(NOMES_ORIGEM[i.id])}" aria-label="${esc(NOMES_ORIGEM[i.id])}">${botao('adminTitulo', 'Guardar', 'ouro', `data-v="${i.id}"`)}</div>`).join('')}`;
+          + grupo('Coleções', 'O desenho de cada coleção e a moldura que é prémio. Com fundo transparente.', COLECOES.map((c) => carta(`colecao-${c.id}`, c.nome,
+            r.capas?.[`colecao-${c.id}`] ? img(r.capas[`colecao-${c.id}`], 'am-larga') : `<span class="am-emoji">${c.emoji}</span>`)).join('')
+            + carta('moldura-m-colecao', 'Moldura Colecionador', `<span class="pv-moldura m-colecao"><img src="${esc(IMG.avatares[0])}" alt=""></span>`))
+          + `<b>Títulos</b><p class="nota">São texto: escreve o nome novo. Vazio volta ao de origem.</p>${ITENS.filter((i) => i.tipo === 'titulo').map((i) => `<div class="linha"><input class="campo" id="titulo-${i.id}" maxlength="24" value="${esc(r.titulos?.[i.id] ?? '')}" placeholder="${esc(NOMES_ORIGEM[i.id])}" aria-label="${esc(NOMES_ORIGEM[i.id])}">${botao('adminTitulo', 'Guardar', 'ouro', `data-v="${i.id}"`)}</div>`).join('')}`;
       },
     },
     sons: {

@@ -116,3 +116,35 @@ test('o Pack Tudo não inclui expansões futuras, e quem o tem paga-as a metade'
     assert.equal(precoPara(PACKS[0], true), PACKS[0].preco);
   } finally { PACKS.pop(); ITENS.pop(); CATS_PREMIUM.pop(); }
 });
+
+test('coleções: o prémio só sai com tudo junto, fica fixo e sai no reembolso', async () => {
+  const eco = await import('../economia.js');
+  const { COLECOES, ITEM } = await import('../public/catalogo.js');
+  for (const c of COLECOES) assert.ok([...c.itens, c.premio].every((i) => ITEM[i]), c.id);
+  const d = eco.estado({});
+  const mar = COLECOES.find((c) => c.id === 'mar');
+  mar.itens.slice(1).forEach((i) => eco.dar(d, i));
+  assert.equal(eco.reclamar(d, 'mar'), null);
+  eco.dar(d, mar.itens[0]);
+  assert.deepEqual(eco.reclamar(d, 'mar'), { id: 't-capitao' });
+  assert.equal(eco.reclamar(d, 'mar'), null);
+  assert.equal(eco.tirar(d, 't-capitao'), false);
+  eco.tirar(d, mar.itens[0]);
+  assert.ok(d.inv.includes('t-capitao'), 'o prémio recebido fica');
+
+  const comprou = eco.estado({});
+  eco.entregarPack(comprou, { sessao: 's1', pack: 'tudo', valor: 999 });
+  assert.ok(comprou.inv.includes('m-colecao'));
+  eco.retirarPack(comprou, { sessao: 's1', pack: 'tudo' });
+  assert.ok(!comprou.inv.includes('m-colecao') && !comprou.inv.includes('t-capitao'));
+});
+
+test('estatísticas: vitórias como impostor e melhor série', async () => {
+  const eco = await import('../economia.js');
+  const d = eco.estado({});
+  eco.premiarRonda(d, true, Date.now(), { impostor: true });
+  eco.premiarRonda(d, true);
+  eco.premiarRonda(d, false, Date.now(), { impostor: true });
+  assert.equal(d.tot.escapou, 1);
+  assert.equal(d.tot.melhor, 2);
+});

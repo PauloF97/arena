@@ -1,6 +1,6 @@
 // Regras de moedas, caixas, missões e compras. Funções puras sobre os "dados" de uma conta.
 import { randomInt } from 'node:crypto';
-import { ITENS, ITEM, TIPOS, CAIXAS, VENDA, MISSOES, CATS_PREMIUM, conteudoDoPack } from './public/catalogo.js';
+import { ITENS, ITEM, TIPOS, CAIXAS, VENDA, MISSOES, CATS_PREMIUM, COLECOES, conteudoDoPack } from './public/catalogo.js';
 
 export const PONTOS_CAIXA = 6;       // ronda = 1 ponto, vitória = 2
 export const RONDAS_DIA = 20;        // rondas por dia que contam para as caixas
@@ -62,6 +62,8 @@ export function premiarRonda(d, vitoria, agora = Date.now(), { jogo = 'farsante'
   if (d.hoje.rondas < RONDAS_DIA) d.xp += vitoria ? 20 : 10;
   d.hoje.rondas++; if (vitoria) d.hoje.vitorias++;
   d.seguidas = vitoria ? d.seguidas + 1 : 0;
+  if (vitoria && impostor) d.tot.escapou = (d.tot.escapou ?? 0) + 1;
+  d.tot.melhor = Math.max(d.tot.melhor ?? 0, d.seguidas);
   if (d.hoje.rondas > RONDAS_DIA) return { moedas: 0, caixas: [] };
   const moedas = d.hoje.rondas > RONDAS_MOEDAS ? 0 : vitoria ? 5 : 2, caixas = [];
   d.moedas += moedas;
@@ -90,6 +92,15 @@ export function missao(d, id, agora = Date.now()) {
   if (!m || d.hoje.feitas.includes(id) || d.hoje[m.conta] < m.meta) return null;
   d.hoje.feitas.push(id); d.moedas += m.moedas;
   return { moedas: m.moedas, caixas: [] };
+}
+
+// prémio de uma coleção completa: fica para sempre
+export function reclamar(d, id) {
+  estado(d);
+  const c = COLECOES.find((x) => x.id === id);
+  if (!c || d.inv.includes(c.premio) || !c.itens.every((i) => d.inv.includes(i))) return null;
+  fixar(d, c.premio);
+  return { id: c.premio };
 }
 
 const acaso = () => randomInt(0, 1_000_000) / 1_000_000;
@@ -133,6 +144,17 @@ export function retirarPack(d, { sessao, pack }, agora = Date.now()) {
     d.inv = d.inv.filter((x) => x !== id);
     d.favoritos = d.favoritos.filter((x) => x !== id);
     for (const [tipo, usado] of Object.entries(d.eq)) if (usado === id) delete d.eq[tipo];
+  }
+  // um prémio de coleção que só se completou com o que foi devolvido também sai
+  const sairam = (c?.itens ?? []).filter((id) => !d.inv.includes(id));
+  for (const col of COLECOES) {
+    if (!col.itens.some((i) => sairam.includes(i)) || !d.inv.includes(col.premio)) continue;
+    const p = col.premio;
+    sairam.push(p);
+    d.fixo = d.fixo.filter((x) => x !== p);
+    d.inv = d.inv.filter((x) => x !== p);
+    d.favoritos = d.favoritos.filter((x) => x !== p);
+    for (const [tipo, usado] of Object.entries(d.eq)) if (usado === p) delete d.eq[tipo];
   }
   d.cats = d.cats.filter((id) => !c?.cats.includes(id) || ficam.some((o) => o.cats.includes(id)));
   if (!ficam.some((o) => o.tudo)) delete d.tudo;

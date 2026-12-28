@@ -201,7 +201,7 @@ const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras, fixo, troc, xp, stats, tot, favoritos } = eco.estado(structuredClone(c.dados ?? {}));
-  return { fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
+  return { desde: c.criado ?? null, fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
     moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, priv: privacidade(c.dados), nAmigos: c.dados?.amigos?.length ?? 0, nPedidos: c.dados?.pedidos?.length ?? 0, nConvites: (c.dados?.convites ?? []).filter((x) => Date.now() - x.quando < 15 * 60_000).length, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })) };
 }
 const erro = (msg) => ({ erro: msg });
@@ -429,6 +429,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     propor,
     aceitar,
     recusar: noMercado(mercado.recusar),
+    colecao: ({ sessao, id }) => jogo(sessao, (d) => eco.reclamar(d, id), 'Ainda não completaste essa coleção.'),
     vender: ({ sessao, id }) => jogo(sessao, (d) => eco.vender(d, id), 'Não tens nenhuma cópia que possas vender.'),
     favorito: ({ sessao, id }) => jogo(sessao, (d) => eco.favorito(d, id, MAX_FAVORITOS) || null, `Só podes ter ${MAX_FAVORITOS} favoritos.`),
     equipar: ({ sessao, tipo, id }) => jogo(sessao, (d) => eco.equipar(d, tipo, id) || null, 'Ainda não tens esse item.'),

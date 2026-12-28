@@ -1,7 +1,7 @@
 // Ações do painel de administração. Quem chama já confirmou que é o administrador.
 import { Buffer } from 'node:buffer';
 import * as eco from './economia.js';
-import { conteudoDoPack, CAIXAS, ITENS, PACKS, CATS_PREMIUM } from './public/catalogo.js';
+import { conteudoDoPack, CAIXAS, ITENS, PACKS, CATS_PREMIUM, COLECOES } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
 import { CATEGORIAS } from './public/words.js';
 import { SONS } from './public/sons.js';
@@ -17,7 +17,7 @@ const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}
   // o resto das imagens da aplicação (os baralhos confirmam-se à parte, porque se criam no painel)
   'logo', 'mao', 'cartao', 'notificacao', 'intro-1', 'intro-2', 'intro-3', 'modo-classico', 'modo-desenho', 'modo-perguntas',
   ...[...new Set([...CATEGORIAS, ...CATS_PREMIUM].map((c) => `cat-${c.id}`))],
-  ...PACKS.map((p) => `pack-${p.id}`)];
+  ...PACKS.map((p) => `pack-${p.id}`), ...COLECOES.map((c) => `colecao-${c.id}`)];
 const MAX_FOTO = 300_000;
 // os sons do jogo (os mesmos nomes de public/sons.js)
 const IDS_SONS = Object.keys(SONS).map((id) => `som-${id}`);

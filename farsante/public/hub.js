@@ -289,6 +289,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (E.ecra === 'admin') { if (!painel?.voltar()) ir('perfil'); return; }
     if (E.ecra === 'sugestao' || E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos' || E.ecra === 'definicoes') ir('perfil');
     else if (E.ecra === 'amigo') ir('amigos');
+    else if (E.ecra === 'colecoes') ir('armario');
     else if (E.ecra === 'propor') ir(loja.voltarTroca());
     else if (E.ecra === 'recuperar') { aba = 'entrar'; ir('conta'); }
     else if (E.ecra === 'privacidade' || E.ecra === 'termos') ir(E.antes && E.antes !== E.ecra && !['privacidade', 'termos'].includes(E.antes) ? E.antes : 'hub');

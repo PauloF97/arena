@@ -31,8 +31,25 @@ export const ITENS = [
     ['f-coracoes', 'Corações', 'com', caixa, '❤️'], ['f-estrelas', 'Estrelas', 'rar', caixa, '⭐'], ['f-bananas', 'Bananas', 'rar', caixa, '🍌'],
     ['f-dinheiro', 'Chuva de notas', 'epi', caixa, '💸'], ['f-coroas', 'Coroas', 'len', caixa, '👑'], ['f-abobora', 'Abóboras', 'epi', pack('noite'), '🎃'],
   ].map(([id, nome, r, e, emoji]) => it('festa', id, nome, r, { ...e, emoji })),
+  // prémios das coleções: ganham-se a completá-las (ou vêm no Pack Tudo); não saem em caixas e não mudam de dono
+  ...[
+    ['t-veterano', 'Veterano', 'rar', 'primeiros'], ['t-capitao', 'Capitão dos mares', 'epi', 'mar'], ['t-magico', 'Alma mágica', 'epi', 'magia'],
+    ['t-majestade', 'Majestade', 'len', 'realeza'], ['t-semfronteiras', 'Sem fronteiras', 'len', 'aventura'], ['t-festeiro', 'Alma da festa', 'epi', 'festa'],
+  ].map(([id, nome, r, premio]) => it('titulo', id, nome, r, { premio })),
+  it('moldura', 'm-colecao', 'Colecionador', 'len', { premio: 'mestre' }),
 ];
 export const ITEM = Object.fromEntries(ITENS.map((i) => [i.id, i]));
+
+// cada coleção junta itens das caixas (também dá para os obter no mercado e nas trocas) e dá um prémio
+export const COLECOES = [
+  ['primeiros', '🌱', 'Primeiros passos', ['b-chef', 'm-menta', 'm-coral', 'c-bolas', 'c-riscas', 't-novato', 't-detetive', 'f-coracoes'], 't-veterano'],
+  ['mar', '🌊', 'Alto-mar', ['b-pirata', 'm-ouro', 'c-oceano', 'f-bananas'], 't-capitao'],
+  ['magia', '✨', 'Noite mágica', ['b-bruxa', 'm-neon', 'c-galaxia', 'f-estrelas'], 't-magico'],
+  ['realeza', '🏰', 'Realeza', ['b-rei', 't-lenda', 'f-dinheiro', 'f-coroas'], 't-majestade'],
+  ['aventura', '🚀', 'Aventura', ['b-astro', 'm-arco', 'm-fogo', 'c-selva', 'c-lava'], 't-semfronteiras'],
+  ['festa', '🎉', 'Festa em casa', ['b-natal', 't-mentiroso', 't-raposa', 't-mestre'], 't-festeiro'],
+  ['mestre', '🏅', 'Grande colecionador', ['t-veterano', 't-capitao', 't-magico', 't-majestade', 't-semfronteiras', 't-festeiro'], 'm-colecao'],
+].map(([id, emoji, nome, itens, premio]) => ({ id, emoji, nome, itens, premio }));
 
 // categorias de palavras pagas (o conteúdo vive só no servidor)
 export const CATS_PREMIUM = [

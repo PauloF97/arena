@@ -13,7 +13,7 @@ export const IMG = {
   logo: 'img/logo.webp',
   // só têm imagem se for escolhida no painel; sem ela fica o emoji
   baralhos: {},
-  packs: {},
+  colecoes: {}, packs: {},
   icone: 'img/icon-192.png',
 };
 
@@ -37,6 +37,7 @@ export function trocarImagens(capas = {}) {
   IMG.categorias = { ...ORIGEM.categorias, ...com('cat-') };
   IMG.baralhos = com('baralho-');
   IMG.packs = com('pack-');
+  IMG.colecoes = com('colecao-');
 }
 // o desenho de um baralho: a imagem do painel ou o emoji
 export const desenhoBaralho = (id, emoji) => (IMG.baralhos[id] ? `<span><img src="${IMG.baralhos[id].replace(/"/g, '&quot;')}" alt=""></span>` : `<span>${emoji}</span>`);
