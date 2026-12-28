@@ -11,6 +11,7 @@ import * as pag from './pagamentos.js';
 import * as correio from './correio.js';
 import { PACKS, conteudoDoPack, precoPara, MAX_FAVORITOS } from './public/catalogo.js';
 import * as mercado from './mercado.js';
+import { criarAmigos } from './amigos.js';
 import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
 import { idade } from './idade.js';
@@ -41,6 +42,7 @@ export function emMemoria(ficheiro = null) {
     },
     async porEmail(email) { return copia(porEmail(email)); },
     async porId(id) { return copia(contas.get(id)); },
+    async porCodigo(codigo) { return copia([...contas.values()].find((c) => mercado.codigoDe(c.id) === codigo)); },
     async gravarDados(id, dados, versao) {
       const c = contas.get(id);
       if (!c || (c.versao ?? 0) !== versao) return false;
@@ -131,6 +133,7 @@ export function noSupabase({ url, chave, segredo }) {
     porSessao: (h) => rpc('por_sessao', { p_hash: h }),
     gravarPass: (id, pass) => rpc('gravar_pass', { p_id: id, p_pass: pass }),
     porId: (id) => rpc('por_id', { p_id: id }),
+    porCodigo: (codigo) => rpc('por_codigo', { p_codigo: codigo }),
     gravarDados: (id, dados, versao) => rpc('gravar_dados', { p_id: id, p_dados: dados, p_versao: versao }),
     gravar: (id, { nome, avatar, sessoes }) => rpc('gravar', { p_id: id, p_nome: nome, p_avatar: avatar, p_sessoes: sessoes }),
     somar: (id, { vitoria, impostor }) => rpc('somar', { p_id: id, p_vitoria: vitoria, p_impostor: impostor }),
@@ -180,7 +183,7 @@ const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras, fixo, troc, xp, stats, tot, favoritos } = eco.estado(structuredClone(c.dados ?? {}));
   return { fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
-    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })) };
+    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, nAmigos: c.dados?.amigos?.length ?? 0, nPedidos: c.dados?.pedidos?.length ?? 0, nConvites: (c.dados?.convites ?? []).filter((x) => Date.now() - x.quando < 15 * 60_000).length, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })) };
 }
 const erro = (msg) => ({ erro: msg });
 
@@ -282,9 +285,12 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
   };
   const esquecer = (c) => negociar(mercado.esquecer, c, {});
 
+  const amigos = criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico });
+
   const administracao = criarAdministracao({ armazem, gestao, mutar, esquecer, abertas: () => armazem.salasContar() });
 
   const OPS = {
+    ...amigos.OPS,
     // responde sempre o mesmo, exista a conta ou não
     async recuperar({ email: para }, ip) {
       if (!email.ligado()) return erro('A recuperação por email ainda não está ligada.');
@@ -364,12 +370,17 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     favorito: ({ sessao, id }) => jogo(sessao, (d) => eco.favorito(d, id, MAX_FAVORITOS) || null, `Só podes ter ${MAX_FAVORITOS} favoritos.`),
     equipar: ({ sessao, tipo, id }) => jogo(sessao, (d) => eco.equipar(d, tipo, id) || null, 'Ainda não tens esse item.'),
     // ronda jogada num só telemóvel (o servidor não a vê, por isso há intervalo mínimo e limite diário)
-    ronda: ({ sessao, vitoria, jogo: qual, impostor }) => jogo(sessao, (d) => {
+    ronda: async ({ sessao, vitoria, jogo: qual, impostor }) => {
+      const r = await jogo(sessao, (d) => {
       if (Date.now() - (d.ultima ?? 0) < eco.INTERVALO_MS) return null;
       d.ultima = Date.now();
       gestao.contar(`ronda_${['testa', 'nunca', 'provavel'].includes(qual) ? qual : 'farsante'}`);
       return eco.premiarRonda(d, vitoria === true, Date.now(), { jogo: ['testa', 'nunca', 'provavel'].includes(qual) ? qual : 'farsante', impostor: impostor === true });
-    }, 'Ronda demasiado rápida para dar prémio.'),
+      }, 'Ronda demasiado rápida para dar prémio.');
+      if (r.erro) return r;
+      const c = await utilizador(sessao), boasVindas = await amigos.primeiraRonda(c.id);
+      return boasVindas ? { conta: publico(await armazem.porId(c.id)), premio: { ...r.premio, caixas: [...r.premio.caixas, boasVindas.caixa] } } : r;
+    },
     // contas antigas sem data: indica-se uma vez, no perfil, e não se muda
     nascimento: ({ sessao, nasc }) => jogo(sessao, (d) => (d.nasc || idade(nasc) === null ? null : (d.nasc = nasc)), 'Essa data não é válida.'),
     async palavras({ sessao }) {
@@ -412,7 +423,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       await entregar(p);
       return { conta: publico(await armazem.porId(c.id)) };
     },
-    async registar({ nome, email, pass, consentimento, nasc }, ip) {
+    async registar({ nome, email, pass, consentimento, nasc, convite }, ip) {
       nome = limparNome(nome); email = String(email ?? '').trim().toLowerCase();
       if (!nome) return erro('Escreve o teu nome.');
       if (email.length > 120 || !EMAIL.test(email)) return erro('Esse email não parece válido.');
@@ -426,7 +437,8 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       const c = await armazem.criar({ email, nome, pass: await cifrar(pass) });
       if (!c) return erro('Já existe uma conta com esse email.');
       gestao.contar('registo');
-      let m = await mutar(c.id, (d) => { d.nasc = nasc; d.visto = new Date().toISOString().slice(0, 10); return true; });
+      const quem = await amigos.convidante(convite);
+      let m = await mutar(c.id, (d) => { d.nasc = nasc; d.visto = new Date().toISOString().slice(0, 10); if (quem && quem !== c.id) d.convidadoPor = quem; return true; });
       if (correioLigado()) m = await mandarAtivacao({ ...c, ...m.c });
       return abrirSessao({ ...c, ...m.c });
     },
@@ -483,6 +495,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (await demais(`apagar|${ip}|${c.id}`, 5)) return MUITAS;
       if (!(await confere(String(pass ?? '').slice(0, 72), c.pass))) return erro('Palavra-passe errada.');
       await esquecer(c);
+      await amigos.esquecer(c);
       await armazem.apagar(c.id);
       // só a quem confirmou que o email é seu
       if (!c.dados?.ativar) mandar(c.email, modelos.contaApagada, { nome: c.nome });
@@ -496,7 +509,10 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     demais,
     existe: (op) => Object.hasOwn(OPS, op),
     executar: (op, corpo, ip) => OPS[op](corpo, ip),
-    premiar: async (id, vitoria, extra) => (await mutar(id, (d) => eco.premiarRonda(d, vitoria, Date.now(), extra)))?.r,
+    premiar: async (id, vitoria, extra) => {
+      const r = (await mutar(id, (d) => eco.premiarRonda(d, vitoria, Date.now(), extra)))?.r, extraCaixa = await amigos.primeiraRonda(id);
+      return r && extraCaixa ? { ...r, caixas: [...r.caixas, extraCaixa.caixa] } : r;
+    },
     somar: (id, r) => armazem.somar(id, r).catch((e) => console.error('estatísticas:', e.message)),
     // aviso da Stripe: devolve o código HTTP
     async aviso(corpo, assinatura) {

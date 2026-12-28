@@ -12,7 +12,7 @@ export function sortear(max, rng = Math.random) {
   return [um, outro >= um ? outro + 1 : outro];
 }
 
-export function criarNumero({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, guardarNomes }) {
+export function criarNumero({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, guardarNomes, partilhar }) {
   let max = 100, p = null, placar = {}, comeca = 0;
   const vibrar = (ms) => navigator.vibrate?.(ms);
   const nome = (i) => E.nomes[i]?.trim() || `Jogador ${i + 1}`;
@@ -70,7 +70,7 @@ export function criarNumero({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
       ecra(null, 'grelha ganhou', `${cabecalho('Fim')}<p class="centro trofeu">🏆</p><p class="centro grande">${esc(p.nomes[g])} acertou!</p>
         ${[0, 1].map((i) => `<p class="centro">${esc(p.nomes[i])}: o número era <b>${p.numeros[i]}</b></p>`).join('')}
         <p class="centro grande">${esc(p.nomes[0])} ${pontos(p.nomes[0])} – ${pontos(p.nomes[1])} ${esc(p.nomes[1])}</p>
-        <footer>${botao('numeroOutra', 'Outra ronda', 'claro')}${botao('numeroMudar', 'Mudar nomes ou números', 'fantasma')}</footer>`);
+        <footer>${botao('numeroPartilhar', '📸 Partilhar o resultado', 'ouro')}${botao('numeroOutra', 'Outra ronda', 'claro')}${botao('numeroMudar', 'Mudar nomes ou números', 'fantasma')}</footer>`);
     },
   };
 
@@ -105,6 +105,7 @@ export function criarNumero({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
       passar();
     },
     numeroOutra: novoJogo,
+    numeroPartilhar: () => partilhar({ titulo: 'Adivinha o Número', subtitulo: 'O duelo', lista: [0, 1].map((i) => ({ nome: p.nomes[i], v: placar[p.nomes[i]] ?? 0, img: IMG.avatares[i] })).sort((a, b) => b.v - a.v).map((x) => ({ ...x, valor: `${x.v} ${x.v === 1 ? 'vitória' : 'vitórias'}` })) }),
     numeroMudar: () => ir('numero'),
   };
 

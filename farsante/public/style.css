@@ -623,3 +623,28 @@ button.jogo.com-foto:active { box-shadow: none; }
 .grupo-img { background: #1d153866; border-radius: 18px; padding: 4px 10px; }
 .grupo-img summary { font-weight: 700; font-size: 18px; padding: 12px 4px; cursor: pointer; }
 .grupo-img[open] { padding-bottom: 12px; }
+
+/* noite de jogos */
+.noite-cartao { display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px; border-radius: 26px; border: 4px solid #ffd96a; background: linear-gradient(135deg, #2b1c63, #6a2fa8 60%, #c2418f); box-shadow: 0 6px 0 #0005; text-align: left; flex: none; }
+.noite-cartao > span { font-size: 40px; }
+.noite-cartao div { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.noite-cartao b { font-size: 22px; line-height: 1.15; }
+.noite-cartao small { font-size: 14px; opacity: .9; }
+.noite-cartao i { font-style: normal; font-weight: 700; background: var(--ouro); color: #241b3a; border-radius: 30px; padding: 8px 14px; }
+.noite-cartao.com-foto { padding: 0; border: 0; background: none; box-shadow: none; }
+.noite-cartao.com-foto img { display: block; width: 100%; aspect-ratio: 900 / 560; object-fit: cover; border-radius: 20px; }
+.painel.desafio { text-align: center; }
+.painel.desafio > span { font-size: 56px; line-height: 1; }
+.painel.desafio h2 { margin: 4px 0; }
+/* amigos */
+.amigos { list-style: none; display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.amigos li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 22px; background: var(--tinta); }
+.amigos li b { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.amigos li span:last-child { display: flex; gap: 6px; }
+.amigos .moldura { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
+.amigos .moldura img { width: 40px; height: 40px; object-fit: contain; }
+.painel.trazer p { line-height: 1.4; }
+.codigo-amigo { text-transform: uppercase; flex: 1; min-width: 0; }
+.chamada { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px; border-radius: 22px; background: #1d1538; border: 3px solid var(--ouro); flex: none; }
+.chamada span { flex: 1; min-width: 0; line-height: 1.3; }
+.bolha { display: inline-block; min-width: 24px; padding: 0 6px; border-radius: 20px; background: #e8365d; color: #fff; }

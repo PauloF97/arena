@@ -5,7 +5,7 @@ import { ITEM, ITENS, PACKS, CATS_PREMIUM } from './catalogo.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
-const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['sala', 'Salas criadas'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
+const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
 
@@ -92,6 +92,7 @@ const AJUSTES = {
   modo: (f) => recortar(f, { largura: 480, altura: 440, caixaL: 470, caixaA: 430 }),
   cat: (f) => recortar(f, { largura: 390, altura: 330, caixaL: 384, caixaA: 324 }),
   baralho: (f) => recortar(f, { largura: 256, altura: 256, caixaL: 248, caixaA: 248 }),
+  cartao: (f) => ajustarFoto(f, 720, 900, true),
   mao: (f) => recortar(f, { largura: 200, altura: 200, caixaL: 196, caixaA: 196 }),
   pack: (f) => ajustarFoto(f, 600, 360, false),
   cortina: async (f) => {
@@ -165,8 +166,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         <div class="linha-admin"><b>Criar contas</b><small>${r.registos ? 'Abertas' : 'Fechadas'}</small>${botao('adminRegistos', r.registos ? 'Fechar registos' : 'Abrir registos')}</div>
         <div class="linha-admin"><b>Página principal</b><div class="linha">${[['grelha', 'Grelha'], ['lista', 'Lista']].map(([v, n]) => botao('adminDisposicao', n, r.disposicao === v ? 'on' : '', `data-v="${v}"`)).join('')}</div></div>
         <p class="nota">A foto aparece inteira, sem cortes. As deitadas enchem o espaço todo.</p>
-        ${[['farsante', 'Farsante'], ...Object.entries(JOGO), ['numero', 'Adivinha o Número']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>
-          <img class="capa-admin" src="${esc(r.capas?.[id] ?? IMG.jogos[id])}" alt="">
+        ${[['farsante', 'Farsante'], ...Object.entries(JOGO), ['numero', 'Adivinha o Número'], ['noite', 'Noite de Jogos']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>
+          ${r.capas?.[id] || IMG.jogos[id] ? `<img class="capa-admin" src="${esc(r.capas?.[id] ?? IMG.jogos[id])}" alt="">` : ''}
           <div class="linha"><label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="${id}" hidden></label>${r.capas?.[id] ? botao('adminCapaOriginal', 'Foto original', '', `data-v="${id}"`) : ''}${botao('adminJogo', r.jogos[id] === false ? 'Ligar' : 'Desligar', '', `data-v="${id}" data-on="${r.jogos[id] === false ? '1' : ''}"`)}</div></div>`).join('')}
         ${[['adultos', '🔞 Só para adultos', 'Picante, mas sem exageros'], ['semFiltros', '🔥 +18 Sem filtros', 'Muito mais atrevido']].map(([id, n, t]) => `<div class="linha-admin"><b>${n}</b><small>${r[id] ? 'Ligado' : 'Desligado'} · ${t}. Grátis, só para maiores de 18.</small>${botao('adminAdulto', r[id] ? 'Desligar' : 'Ligar', '', `data-v="${id}" data-on="${r[id] ? '' : '1'}"`)}</div>`).join('')}
         <b>Categorias do Farsante</b><div class="chips">${r.categorias.map((c) => `<button class="chip ${c.ativa ? 'on' : ''}" data-a="adminCategoria" data-v="${c.id}" data-on="${c.ativa ? '' : '1'}">${esc(c.nome)}</button>`).join('')}</div>`,
@@ -215,6 +216,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       + grupo('Categorias', 'Com fundo transparente.', cats.map((c) => cartao(`cat-${c.id}`, c.nome, IMG.categorias[c.id], '🖼️')).join(''))
       + grupo('Baralhos', 'Substituem o emoji. Com fundo transparente.', r.baralhos.map((b) => cartao(`baralho-${b.id}`, `${b.nome} (${JOGO[b.jogo]})`, null, b.emoji)).join(''))
       + grupo('Packs da loja', 'Imagem ao largo no cimo de cada pack.', PACKS.map((p) => cartao(`pack-${p.id}`, r.packs?.find((x) => x.id === p.id)?.nome ?? p.nome, null, '📦')).join(''))
+      + grupo('Cartão de partilha', 'O fundo da imagem que se partilha no fim dos jogos. Imagem ao alto.', cartao('cartao', 'Fundo do cartão', null, '🖼️'))
       + grupo('Mão do gesto', 'A mão que mostra como deslizar. Com fundo transparente.', cartao('mao', 'Mão', 'img/mao.svg'));
   }
 

@@ -6,6 +6,7 @@ import { aplicarProprios } from './proprios.js';
 import { CATEGORIAS } from './words.js';
 import { criarLoja, figura, nomeTitulo } from './loja.js';
 import { PACKS } from './catalogo.js';
+import { criarAmigos } from './amigos.js';
 import { BARALHOS } from './testa-palavras.js';
 import { CARTAS } from './grupo-cartas.js';
 
@@ -20,7 +21,7 @@ export const JOGOS = [
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const guardar = (k, v) => { try { v == null ? localStorage.removeItem('jogatana.' + k) : localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* modo privado */ } };
 
-export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, juntar }) {
+export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, entrarPorConvite, juntar }) {
   let vendedor = null; // quem vende, para as condições e a privacidade
   const quemVende = () => [vendedor?.nome, vendedor?.contacto].filter(Boolean).join(' · ');
   async function lerVendedor(nomeEcra) {
@@ -45,7 +46,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function definir(c, s = sessao) {
     conta = c; sessao = c ? s : null;
     guardar('conta', conta); guardar('sessao', sessao);
-    if (!c) { loja?.esquecer(); premium = []; baralhos = []; trancados = []; guardar('trancados', null); guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
+    if (!c) { loja?.esquecer(); amigos?.esquecer(); premium = []; baralhos = []; trancados = []; guardar('trancados', null); guardar('premium', null); guardar('baralhos', null); guardar('chave', null); }
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
@@ -82,8 +83,12 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   const instalada = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
   const loja = criarLoja({ fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
 
+  const amigos = criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api, cabecalho, definir, conta: () => (conta?.porAtivar ? null : conta),
+    aoMudar: () => { if (E.ecra === 'hub' && !$('#folha').innerHTML) { const y = scrollY; ir('hub'); scrollTo(0, y); } }, entrarNaSala: entrarPorConvite });
+
   const ECRAS = {
     ...loja.ECRAS,
+    ...amigos.ECRAS,
     hub() {
       const grelha = cfg.disposicao !== 'lista';
       // a capa escolhida no painel já traz o nome e a frase: fica só a imagem, maior, e o botão
@@ -99,7 +104,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       const recado = cfg.aviso ? `<p class="recado">📣 ${esc(cfg.aviso)}</p>` : '';
       ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo"><img src="${IMG.logo}" alt="Jogatana"></h1>
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
-        <p class="lema">Jogos para jogar com amigos</p>${recado}${prenda}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}
+        <p class="lema">Jogos para jogar com amigos</p>${amigos.faixa()}${recado}${prenda}${cfg.jogos.noite === false ? '' : `<button class="noite-cartao ${cfg.capas?.noite ? 'com-foto' : ''}" data-a="jogar" data-id="noite">${cfg.capas?.noite ? `<img src="${esc(cfg.capas.noite)}" alt="Noite de Jogos">` : '<span>🌙</span><div><b>Noite de Jogos</b><small>Vários jogos, um campeão</small></div><i>Jogar</i>'}</button>`}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div></div>
         <footer>${dica}<p class="centro nota saber">Como se joga: <a href="/jogos/farsante/">Farsante</a> · <a href="/jogos/na-testa/">Na Testa</a> · <a href="/jogos/eu-nunca/">Eu Nunca</a> · <a href="/jogos/quem-e-mais-provavel/">Mais Provável</a> · <a href="/jogos/adivinha-o-numero/">Adivinha o Número</a></p><button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
     },
@@ -122,7 +127,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         e.preventDefault();
         const f = e.target, b = f.querySelector('[type=submit]');
         b.disabled = true; b.textContent = 'Um momento…';
-        const r = await api(novo ? 'registar' : 'entrar', { nome: f.nome?.value, email: f.email.value, pass: f.pass.value, codigo: f.codigo?.value, consentimento: f.consentimento?.checked, nasc: f.nasc?.value });
+        const r = await api(novo ? 'registar' : 'entrar', { nome: f.nome?.value, email: f.email.value, pass: f.pass.value, codigo: f.codigo?.value, consentimento: f.consentimento?.checked, nasc: f.nasc?.value, convite: ler('convidado') });
         b.disabled = false; b.textContent = novo ? 'Criar conta' : 'Entrar';
         if (r.erro) return aviso(r.erro);
         // administrador: falta o código que foi para o email
@@ -133,6 +138,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
           return aviso('Enviámos um código para o teu email.');
         }
         definir(r.conta, r.sessao);
+        guardar('convidado', null);
         if (conta.porAtivar) return ir('hub');
         const d = destino; destino = null;
         if (d) retomar(d); else ir('hub');
@@ -166,6 +172,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <div class="escolha">${IMG.avatares.map((src, i) => `<button class="${!conta.eq.boneco && i === conta.avatar ? 'on' : ''}" data-a="boneco" data-v="${i}" aria-label="Boneco ${i + 1}"><img src="${src}" alt=""></button>`).join('')}</div>
         <div class="pilula nome"><input id="nomePerfil" maxlength="14" value="${esc(conta.nome)}" aria-label="Nome de jogador"><button class="ligacao" data-a="gravarNome">Guardar</button></div>
         ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}
+        <button class="btn claro" data-a="amigos">👥 Amigos${conta.nAmigos ? ` (${conta.nAmigos})` : ''}${conta.nPedidos ? ` <span class="bolha">${conta.nPedidos}</span>` : ''}</button>
         ${loja.resumoPerfil(conta)}
         <p class="centro nota">${esc(conta.email)}</p>
         ${conta.admin ? botao('admin', 'Painel de administração', 'ouro') : ''}
@@ -179,7 +186,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       ecra(null, 'hub texto', `${cabecalho('Privacidade')}
         <p><b>Responsável pelos dados:</b> ${esc(quemVende())}</p>
         <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais e só mostrar conteúdo para adultos a maiores de 18), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias, nível e conquistas, os anúncios e propostas de troca, e o último dia em que usaste a aplicação. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
-        <p>No mercado e nas trocas, os outros jogadores veem o teu nome de jogador e o item. Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
+        <p>No mercado e nas trocas, os outros jogadores veem o teu nome de jogador e o item. Os teus amigos na aplicação veem o teu nome e o boneco; só fica teu amigo quem tu aceitares ou quem entrar pela tua ligação (e tu pela ligação de quem te convidou). Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
         <p>O email serve para entrar, ativar a conta, recuperar a palavra-passe e enviar avisos sobre a conta e as compras; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados e o servidor estão no Supabase (União Europeia) e o site na Hostinger.</p>
         <p>Guardamos estes dados enquanto a conta existir. Podes apagar a conta no teu perfil, a qualquer momento. Para não se perder nada numa avaria, fazemos cópias de segurança: uma conta apagada pode ficar nelas até 14 dias (mais nas cópias guardadas pelo responsável, que só servem para recuperar o serviço).</p>
@@ -237,6 +244,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
 
   const ACOES = {
     ...loja.ACOES,
+    ...amigos.ACOES,
     reenviar: async () => { const r = await api('reenviar'); aviso(r.erro ?? 'Enviámos outro código.'); },
     admin: () => ir('admin'),
     jogar: (d) => (conta && !conta.porAtivar ? abrirJogo(d.id) : pedirConta(d.id)),
@@ -262,7 +270,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function pedirConta(para) { destino = para; aba = 'criar'; ir('conta'); }
   const voltar = () => {
     if (E.ecra === 'admin') { if (!painel?.voltar()) ir('perfil'); return; }
-    if (E.ecra === 'apagar' || E.ecra === 'armario') ir('perfil');
+    if (E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos') ir('perfil');
     else if (E.ecra === 'propor') ir('armario');
     else if (E.ecra === 'recuperar') { aba = 'entrar'; ir('conta'); }
     else if (E.ecra === 'privacidade' || E.ecra === 'termos') ir(E.antes && E.antes !== E.ecra && !['privacidade', 'termos'].includes(E.antes) ? E.antes : 'hub');
@@ -289,6 +297,10 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
 
   atualizar();
   return {
+    amigos,
+    ligado: (j) => cfg.jogos[j] !== false,
+    // abriu a ligação de alguém: sem conta, fica guardada para o registo
+    ligacaoDeAmigo: (codigo) => { if (conta) return amigos.chegou(codigo); guardar('convidado', codigo); pedirConta(null); },
     ECRAS, ACOES, voltar, atualizar, ronda, anunciar, retornoDaCompra, pedirConta,
     conta: () => (conta?.porAtivar ? null : conta), sessao: () => sessao, baralhos: (j) => baralhos.filter((b) => (b.jogo ?? 'testa') === j),
     // cartas com cadeado, com o preço do pack que as abre

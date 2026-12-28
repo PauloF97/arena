@@ -6,7 +6,7 @@ import { todasCategorias } from './gestao.js';
 import { CATEGORIAS } from './public/words.js';
 
 const erro = (msg) => ({ erro: msg });
-const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero'];
+const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero', 'noite'];
 // o que pode ter uma imagem escolhida no painel
 const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
   // os 8 bonecos de origem e os que saem em caixas e packs
@@ -14,7 +14,7 @@ const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}
   // itens das caixas e packs com imagem (os títulos são texto)
   ...ITENS.filter((i) => i.tipo !== 'titulo').map((i) => `${i.tipo}-${i.id}`),
   // o resto das imagens da aplicação (os baralhos confirmam-se à parte, porque se criam no painel)
-  'logo', 'mao', 'intro-1', 'intro-2', 'intro-3', 'modo-classico', 'modo-desenho', 'modo-perguntas',
+  'logo', 'mao', 'cartao', 'intro-1', 'intro-2', 'intro-3', 'modo-classico', 'modo-desenho', 'modo-perguntas',
   ...[...new Set([...CATEGORIAS, ...CATS_PREMIUM].map((c) => `cat-${c.id}`))],
   ...PACKS.map((p) => `pack-${p.id}`)];
 const MAX_FOTO = 300_000;

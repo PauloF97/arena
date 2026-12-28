@@ -31,7 +31,7 @@ export function premios(nomes, respostas) {
   })).sort((a, b) => b.ganhas.length - a.ganhas.length || b.votos - a.votos);
 }
 
-export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis, premiados, trancados, guardarNomes, ganhar }) {
+export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis, premiados, trancados, guardarNomes, ganhar, partilhar, fimNoite }) {
   let vidas = ler('vidas', 5), rondas = ler('rondas', 10), secreto = ler('secreto', true);
   let editar = null, p = null;
   const jogo = () => JOGOS_GRUPO[E.jogo];
@@ -85,7 +85,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         ${frase(p.virar)}
         <p class="centro">Já fizeste? Toca no teu nome.</p>
         <div class="votos">${p.nomes.map((nome, i) => `<button class="voto ${p.marcados.has(i) ? 'on' : ''} ${p.vidas[i] || p.marcados.has(i) ? '' : 'fora'}" data-a="grupoFiz" data-v="${i}" ${p.vidas[i] || p.marcados.has(i) ? '' : 'disabled'} aria-pressed="${p.marcados.has(i)}">${retrato(i)}<b>${esc(nome)}</b><span class="vidas">${p.vidas[i] ? (p.vidas[i] > 5 ? `❤️ ${p.vidas[i]}` : '❤️'.repeat(p.vidas[i])) : '💀 Fora'}</span></button>`).join('')}</div>
-        <footer class="fixo">${botao('grupoSeguinte', vivos <= 1 ? 'Ver quem ganhou' : 'Próxima frase', 'claro')}<div class="linha duas">${botao('grupoSaltar', 'Trocar frase', 'fantasma')}${botao('grupoTerminar', 'Terminar', 'fantasma')}</div></footer>`);
+        <footer class="fixo">${botao('grupoSeguinte', vivos <= 1 || (p.noite && p.n >= p.total) ? 'Ver quem ganhou' : 'Próxima frase', 'claro')}<div class="linha duas">${botao('grupoSaltar', 'Trocar frase', 'fantasma')}${botao('grupoTerminar', 'Terminar', 'fantasma')}</div></footer>`);
       p.virar = false;
     },
     grupoPassar() {
@@ -130,7 +130,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         corpo = `<p class="centro trofeu">🏆</p>${premios(p.nomes, p.respostas).map((x) => `<div class="premio">${retrato(x.i)}<div><b>${esc(x.nome)}</b><em>${x.titulo}</em>${x.ganhas.slice(0, 3).map((q) => `<small>Mais provável ${esc(q)}</small>`).join('')}${x.ganhas.length > 3 ? `<small>e mais ${x.ganhas.length - 3}…</small>` : ''}</div></div>`).join('')}`;
       }
       ecra(null, 'grelha ganhou', `${cabecalho('Fim do jogo')}${corpo}
-        <footer>${botao('grupoComecar', 'Jogar outra vez', 'claro')}${botao('grupoBaralhos', 'Mudar baralhos', 'fantasma')}</footer>`);
+        <footer>${botao('grupoPartilhar', '📸 Partilhar o resultado', 'ouro')}${botao('grupoComecar', 'Jogar outra vez', 'claro')}${botao('grupoBaralhos', 'Mudar baralhos', 'fantasma')}</footer>`);
     },
     grupoBaralhoEditar() {
       const b = editar;
@@ -153,6 +153,19 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     p = { nomes: lista, cartas, fila: fila(cartas, usadas), n: 0, total: Math.min(rondas, cartas.length), respostas: [], vidas: lista.map(() => vidas), caiu: {}, marcados: new Set(), quem: 0, votos: [], cor: 0, premiado: false };
     proxima();
   }
+  // um desafio curto para a Noite de Jogos, com os baralhos que o grupo já escolheu
+  function noite(lista) {
+    const cartas = [...new Set((escolhidos().length ? escolhidos() : todos().slice(0, 1)).flatMap((b) => b.palavras))];
+    const total = E.jogo === 'nunca' ? 6 : 5;
+    p = { noite: true, nomes: lista, cartas, fila: fila(cartas, ler('usadas.' + E.jogo, [])), n: 0, total, respostas: [], vidas: lista.map(() => 5), caiu: {}, marcados: new Set(), quem: 0, votos: [], cor: 0, premiado: false };
+    proxima();
+  }
+  function partilharFim() {
+    const lista = E.jogo === 'nunca'
+      ? p.nomes.map((nome, i) => ({ nome, i, v: p.vidas[i] })).sort((a, b) => b.v - a.v).map((x) => ({ nome: x.nome, valor: x.v ? `${x.v} ${x.v === 1 ? 'vida' : 'vidas'}` : 'sem vidas', img: IMG.avatares[x.i % IMG.avatares.length] }))
+      : premios(p.nomes, p.respostas).map((x) => ({ nome: x.nome, valor: x.titulo, img: IMG.avatares[x.i % IMG.avatares.length] }));
+    partilhar({ titulo: jogo().nome, subtitulo: E.jogo === 'nunca' ? 'Quem tem a alma mais limpa' : 'O grupo decidiu', lista });
+  }
   function tirarCarta() {
     if (!p.fila.length) p.fila = baralhar(p.cartas);
     p.atual = p.fila.shift();
@@ -169,11 +182,13 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     // moedas uma vez por partida, e só se se jogou a sério
     if (!p.premiado && p.n >= 3) { p.premiado = true; ganhar(); }
     vibrar([80, 60, 160]);
+    // na Noite de Jogos o resultado vai para o placar geral
+    if (p.noite) return fimNoite(E.jogo === 'nunca' ? [...p.vidas] : p.nomes.map((_, i) => p.respostas.reduce((t, r) => t + r.votos[i], 0)));
     ir('grupoFim');
   }
   function fecharFrase() {
     for (const i of p.marcados) if (!p.vidas[i]) p.caiu[i] = p.n;
-    if (p.vidas.filter((v) => v > 0).length <= 1) terminar(); else proxima();
+    if (p.vidas.filter((v) => v > 0).length <= 1 || (p.noite && p.n >= p.total)) terminar(); else proxima();
   }
 
   const redesenhar = (nome) => { const y = scrollY; ir(nome); scrollTo(0, y); };
@@ -199,6 +214,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     grupoRondas: (d) => { rondas = Number(d.v); guardar('rondas', rondas); redesenhar('grupoOpcoes'); },
     grupoSecreto: (d) => { secreto = d.v === 'true'; guardar('secreto', secreto); redesenhar('grupoOpcoes'); },
     grupoComecar: comecar,
+    grupoPartilhar: partilharFim,
     grupoFiz: (d) => {
       const i = Number(d.v);
       if (p.marcados.has(i)) { p.marcados.delete(i); p.vidas[i]++; }
@@ -248,5 +264,5 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     return true;
   }
 
-  return { ECRAS, ACOES, voltar, aMeio };
+  return { ECRAS, ACOES, voltar, aMeio, noite };
 }

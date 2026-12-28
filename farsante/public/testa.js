@@ -1,5 +1,5 @@
 import { botaoRegras } from './regras.js';
-import { desenhoBaralho } from './images.js';
+import { IMG, desenhoBaralho } from './images.js';
 // Na Testa: o telemóvel vai à testa, os outros dão pistas. Inclinar o ecrã para o teto = acertou, para o chão = passar.
 const DURACOES = [30, 60, 90, 120];
 const EQUIPAS = ['Laranjas', 'Azuis', 'Rosas', 'Roxos'];
@@ -15,7 +15,7 @@ export function fila(palavras, usadas, mistura = baralhar) {
   return [...mistura(novas), ...mistura(palavras.filter((p) => usadas.includes(p)))];
 }
 
-export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis, premiados, trancados, ganhar }) {
+export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis, premiados, trancados, ganhar, partilhar, fimNoite }) {
   let esc0 = ler('escolha', ['animais']), dur = ler('duracao', 60), nEquipas = ler('equipas', 0);
   let proprias = ler('proprias', []);
   let editar = null, partida = null, ronda = null;
@@ -23,7 +23,9 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
 
   const meus = () => proprias.map((p) => ({ ...p, emoji: '✏️', cor: 5, lema: 'As vossas palavras', minha: true }));
   const todos = () => [...meus(), ...gratis(), ...premiados()];
-  const escolhidos = () => todos().filter((b) => esc0.includes(b.id) && b.palavras.length >= MIN_PROPRIAS);
+  const marcados = () => todos().filter((b) => esc0.includes(b.id) && b.palavras.length >= MIN_PROPRIAS);
+  // na Noite de Jogos, sem baralho escolhido usa-se o primeiro
+  const escolhidos = () => (marcados().length || !partida?.noite ? marcados() : gratis().slice(0, 1));
 
   /* ---------- som ---------- */
   let audio = null, mudo = ler('mudo', false);
@@ -63,6 +65,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
 
   const ECRAS = {
     testa() {
+      partida = null;
       const n = escolhidos().length;
       ecra(null, 'grelha', `${cabecalho('Na Testa', botaoSom())}
         ${botaoRegras('testa')}
@@ -87,7 +90,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     testaPronto() {
       const eq = partida.equipas;
       const marcador = eq ? `<ul class="marcador">${eq.map((p, i) => `<li class="${i === partida.vez ? 'on' : ''}"><span>${EQUIPAS[i]}</span><b>${p}</b></li>`).join('')}</ul>` : partida.recorde ? `<p class="centro">Recorde: <b>${partida.recorde}</b></p>` : '';
-      ecra(null, 'grelha testa-pronto', `${cabecalho(eq ? `Vez dos ${EQUIPAS[partida.vez]}` : 'Prontos?', botaoSom())}
+      ecra(null, 'grelha testa-pronto', `${cabecalho(partida.noite ? `Vez de ${esc(partida.noite.nomes[partida.noite.i])}` : eq ? `Vez dos ${EQUIPAS[partida.vez]}` : 'Prontos?', botaoSom())}
         <div class="na-testa">📱<span>🙂</span></div>
         <p class="centro grande">Põe o telemóvel na testa, deitado, com o ecrã virado para os outros.</p>
         <p class="centro"><b class="ok">⬆ para o teto: acertei</b><br><b class="nao">⬇ para o chão: passo</b></p>
@@ -106,7 +109,9 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         <p class="centro grande">${certas === 1 ? 'palavra certa' : 'palavras certas'}${eq ? ` · ${EQUIPAS[partida.vez]}` : ''}</p>
         ${ronda.saidas.length ? '<p class="centro nota">Toca numa palavra para corrigir.</p>' : ''}
         <ul class="saidas">${ronda.saidas.map((s, i) => `<li><button class="${s.certo ? 'ok' : 'nao'}" data-a="testaCorrigir" data-v="${i}">${s.certo ? '✓' : '✕'} ${esc(s.p)}</button></li>`).join('')}</ul>
-        <footer class="fixo">${botao('testaSeguinte', eq ? 'Próxima equipa' : 'Outra ronda', 'claro')}${botao('testaBaralhos', 'Mudar baralhos', 'fantasma')}</footer>`);
+        <footer class="fixo">${partida.noite
+    ? botao('testaSeguinte', partida.noite.i + 1 < partida.noite.nomes.length ? `Vez de ${esc(partida.noite.nomes[partida.noite.i + 1])}` : 'Ver o placar da noite', 'claro')
+    : `${botao('testaSeguinte', eq ? 'Próxima equipa' : 'Outra ronda', 'claro')}${eq ? '' : botao('testaPartilharRonda', '📸 Partilhar', 'ouro')}${botao('testaBaralhos', 'Mudar baralhos', 'fantasma')}`}</footer>`);
     },
     testaFinal() {
       const max = Math.max(...partida.equipas);
@@ -115,7 +120,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         <p class="centro trofeu">🏆</p>
         <p class="centro grande">${vencedores.length > 1 ? `Empate: ${vencedores.join(' e ')}` : `Ganham os ${vencedores[0]}!`}</p>
         <ul class="marcador">${partida.equipas.map((p, i) => `<li class="${p === max ? 'on' : ''}"><span>${EQUIPAS[i]}</span><b>${p}</b></li>`).join('')}</ul>
-        <footer>${botao('testaPartida', 'Desforra', 'claro')}${botao('testaBaralhos', 'Mudar baralhos', 'fantasma')}</footer>`);
+        <footer>${botao('testaPartilhar', '📸 Partilhar o resultado', 'ouro')}${botao('testaPartida', 'Desforra', 'claro')}${botao('testaBaralhos', 'Mudar baralhos', 'fantasma')}</footer>`);
     },
     testaBaralho() {
       const b = editar;
@@ -133,6 +138,18 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     ir('testaPronto');
   }
 
+  // Noite de Jogos: cada um joga 30 segundos, um a seguir ao outro
+  function noite(lista) {
+    partida = { equipas: null, vez: 0, recorde: ler('recorde', 0), noite: { nomes: lista, i: 0, certas: [] } };
+    ir('testaPronto');
+  }
+  function seguinteDaNoite() {
+    const m = partida.noite;
+    m.certas[m.i] = ronda.saidas.filter((s) => s.certo).length;
+    fechar(); m.i++;
+    if (m.i < m.nomes.length) return ir('testaPronto');
+    fimNoite(m.certas);
+  }
   async function comecar() {
     await pedirSensor();
     if (E.ecra !== 'testaPronto') return;
@@ -162,7 +179,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       if (n > 0) { palavra.classList.remove('longa'); palavra.textContent = n--; som([440]); timers.push(setTimeout(conta, 1000)); return; }
       som([880]);
       if (!ronda.temSensor) $('#toques').hidden = false;
-      const fim = Date.now() + dur * 1000;
+      const fim = Date.now() + (partida.noite ? 30 : dur) * 1000;
       let antes = 0;
       const relogio = () => {
         const s = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
@@ -235,7 +252,9 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     testaCerto: () => responder(true),
     testaPassar: () => responder(false),
     testaCorrigir: (d) => { const s = ronda.saidas[Number(d.v)]; s.certo = !s.certo; const y = scrollY; ir('testaFim'); scrollTo(0, y); },
-    testaSeguinte: () => { fechar(); ir('testaPronto'); },
+    testaSeguinte: () => { if (partida.noite) return seguinteDaNoite(); fechar(); ir('testaPronto'); },
+    testaPartilhar: () => partilhar({ titulo: 'Na Testa', subtitulo: 'Resultado das equipas', lista: partida.equipas.map((p, i) => ({ nome: EQUIPAS[i], valor: `${p} palavras`, p, img: IMG.avatares[i] })).sort((a, b) => b.p - a.p) }),
+    testaPartilharRonda: () => { const c = ronda.saidas.filter((s) => s.certo).length; partilhar({ titulo: 'Na Testa', subtitulo: 'Consegues fazer melhor?', lista: [{ nome: `${c} ${c === 1 ? 'palavra certa' : 'palavras certas'}`, valor: '', img: IMG.avatares[0] }] }); },
     testaBaralhos: () => { if (ronda) fechar(); ir('testa'); },
     testaTerminar: () => ir('testaFinal'),
     testaNovo: () => { editar = { id: null, nome: '', palavras: [] }; ir('testaBaralho'); },
@@ -267,5 +286,5 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     return true;
   }
 
-  return { ECRAS, ACOES, voltar, parar };
+  return { ECRAS, ACOES, voltar, parar, noite };
 }

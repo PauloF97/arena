@@ -29,6 +29,7 @@ export function trocarBonecos(capas = {}) {
 const ORIGEM = { logo: IMG.logo, mao: IMG.mao, intro: [...IMG.intro], modos: { ...IMG.modos }, categorias: { ...IMG.categorias } };
 export function trocarImagens(capas = {}) {
   IMG.logo = capas.logo ?? ORIGEM.logo;
+  IMG.cartao = capas.cartao ?? null;
   IMG.mao = capas.mao ?? ORIGEM.mao;
   ORIGEM.intro.forEach((src, i) => (IMG.intro[i] = capas[`intro-${i + 1}`] ?? src));
   Object.entries(ORIGEM.modos).forEach(([id, src]) => (IMG.modos[id] = capas[`modo-${id}`] ?? src));
