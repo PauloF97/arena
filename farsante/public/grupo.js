@@ -64,7 +64,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         <p class="centro">Escolham um ou vários baralhos</p>
         <div class="baralhos">
           <button class="baralho novo" data-a="grupoNovo"><span>➕</span><b>Criar baralho</b><small>Com as vossas cartas</small></button>
-          ${todos().map((b) => (b.minha ? `<div class="meu">${carta(b)}<button class="lapis" data-a="grupoEditar" data-v="${b.id}" aria-label="Editar ${esc(b.nome)}">✏️</button></div>` : carta(b))).join('')}${trancados}
+          ${todos().map((b) => (b.minha ? `<div class="meu">${carta(b)}<button class="lapis" data-a="grupoEditar" data-v="${b.id}" aria-label="Editar ${esc(b.nome)}">✏️</button></div>` : carta(b))).join('')}${trancados(E.jogo)}
         </div>
         <footer class="fixo">${botao('grupoNomes', n ? `Continuar (${n})` : 'Escolhe um baralho', 'claro', n ? '' : 'disabled')}</footer>`);
     },

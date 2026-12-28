@@ -284,6 +284,8 @@ button.jogo:active { transform: translateY(6px); box-shadow: 0 4px 0 #1d1055; }
 .numeros b { display: block; font-size: 30px; }
 .numeros small { font-size: 13px; }
 .texto p { line-height: 1.5; }
+.texto a { color: var(--ouro); }
+.painel-admin .odds td, .painel-admin .odds th { text-transform: none; }
 @media (prefers-reduced-motion: reduce) { .confetis { display: none; } }
 
 /* ---------- resposta rápida ao toque ---------- */
@@ -339,7 +341,7 @@ details.painel { display: block; } .painel summary { font-weight: 700; cursor: p
 .pv-festa { font-size: 46px; }
 .pv-moldura { width: 66px; height: 66px; border-radius: 50%; overflow: hidden; background: var(--roxo); display: block; }
 .pv-moldura img { width: 100%; height: 120px; object-fit: cover; object-position: top; }
-.filtros { display: flex; gap: 8px; overflow-x: auto; flex: none; scrollbar-width: none; }
+.filtros { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; flex: none; }
 .filtros button { padding: 8px 16px; border-radius: 30px; background: #0005; white-space: nowrap; }
 .filtros button.on { background: #fff; color: var(--tinta); font-weight: 700; }
 .pack { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 14px; border-radius: 30px; text-align: center; background: linear-gradient(165deg, #7a58e8, #3a2590); border: 3px solid #fff5; box-shadow: 0 8px 0 #1d1055; }
@@ -554,9 +556,12 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .respostas small { opacity: .75; font-size: 14px; margin-left: 6px; }
 /* inventário, mercado, trocas e perfil */
 .item { position: relative; }
-.item .qtd { position: absolute; top: 6px; right: 8px; font-size: 13px; font-weight: 700; background: #fff; color: var(--tinta); border-radius: 12px; padding: 0 7px; }
+.item .qtd { position: absolute; z-index: 1; top: 25px; right: 5px; box-shadow: 0 2px 6px #0006; font-size: 13px; font-weight: 700; background: #fff; color: var(--tinta); border-radius: 12px; padding: 0 7px; }
 .item.tenho { opacity: .8; }
-.item.grande { width: 150px; margin: 0 auto; flex: none; content-visibility: visible; }
+.item.grande { width: 190px; margin: 0 auto; flex: none; content-visibility: visible; }
+.item.grande .pv { height: 130px; }
+.item.grande .pv > :not(img) { zoom: 1.6; }
+@media (max-width: 340px) { .topo h1 { font-size: 25px; } }
 .codigo { display: block; font-size: 30px; letter-spacing: 4px; margin: 4px 0 8px; }
 .troca .lados { display: flex; align-items: center; justify-content: space-around; gap: 8px; margin: 10px 0; }
 .troca figure { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 13px; text-align: center; }

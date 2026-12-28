@@ -63,7 +63,7 @@ export function criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta,
       const filtros = [['', 'Tudo'], ...Object.entries(TIPOS)].map(([v, n]) => `<button class="${tipoMercado === v ? 'on' : ''}" data-a="filtroMercado" data-v="${v}">${n}</button>`).join('');
       const anuncios = (dados?.anuncios ?? []).filter((a) => ITEM[a.item] && (!tipoMercado || ITEM[a.item].tipo === tipoMercado));
       const cartoes = anuncios.map((a) => cartaoItem(ITEM[a.item], { troc: {}, fixo: [] }, `<small>${a.meu ? 'O teu anúncio' : `de ${esc(a.nome)}`}</small>
-        ${a.meu ? `<button class="mini" data-a="retirar" data-v="${a.id}">Retirar · 🪙 ${a.preco}</button>` : `<button class="mini ouro" data-a="comprarAnuncio" data-v="${a.id}" data-item="${a.item}" data-preco="${a.preco}" ${c.moedas < a.preco ? 'disabled' : ''}>🪙 ${a.preco}</button>`}`, c.inv.includes(a.item) ? 'tenho' : '')).join('');
+        ${a.meu ? `<button class="mini" data-a="retirar" data-v="${a.id}">Retirar<br>🪙 ${a.preco}</button>` : `<button class="mini ouro" data-a="comprarAnuncio" data-v="${a.id}" data-item="${a.item}" data-preco="${a.preco}" ${c.moedas < a.preco ? 'disabled' : ''}>🪙 ${a.preco}</button>`}`, c.inv.includes(a.item) ? 'tenho' : '')).join('');
       ecra(null, 'hub com-nav', `${cabecalho('Mercado', moedas())}${abasLoja('mercado')}<div class="filtros">${filtros}</div>
         ${!dados ? '<p class="centro">A abrir o mercado…</p>' : cartoes ? `<div class="itens">${cartoes}</div>` : '<p class="centro">Ainda não há nada à venda. Põe um item teu a partir do inventário.</p>'}
         <p class="centro nota">Só com moedas. As moedas não se compram nem valem dinheiro.</p>${botao('armario', 'O meu inventário', 'fantasma')}${nav('loja')}`);

@@ -84,7 +84,7 @@ export const CONQUISTAS = [
   ['habitue', '🔥', 'Habitué', 'Joga 100 rondas', 100, (c) => c.tot.rondas],
   ['vencedor', '🏆', 'Vencedor', 'Ganha 25 rondas', 25, (c) => c.tot.vitorias],
   ['farsante', '🎭', 'Grande farsante', 'Sê o impostor 10 vezes', 10, (c) => c.tot.impostor],
-  ['todos', '🧭', 'Explorador', 'Joga os 4 jogos', 4, (c) => Object.keys(c.stats).length],
+  ['todos', '🧭', 'Explorador', 'Joga Farsante, Na Testa, Eu Nunca e Mais Provável', 4, (c) => Object.keys(c.stats).length],
   ['caixas', '📦', 'Caça-caixas', 'Abre 25 caixas', 25, (c) => c.tot.caixas],
   ['colecionador', '🧺', 'Colecionador', 'Junta 20 itens', 20, colecao],
   ['completo', '👑', 'Coleção completa', 'Junta todos os itens', ITENS.length, colecao],
