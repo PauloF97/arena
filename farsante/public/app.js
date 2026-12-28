@@ -86,6 +86,7 @@ function fecharDialogo(v) { esbater($('#dialogo')); const r = responder; respond
 const prenderVertical = () => screen.orientation?.lock?.('portrait')?.catch(() => {});
 const ecraInteiro = () => {
   if (document.fullscreenElement) prenderVertical();
+  else if (matchMedia('(pointer: fine)').matches) return; // no computador não salta para ecrã inteiro
   // a aplicação instalada já abre em ecrã inteiro e na vertical (manifest): pedi-lo outra vez fazia o ecrã virar
   else if (!matchMedia('(display-mode: fullscreen)').matches) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.then(prenderVertical).catch(() => {});
 };
