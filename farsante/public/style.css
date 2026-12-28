@@ -741,3 +741,4 @@ body.com-conversa footer.fixo { bottom: calc(env(safe-area-inset-bottom) + 84px)
 #moderar h2{margin:0}#moderar p{margin:4px 0;font-size:14px;opacity:.85}
 .chip .quem{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline dotted;cursor:pointer}
 #conversa .painel header .bandeira{margin-left:auto;margin-right:12px;font-size:13px;white-space:nowrap;width:auto}
+.erro-app b{overflow-wrap:anywhere}.erro-app pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;text-align:left;margin:6px 0 0}

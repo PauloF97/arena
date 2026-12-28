@@ -1,4 +1,5 @@
-import { criarLigacao } from './ligacao.js';
+import { dizerEcra } from './erros.js';
+import { criarLigacao, salaGuardada } from './ligacao.js';
 import { CATEGORIAS } from './words.js';
 import { sair, entrar, iniciarToque, marcarSentido } from './movimento.js';
 import { criarNumero } from './numero.js';
@@ -880,6 +881,21 @@ online = criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, envi
 Object.assign(ACOES, online.ACOES);
 const ECRAS = { online: ecraOnline, ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, ...noite.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 
+dizerEcra(() => E.ecra);
+// a aplicação fechou a meio de uma sala: pergunta se quer voltar
+async function oferecerSala() {
+  const s = salaGuardada();
+  if (!s || !hub.conta()) return;
+  const sim = await confirmar(`Estavas na sala ${s.codigo}. Queres voltar?`);
+  if (!sim) return ligacao.largar(s);
+  history.pushState(null, '');
+  entrarNoJogo();
+  pedirEcra = true;
+  E.salaDe = 'jogadores';
+  vistaAntes = '';
+  if (!(await ligacao.voltar(s))) await fecharJogo();
+}
+
 const busca = new URLSearchParams(location.search);
 const convite = busca.get('sala'), compra = busca.get('compra'), pedido = busca.get('jogo'), amigo = busca.get('amigo'), abrir = busca.get('abrir');
 if (location.search) history.replaceState(null, '', location.pathname);
@@ -888,6 +904,7 @@ if (/^\d{4}$/.test(convite ?? '')) {
   else { history.pushState(null, ''); entrarNoJogo(); pedirEcra = true; E.jogo = 'farsante'; ir('entrar', { codigoEntrar: convite, separador: 'multi', salaDe: 'jogadores' }); }
 } else {
   ir('hub');
+  if (!compra && !abrir && !pedido && !amigo) oferecerSala();
   if (compra) hub.retornoDaCompra(compra);
   if (abrir) abrirAviso(abrir, busca.get('codigo'));
   if (/^[0-9a-f]{8}$/i.test(amigo ?? '')) hub.ligacaoDeAmigo(amigo.toUpperCase());

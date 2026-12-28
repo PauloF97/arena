@@ -18,7 +18,9 @@ await gerar(saida, chave);
 
 const h = createHash('sha256');
 for (const f of readdirSync(saida, { recursive: true }).map(String).sort()) if (statSync(join(saida, f)).isFile()) h.update(f).update(readFileSync(join(saida, f)));
-editar('sw.js', '__VERSAO__', h.digest('hex').slice(0, 12));
+const versao = h.digest('hex').slice(0, 12);
+editar('sw.js', '__VERSAO__', versao);
+editar('config.js', '__VERSAO__', versao);
 
 writeFileSync(join(saida, '.htaccess'), `AddDefaultCharset utf-8
 AddType application/manifest+json .webmanifest

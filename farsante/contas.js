@@ -16,6 +16,7 @@ import { criarNotificacoes } from './notificacoes.js';
 import { privacidade } from './privacidade.js';
 import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
+import { criarErros } from './erros.js';
 import { idade } from './idade.js';
 import { criarModeracao, temPalavrao, haBloqueio } from './moderacao.js';
 import { PREMIUM } from './premium.js';
@@ -26,7 +27,7 @@ const resumo = (t) => createHash('sha256').update(t).digest('hex');
 /* ---------- armazenamento ---------- */
 const SALA_PARADA_MS = 2 * 60 * 60 * 1000;
 export function emMemoria(ficheiro = null) {
-  const contas = new Map(), salas = new Map(), tentativas = new Map();
+  const contas = new Map(), salas = new Map(), tentativas = new Map(), erros = new Map();
   if (ficheiro) try { for (const c of JSON.parse(readFileSync(ficheiro, 'utf8'))) contas.set(c.id, c); } catch { /* primeiro arranque */ }
   const gravarTudo = () => { if (!ficheiro) return; mkdirSync(dirname(ficheiro), { recursive: true }); writeFileSync(ficheiro, JSON.stringify([...contas.values()])); };
   const copia = (c) => (c ? structuredClone(c) : null);
@@ -94,6 +95,14 @@ export function emMemoria(ficheiro = null) {
       gravarExtra();
     },
     async estatLer(desde) { return guardado.estat.filter((x) => x.dia >= desde); },
+    async erroJuntar(id, dados) {
+      const agora = new Date().toISOString(), e = erros.get(id);
+      erros.delete(id);
+      erros.set(id, { ...dados, n: (e?.n ?? 0) + 1, primeiro: e?.primeiro ?? agora, ultimo: agora });
+      if (erros.size > 200) erros.delete(erros.keys().next().value);
+    },
+    async errosLer() { return structuredClone([...erros.values()].reverse()); },
+    async errosLimpar() { erros.clear(); },
     // no computador a foto vai dentro do próprio endereço
     async capaGravar(nome, bytes, tipo) { return `data:${tipo};base64,${bytes.toString('base64')}`; },
     async capaApagar() {},
@@ -158,6 +167,9 @@ export function noSupabase({ url, chave, segredo }) {
     configGravar: (valor) => rpc('config_gravar', { p_valor: valor }),
     contar: (chave, n) => rpc('contar', { p_chave: chave, p_n: n }),
     estatLer: (desde) => rpc('estat_ler', { p_desde: desde }),
+    erroJuntar: (id, dados) => rpc('erro_juntar', { p_id: id, p_dados: dados }),
+    errosLer: () => rpc('erros_ler', {}),
+    errosLimpar: () => rpc('erros_limpar', {}),
     listar: (q, salto) => rpc('listar', { p_q: q, p_salto: salto }),
     totais: () => rpc('totais', {}),
     exportar: () => rpc('exportar', {}),
@@ -325,7 +337,9 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
 
   const administracao = criarAdministracao({ armazem, gestao, mutar, esquecer, abertas: () => armazem.salasContar() });
 
+  const erros = criarErros({ armazem, demais });
   const OPS = {
+    ...erros.OPS,
     ...amigos.OPS,
     ...moderacao.OPS,
     ...notificacoes.OPS,
@@ -548,6 +562,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     gestao,
     demais,
     moderacao,
+    erros,
     porId: (id) => armazem.porId(id),
     existe: (op) => Object.hasOwn(OPS, op),
     executar: (op, corpo, ip) => OPS[op](corpo, ip),

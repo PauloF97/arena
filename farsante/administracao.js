@@ -51,6 +51,8 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
   }
 
   const ACOES = {
+    async erros() { return { lista: await armazem.errosLer() }; },
+    async limparerros() { await armazem.errosLimpar(); return { lista: [] }; },
     async denuncias() { return { lista: await denuncias() }; },
     // vista e resolvida: sai da lista (o bloqueio, se o houve, mantém-se)
     async arquivar({ id }) {

@@ -1,6 +1,7 @@
 // Onde está o servidor. No site é o Supabase; no computador é o server.js.
 const REF = 'butumvharhbfdudtfwkv';
 const PUBLICA = '__CHAVE_PUBLICA__';
+export const VERSAO = '__VERSAO__';
 const noSite = /(^|\.)jogatana\.com$|\.hostingersite\.com$/.test(location.hostname);
 
 export const API = noSite ? `https://${REF}.supabase.co/functions/v1/jogatana` : '/api';

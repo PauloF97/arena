@@ -26,6 +26,7 @@ export function criarNucleo({ armazem, email, difundir, exigeConta = false, adia
       return resposta(r.erro ? 400 : 200, r);
     } catch (e) {
       console.error(op, e.message);
+      await contas.erros.juntar({ msg: e.message, onde: `servidor: ${op}`, pilha: e.stack, aparelho: 'servidor' });
       return resposta(503, erro(op === 'sala' ? 'Sem ligação à sala. Tenta outra vez.' : 'As contas estão indisponíveis. Tenta daqui a pouco.'));
     }
   }

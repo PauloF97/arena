@@ -2,7 +2,17 @@
 // Supabase Realtime, num canal secreto só deste telemóvel.
 import { API, CABECALHOS, TEMPO_REAL } from './config.js';
 
-const SINAL_MS = 15_000;
+const SINAL_MS = 15_000, MUDO_MS = 60_000;
+// a sala em que se está fica apontada, para se poder voltar se a aplicação fechar sem querer
+const GUARDADA = 'jogatana.sala', VALE_MS = 30 * 60_000;
+function apontar(a) { try { localStorage.setItem(GUARDADA, JSON.stringify({ codigo: a.codigo, chave: a.chave, quando: Date.now() })); } catch { /* sem espaço */ } }
+const esquecer = () => { try { localStorage.removeItem(GUARDADA); } catch { /* sem acesso */ } };
+export function salaGuardada() {
+  try {
+    const s = JSON.parse(localStorage.getItem(GUARDADA));
+    return s?.chave && Date.now() - s.quando < VALE_MS ? s : null;
+  } catch { return null; }
+}
 
 export function criarLigacao({ receber, semSala, falhou }) {
   let atual = null;   // { codigo, chave, fila, ocupado, n, ws, ... }
@@ -28,6 +38,7 @@ export function criarLigacao({ receber, semSala, falhou }) {
     // uma resposta atrasada não pode andar para trás
     if (m.n < a.n) return;
     a.n = m.n;
+    if (a.chave) apontar(a);
     clearTimeout(a.tique);
     const s = m.sala, falta = s.falta ?? s.m?.falta;
     // quando o prazo acaba, um telemóvel avisa o servidor (o anfitrião primeiro, os outros se ele falhar)
@@ -39,16 +50,22 @@ export function criarLigacao({ receber, semSala, falhou }) {
     if (a !== atual) return;
     const ws = new WebSocket(TEMPO_REAL);
     a.ws = ws;
+    a.ouviu = Date.now();
     let ref = 0;
     const falar = (topic, event, payload) => ws.readyState === 1 && ws.send(JSON.stringify({ topic, event, payload, ref: String(++ref) }));
     ws.onopen = () => {
       falar(`realtime:${a.chave}`, 'phx_join', { config: { broadcast: { self: false }, presence: { key: '' }, private: false } });
       clearInterval(a.batida);
-      a.batida = setInterval(() => falar('phoenix', 'heartbeat', {}), 25_000);
+      a.batida = setInterval(() => {
+        // o canal pode morrer calado (mudança de rede): se não responde, abre-se outro
+        if (Date.now() - a.ouviu > MUDO_MS) return religarJa(a);
+        falar('phoenix', 'heartbeat', {});
+      }, 25_000);
       // o que aconteceu enquanto não havia canal
       enviar({ t: 'vivo' });
     };
     ws.onmessage = (ev) => {
+      a.ouviu = Date.now();
       const m = JSON.parse(ev.data);
       if (m.event === 'broadcast' && m.topic === `realtime:${a.chave}`) tratar(a, m.payload.payload);
     };
@@ -56,6 +73,14 @@ export function criarLigacao({ receber, semSala, falhou }) {
       clearInterval(a.batida);
       if (a === atual && a.ws === ws) a.religar = setTimeout(() => escutar(a), 1500);
     };
+  }
+
+  function religarJa(a) {
+    const velho = a.ws;
+    a.ws = null;
+    clearInterval(a.batida); clearTimeout(a.religar);
+    velho?.close();
+    escutar(a);
   }
 
   async function despachar(a) {
@@ -67,9 +92,12 @@ export function criarLigacao({ receber, semSala, falhou }) {
       try {
         const r = await pedir({ ...m, codigo: a.codigo, chave: a.chave });
         if (a !== atual) break;
+        // o servidor não conseguiu: tenta-se outra vez, como numa falha de rede
+        if (!r.sala && r.erro === 'Sem ligação à sala. Tenta outra vez.') throw new Error(r.erro);
         a.fila.shift();
+        if (a.falhas >= 2) falhou('Ligação recuperada.');
         a.falhas = 0;
-        if (r.fora) { fechar(); semSala(r.erro); break; }
+        if (r.fora) { fechar(); esquecer(); semSala(r.erro); break; }
         if (r.erro) falhou(r.erro);
         if (r.premio) tratar(a, r.premio);
         if (r.sala) tratar(a, { t: 'sala', n: r.n, sala: r.sala });
@@ -117,9 +145,30 @@ export function criarLigacao({ receber, semSala, falhou }) {
     if (a !== atual) return;
     if (r.erro || !r.chave) { fechar(); return falhou(r.erro ?? 'Não foi possível entrar.'); }
     Object.assign(a, { chave: r.chave, codigo: r.sala.codigo });
+    seguir(a, r);
+  }
+
+  function seguir(a, r) {
     tratar(a, { t: 'sala', n: r.n, sala: r.sala });
     escutar(a);
     a.sinal = setInterval(() => enviar({ t: 'vivo' }), SINAL_MS);
+  }
+
+  // regressar à sala apontada, com o mesmo lugar e os mesmos pontos
+  async function voltar({ codigo, chave }) {
+    fechar();
+    const a = (atual = { fila: [], n: -1, falhas: 0, ocupado: false, codigo, chave });
+    let r;
+    try { r = await pedir({ t: 'vivo', codigo, chave }); } catch { r = { erro: 'Sem ligação à internet.' }; }
+    if (a !== atual) return false;
+    if (!r.sala) {
+      fechar();
+      if (r.fora) esquecer();
+      falhou(r.erro ?? 'Já não estás nessa sala.');
+      return false;
+    }
+    seguir(a, r);
+    return true;
   }
 
   // avisa que saiu mesmo que a página esteja a fechar
@@ -128,11 +177,18 @@ export function criarLigacao({ receber, semSala, falhou }) {
   // voltou ao jogo (ecrã desbloqueado, outra aplicação): põe-se a par
   const voltou = () => {
     if (document.visibilityState !== 'visible' || !atual?.chave) return;
-    if (atual.ws?.readyState > 1) { clearTimeout(atual.religar); escutar(atual); }
+    if (atual.ws?.readyState > 1 || Date.now() - atual.ouviu > 30_000) religarJa(atual);
     enviar({ t: 'vivo' });
   };
+  addEventListener('online', () => { if (atual?.chave) { religarJa(atual); enviar({ t: 'vivo' }); } });
   document.addEventListener('visibilitychange', voltou);
   addEventListener('pageshow', voltou);
 
-  return { entrar, enviar, perguntar, sair: () => { avisar('sair'); fechar(); } };
+  // não quer voltar: sai dessa sala
+  function largar({ codigo, chave }) {
+    pedir({ t: 'sair', codigo, chave }).catch(() => {});
+    esquecer();
+  }
+
+  return { entrar, voltar, largar, enviar, perguntar, sair: () => { avisar('sair'); fechar(); esquecer(); } };
 }

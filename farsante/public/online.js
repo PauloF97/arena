@@ -190,10 +190,20 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     lista.innerHTML = sala().chat.length ? sala().chat.map(linhaConversa).join('') : '<li><span>Ainda ninguém escreveu.</span></li>';
     lista.scrollTop = lista.scrollHeight;
   }
+  // numa sala o ecrã não se apaga sozinho (e não se perde o lugar)
+  let trava = null, aceso = false;
+  function manterAceso(sim) {
+    aceso = sim;
+    if (!sim) { trava?.release().catch(() => {}); trava = null; return; }
+    if (trava && !trava.released) return;
+    navigator.wakeLock?.request('screen').then((t) => { if (aceso && (!trava || trava.released)) trava = t; else t.release(); }).catch(() => {});
+  }
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && aceso) manterAceso(true); });
   // mostra a barra só dentro da sala e avisa do que chegou
   function conversa() {
     const s = E.ecra === 'sala' && sala();
     if (!sala()) enviados = '';
+    manterAceso(!!s);
     caixa.hidden = !s;
     document.body.classList.toggle('com-conversa', !!s);
     if (!s) { painel.hidden = true; visto = null; novas = 0; return marcar(); }

@@ -5,7 +5,7 @@ import { ITEM, ITENS, PACKS, CATS_PREMIUM } from './catalogo.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const MOTIVOS = { insultos: 'Insultos', sexual: 'Conteúdo sexual', nome: 'Nome impróprio', outro: 'Outro' };
-const ABAS = [['resumo', 'Resumo'], ['denuncias', 'Denúncias'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
+const ABAS = [['resumo', 'Resumo'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
@@ -147,6 +147,13 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           ${c.denuncias.map((d) => `<small>${new Date(d.quando).toLocaleDateString('pt-PT')} · <b>${MOTIVOS[d.motivo] ?? 'Outro'}</b> · por ${esc(d.nome)}${d.texto ? ` · ${esc(d.texto)}` : ''}</small>`).join('')}
           <div class="linha">${botao('adminJogador', 'Ver a conta', 'ouro', `data-v="${esc(c.id)}"`)}${botao('adminArquivar', 'Resolvida', '', `data-v="${esc(c.id)}"`)}</div></div>`).join('')
         : '<p class="centro nota">Não há denúncias. 🎉</p>') + '<p class="nota">Trata-as em menos de 24 horas: as lojas exigem resposta rápida. Na conta podes mudar o nome, bloquear ou apagar.</p>',
+    },
+    erros: {
+      pedir: () => pedir('erros'),
+      html: (r) => (r.lista.length ? r.lista.map((e) => `<div class="linha-admin erro-app"><b>${esc(e.msg)}</b>
+          <small>${e.n}× · ecrã «${esc(e.onde)}» · ${esc(e.aparelho)}</small><small>última vez ${new Date(e.ultimo).toLocaleString('pt-PT')}${e.versao ? ` · versão ${esc(e.versao)}` : ''}</small>
+          <details><summary>Detalhes técnicos</summary><pre>${esc(e.pilha)}</pre></details></div>`).join('') + botao('adminLimparErros', 'Limpar a lista')
+        : '<p class="centro nota">Sem erros. 🎉</p>') + '<p class="nota">São erros que aconteceram nos telemóveis e no servidor, sem dizer de quem. Se aparecer algum, copia ou faz uma captura e envia-ma.</p>',
     },
     jogadores: {
       pedir: () => pedir('jogadores', { q: busca, salto }),
@@ -303,6 +310,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminCaixa: (d) => comFicha('dar', { caixa: d.v }),
     adminOferecer: async (d) => { if (await confirmar(`Oferecer o pack "${d.v}" a ${ficha.nome}?`)) comFicha('dar', { pack: d.v }); },
     adminBloquear: async (d) => { if (await confirmar(d.on ? `Bloquear ${ficha.nome}? Deixa de conseguir entrar.` : `Desbloquear ${ficha.nome}?`)) comFicha('bloquear', { bloqueado: !!d.on }); },
+    adminLimparErros: async () => { if (!(await confirmar('Limpar a lista de erros?'))) return; const r = await pedir('limparerros'); if (r) { dados = { aba, r }; desenhar(); } },
     adminArquivar: async (d) => { const r = await pedir('arquivar', { id: d.v }); if (r) { dados = { aba, r }; desenhar(); } },
     adminMudarNome: async () => { if (await confirmar(`Trocar o nome "${ficha.nome}" por um nome neutro?`)) comFicha('mudarnome', {}); },
     adminApagar: async () => {
