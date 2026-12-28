@@ -68,7 +68,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       partida = null;
       const n = escolhidos().length;
       ecra(null, 'grelha', `${cabecalho('Na Testa', botaoSom())}
-        ${botaoRegras('testa')}
+        ${botaoRegras('testa')}${botao('online', '🌍 Cada um no seu telemóvel', 'fantasma')}
         <p class="centro">Escolham um ou vários baralhos</p>
         <div class="baralhos">
           <button class="baralho novo" data-a="testaNovo"><span>➕</span><b>Criar baralho</b><small>Com as vossas palavras</small></button>
@@ -85,7 +85,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         <p class="centro">Equipas</p>
         <div class="abas">${[0, 2, 3, 4].map((n) => `<button class="${n === nEquipas ? 'on' : ''}" data-a="testaEquipas" data-v="${n}">${n || 'Sem'}</button>`).join('')}</div>
         <p class="centro nota">${nEquipas ? 'Jogam à vez. Ganha quem acertar mais ao fim das voltas que quiserem.' : 'Cada um joga a sua ronda e tenta bater o recorde.'}</p>
-        <footer>${botaoRegras('testa')}${botao('testaPartida', 'Jogar', 'claro')}</footer>`);
+        <footer>${botaoRegras('testa')}${botao('online', '🌍 Cada um no seu telemóvel', 'fantasma')}${botao('testaPartida', 'Jogar', 'claro')}</footer>`);
     },
     testaPronto() {
       const eq = partida.equipas;

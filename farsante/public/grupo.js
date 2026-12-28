@@ -60,7 +60,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     grupo() {
       const n = escolhidos().length;
       ecra(null, 'grelha', `${cabecalho(jogo().nome)}
-        ${botaoRegras(E.jogo)}
+        ${botaoRegras(E.jogo)}${botao('online', '🌍 Cada um no seu telemóvel', 'fantasma')}
         <p class="centro">Escolham um ou vários baralhos</p>
         <div class="baralhos">
           <button class="baralho novo" data-a="grupoNovo"><span>➕</span><b>Criar baralho</b><small>Com as vossas cartas</small></button>

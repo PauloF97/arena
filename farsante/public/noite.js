@@ -36,6 +36,7 @@ export function criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     escolhidos = escolhidos.filter((j) => jogos.includes(j));
     ecra(null, 'grelha', `${cabecalho('Noite de Jogos')}
       <p class="centro">Vários jogos seguidos e <b>uma pontuação geral</b>. No fim há um campeão.</p>
+      ${botao('online', '🌍 Cada um em casa? Criem uma sala', 'fantasma')}
       <div class="lista">${E.nomes.map((nome, i) => `<div class="pilula nome"><span class="num">${i + 1}</span><input data-noitenome="${i}" value="${esc(nome)}" maxlength="14" autocomplete="off" placeholder="Nome do jogador ${i + 1}">${E.nomes.length > MIN_NOITE ? `<button class="x" data-a="noiteTirar" data-i="${i}" aria-label="Remover">✕</button>` : ''}</div>`).join('')}
         ${E.nomes.length < MAX_NOITE ? '<button class="pilula mais" data-a="noiteJuntar"><span>＋</span> Adicionar jogador</button>' : ''}</div>
       <p class="centro">Jogos da noite</p>

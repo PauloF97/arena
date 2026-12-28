@@ -31,7 +31,7 @@ export function criarNumero({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     numero() {
       while (E.nomes.length < 2) E.nomes.push('');
       ecra(null, 'grelha', `${cabecalho('Adivinha o Número')}
-        ${botaoRegras('numero')}
+        ${botaoRegras('numero')}${botao('online', '🌍 Cada um no seu telemóvel', 'fantasma')}
         <div class="lista">${[0, 1].map((i) => `<div class="pilula nome"><span class="num">${i + 1}</span><input data-nnome="${i}" value="${esc(E.nomes[i])}" maxlength="14" autocomplete="off" placeholder="Jogador ${i + 1}"></div>`).join('')}</div>
         <p class="centro">Números de 1 até</p>
         <div class="abas">${LIMITES_NUMERO.map((v) => `<button class="${v === max ? 'on' : ''}" data-a="numeroMax" data-v="${v}">${v}</button>`).join('')}</div>

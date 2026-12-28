@@ -5,6 +5,7 @@ import { criarNumero } from './numero.js';
 import { criarNoite, classificacao } from './noite.js';
 import { partilharResultado } from './partilhar.js';
 import { criarGrupo } from './grupo.js';
+import { criarOnline } from './online.js';
 import { IMG } from './images.js';
 import { criarHub } from './hub.js';
 import { criarTesta } from './testa.js';
@@ -56,7 +57,7 @@ const E = {
 const nomes = () => E.nomes.map((n, i) => n.trim() || `Jogador ${i + 1}`);
 const guardarCfg = () => guardar('cfg', E.cfg);
 
-let timer = null, camara = null, chaveAtual = '', testa = null, grupo = null, noite = null;
+let timer = null, camara = null, chaveAtual = '', testa = null, grupo = null, noite = null, online = null;
 function parar() {
   testa?.parar();
   clearInterval(timer); timer = null;
@@ -137,7 +138,7 @@ function ecra(chave, classe, html) {
   return true;
 }
 function ir(nome, extra = {}) { Object.assign(E, extra, { ecra: nome }); chaveAtual = ''; desenhar(); }
-function desenhar() { ECRAS[E.ecra](); }
+function desenhar() { ECRAS[E.ecra](); online?.conversa(); }
 
 const topo = (titulo = '', direita = '') => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${titulo}</h1>${direita || '<span class="icb"></span>'}</header>`;
 const botao = (a, texto, cls = '', extra = '') => `<button class="btn ${cls}" data-a="${a}" ${extra}>${texto}</button>`;
@@ -502,18 +503,22 @@ function receber(m) {
   }
   if (m.t === 'premio') { hub.anunciar(m); hub.atualizar(); return; }
   // sem novidades (só o tempo a passar) não se redesenha
-  const agora = JSON.stringify({ ...m.sala, falta: 0 });
-  if (agora === vistaAntes && E.ecra === 'sala') return;
+  const agora = JSON.stringify(m.sala, (k, v) => (k === 'falta' || k === 'chat' ? undefined : v));
+  if (agora === vistaAntes && E.ecra === 'sala') { E.sala.chat = m.sala.chat; online.conversa(); return; }
   vistaAntes = agora;
   const antes = E.sala;
   // quem está a desenhar tem a tela mais atual do que o servidor
   if (antes?.fase === 'desenho' && m.sala.fase === 'desenho' && antes.ronda === m.sala.ronda && antes.turno === m.sala.turno && m.sala.vez === m.sala.eu) m.sala.riscos = antes.riscos;
   E.sala = m.sala;
-  if (antes?.ronda !== m.sala.ronda || antes?.fase !== m.sala.fase) E.escolhas = [];
+  E.jogo = m.sala.jogo;
+  // a que horas acaba o prazo, visto deste telemóvel
+  if (m.sala.m?.falta != null) m.sala.m.ate = Date.now() + m.sala.m.falta;
+  if (m.sala.falta != null) m.sala.ate = Date.now() + m.sala.falta;
+  if (antes?.ronda !== m.sala.ronda || antes?.fase !== m.sala.fase) { E.escolhas = []; E.aArriscar = null; }
   E.ecra = 'sala';
   desenhar();
 }
-const ligacao = criarLigacao({ receber, falhou: (msg) => aviso(msg), semSala: (msg) => { E.sala = null; aviso(msg ?? 'Saíste da sala.'); ir('jogadores'); } });
+const ligacao = criarLigacao({ receber, falhou: (msg) => aviso(msg), semSala: (msg) => { E.sala = null; aviso(msg ?? 'Saíste da sala.'); depoisDaSala(); } });
 const enviar = (m) => ligacao.enviar(m);
 function ligar(primeira) {
   vistaAntes = '';
@@ -522,7 +527,20 @@ function ligar(primeira) {
 function sairSala() {
   ligacao.sair();
   E.sala = null;
-  ir('jogadores');
+  depoisDaSala();
+}
+const depoisDaSala = () => ir(E.salaDe ?? 'jogadores');
+// «cada um no seu telemóvel», a partir de qualquer jogo
+function ecraOnline() {
+  ecra(null, 'grelha', `${topo('À distância')}<p class="centro grande">Cada um no seu telemóvel,<br>mesmo em casas diferentes.</p>
+    <button class="cartao" data-a="criar"><img src="${avatar(2)}" alt=""><span><b>Criar uma sala</b><small>Sê o anfitrião e convida amigos</small></span><i>${icone('seta')}</i></button>
+    <button class="cartao" data-a="irEntrar"><span class="qrmini">▦<em>7248</em></span><span><b>Entrar na sala</b><small>Escreve um código ou lê o QR</small></span><i>${icone('seta')}</i></button>
+    <p class="centro nota">Dentro da sala há conversa e reações, e o anfitrião muda de jogo sem ninguém sair.</p>`);
+}
+function abrirOnline(origem) {
+  E.origem = { ecra: origem, jogo: E.jogo };
+  E.jogo = ['nunca', 'provavel', 'testa', 'numero'].includes(E.jogo) ? E.jogo : 'farsante';
+  ir('online');
 }
 
 const nomeProprio = () => `<div class="pilula nome"><span class="num">★</span><input id="meuNome" maxlength="14" autocomplete="off" placeholder="O teu nome" value="${esc(meuNome())}"></div>`;
@@ -553,27 +571,24 @@ function qrSvg(texto) {
   return q.createSvgTag({ cellSize: 4, margin: 8, scalable: true });
 }
 
+// opções do Farsante na sala de espera
+function opcoesFarsante() {
+  const s = E.sala, manda = s.eu === s.anfitriao, longe = s.opc.farsante.longe;
+  E.cfg = configurar(s.cfg, MAX_JOGADORES, manda ? hub.categorias() : [...CATEGORIAS, ...CATS_PREMIUM]);
+  if (!manda) return `<p class="centro grande">${MODOS[s.cfg.modo].titulo}</p>${longe && s.cfg.modo === 'classico' ? '<p class="centro">Pistas escritas, à vez.</p>' : ''}`;
+  return `<div class="abas tres">${Object.entries(MODOS).map(([id, m]) => `<button class="${s.cfg.modo === id ? 'on' : ''}" data-a="modoSala" data-v="${id}">${m.nome}</button>`).join('')}</div>
+    ${s.cfg.modo === 'classico' ? `<div class="abas"><button class="${longe ? '' : 'on'}" data-a="longe" data-v="">🗣️ Juntos, à voz</button><button class="${longe ? 'on' : ''}" data-a="longe" data-v="1">🏠 Pistas escritas</button></div>` : ''}
+    <div class="chips">${hub.categorias().map((c) => `<button class="chip ${s.cfg.cats.includes(c.id) ? 'on' : ''}" data-a="catSala" data-v="${c.id}">${c.nome}</button>`).join('')}</div><p class="centro">${s.cfg.cats.length ? '' : 'Sem escolha = todas as categorias'}</p>
+    <div class="lista">${controlos(Math.max(MIN_JOGADORES, s.jogadores.length))}</div>`;
+}
+const listaPistas = (n, pistas) => (pistas?.length ? `<ul class="respostas">${pistas.map((p) => `<li><b>${esc(n[p.j])}</b><span>${esc(p.texto)}</span></li>`).join('')}</ul>` : '');
 function ecraSala() {
   const s = E.sala, manda = s.eu === s.anfitriao, n = s.jogadores.map((j) => j.nome);
-  const sair = `<button class="icb" data-a="sairSala" aria-label="Sair">${icone('voltar')}</button>`;
+  if (s.fase === 'sala' || s.jogo !== 'farsante') return online.desenhar();
+  const sair = `<button class="icb" data-a="voltar" aria-label="Sair">${icone('voltar')}</button>`;
   const cab = (t) => `<header class="topo">${sair}<h1>${t}</h1>${botaoAjuda('farsante')}</header>`;
   const forcar = (t) => (manda ? botao('forcar', t, 'fantasma') : '');
 
-  if (s.fase === 'sala') {
-    const catsSala = s.eu === s.anfitriao ? hub.categorias() : [...CATEGORIAS, ...CATS_PREMIUM];
-    E.cfg = configurar(s.cfg, MAX_JOGADORES, catsSala);
-    const url = `${location.origin}${location.pathname}?sala=${s.codigo}`;
-    const chips = n.map((x, i) => `<span class="chip ${moldura(i)} ${s.jogadores[i].ligado ? '' : 'off'}"><img src="${avatar(i)}" alt="">${esc(x)}${i === s.anfitriao ? ' ★' : ''}</span>`).join('');
-    const opcoes = manda ? `<div class="abas tres">${Object.entries(MODOS).map(([id, m]) => `<button class="${s.cfg.modo === id ? 'on' : ''}" data-a="modoSala" data-v="${id}">${m.nome}</button>`).join('')}</div>
-      <div class="chips">${hub.categorias().map((c) => `<button class="chip ${s.cfg.cats.includes(c.id) ? 'on' : ''}" data-a="catSala" data-v="${c.id}">${c.nome}</button>`).join('')}</div><p class="centro">${s.cfg.cats.length ? '' : 'Sem escolha = todas as categorias'}</p>
-      <div class="lista">${controlos(Math.max(MIN_JOGADORES, n.length))}</div>` : `<p class="centro grande">${MODOS[s.cfg.modo].titulo}</p>`;
-    const y = window.scrollY;
-    ecra(null, 'grelha', `${cab('Sala ' + s.codigo)}<div class="qr">${qrSvg(url)}<b>${s.codigo}</b>${botao('convidar', 'Partilhar convite', 'fantasma', `data-url="${esc(url)}"`)}${botao('convidarAmigo', '👥 Convidar um amigo', 'fantasma')}</div>
-      <div class="chips">${chips}</div>${opcoes}
-      <footer>${manda ? botao('iniciarSala', 'Começar', 'claro', n.length < MIN_JOGADORES ? 'disabled' : '') : ''}<small>${manda ? `Mínimo ${MIN_JOGADORES} jogadores` : 'À espera que o anfitrião comece…'}</small></footer>`);
-    window.scrollTo(0, y);
-    return;
-  }
   if (s.espera) { ecra(`espera${s.ronda}`, 'grelha', `${cab('Sala ' + s.codigo)}<p class="centro grande">A ronda já começou.<br>Entras na próxima!</p>`); return; }
 
   const eu = s.jogadores[s.eu];
@@ -592,7 +607,7 @@ function ecraSala() {
     return;
   }
   const podeAdivinhar = s.papel.impostor ? botao('salaAdivinhar', 'Adivinhar a palavra', 'fantasma') : '';
-  if ((s.fase === 'conversa' || s.fase === 'desenho') && E.aAdivinhar === s.ronda && s.papel.impostor) {
+  if (['conversa', 'desenho', 'pistas'].includes(s.fase) && E.aAdivinhar === s.ronda && s.papel.impostor) {
     ecra(`palpite${s.ronda}`, 'grelha', `${cab('Impostor')}${formPalpite('salaArriscar')}`);
     return;
   }
@@ -608,14 +623,23 @@ function ecraSala() {
     } else if (!minha) pintarTela(s.riscos);
     return;
   }
+  if (s.fase === 'pistas') {
+    const minha = s.vez === s.eu;
+    if (ecra(`pis${s.ronda}-${s.turno}-${minha}`, 'grelha', `${cab(minha ? 'É a tua vez!' : `Vez de ${esc(n[s.vez])}`)}<div class="cronometro pequeno" id="crono"></div>
+      ${listaPistas(n, s.pistas) || '<p class="centro">Ainda não há pistas.</p>'}
+      ${minha ? `<p class="centro grande">Escreve uma pista curta</p><input class="campo" id="pista" maxlength="40" autocomplete="off" placeholder="A tua pista">` : `<p class="centro">${esc(n[s.vez])} está a escrever…</p>`}
+      <footer>${minha ? botao('salaPista', 'Enviar pista', 'claro') : forcar('Saltar a vez')}${botao('espreitar', 'Ver o meu segredo', 'fantasma')}${podeAdivinhar}</footer>`)) { if (minha) vibrar(150); correr(s.ate); }
+    return;
+  }
   if (s.fase === 'conversa') {
-    if (ecra(`conv${s.ronda}`, 'grelha', `${cab(MODOS[s.modo].nome)}${corpoConversa(s.modo, n, s.comeca, s.pergunta, s.respostas)}<footer>${forcar('Ir já para a votação')}${s.modo === 'perguntas' ? '' : botao('espreitar', 'Ver o meu segredo', 'fantasma') + podeAdivinhar}</footer>`)) { pintarTela(s.riscos ?? []); correr(Date.now() + s.falta); }
+    const corpo = s.pistas ? `${listaPistas(n, s.pistas)}<div class="cronometro" id="crono"></div><p class="centro">Discutam na conversa 💬 (ou por chamada). Quem está a fingir?</p>` : corpoConversa(s.modo, n, s.comeca, s.pergunta, s.respostas);
+    if (ecra(`conv${s.ronda}`, 'grelha', `${cab(MODOS[s.modo].nome)}${corpo}<footer>${forcar('Ir já para a votação')}${s.modo === 'perguntas' ? '' : botao('espreitar', 'Ver o meu segredo', 'fantasma') + podeAdivinhar}</footer>`)) { pintarTela(s.riscos ?? []); correr(Date.now() + s.falta); }
     return;
   }
   if (s.fase === 'voto') {
     const votaram = s.votou.filter(Boolean).length;
     const rodape = `<footer>${s.votou[s.eu] ? '' : botao('enviarVoto', 'Votar', 'claro', E.escolhas.length === s.impostores ? '' : 'disabled')}<small>${votaram}/${total} votaram</small>${forcar('Fechar a votação')}</footer>`;
-    ecra(null, 'grelha', `${cab('Votação')}${s.votou[s.eu] ? '<p class="centro grande">Voto entregue!</p>' : grelhaVoto(n, s.impostores, s.eu)}${mural(s.modo, n, s.pergunta, s.respostas)}${rodape}`);
+    ecra(null, 'grelha', `${cab('Votação')}${s.votou[s.eu] ? '<p class="centro grande">Voto entregue!</p>' : grelhaVoto(n, s.impostores, s.eu)}${listaPistas(n, s.pistas)}${mural(s.modo, n, s.pergunta, s.respostas)}${rodape}`);
     pintarTela(s.riscos ?? []);
     return;
   }
@@ -700,8 +724,12 @@ const ACOES = {
   sim: () => fecharDialogo(true),
   nao: () => fecharDialogo(false),
 
-  criar: () => ir('criar'),
-  irEntrar: () => ir('entrar'),
+  criar: () => { E.salaDe = E.ecra; ir('criar'); },
+  irEntrar: () => { E.salaDe = E.ecra; ir('entrar'); },
+  online: () => abrirOnline(E.ecra),
+  entrarSalaHub: () => (hub.conta() ? abrirSalaDoHub() : hub.pedirConta('online')),
+  longe: (d) => enviar({ t: 'opcoes', o: { ...E.sala.opc, farsante: { longe: !!d.v } } }),
+  salaPista: () => { const texto = $('#pista').value.trim(); if (texto) enviar({ t: 'pista', texto }); else aviso('Escreve uma pista.'); },
   lerQr,
   criarSala: () => entrarNaSala('criar'),
   entrarSala: () => entrarNaSala('entrar'),
@@ -742,7 +770,7 @@ function entrarNaSala(tipo) {
   const codigo = $('#codigo')?.value.trim();
   if (tipo === 'entrar' && !/^\d{4}$/.test(codigo)) return aviso('O código tem 4 números.');
   parar();
-  ligar({ t: tipo, codigo, nome, id: meuId, cfg: E.cfg });
+  ligar({ t: tipo, codigo, nome, id: meuId, cfg: E.cfg, jogo: E.jogo });
 }
 
 /* ---------- navegação ---------- */
@@ -750,12 +778,15 @@ async function voltar() {
   if ($('#dialogo').innerHTML) return fecharDialogo(false);
   if ($('#folha').innerHTML) return folha(null, !$('.folha.regras'));
   if (!E.noJogo) return hub.voltar();
+  if (online.fechar()) return;
   const e = E.ecra;
   if (noite.aCorrer() && e !== 'adivinhar') {
     if (await confirmar('Parar este desafio e voltar ao placar da noite?')) { noite.parar(); ir('noite'); }
     return;
   }
   if (e === 'noite') return fecharJogo();
+  if (e === 'online') { if (E.origem.ecra === 'hub') return fecharJogo(); E.jogo = E.origem.jogo; return ir(E.origem.ecra); }
+  if (e === 'criar' || e === 'entrar') return ir(E.salaDe ?? 'jogadores');
   if (e.startsWith('testa')) { if (!(await testa.voltar())) fecharJogo(); return; }
   if (e.startsWith('grupo')) { if (!(await grupo.voltar())) fecharJogo(); return; }
   if (e.startsWith('numero')) { if (!(await numero.voltar())) fecharJogo(); return; }
@@ -766,7 +797,7 @@ async function voltar() {
   }
   if (e === 'adivinhar') return ir('conversa');
   if (e === 'passar' || e === 'desenhar' || e === 'entrega' || e === 'conversa' || e === 'voto' || e === 'ultima') { if (await confirmar('Abandonar esta ronda?')) ir('opcoes'); return; }
-  const destino = { jogadores: E.temHome ? 'inicio' : null, opcoes: 'inicio', fim: 'inicio', criar: 'jogadores', entrar: 'jogadores' }[e];
+  const destino = { jogadores: E.temHome ? 'inicio' : null, opcoes: 'inicio', fim: 'inicio' }[e];
   if (destino) ir(destino);
   else fecharJogo();
 }
@@ -798,14 +829,19 @@ document.addEventListener('input', (e) => {
 });
 
 // depois de criar conta, continua para onde a pessoa ia
+function abrirSalaDoHub() {
+  history.pushState(null, ''); entrarNoJogo(); ecraInteiro(); E.jogo = 'farsante';
+  abrirOnline('hub');
+}
 function retomar(para) {
-  if (para.sala) { history.pushState(null, ''); entrarNoJogo(); ecraInteiro(); ir('entrar', { codigoEntrar: para.sala, separador: 'multi' }); }
+  if (para === 'online') return abrirSalaDoHub();
+  if (para.sala) { history.pushState(null, ''); entrarNoJogo(); ecraInteiro(); E.jogo = 'farsante'; ir('entrar', { codigoEntrar: para.sala, separador: 'multi', salaDe: 'jogadores' }); }
   else abrirJogo(para);
 }
 // convite de um amigo: abre a sala e entra logo
 function entrarPorConvite(codigo) {
   history.pushState(null, ''); entrarNoJogo(); ecraInteiro(); E.jogo = 'farsante';
-  ir('entrar', { codigoEntrar: codigo, separador: 'multi' });
+  ir('entrar', { codigoEntrar: codigo, separador: 'multi', salaDe: 'jogadores' });
   entrarNaSala('entrar');
 }
 // tocou numa notificação: abre o sítio certo
@@ -845,14 +881,16 @@ noite = criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, partil
     novaRonda();
   } });
 Object.assign(ACOES, noite.ACOES);
-const ECRAS = { ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, ...noite.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
+online = criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, ligado: (j) => hub.ligado(j), qr: qrSvg, correr, partilhar, farsante: opcoesFarsante });
+Object.assign(ACOES, online.ACOES);
+const ECRAS = { online: ecraOnline, ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, ...noite.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 
 const busca = new URLSearchParams(location.search);
 const convite = busca.get('sala'), compra = busca.get('compra'), pedido = busca.get('jogo'), amigo = busca.get('amigo'), abrir = busca.get('abrir');
 if (location.search) history.replaceState(null, '', location.pathname);
 if (/^\d{4}$/.test(convite ?? '')) {
   if (!hub.conta()) hub.pedirConta({ sala: convite });
-  else { history.pushState(null, ''); entrarNoJogo(); pedirEcra = true; ir('entrar', { codigoEntrar: convite, separador: 'multi' }); }
+  else { history.pushState(null, ''); entrarNoJogo(); pedirEcra = true; E.jogo = 'farsante'; ir('entrar', { codigoEntrar: convite, separador: 'multi', salaDe: 'jogadores' }); }
 } else {
   ir('hub');
   if (compra) hub.retornoDaCompra(compra);

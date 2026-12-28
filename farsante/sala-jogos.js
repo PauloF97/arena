@@ -1,0 +1,202 @@
+// Os jogos de sala em que cada um joga no seu telemóvel: Eu Nunca, Quem É Mais Provável,
+// Na Testa e Adivinha o Número. Funções puras sobre o estado da sala, como em sala.js.
+// A partida está em s.m; os jogadores da partida são identificados pelo id (s.m.ids).
+export const JOGOS_SALA = { farsante: { nome: 'Farsante', min: 3 }, nunca: { nome: 'Eu Nunca', min: 2 }, provavel: { nome: 'Quem É Mais Provável', min: 3 }, testa: { nome: 'Na Testa', min: 2 }, numero: { nome: 'Adivinha o Número', min: 2 } };
+export const SEGUNDOS_RESPOSTA = 45, MIN_PARA_PREMIO_MS = 90_000;
+const EMOJIS = ['😂', '😮', '🔥', '👏', '🤔', '😈', '❤️', '💀'];
+
+export const simples = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// 3, 2 e 1 pontos para o placar da noite; quem fez zero não pontua
+export const pontuar = (brutos) => brutos.map((v) => (v > 0 ? Math.max(0, 3 - brutos.filter((o) => o > v).length) : 0));
+const um = (v, lista, defeito) => (lista.includes(v) ? v : defeito);
+const ids = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string' && x.length <= 40).slice(0, 20) : []);
+
+export function opcoes(o = {}) {
+  return {
+    farsante: { longe: o.farsante?.longe === true },
+    nunca: { vidas: um(o.nunca?.vidas, [3, 5, 10], 5), rondas: um(o.nunca?.rondas, [10, 20, 30], 20), decks: ids(o.nunca?.decks) },
+    provavel: { rondas: um(o.provavel?.rondas, [5, 10, 15, 20], 10), decks: ids(o.provavel?.decks) },
+    testa: { dur: um(o.testa?.dur, [30, 60, 90], 60), voltas: um(o.testa?.voltas, [1, 2, 3], 1), decks: ids(o.testa?.decks) },
+    numero: { max: um(o.numero?.max, [50, 100, 1000], 100) },
+  };
+}
+
+const baralhar = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const jogador = (s, id) => s.jogadores.find((j) => j.id === id);
+const ligado = (s, id) => !!jogador(s, id)?.ligado;
+// quem ainda está na partida e ligado
+const ativos = (s) => s.m.ids.filter((id) => ligado(s, id));
+
+// cartas ainda não usadas nesta sala; quando acabam, recomeça
+function tirar(s, ctx) {
+  if (!s.m.fila?.length) {
+    const disponiveis = ctx.baralhos(s, s.m.jogo), escolha = s.opc[s.m.jogo].decks;
+    const usar = disponiveis.filter((b) => escolha.includes(b.id));
+    const todas = [...new Set((usar.length ? usar : disponiveis.slice(0, 1)).flatMap((b) => b.palavras))];
+    if (usar.some((b) => b.acesso === 'adultos') || (!usar.length && disponiveis[0]?.acesso === 'adultos')) s.adultas = true;
+    const novas = todas.filter((c) => !s.usadas.includes(c));
+    s.m.fila = baralhar(novas.length >= 10 ? novas : todas).slice(0, 60);
+  }
+  const carta = s.m.fila.shift();
+  s.usadas = [...s.usadas.filter((c) => c !== carta), carta].slice(-300);
+  return carta;
+}
+
+function proximaCarta(s, ctx) {
+  const m = s.m;
+  if (m.n >= m.total || (m.jogo === 'nunca' && m.ids.filter((id) => m.vidas[id] > 0).length <= 1)) return terminar(s, ctx);
+  m.n++; m.fase = 'responder'; m.resp = {}; m.carta = tirar(s, ctx);
+  s.fim = ctx.agora + SEGUNDOS_RESPOSTA * 1000;
+}
+
+function revelar(s) {
+  const m = s.m;
+  m.fase = 'revelar'; s.fim = null;
+  if (m.jogo === 'nunca') { for (const id of m.ids) if (m.resp[id] === true && m.vidas[id] > 0) m.vidas[id]--; }
+  else {
+    const votos = m.ids.map((alvo) => Object.values(m.resp).filter((v) => v === alvo).length);
+    votos.forEach((n, i) => (m.pontos[m.ids[i]] += n));
+    m.votos = votos;
+  }
+}
+
+/* ---------- Na Testa ---------- */
+function vezTesta(s, turno, ctx) {
+  const m = s.m;
+  while (turno < m.ids.length * m.voltas && !ligado(s, m.ids[turno % m.ids.length])) turno++;
+  if (turno >= m.ids.length * m.voltas) return terminar(s, ctx);
+  m.turno = turno; m.quem = m.ids[turno % m.ids.length]; m.fase = 'pronto'; m.saidas = []; m.palavra = null; s.fim = null;
+}
+function palavraSeguinte(s, certo, ctx) {
+  const m = s.m;
+  if (m.palavra) m.saidas.push({ p: m.palavra, certo });
+  if (certo) m.pontos[m.quem]++;
+  m.palavra = tirar(s, ctx);
+}
+const fimDaVez = (s) => { s.m.fase = 'resumo'; s.m.palavra = null; s.fim = null; };
+
+/* ---------- começo e fim ---------- */
+export function comecar(s, ctx) {
+  const jogo = s.jogo, o = s.opc[jogo];
+  let quem = s.jogadores.filter((j) => j.ligado);
+  if (jogo === 'numero') {
+    // duelo de 2: os outros assistem e entram a seguir
+    quem = [...quem].sort((a, b) => (a.duelos ?? 0) - (b.duelos ?? 0)).slice(0, 2);
+    quem.forEach((j) => (j.duelos = (j.duelos ?? 0) + 1));
+  }
+  const lista = quem.map((j) => j.id), zeros = () => Object.fromEntries(lista.map((id) => [id, 0]));
+  s.m = { jogo, ids: lista, nomes: Object.fromEntries(quem.map((j) => [j.id, j.nome])), inicio: ctx.agora, n: 0, pontos: zeros() };
+  s.fase = 'jogo'; s.fim = null; s.resultado = null; s.adultas = false;
+  ctx.efeitos.push({ tipo: 'contar', chave: `ronda_${jogo}` });
+  if (jogo === 'nunca') { Object.assign(s.m, { total: o.rondas, vidas: Object.fromEntries(lista.map((id) => [id, o.vidas])) }); proximaCarta(s, ctx); }
+  else if (jogo === 'provavel') { s.m.total = o.rondas; proximaCarta(s, ctx); }
+  else if (jogo === 'testa') { s.m.voltas = o.voltas; s.m.dur = o.dur; vezTesta(s, 0, ctx); }
+  else {
+    const a = 1 + Math.floor(Math.random() * o.max), b = 1 + Math.floor(Math.random() * (o.max - 1));
+    Object.assign(s.m, { max: o.max, numeros: [a, b >= a ? b + 1 : b], vez: Math.floor(Math.random() * 2), fase: 'perguntar', hist: [], falhados: [[], []], vencedor: null });
+  }
+}
+
+export function terminar(s, ctx) {
+  const m = s.m, brutos = m.ids.map((id, i) => (m.jogo === 'nunca' ? m.vidas[id] : m.jogo === 'numero' ? (m.vencedor === i ? 1 : 0) : m.pontos[id]));
+  const jogou = m.jogo === 'testa' ? brutos.some(Boolean) || m.turno > 0 : m.jogo === 'numero' ? m.vencedor !== null : m.n >= 1;
+  s.fase = 'fim'; s.fim = null;
+  const noite = jogou ? (m.jogo === 'numero' ? brutos.map((v) => v * 3) : pontuar(brutos)) : brutos.map(() => 0);
+  noite.forEach((p, i) => (s.noite[m.ids[i]] = (s.noite[m.ids[i]] ?? 0) + p));
+  const valor = (v) => (m.jogo === 'nunca' ? (v ? `${v} ${v === 1 ? 'vida' : 'vidas'}` : 'sem vidas') : m.jogo === 'provavel' ? `${v} ${v === 1 ? 'voto' : 'votos'}` : m.jogo === 'testa' ? `${v} ${v === 1 ? 'palavra' : 'palavras'}` : v ? 'acertou!' : 'não acertou');
+  s.resultado = { jogo: m.jogo, linhas: m.ids.map((id, i) => ({ id, nome: m.nomes[id], bruto: brutos[i], valor: valor(brutos[i]), noite: noite[i], ...(m.numeros && { numero: m.numeros[i] }) })).sort((a, b) => b.bruto - a.bruto) };
+  if (!jogou) return;
+  // moedas e caixas só com 3 contas diferentes e um jogo que durou o suficiente
+  const contas = m.ids.map((id) => jogador(s, id)?.conta);
+  const premio = new Set(contas.filter(Boolean)).size >= 3 && ctx.agora - m.inicio >= MIN_PARA_PREMIO_MS;
+  const vistas = new Set();
+  m.ids.forEach((id, i) => {
+    const j = jogador(s, id);
+    if (!j?.conta || vistas.has(j.conta)) return;
+    vistas.add(j.conta);
+    ctx.efeitos.push({ tipo: 'ronda', jogo: m.jogo === 'numero' ? 'numero' : m.jogo, conta: j.conta, vitoria: noite[i] === 3, impostor: false, premio, para: j.chave });
+  });
+}
+
+// quando já toda a gente ligada fez a sua parte
+export function avancar(s, ctx) {
+  const m = s.m;
+  if (!ativos(s).length) return;
+  if (m.jogo === 'nunca' || m.jogo === 'provavel') {
+    const faltam = ativos(s).filter((id) => !(id in m.resp) && (m.jogo !== 'nunca' || m.vidas[id] > 0));
+    if (m.fase === 'responder' && !faltam.length) revelar(s);
+  } else if (m.jogo === 'testa' && m.fase !== 'resumo' && !ligado(s, m.quem)) vezTesta(s, m.turno + 1, ctx);
+}
+
+export function tempo(s, ctx) {
+  if (s.m.jogo === 'testa') fimDaVez(s);
+  else revelar(s);
+}
+
+// mensagem de um jogador durante a partida; devolve true se mudou alguma coisa
+export function mensagem(s, j, msg, ctx) {
+  const m = s.m, i = m.ids.indexOf(j.id), manda = j.id === s.anfitriao;
+  if (msg.t === 'terminar' && manda) { terminar(s, ctx); return true; }
+  if (m.jogo === 'nunca' || m.jogo === 'provavel') {
+    if (msg.t === 'responder' && m.fase === 'responder' && i >= 0) {
+      if (m.jogo === 'nunca') { if (m.vidas[j.id] <= 0 || typeof msg.v !== 'boolean') return false; m.resp[j.id] = msg.v; }
+      else { const alvo = m.ids[msg.v]; if (!alvo || !Number.isInteger(msg.v)) return false; m.resp[j.id] = alvo; }
+      return true;
+    }
+    if (msg.t === 'avancar' && manda) { if (m.fase === 'responder') revelar(s); else proximaCarta(s, ctx); return true; }
+    if (msg.t === 'saltar' && manda && m.fase === 'responder') { m.resp = {}; m.carta = tirar(s, ctx); s.fim = ctx.agora + SEGUNDOS_RESPOSTA * 1000; return true; }
+  } else if (m.jogo === 'testa') {
+    const eu = m.quem === j.id;
+    if (msg.t === 'vez' && m.fase === 'pronto' && eu) { m.fase = 'jogar'; m.saidas = []; m.palavra = null; palavraSeguinte(s, false, ctx); s.fim = ctx.agora + m.dur * 1000; return true; }
+    if (msg.t === 'passar' && m.fase === 'jogar' && eu) { palavraSeguinte(s, false, ctx); return true; }
+    // com chamada de voz, quem dá as pistas é que confirma
+    if (msg.t === 'certo' && m.fase === 'jogar' && !eu && i >= 0) { if (msg.p !== m.palavra) return false; palavraSeguinte(s, true, ctx); return true; }
+    if (msg.t === 'avancar' && (manda || eu)) { if (m.fase === 'jogar') fimDaVez(s); else vezTesta(s, m.turno + 1, ctx); return true; }
+  } else {
+    const minha = i === m.vez;
+    if (msg.t === 'perguntar' && m.fase === 'perguntar' && minha) {
+      const texto = String(msg.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      m.pergunta = { de: i, texto: texto || 'Perguntou em voz alta' }; m.fase = 'responder'; return true;
+    }
+    if (msg.t === 'responder' && m.fase === 'responder' && i >= 0 && !minha) {
+      if (typeof msg.v !== 'boolean') return false;
+      m.hist = [...m.hist, { ...m.pergunta, sim: msg.v }].slice(-40); m.vez = 1 - m.vez; m.fase = 'perguntar'; return true;
+    }
+    if (msg.t === 'arriscar' && m.fase === 'perguntar' && minha) {
+      const n = msg.n;
+      if (!Number.isInteger(n) || n < 1 || n > m.max) return false;
+      if (n === m.numeros[i]) { m.vencedor = i; terminar(s, ctx); return true; }
+      m.falhados[i].push(n); m.hist = [...m.hist, { de: i, texto: `Arriscou ${n}`, sim: false }].slice(-40); m.vez = 1 - m.vez; return true;
+    }
+  }
+  return false;
+}
+
+// o que o jogador pode ver da partida
+export function vista(s, id, agora) {
+  const m = s.m, eu = m.ids.indexOf(id);
+  const v = { jogo: m.jogo, eu, fase: m.fase, n: m.n, total: m.total, jogadores: m.ids.map((x) => { const j = jogador(s, x); return { nome: m.nomes[x], avatar: j?.avatar ?? null, eq: j?.eq ?? {}, ligado: !!j?.ligado }; }) };
+  if (s.fim) v.falta = Math.max(0, s.fim - agora);
+  if (m.jogo === 'nunca' || m.jogo === 'provavel') {
+    v.carta = m.carta; v.respondeu = m.ids.map((x) => x in m.resp);
+    if (m.jogo === 'nunca') { v.vidas = m.ids.map((x) => m.vidas[x]); v.meu = m.resp[id]; }
+    else v.meu = id in m.resp ? m.ids.indexOf(m.resp[id]) : undefined;
+    // só depois de revelar é que se sabe quem fez; no voto nunca se sabe quem votou em quem
+    if (m.fase === 'revelar') { if (m.jogo === 'nunca') v.fez = m.ids.map((x) => m.resp[x] === true); else { v.votos = m.votos; v.pontos = m.ids.map((x) => m.pontos[x]); } }
+  } else if (m.jogo === 'testa') {
+    v.quem = m.ids.indexOf(m.quem); v.turno = m.turno + 1; v.turnos = m.ids.length * m.voltas; v.pontos = m.ids.map((x) => m.pontos[x]);
+    // quem adivinha nunca recebe a palavra
+    const eleAdivinha = m.quem === id;
+    if (m.fase === 'jogar' && !eleAdivinha) v.palavra = m.palavra;
+    if (m.fase === 'resumo' || (m.fase === 'jogar' && !eleAdivinha)) v.saidas = m.saidas;
+    v.certas = m.saidas.filter((x) => x.certo).length;
+  } else {
+    v.max = m.max; v.vez = m.vez; v.pergunta = m.fase === 'responder' ? m.pergunta : null; v.hist = m.hist; v.falhados = m.falhados;
+    // cada um vê o número do outro, nunca o seu; quem assiste vê os dois
+    v.numeros = m.numeros.map((n, k) => (k === eu ? null : n));
+  }
+  return v;
+}
+
+export const reacao = (e) => (EMOJIS.includes(e) ? e : null);
+export { EMOJIS };

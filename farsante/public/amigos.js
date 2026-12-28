@@ -60,7 +60,7 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
       ${dados?.pedidos.length ? `<h2>Pedidos</h2><ul class="amigos">${dados.pedidos.map((p) => linha(p, `<button class="mini ouro" data-a="amigoAceitar" data-v="${p.codigo}">Aceitar</button><button class="mini" data-a="amigoRecusar" data-v="${p.codigo}">Não</button>`)).join('')}</ul>` : ''}
       <h2>Os teus amigos${dados?.amigos.length ? ` <small>(${ligados} online)</small>` : ''}</h2>
       ${!dados ? '<p class="centro">A carregar…</p>' : dados.amigos.length ? `<ul class="amigos">${dados.amigos.map(amigoLinha).join('')}</ul>` : '<p class="centro nota">Ainda não tens amigos aqui. Partilha a tua ligação ou pede o código a alguém.</p>'}
-      <p class="centro nota">Para os convidares, cria uma sala de Farsante e toca em «Convidar um amigo».</p>
+      <p class="centro nota">Para os convidares, cria uma sala (em qualquer jogo) e toca em «Convidar um amigo».</p>
       ${botao('definicoes', '⚙️ Privacidade e notificações', 'fantasma')}`);
     scrollTo(0, y);
   }

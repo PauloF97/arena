@@ -3,6 +3,8 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { novaSala, entrar, mensagem, tempo, vista } from './sala.js';
 import { MAX_JOGADORES } from './public/game.js';
+import { JOGOS_SALA } from './sala-jogos.js';
+import { idade } from './idade.js';
 
 const erro = (msg) => ({ erro: msg });
 const nomeLimpo = (n) => String(n ?? '').replace(/\s+/g, ' ').trim().slice(0, 14);
@@ -23,19 +25,27 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
         await contas.somar(e.conta, { vitoria: e.vitoria, impostor: e.impostor });
         if (!e.premio) continue;
         try {
-          const p = await contas.premiar(e.conta, e.vitoria, { jogo: 'farsante', impostor: e.impostor });
+          const p = await contas.premiar(e.conta, e.vitoria, { jogo: e.jogo ?? 'farsante', impostor: e.impostor });
           if (p && e.para) mensagens.push({ para: e.para, dados: { t: 'premio', ...p } });
         } catch (x) { console.error('prémio:', x.message); }
       }
     }
   }
 
+  // os baralhos da sala: os grátis, os do Pack Palavras de quem a criou e,
+  // só se forem todos maiores, o +18 que o administrador tiver ligado
+  const comBaralhos = (painel) => (s, jogo) => {
+    const g = contas.gestao, dono = s.jogadores.find((x) => x.id === s.anfitriao);
+    const adultos = s.jogadores.length && s.jogadores.every((x) => x.adulto);
+    return [...g.visiveis(painel, 'gratis'), ...(dono?.cats?.length ? g.visiveis(painel, 'pago') : []), ...(adultos ? g.adultos(painel) : [])].filter((b) => (b.jogo ?? 'testa') === jogo);
+  };
+
   // lê a sala, aplica fn, grava; devolve { s, versao, r, efeitos, mudou }
   async function alterar(codigo, fn) {
     for (let k = 0; k < 8; k++) {
       const g = await armazem.salaLer(codigo);
       if (!g) return null;
-      const s = g.estado, ctx = { agora: Date.now(), painel: await contas.gestao.ler(), efeitos: [] };
+      const s = g.estado, painel = await contas.gestao.ler(), ctx = { agora: Date.now(), painel, efeitos: [], baralhos: comBaralhos(painel) };
       const passou = tempo(s, ctx);
       const r = fn(s, ctx);
       if (r.erro && !passou) return { s, r, versao: g.versao, efeitos: [], mudou: false };
@@ -57,13 +67,14 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
       const conta = m.sessao ? await contas.utilizador(m.sessao) : null;
       if (exigeConta && !conta) return erro('Entra na tua conta para jogar.');
       const painel = await contas.gestao.ler();
-      if (painel.jogos.farsante === false) return erro('O Farsante está em manutenção.');
-      const chave = novaChave(), quem = { id, nome, conta, chave };
+      const jogo = Object.hasOwn(JOGOS_SALA, m.jogo) ? m.jogo : 'farsante';
+      if (m.t === 'criar' && painel.jogos[jogo] === false) return erro(`${JOGOS_SALA[jogo].nome} está em manutenção.`);
+      const chave = novaChave(), quem = { id, nome, conta, chave, adulto: idade(conta?.dados?.nasc) >= 18 };
       if (m.t === 'criar') {
         if (await demais(`sala|${ip}`, 30, 60 * 60_000)) return erro('Muitas tentativas. Espera um pouco.');
         for (let k = 0; k < 20; k++) {
-          const s = novaSala(String(randomInt(1000, 10000)), id, m.cfg, conta?.dados?.cats, painel);
-          entrar(s, quem, { agora: Date.now() });
+          const s = novaSala(String(randomInt(1000, 10000)), id, m.cfg, conta?.dados?.cats, painel, jogo);
+          entrar(s, quem, { agora: Date.now(), painel, baralhos: comBaralhos(painel) });
           if (!(await armazem.salaCriar(s.codigo, s))) continue;
           contas.gestao.contar('sala');
           return { chave, n: 0, sala: vista(s, 0) };

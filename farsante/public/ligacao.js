@@ -29,9 +29,9 @@ export function criarLigacao({ receber, semSala, falhou }) {
     if (m.n < a.n) return;
     a.n = m.n;
     clearTimeout(a.tique);
-    const s = m.sala;
+    const s = m.sala, falta = s.falta ?? s.m?.falta;
     // quando o prazo acaba, um telemóvel avisa o servidor (o anfitrião primeiro, os outros se ele falhar)
-    if (s.falta != null) a.tique = setTimeout(() => enviar({ t: 'vivo' }), s.falta + (s.eu === s.anfitriao ? 250 : 1500 + Math.random() * 1500));
+    if (falta != null) a.tique = setTimeout(() => enviar({ t: 'vivo' }), falta + (s.eu === s.anfitriao ? 250 : 1500 + Math.random() * 1500));
     receber(m);
   }
 
