@@ -26,6 +26,20 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   const tempo = () => '<div class="cronometro pequeno" id="crono"></div>';
   const acabar = () => (manda() ? botao('onlineTerminar', 'Terminar o jogo', 'fantasma') : '');
 
+  /* ---------- os baralhos criados neste telemóvel ---------- */
+  const COM_MEUS = { nunca: 'jogatana.grupo.proprias', provavel: 'jogatana.grupo.proprias', testa: 'jogatana.testa.proprias' };
+  let enviados = '';
+  // o anfitrião leva os seus baralhos para a sala (uma vez por sala e por jogo)
+  function levarBaralhos() {
+    const s = sala(), chave = `${s.codigo}|${s.jogo}|${s.anfitriao}`;
+    if (!manda() || !COM_MEUS[s.jogo] || enviados === chave) return;
+    enviados = chave;
+    let meus = [];
+    try { meus = JSON.parse(localStorage.getItem(COM_MEUS[s.jogo])) ?? []; } catch { /* sem baralhos */ }
+    meus = meus.filter((b) => s.jogo === 'testa' || b.jogo === s.jogo).map(({ id, nome, palavras }) => ({ id, nome, palavras }));
+    enviar({ t: 'meus', baralhos: meus });
+  }
+
   /* ---------- sala de espera ---------- */
   function opcoesDoJogo() {
     const s = sala(), o = s.opc?.[s.jogo];
@@ -43,6 +57,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     const chips = s.jogadores.map((j, i) => `<span class="chip ${j.eq?.moldura ?? ''} ${j.ligado ? '' : 'off'}"><img src="${boneco(j, i)}" alt="">${esc(j.nome)}${i === s.anfitriao ? ' ★' : ''}${j.noite ? ` <b class="pts">${j.noite}⭐</b>` : ''}${manda() && i !== s.eu ? `<button class="tirar" data-a="onlineExpulsar" data-v="${i}" aria-label="Retirar ${esc(j.nome)}">✕</button>` : ''}</span>`).join('');
     const escolher = manda() ? `<div class="chips jogos-sala">${Object.entries(JOGOS_ONLINE).filter(([id]) => ligado(id)).map(([id, x]) => `<button class="chip ${id === s.jogo ? 'on' : ''}" data-a="onlineJogo" data-v="${id}">${x.nome}</button>`).join('')}</div>` : '';
     const n = s.jogadores.filter((j) => j.ligado).length;
+    levarBaralhos();
     desenho(null, 'grelha', `${cab('Sala ' + s.codigo)}<div class="qr">${qr(url)}<b>${s.codigo}</b>${botao('convidar', 'Partilhar convite', 'fantasma', `data-url="${esc(url)}"`)}${botao('convidarAmigo', '👥 Convidar um amigo', 'fantasma')}</div>
       <div class="chips">${chips}</div>
       <p class="centro grande">${jogo.nome}</p><p class="centro nota">${jogo.lema}</p>${escolher}${opcoesDoJogo()}
@@ -177,6 +192,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   // mostra a barra só dentro da sala e avisa do que chegou
   function conversa() {
     const s = E.ecra === 'sala' && sala();
+    if (!sala()) enviados = '';
     caixa.hidden = !s;
     document.body.classList.toggle('com-conversa', !!s);
     if (!s) { painel.hidden = true; visto = null; novas = 0; return marcar(); }

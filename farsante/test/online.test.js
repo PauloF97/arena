@@ -104,3 +104,16 @@ test('o anfitrião muda de jogo sem perder a sala nem o placar, e pode retirar a
 });
 
 test('pontuação da noite', () => assert.deepEqual(jogos.pontuar([5, 5, 2, 0]), [3, 3, 1, 0]));
+
+test('baralhos do anfitrião: só ele os leva, com limites, e deixam de contar se o anfitrião mudar', () => {
+  const s = montar('nunca', 3);
+  const meu = { id: 'meu-abc', nome: 'A malta', palavras: ['a', 'b', 'c', 'd', 'e'] };
+  diz(s, 1, 'meus', { baralhos: [meu] });
+  assert.equal(s.meus, undefined, 'quem não manda não leva baralhos');
+  diz(s, 0, 'meus', { baralhos: [meu, { id: 'n-leve', nome: 'x', palavras: meu.palavras }, { id: 'meu-curto', nome: 'x', palavras: ['a'] }] });
+  assert.deepEqual(jogos.meusDaSala(s, 'nunca').map((b) => b.id), ['meu-abc']);
+  s.anfitriao = 'id-1';
+  assert.deepEqual(jogos.meusDaSala(s, 'nunca'), []);
+  const grandes = Array.from({ length: 4 }, (_, k) => ({ id: `meu-g${k}`, nome: 'g', palavras: Array.from({ length: 300 }, (_, i) => `frase ${i}`) }));
+  assert.equal(jogos.limparMeus('nunca', grandes).length, 2);
+});

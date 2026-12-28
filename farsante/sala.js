@@ -220,6 +220,13 @@ export function mensagem(s, chave, m, ctx) {
     return {};
   }
   if (m.t === 'opcoes' && manda && s.fase === 'sala') { s.opc = jogos.opcoes(m.o); return {}; }
+  if (m.t === 'meus' && manda && s.fase === 'sala') {
+    if (!['nunca', 'provavel', 'testa'].includes(s.jogo)) return nada;
+    if (s.meus?.dono !== j.id) s.meus = { dono: j.id };
+    s.meus[s.jogo] = jogos.limparMeus(s.jogo, m.baralhos);
+    atualizarBaralhos(s, ctx);
+    return {};
+  }
   if (s.fase === 'jogo') {
     if (m.t === 'sala' && manda) { mudar(s, 'sala', ctx); atualizarBaralhos(s, ctx); return {}; }
     if (m.t !== 'sair' && m.t !== 'ausente') {

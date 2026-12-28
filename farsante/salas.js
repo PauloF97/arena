@@ -3,7 +3,7 @@
 import { randomBytes, randomInt } from 'node:crypto';
 import { novaSala, entrar, mensagem, tempo, vista } from './sala.js';
 import { MAX_JOGADORES } from './public/game.js';
-import { JOGOS_SALA } from './sala-jogos.js';
+import { JOGOS_SALA, meusDaSala } from './sala-jogos.js';
 import { idade } from './idade.js';
 
 const erro = (msg) => ({ erro: msg });
@@ -37,7 +37,7 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
   const comBaralhos = (painel) => (s, jogo) => {
     const g = contas.gestao, dono = s.jogadores.find((x) => x.id === s.anfitriao);
     const adultos = s.jogadores.length && s.jogadores.every((x) => x.adulto);
-    return [...g.visiveis(painel, 'gratis'), ...(dono?.cats?.length ? g.visiveis(painel, 'pago') : []), ...(adultos ? g.adultos(painel) : [])].filter((b) => (b.jogo ?? 'testa') === jogo);
+    return [...g.visiveis(painel, 'gratis'), ...(dono?.cats?.length ? g.visiveis(painel, 'pago') : []), ...(adultos ? g.adultos(painel) : []), ...meusDaSala(s, jogo)].filter((b) => (b.jogo ?? 'testa') === jogo);
   };
 
   // lê a sala, aplica fn, grava; devolve { s, versao, r, efeitos, mudou }

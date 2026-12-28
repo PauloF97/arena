@@ -20,7 +20,7 @@ export const REGRAS = {
   testa: { nome: 'Na Testa', seccoes: [
     ['O objetivo', 'Adivinhar o máximo de palavras que tens na testa, só com a ajuda dos teus amigos.'],
     ['Quem joga', '2 ou mais pessoas, num só telemóvel. Sozinhos, à procura do recorde, ou em 2 a 4 equipas.'],
-    ['À distância', 'Numa sala, quem adivinha não vê a palavra: os outros veem-na e dão pistas por chamada ou pela conversa. Acertas a escrever, ou alguém toca em «Acertou».'],
+    ['À distância', 'Numa sala, quem adivinha não vê a palavra: os outros veem-na e dão pistas por chamada ou pela conversa. Acertas a escrever, ou alguém toca em «Acertou». Os baralhos que o anfitrião criou também aparecem.'],
     ['Preparar', ['Escolham um ou vários baralhos.', 'Escolham o tempo por ronda e as equipas.']],
     ['Como se joga', ['Quem adivinha põe o telemóvel deitado na testa, com o ecrã virado para os outros.', 'Os outros dão pistas, fazem mímica ou imitam, sem dizer a palavra nem partes dela.', 'Acertaste: inclina o ecrã para o teto.', 'Não sabes: inclina o ecrã para o chão para passar.', 'Volta à testa e aparece a palavra seguinte.']],
     ['Fim da ronda', 'Quando o tempo acaba, veem a lista. Se o telemóvel contou mal, toquem na palavra para corrigir.'],
@@ -30,7 +30,7 @@ export const REGRAS = {
   nunca: { nome: 'Eu Nunca', seccoes: [
     ['O objetivo', 'Ficar com vidas até ao fim. Quanto mais coisas já fizeste, mais depressa as perdes.'],
     ['Quem joga', '2 ou mais pessoas. Num só telemóvel ou cada um no seu, numa sala com código.'],
-    ['À distância', 'Na sala, cada um carrega em «Já fiz» ou «Nunca» no seu telemóvel. Só se vê quem fez quando todos tiverem respondido.'],
+    ['À distância', 'Na sala, cada um carrega em «Já fiz» ou «Nunca» no seu telemóvel. Só se vê quem fez quando todos tiverem respondido. Os baralhos que o anfitrião criou também aparecem.'],
     ['Preparar', ['Escolham um ou vários baralhos e escrevam os nomes.', 'Escolham as vidas de cada um: 3, 5 ou 10.']],
     ['Como se joga', ['Alguém lê a frase em voz alta: «Eu nunca…».', 'Quem já fez aquilo toca no seu nome e perde uma vida.', 'Enganaste-te? Toca outra vez e a vida volta.', 'Toquem em «Próxima frase». Se a frase não serve, «Trocar frase».']],
     ['Quem ganha', 'O último com vidas, ou quem tiver mais quando terminarem. É o mais santo do grupo.'],
@@ -39,7 +39,7 @@ export const REGRAS = {
   provavel: { nome: 'Quem É Mais Provável', seccoes: [
     ['O objetivo', 'O grupo decide quem é mais provável fazer cada coisa.'],
     ['Quem joga', '3 ou mais pessoas. Num só telemóvel ou cada um no seu, numa sala com código.'],
-    ['À distância', 'Na sala, todos votam ao mesmo tempo, em segredo. Só se vê o total de votos, nunca quem votou em quem.'],
+    ['À distância', 'Na sala, todos votam ao mesmo tempo, em segredo. Só se vê o total de votos, nunca quem votou em quem. Os baralhos que o anfitrião criou também aparecem.'],
     ['Preparar', ['Escolham um ou vários baralhos e escrevam os nomes.', 'Escolham quantas perguntas e como votam.']],
     ['Voto em segredo', 'Passam o telemóvel e cada um vota sem os outros verem.'],
     ['Voto ao mesmo tempo', 'Contam até três, apontam todos para uma pessoa e tocam em quem levou mais dedos.'],

@@ -200,3 +200,26 @@ export function vista(s, id, agora) {
 
 export const reacao = (e) => (EMOJIS.includes(e) ? e : null);
 export { EMOJIS };
+
+/* ---------- os baralhos que o anfitrião criou no seu telemóvel ---------- */
+export const MAX_MEUS = 10, MAX_MEUS_CARTAS = 600, MAX_MEUS_LETRAS = 20_000;
+const linha = (t, n) => String(t ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
+
+// limpa o que o telemóvel mandou e respeita os limites; os que não cabem ficam de fora
+export function limparMeus(jogo, lista) {
+  let cartas = 0, letras = 0;
+  const bons = [];
+  for (const b of Array.isArray(lista) ? lista.slice(0, MAX_MEUS) : []) {
+    const nome = linha(b?.nome, 24);
+    const palavras = [...new Set((Array.isArray(b?.palavras) ? b.palavras : []).slice(0, 500).map((p) => (typeof p === 'string' ? linha(p, jogo === 'testa' ? 40 : 140) : '')).filter(Boolean))];
+    if (!nome || palavras.length < 5 || typeof b.id !== 'string' || !/^meu-[a-z0-9]{1,20}$/.test(b.id) || bons.some((x) => x.id === b.id)) continue;
+    const tamanho = palavras.reduce((t, p) => t + p.length, 0);
+    if (cartas + palavras.length > MAX_MEUS_CARTAS || letras + tamanho > MAX_MEUS_LETRAS) continue;
+    cartas += palavras.length; letras += tamanho;
+    bons.push({ id: b.id, jogo, nome, emoji: '✏️', palavras });
+  }
+  return bons;
+}
+
+// só contam os de quem é anfitrião agora
+export const meusDaSala = (s, jogo) => (s.meus?.dono === s.anfitriao ? s.meus[jogo] ?? [] : []);
