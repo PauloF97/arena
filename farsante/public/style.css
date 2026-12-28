@@ -601,3 +601,10 @@ button.jogo.com-foto:active { box-shadow: none; }
 .itens-admin .am-festa { width: 56px; height: 56px; object-fit: contain; }
 .itens-admin .pv-moldura { width: 96px; height: 96px; }
 .festa-img { width: 1.4em; height: 1.4em; object-fit: contain; }
+/* festejos com imagem: maiores, com vários tamanhos, a rodar de frente para não ficarem fininhos */
+.confetis i.emo:has(.festa-img) { font-size: 32px; animation-name: cair-foto; }
+.confetis i.emo:nth-child(3n):has(.festa-img) { font-size: 24px; }
+.confetis i.emo:nth-child(4n):has(.festa-img) { font-size: 40px; }
+.confetis i .festa-img { display: block; filter: drop-shadow(0 3px 3px #0006); }
+.confetis i:nth-child(odd) .festa-img { scale: -1 1; }
+@keyframes cair-foto { 0% { opacity: 1; translate: 0 0; rotate: -25deg; } 50% { rotate: 25deg; } 100% { opacity: 1; translate: 0 112vh; rotate: -15deg; } }
