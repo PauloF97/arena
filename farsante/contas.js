@@ -298,7 +298,12 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
   const devolver = async (pagamento) => {
     const p = await pag.sessaoDoPagamento(pagamento);
     if (!p) return; // não é da Jogatana
-    if (p.produto) return mutar(p.conta, (d) => { const e = d.encomendas?.find((x) => x.sessao === p.sessao); if (e) e.estado = 'devolvida'; return !!e; });
+    if (p.produto) {
+      // a Stripe pode repetir o aviso: só desconta uma vez
+      const m = await mutar(p.conta, (d) => { const e = d.encomendas?.find((x) => x.sessao === p.sessao); if (!e || e.estado === 'devolvida') return false; e.estado = 'devolvida'; return e.valor; });
+      if (m?.r) { gestao.contar('encomenda', -1); gestao.contar('receita', -m.r); }
+      return;
+    }
     const m = await mutar(p.conta, (d) => eco.retirarPack(d, p));
     if (m?.r?.valor) { gestao.contar('compra', -1); gestao.contar('receita', -m.r.valor); }
   };

@@ -14,7 +14,8 @@ begin
   insert into public.jogatana_copias (dia, dados) values ((now() at time zone 'utc')::date, jsonb_build_object(
     'contas', coalesce((select jsonb_agg(to_jsonb(c.*)) from public.jogatana_contas c), '[]'::jsonb),
     'config', coalesce((select jsonb_object_agg(chave, valor) from public.jogatana_config), '{}'::jsonb),
-    'mercado', (select to_jsonb(m.*) from public.jogatana_mercado m where id = 1)))
+    'mercado', (select to_jsonb(m.*) from public.jogatana_mercado m where id = 1),
+    'codigos', coalesce((select jsonb_agg(to_jsonb(k.*)) from public.jogatana_codigos k), '[]'::jsonb)))
   on conflict (dia) do update set dados = excluded.dados, quando = now();
   delete from public.jogatana_copias where dia < (now() at time zone 'utc')::date - 13;
 end $$;

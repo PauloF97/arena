@@ -31,7 +31,7 @@ export function criarProdutos({ armazem, gestao, pag, utilizador, eAdmin, mutar,
       if (r) return r;
       const f = fisicaDe(cfg);
       return {
-        portes: f.portes, aberta: pag.ligados(),
+        portes: f.portes, aberta: pag.ligados() && cfg.loja,
         produtos: f.produtos.filter((p) => p.ativo).map(({ id, nome, desc, preco, item }) => ({ id, nome, desc, preco, item })),
         encomendas: (c.dados?.encomendas ?? []).map(({ nome, valor, quando, estado }) => ({ nome, valor, quando, estado })).reverse(),
       };

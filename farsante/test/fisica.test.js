@@ -48,3 +48,28 @@ test('produtos: desligados ninguém vê; só o admin; depois todos. Cada código
   assert.match((await op('resgatar', rui, { codigo: novos[1] })).erro, /por usar/);
   assert.equal((await op('resgatar', chefe, { codigo: novos[1] })).item, 'b-pirata');
 });
+
+test('encomenda: o aviso da Stripe regista uma vez; o reembolso marca como devolvida', async () => {
+  const { createHmac } = await import('node:crypto');
+  process.env.JOGATANA_STRIPE_WEBHOOK = 'segredo';
+  process.env.JOGATANA_STRIPE_KEY = 'x';
+  const { contas, admin, rui, op } = await montar();
+  await admin('guardarfisica', { modo: 'todos' });
+  const id = (await op('eu', rui)).conta && (await admin('jogadores', { q: 'rui@' })).contas[0].id;
+  const s = { id: 'cs_test_12345678', mode: 'payment', payment_status: 'paid', client_reference_id: id, amount_total: 990, metadata: { app: 'jogatana', produto: 'p1', nome: 'Porta-chaves' } };
+  const avisar = (type, object) => {
+    const corpo = JSON.stringify({ type, data: { object } }), t = Math.floor(Date.now() / 1000);
+    return contas.aviso(corpo, `t=${t},v1=${createHmac('sha256', 'segredo').update(`${t}.${corpo}`).digest('hex')}`);
+  };
+  assert.equal(await avisar('checkout.session.completed', s), 200);
+  assert.equal(await avisar('checkout.session.completed', s), 200);
+  let lista = (await admin('fisica')).encomendas;
+  assert.equal(lista.length, 1);
+  assert.equal(lista[0].estado, 'por enviar');
+  assert.equal((await admin('encomendaenviada', { id, ref: s.id })).encomendas[0].estado, 'enviada');
+
+  const antes = globalThis.fetch;
+  globalThis.fetch = async () => new Response(JSON.stringify({ data: [s] }), { status: 200 });
+  try { assert.equal(await avisar('charge.refunded', { refunded: true, payment_intent: 'pi_12345678' }), 200); } finally { globalThis.fetch = antes; }
+  assert.equal((await admin('fisica')).encomendas[0].estado, 'devolvida');
+});

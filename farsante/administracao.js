@@ -113,8 +113,8 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
       return { ...(await fisica()), novos: lista.map((x) => x.codigo) };
     },
     async apagarcodigo({ codigo }) { await armazem.codigoApagar(String(codigo)); return fisica(); },
-    async encomendaenviada({ id, sessao }) {
-      await mutar(String(id), (d) => { const e = d.encomendas?.find((x) => x.sessao === sessao); if (e && e.estado !== 'devolvida') e.estado = e.estado === 'enviada' ? 'por enviar' : 'enviada'; return !!e; });
+    async encomendaenviada({ id, ref }) {
+      await mutar(String(id), (d) => { const e = d.encomendas?.find((x) => x.sessao === ref); if (e && e.estado !== 'devolvida') e.estado = e.estado === 'enviada' ? 'por enviar' : 'enviada'; return !!e; });
       return fisica();
     },
     async sugestoes() { return { lista: await sugestoes() }; },

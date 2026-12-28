@@ -350,7 +350,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminPortes: () => fisica('guardarfisica', { portes: centimos($('#portes').value) }),
     adminProduto: (d) => fisica('guardarproduto', { id: d.v, nome: $(`#pn-${d.v}`).value, desc: $(`#pd-${d.v}`).value, preco: centimos($(`#pp-${d.v}`).value), item: $(`#pi-${d.v}`).value, ativo: !!d.on }),
     adminProdutoApagar: async (d) => { if (await confirmar('Apagar este produto?')) fisica('apagarproduto', { id: d.v }); },
-    adminEnviada: (d) => fisica('encomendaenviada', { id: d.v, sessao: d.s }),
+    adminEnviada: (d) => fisica('encomendaenviada', { id: d.v, ref: d.s }),
     adminGerar: () => fisica('gerarcodigos', { item: $('#cod-item').value, quantos: Number($('#cod-n').value) }),
     adminCodigoApagar: async (d) => { if (await confirmar(`Apagar o código ${d.v}? Deixa de funcionar.`)) fisica('apagarcodigo', { codigo: d.v }); },
     adminCopiarCodigos: async () => {
