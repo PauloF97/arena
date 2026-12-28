@@ -1,5 +1,6 @@
 // Noite de Jogos: o grupo escreve os nomes uma vez, a aplicação alterna entre jogos
 // e há uma pontuação geral. Cada desafio dá 3, 2 e 1 pontos aos três melhores.
+import { tocar } from './sons.js';
 import { IMG } from './images.js';
 
 export const MIN_NOITE = 3, MAX_NOITE = 12;
@@ -79,7 +80,7 @@ export function criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     ganhos.forEach((g, i) => (n.pontos[i] += g));
     n.ultimo = { jogo: aCorrer, ganhos };
     n.feitos++; aCorrer = null; guardar(n);
-    if (n.feitos >= n.total) vibrar([80, 60, 160]);
+    if (n.feitos >= n.total) { vibrar([80, 60, 160]); tocar('vitoria'); }
     ir('noite');
   }
 

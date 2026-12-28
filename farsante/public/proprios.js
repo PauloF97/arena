@@ -1,4 +1,5 @@
 // O que o administrador trocou nos itens: bonecos, molduras, cortinas, festejos e nomes dos títulos.
+import { trocarSons } from './sons.js';
 import { trocarBonecos, trocarImagens } from './images.js';
 import { ITENS } from './catalogo.js';
 
@@ -60,6 +61,7 @@ export function aplicarProprios(cfg) {
   const capas = cfg.capas ?? {};
   trocarBonecos(capas);
   trocarImagens(capas);
+  trocarSons(capas);
   let css = '';
   molduras = {};
   for (const i of ITENS) {

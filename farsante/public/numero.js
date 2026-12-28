@@ -1,5 +1,6 @@
 // Adivinha o Número: duelo de 2 num só telemóvel. Cada um vê o número do outro, nunca o seu;
 // perguntam à vez em voz alta e o primeiro a acertar no seu número ganha.
+import { tocar } from './sons.js';
 import { botaoRegras, botaoAjuda } from './regras.js';
 import { IMG } from './images.js';
 
@@ -98,6 +99,7 @@ export function criarNumero({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
         const n = p.nomes[p.vez];
         placar[n] = (placar[n] ?? 0) + 1;
         vibrar(300);
+        tocar('vitoria');
         return ir('numeroFim');
       }
       p.falhados[p.vez].push(v);

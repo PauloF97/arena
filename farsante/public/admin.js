@@ -1,11 +1,12 @@
 // Painel de administração. O servidor confirma em cada pedido que a conta é a do administrador.
+import { SONS, tocar, trocarSons, semSom } from './sons.js';
 import { IMG, BONECOS_ORIGEM } from './images.js';
 import { CATEGORIAS } from './words.js';
 import { ITEM, ITENS, PACKS, CATS_PREMIUM } from './catalogo.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const MOTIVOS = { insultos: 'Insultos', sexual: 'Conteúdo sexual', nome: 'Nome impróprio', outro: 'Outro' };
-const ABAS = [['resumo', 'Resumo'], ['sugestoes', 'Sugestões'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
+const ABAS = [['resumo', 'Resumo'], ['sugestoes', 'Sugestões'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos'], ['sons', 'Sons']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
@@ -84,6 +85,14 @@ export async function recortar(ficheiro, { largura, altura, caixaL, caixaA, base
 
 // como se ajusta cada tipo de imagem, conforme o que se está a trocar
 const AJUSTES = {
+  // os sons vão como estão; só se confirma o tamanho
+  som: (f) => new Promise((ok, mal) => {
+    if (f.size > 300_000) return mal(new Error('grande'));
+    const r = new FileReader();
+    r.onload = () => ok(r.result);
+    r.onerror = () => mal(r.error);
+    r.readAsDataURL(f);
+  }),
   boneco: (f) => recortar(f, { largura: 400, altura: 600, caixaL: 360, caixaA: 500, base: 550 }),
   moldura: (f) => recortar(f, { largura: 300, altura: 300, caixaL: 300, caixaA: 300, oco: true, esticar: true }),
   festa: (f) => recortar(f, { largura: 128, altura: 128, caixaL: 128, caixaA: 128 }),
@@ -219,6 +228,12 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           + `<b>Títulos</b><p class="nota">São texto: escreve o nome novo. Vazio volta ao de origem.</p>${de('titulo').map((i) => `<div class="linha"><input class="campo" id="titulo-${i.id}" maxlength="24" value="${esc(r.titulos?.[i.id] ?? '')}" placeholder="${esc(NOMES_ORIGEM[i.id])}" aria-label="${esc(NOMES_ORIGEM[i.id])}">${botao('adminTitulo', 'Guardar', 'ouro', `data-v="${i.id}"`)}</div>`).join('')}`;
       },
     },
+    sons: {
+      pedir: () => pedir('definicoes'),
+      html: (r) => `<p class="nota">Ficheiros curtos (MP3, M4A, OGG ou WAV), até 300 KB. Sem ficheiro toca o som de origem. Usa só sons teus ou com licença livre.</p>
+        ${Object.entries(SONS).map(([id, s]) => `<div class="linha-admin"><b>${s.nome}</b><small>Toca ${s.quando}. ${r.capas?.[`som-${id}`] ? 'Ficheiro teu.' : 'Som de origem.'}</small>
+          <div class="linha">${botao('adminOuvir', '▶️ Ouvir', '', `data-v="${id}"`)}<label class="mini ouro">📁 Trocar<input type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav" data-capa="som-${id}" hidden></label>${r.capas?.[`som-${id}`] ? botao('adminCapaOriginal', 'Original', '', `data-v="som-${id}"`) : ''}</div></div>`).join('')}`,
+    },
     baralhos: {
       pedir: () => pedir('definicoes'),
       html: (r) => `${botao('adminBaralhoNovo', '➕ Novo baralho', 'ouro')}
@@ -286,11 +301,11 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     document.querySelectorAll('#app [data-capa]').forEach((campo) => campo.addEventListener('change', async () => {
       const ficheiro = campo.files[0];
       if (!ficheiro) return;
-      aviso('A enviar a foto…');
+      aviso(campo.dataset.capa.startsWith('som-') ? 'A enviar o som…' : 'A enviar a foto…');
       let imagem;
       const ajustar = AJUSTES[campo.dataset.capa.split('-')[0]] ?? ajustarFoto;
       try { imagem = await ajustar(ficheiro); }
-      catch (e) { return aviso({ fundo: 'Essa imagem tem fundo. Pede ao ChatGPT fundo transparente (PNG).', meio: 'O meio da moldura tem de ser transparente.' }[e.message] ?? 'Não consegui abrir essa foto.'); }
+      catch (e) { return aviso({ grande: 'Esse ficheiro passa dos 300 KB. Corta-o para poucos segundos.', fundo: 'Essa imagem tem fundo. Pede ao ChatGPT fundo transparente (PNG).', meio: 'O meio da moldura tem de ser transparente.' }[e.message] ?? 'Não consegui abrir essa foto.'); }
       await mandarCapa(campo.dataset.capa, imagem);
     }));
   }
@@ -317,6 +332,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminCaixa: (d) => comFicha('dar', { caixa: d.v }),
     adminOferecer: async (d) => { if (await confirmar(`Oferecer o pack "${d.v}" a ${ficha.nome}?`)) comFicha('dar', { pack: d.v }); },
     adminBloquear: async (d) => { if (await confirmar(d.on ? `Bloquear ${ficha.nome}? Deixa de conseguir entrar.` : `Desbloquear ${ficha.nome}?`)) comFicha('bloquear', { bloqueado: !!d.on }); },
+    adminOuvir: (d) => { if (semSom()) return aviso('Tens os sons desligados no Perfil.'); trocarSons(dados.r.capas); tocar(d.v); },
     adminSugestaoFeita: async (d) => { const r = await pedir('arquivarsugestao', { id: d.v, sugestao: d.s }); if (r) { dados = { aba, r }; desenhar(); } },
     adminLimparErros: async () => { if (!(await confirmar('Limpar a lista de erros?'))) return; const r = await pedir('limparerros'); if (r) { dados = { aba, r }; desenhar(); } },
     adminArquivar: async (d) => { const r = await pedir('arquivar', { id: d.v }); if (r) { dados = { aba, r }; desenhar(); } },

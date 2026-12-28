@@ -1,3 +1,4 @@
+import { tocar, semSom, mudarSom } from './sons.js';
 import { botaoRegras } from './regras.js';
 import { IMG, desenhoBaralho } from './images.js';
 // Na Testa: o telemóvel vai à testa, os outros dão pistas. Inclinar o ecrã para o teto = acertou, para o chão = passar.
@@ -27,22 +28,6 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   // na Noite de Jogos, sem baralho escolhido usa-se o primeiro
   const escolhidos = () => (marcados().length || !partida?.noite ? marcados() : gratis().slice(0, 1));
 
-  /* ---------- som ---------- */
-  let audio = null, mudo = ler('mudo', false);
-  function som(freqs, t = 0.11) {
-    if (mudo) return;
-    try {
-      audio ??= new (window.AudioContext || window.webkitAudioContext)();
-      audio.resume();
-      freqs.forEach((f, i) => {
-        const o = audio.createOscillator(), g = audio.createGain(), em = audio.currentTime + i * t;
-        o.frequency.value = f; o.type = 'triangle';
-        g.gain.setValueAtTime(0.25, em); g.gain.exponentialRampToValueAtTime(0.001, em + t);
-        o.connect(g).connect(audio.destination); o.start(em); o.stop(em + t);
-      });
-    } catch { /* sem som */ }
-  }
-
   /* ---------- sensores, ecrã ligado, limpeza ---------- */
   let timers = [], ouvinte = null, trava = null, turno = 0;
   function parar() {
@@ -60,7 +45,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
 
   /* ---------- ecrãs ---------- */
   const cabecalho = (t, direita = '<span class="icb"></span>') => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1>${direita}</header>`;
-  const botaoSom = () => `<button class="icb som" data-a="testaSom" aria-label="Som">${mudo ? '🔇' : '🔊'}</button>`;
+  const botaoSom = () => `<button class="icb som" data-a="testaSom" aria-label="Som">${semSom() ? '🔇' : '🔊'}</button>`;
   const carta = (b) => `<button class="baralho cor${Number(b.cor) || 0} ${esc0.includes(b.id) ? 'on' : ''}" data-a="testaBaralho" data-v="${b.id}" aria-pressed="${esc0.includes(b.id)}">${desenhoBaralho(b.id, esc(b.emoji))}<b>${esc(b.nome)}</b><small>${esc(b.lema)}</small></button>`;
 
   const ECRAS = {
@@ -153,7 +138,6 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   async function comecar() {
     await pedirSensor();
     if (E.ecra !== 'testaPronto') return;
-    som([0]);   // desbloqueia o som com o toque
     ir('testaJogo');
     const meu = turno;
     screen.orientation?.lock?.('landscape').catch(() => {});
@@ -176,14 +160,14 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     let n = 3;
     const palavra = $('#palavra');
     const conta = () => {
-      if (n > 0) { palavra.classList.remove('longa'); palavra.textContent = n--; som([440]); timers.push(setTimeout(conta, 1000)); return; }
-      som([880]);
+      if (n > 0) { palavra.classList.remove('longa'); palavra.textContent = n--; tocar('tique'); timers.push(setTimeout(conta, 1000)); return; }
+      tocar('revelar');
       if (!ronda.temSensor) $('#toques').hidden = false;
       const fim = Date.now() + (partida.noite ? 30 : dur) * 1000;
       let antes = 0;
       const relogio = () => {
         const s = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
-        if (s !== antes) { antes = s; $('#tempo').textContent = s; if (s <= 5 && s > 0) som([660], 0.08); }
+        if (s !== antes) { antes = s; $('#tempo').textContent = s; if (s <= 5 && s > 0) tocar('tique'); }
         if (s === 0) acabar();
       };
       ronda.aberta = true; seguinte(); relogio();
@@ -209,7 +193,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     ronda.aberta = false;
     ronda.saidas.push({ p: ronda.atual, certo });
     vibrar(certo ? 120 : [60, 60, 60]);
-    som(certo ? [660, 990] : [300, 220]);
+    tocar(certo ? 'certo' : 'passar');
     const palco = $('#palco');
     palco.classList.add(certo ? 'certo' : 'passou');
     $('#palavra').textContent = certo ? 'Certo!' : 'Passo';
@@ -220,7 +204,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   function acabar() {
     const r = ronda;
     // a palavra que estava no ecrã quando o tempo acabou não conta
-    som([520, 390, 260], 0.22); vibrar(500);
+    tocar('tempo'); vibrar(500);
     const usadas = [...ler('usadas', []).filter((p) => !r.saidas.some((s) => s.p === p)), ...r.saidas.map((s) => s.p)];
     guardar('usadas', usadas.slice(-1500));
     ir('testaFim');
@@ -236,7 +220,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   }
 
   const ACOES = {
-    testaSom: () => { mudo = !mudo; guardar('mudo', mudo); $('.som').textContent = mudo ? '🔇' : '🔊'; },
+    testaSom: () => { $('.som').textContent = mudarSom() ? '🔇' : '🔊'; },
     testaBaralho: (d, el) => {
       esc0 = esc0.includes(d.v) ? esc0.filter((x) => x !== d.v) : [...esc0, d.v];
       guardar('escolha', esc0);

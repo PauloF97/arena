@@ -1,4 +1,5 @@
 // Ecrãs de caixas, loja e armário (tudo o que é personalização e compras).
+import { tocar } from './sons.js';
 import { NA_LOJA } from './lojas.js';
 import { IMG } from './images.js';
 import { criarMercado, abasLoja } from './mercado.js';
@@ -84,8 +85,9 @@ export function criarLoja({ E, fotoCaixa, $, ecra, ir, aviso, confirmar, botao, 
       <div class="resultado" hidden><em>${RARIDADES[ganho.r]}</em><h3>${ganho.nome}</h3><p>${r.premio.repetido ? 'Repetido: guardado no inventário, para venderes ou trocares.' : 'Novo no teu inventário!'}</p>
         ${r.premio.repetido ? '' : botao('equiparNovo', 'Usar já', 'ouro', `data-tipo="${ganho.tipo}" data-id="${ganho.id}"`)}${botao('fecharCaixa', 'Fechar', 'claro')}</div></div>`;
     const el = f.querySelector('.rolo');
+    tocar('caixa');
     requestAnimationFrame(() => requestAnimationFrame(() => (el.style.transform = `translate3d(${-(26 * 120)}px,0,0)`)));
-    setTimeout(() => { const res = f.querySelector('.resultado'); if (res) { res.hidden = false; f.querySelector('.abertura').classList.add('fim'); navigator.vibrate?.(80); } aAbrir = false; }, 4200);
+    setTimeout(() => { const res = f.querySelector('.resultado'); if (res) { res.hidden = false; f.querySelector('.abertura').classList.add('fim'); navigator.vibrate?.(80); tocar('revelar'); } aAbrir = false; }, 4200);
   }
   const fecharCaixa = () => { $('#folha').innerHTML = ''; aAbrir = false; redesenhar('caixas'); };
 

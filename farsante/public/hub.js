@@ -1,3 +1,4 @@
+import { semSom, mudarSom } from './sons.js';
 import { privacidade as textoPrivacidade, termos as textoTermos } from './legal.js';
 import { NA_LOJA } from './lojas.js';
 import { API, CABECALHOS } from './config.js';
@@ -180,6 +181,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <button class="btn claro" data-a="amigos">👥 Amigos${conta.nAmigos ? ` (${conta.nAmigos})` : ''}${conta.nPedidos ? ` <span class="bolha">${conta.nPedidos}</span>` : ''}</button>
         ${loja.resumoPerfil(conta)}
         ${botao('definicoes', '⚙️ Privacidade e notificações', 'fantasma')}
+        ${botao('somMudar', semSom() ? '🔇 Sons desligados' : '🔊 Sons ligados', 'fantasma')}
         ${botao('sugerir', '💡 Enviar sugestão', 'fantasma')}
         <p class="centro nota">${esc(conta.email)}</p>
         ${conta.admin ? botao('admin', 'Painel de administração', 'ouro') : ''}
@@ -263,6 +265,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     terminarSessao: async () => { if (!(await confirmar('Terminar a sessão?'))) return; await amigos.desligarAparelho(); await api('sair'); definir(null); ir('hub'); },
     apagarConta: () => ir('apagar'),
     sugerir: () => ir('sugestao'),
+    somMudar: (d, b) => { const mudo = mudarSom(); const y = scrollY; ir('perfil'); scrollTo(0, y); aviso(mudo ? 'Sons desligados.' : 'Sons ligados.'); },
     tipoSugestao: (d) => { const escrito = $('#sugestao').value; tipoSugestao = d.v; ir('sugestao'); $('#sugestao').value = escrito; },
     enviarSugestao: async (d) => {
       const r = await api('sugestao', { tipo: tipoSugestao, texto: $('#sugestao').value });

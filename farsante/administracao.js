@@ -4,6 +4,7 @@ import * as eco from './economia.js';
 import { conteudoDoPack, CAIXAS, ITENS, PACKS, CATS_PREMIUM } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
 import { CATEGORIAS } from './public/words.js';
+import { SONS } from './public/sons.js';
 
 const erro = (msg) => ({ erro: msg });
 const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero', 'noite'];
@@ -18,6 +19,19 @@ const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}
   ...[...new Set([...CATEGORIAS, ...CATS_PREMIUM].map((c) => `cat-${c.id}`))],
   ...PACKS.map((p) => `pack-${p.id}`)];
 const MAX_FOTO = 300_000;
+// os sons do jogo (os mesmos nomes de public/sons.js)
+const IDS_SONS = Object.keys(SONS).map((id) => `som-${id}`);
+
+// confirma pelos primeiros bytes que é mesmo um ficheiro de som
+function lerSom(som) {
+  const m = /^data:audio\/[\w.+-]+;base64,([A-Za-z0-9+/]+=*)$/.exec(typeof som === 'string' ? som : '');
+  if (!m) return null;
+  const bytes = Buffer.from(m[1], 'base64');
+  const em = (i, t) => bytes.toString('latin1', i, i + t.length) === t;
+  const formato = em(0, 'ID3') || (bytes[0] === 0xff && (bytes[1] & 0xe0) === 0xe0) ? ['mp3', 'audio/mpeg']
+    : em(0, 'OggS') ? ['ogg', 'audio/ogg'] : em(0, 'RIFF') && em(8, 'WAVE') ? ['wav', 'audio/wav'] : em(4, 'ftyp') ? ['m4a', 'audio/mp4'] : null;
+  return formato && bytes.length <= MAX_FOTO ? { ext: formato[0], tipo: formato[1], bytes } : null;
+}
 
 // só aceita uma imagem a sério (confirma os primeiros bytes), já ajustada no telemóvel
 function lerFoto(imagem) {
@@ -164,9 +178,10 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
     // capa de um jogo, imagem de uma caixa ou boneco; sem imagem volta à de origem
     async capa({ jogo, imagem }) {
       const deBaralho = async () => gestao.baralhos(await gestao.ler()).some((b) => `baralho-${b.id}` === jogo);
-      if (!IDS_FOTOS.includes(jogo) && !(await deBaralho())) return erro('Isso não existe.');
-      const foto = imagem ? lerFoto(imagem) : null;
-      if (imagem && !foto) return erro('Essa foto não serve. Tenta outra.');
+      const som = IDS_SONS.includes(jogo);
+      if (!som && !IDS_FOTOS.includes(jogo) && !(await deBaralho())) return erro('Isso não existe.');
+      const foto = imagem ? (som ? lerSom : lerFoto)(imagem) : null;
+      if (imagem && !foto) return erro(som ? 'Esse som não serve. Usa MP3, M4A, OGG ou WAV até 300 KB.' : 'Essa foto não serve. Tenta outra.');
       const nova = foto ? await armazem.capaGravar(`${jogo}-${Date.now()}.${foto.ext}`, foto.bytes, foto.tipo) : null;
       let antiga;
       await gestao.gravar((c) => {

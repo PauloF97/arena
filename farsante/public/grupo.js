@@ -1,4 +1,5 @@
 // Eu Nunca e Quem É Mais Provável: um só telemóvel, com os nomes do grupo.
+import { tocar } from './sons.js';
 import { botaoRegras, botaoAjuda } from './regras.js';
 import { IMG, desenhoBaralho } from './images.js';
 import { baralhar, fila } from './testa.js';
@@ -182,6 +183,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     // moedas uma vez por partida, e só se se jogou a sério
     if (!p.premiado && p.n >= 3) { p.premiado = true; ganhar(); }
     vibrar([80, 60, 160]);
+    tocar('vitoria');
     // na Noite de Jogos o resultado vai para o placar geral
     if (p.noite) return fimNoite(E.jogo === 'nunca' ? [...p.vidas] : p.nomes.map((_, i) => p.respostas.reduce((t, r) => t + r.votos[i], 0)));
     ir('grupoFim');
@@ -218,7 +220,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     grupoFiz: (d) => {
       const i = Number(d.v);
       if (p.marcados.has(i)) { p.marcados.delete(i); p.vidas[i]++; }
-      else if (p.vidas[i] > 0) { p.marcados.add(i); p.vidas[i]--; vibrar(40); }
+      else if (p.vidas[i] > 0) { p.marcados.add(i); p.vidas[i]--; vibrar(40); tocar('passar'); }
       redesenhar('grupoCarta');
     },
     grupoSaltar: () => {
@@ -233,6 +235,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       vibrar(30);
       if (secreto && p.quem + 1 < p.nomes.length) { p.quem++; return ir('grupoPassar'); }
       p.respostas.push({ pergunta: p.atual, votos: p.votos });
+      tocar('revelar');
       ir('grupoRes');
     },
     grupoTerminar: () => { for (const i of p.marcados) if (!p.vidas[i]) p.caiu[i] = p.n; terminar(); },

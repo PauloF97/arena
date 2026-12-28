@@ -1,3 +1,4 @@
+import { tocar } from './sons.js';
 import { dizerEcra } from './erros.js';
 import { criarLigacao, salaGuardada } from './ligacao.js';
 import { CATEGORIAS } from './words.js';
@@ -350,10 +351,12 @@ function prepararTela(i, riscos, partilhar) {
   c.addEventListener('pointercancel', largar);
 }
 function contarVez(fim, aoAcabar) {
+  let antes = null;
   const pintar = () => {
     const s = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
     const el = $('#vez');
     if (el) el.textContent = `${s} s`;
+    if (s !== antes) { if (antes !== null && s <= 5) tocar(s ? 'tique' : 'tempo'); antes = s; }
     if (!s) { clearInterval(timer); aoAcabar?.(); }
   };
   timer = setInterval(pintar, 250); pintar();
@@ -390,8 +393,10 @@ function corpoConversa(modo, nomesL, comeca, pergunta, entregas) {
     <div class="cronometro" id="crono"></div><p class="centro">${COMO_CONVERSAR[modo]}</p>`;
 }
 function correr(fim, aoAcabar) {
+  let antes = null;
   const pintar = () => {
     const s = Math.max(0, Math.ceil((fim - Date.now()) / 1000));
+    if (s !== antes) { if (antes !== null && s <= 5) tocar(s ? 'tique' : 'tempo'); antes = s; }
     const el = $('#crono');
     if (el) { el.textContent = relogio(s); el.classList.toggle('fim', s <= 10); }
     if (!s) { clearInterval(timer); vibrar([200, 100, 200]); aoAcabar?.(); }
@@ -469,6 +474,7 @@ function premioLocal() {
   hub.ronda(E.res.ganhos[i] > 0, 'farsante', !!r.imp[i]);
 }
 function festejar() {
+  tocar('vitoria');
   const f = ITEM[hub.conta()?.eq.festa];
   if (f) app.querySelectorAll('.confetis i').forEach((i) => {
     i.classList.add('emo');

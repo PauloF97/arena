@@ -1,6 +1,7 @@
 // Salas à distância: cada um no seu telemóvel. A sala de espera é a mesma para todos os jogos
 // (o anfitrião escolhe qual jogar e pode mudar sem sair), há conversa e reações, e aqui estão
 // os ecrãs do Eu Nunca, Quem É Mais Provável, Na Testa e Adivinha o Número.
+import { tocar } from './sons.js';
 import { botaoAjuda } from './regras.js';
 import { IMG } from './images.js';
 import { figura } from './loja.js';
@@ -126,7 +127,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
       ${adivinha ? botao('onlinePassar', 'Passar', 'fantasma') : botao('onlineCerto', '✓ Acertou!', 'ouro')}
       <ul class="registo" id="registo"></ul>
       <form class="enviar" data-envio="jogo"><input class="campo" maxlength="80" autocomplete="off" placeholder="${adivinha ? 'O teu palpite' : 'Dá uma pista'}" aria-label="Escrever"><button class="btn claro" aria-label="Enviar">➤</button></form>`);
-    if (novo) { correr(m.ate); if (adivinha) vibrar(150); }
+    if (novo) { correr(m.ate); if (adivinha) { vibrar(150); tocar('revelar'); } }
     const p = $('#palavra');
     if (p) p.textContent = m.palavra;
     $('#certas').textContent = m.certas;
@@ -163,7 +164,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
       ${r.jogo === 'numero' ? r.linhas.map((l) => `<p class="centro">${esc(l.nome)}: o número era <b>${l.numero}</b></p>`).join('') : ''}
       ${noite.length ? `<h2 class="centro">Placar da sala</h2><p class="centro nota">Soma de todos os jogos desta sala</p><ul class="respostas">${noite.map((x, l) => `<li class="${x.j.noite === noite[0].j.noite ? 'lider' : ''}"><b>${l + 1}. ${esc(x.j.nome)}</b><span>${x.j.noite} ⭐</span></li>`).join('')}</ul>` : ''}
       <footer>${botao('onlinePartilhar', '📸 Partilhar o resultado', 'ouro')}${manda() ? botao('iniciarSala', 'Jogar outra vez', 'claro') + botao('voltarSala', 'Mudar de jogo', 'fantasma') : '<small>À espera do anfitrião…</small>'}</footer>`);
-    if (novo) vibrar([80, 60, 160]);
+    if (novo) { vibrar([80, 60, 160]); tocar('vitoria'); }
   }
 
   function desenhar() {
@@ -210,6 +211,8 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     const ultimo = s.chat.at(-1)?.n ?? 0;
     if (visto === null) visto = ultimo;   // ao entrar não se anuncia o que é antigo
     const chegadas = s.chat.filter((c) => c.n > visto);
+    // o Na Testa: a palavra acertada ouve-se em todos os telemóveis
+    if (chegadas.some((c) => c.certo)) tocar('certo');
     visto = ultimo;
     if (!painel.hidden) return pintarConversa();
     registo();
@@ -218,7 +221,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     for (const c of chegadas.filter((c) => c.de !== s.eu)) {
       const b = document.createElement('p');
       if (c.e) b.className = 'emoji';
-      else novas++;
+      else { novas++; tocar('mensagem'); }
       b.innerHTML = c.e ? `${c.e}<small>${esc(c.nome)}</small>` : `<b>${esc(c.nome)}</b> ${esc(c.texto)}`;
       $('.baloes', caixa).append(b);
       setTimeout(() => b.remove(), c.e ? 2200 : 4000);
