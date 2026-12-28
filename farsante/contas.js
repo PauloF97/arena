@@ -18,6 +18,7 @@ import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
 import { criarErros } from './erros.js';
 import { criarSugestoes } from './sugestoes.js';
+import { criarProdutos } from './produtos.js';
 import { idade } from './idade.js';
 import { criarModeracao, temPalavrao, haBloqueio } from './moderacao.js';
 import { PREMIUM } from './premium.js';
@@ -87,6 +88,11 @@ export function emMemoria(ficheiro = null) {
       guardado.mercado = { valor: structuredClone(valor), versao: versao + 1 };
       gravarTudo(); gravarExtra(); return true;
     },
+    async codigosCriar(lista) { guardado.codigos = [...lista.map((x) => ({ ...x, criado: new Date().toISOString(), usado: false })), ...(guardado.codigos ?? [])]; gravarExtra(); },
+    async codigoLer(codigo) { const x = guardado.codigos?.find((c) => c.codigo === codigo); return x ? { item: x.item, usado: x.usado } : null; },
+    async codigoUsar(codigo) { const x = guardado.codigos?.find((c) => c.codigo === codigo && !c.usado); if (!x) return null; x.usado = true; gravarExtra(); return x.item; },
+    async codigosListar() { return structuredClone(guardado.codigos ?? []); },
+    async codigoApagar(codigo) { guardado.codigos = (guardado.codigos ?? []).filter((c) => c.codigo !== codigo || c.usado); gravarExtra(); },
     async chavePush(nova) { guardado.push ??= push ?? nova; push = guardado.push ?? null; if (nova) gravarExtra(); return structuredClone(push); },
     async configLer() { return structuredClone(guardado.config); },
     async configGravar(valor) { guardado.config = structuredClone(valor); gravarExtra(); },
@@ -164,6 +170,11 @@ export function noSupabase({ url, chave, segredo }) {
     configLer: () => rpc('config_ler', {}),
     mercadoLer: () => rpc('mercado_ler', {}),
     chavePush: (nova) => rpc('chave_push', { p_nova: nova }),
+    codigosCriar: (lista) => rpc('codigos_criar', { p_lista: lista }),
+    codigoLer: (codigo) => rpc('codigo_ler', { p_codigo: codigo }),
+    codigoUsar: (codigo, conta) => rpc('codigo_usar', { p_codigo: codigo, p_conta: conta }),
+    codigosListar: () => rpc('codigos_listar', {}),
+    codigoApagar: (codigo) => rpc('codigo_apagar', { p_codigo: codigo }),
     mercadoGravar: (valor, versao, lista) => rpc('mercado_gravar', { p_valor: valor, p_versao: versao, p_contas: lista }),
     configGravar: (valor) => rpc('config_gravar', { p_valor: valor }),
     contar: (chave, n) => rpc('contar', { p_chave: chave, p_n: n }),
@@ -268,9 +279,26 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     }
     return m;
   };
+  // encomenda paga de um produto físico; a mesma sessão só conta uma vez
+  const encomenda = async (p) => {
+    if (!p) return null;
+    const m = await mutar(p.conta, (d) => {
+      if ((d.encomendas ??= []).some((x) => x.sessao === p.sessao)) return false;
+      d.encomendas.push({ sessao: p.sessao, produto: p.produto, nome: p.nome, valor: p.valor, quando: Date.now(), estado: 'por enviar' });
+      return true;
+    });
+    if (m?.r) {
+      gestao.contar('encomenda'); gestao.contar('receita', p.valor);
+      const dados = { produto: p.nome, valor: p.valor, referencia: String(p.sessao).slice(-12) };
+      mandar(m.c.email, modelos.encomenda, { nome: m.c.nome, ...dados });
+      mandar(pag.vendedor().contacto, modelos.encomendaNova, { nome: m.c.nome, ...dados });
+    }
+    return m;
+  };
   const devolver = async (pagamento) => {
     const p = await pag.sessaoDoPagamento(pagamento);
     if (!p) return; // não é da Jogatana
+    if (p.produto) return mutar(p.conta, (d) => { const e = d.encomendas?.find((x) => x.sessao === p.sessao); if (e) e.estado = 'devolvida'; return !!e; });
     const m = await mutar(p.conta, (d) => eco.retirarPack(d, p));
     if (m?.r?.valor) { gestao.contar('compra', -1); gestao.contar('receita', -m.r.valor); }
   };
@@ -351,6 +379,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
   const OPS = {
     ...erros.OPS,
     ...sugestoes.OPS,
+    ...criarProdutos({ armazem, gestao, pag, utilizador, eAdmin, mutar, demais, publico }),
     ...amigos.OPS,
     ...moderacao.OPS,
     ...notificacoes.OPS,
@@ -482,7 +511,9 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       const c = await utilizador(sessao);
       if (!c || !pag.ligados()) return erro('Volta a entrar na tua conta.');
       if (await demais('conf|' + c.id, 20)) return MUITAS;
-      const p = pag.paga(await pag.procurarSessao(String(compra)));
+      const s = await pag.procurarSessao(String(compra)), fisico = pag.encomendaPaga(s);
+      if (fisico?.conta === c.id) { await encomenda(fisico); return { conta: publico(await armazem.porId(c.id)), encomenda: true }; }
+      const p = pag.paga(s);
       if (!p || p.conta !== c.id) return erro('O pagamento ainda não está confirmado.');
       await entregar(p);
       return { conta: publico(await armazem.porId(c.id)) };
@@ -589,7 +620,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       const ev = pag.verificarAviso(corpo, assinatura, env.JOGATANA_STRIPE_WEBHOOK ?? env.STRIPE_WEBHOOK_SECRET);
       if (!ev) return 400;
       try {
-        if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') await entregar(pag.paga(ev.data.object));
+        if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') { await entregar(pag.paga(ev.data.object)); await encomenda(pag.encomendaPaga(ev.data.object)); }
         // só conta o reembolso por inteiro
         if (ev.type === 'charge.dispute.created' || (ev.type === 'charge.refunded' && ev.data.object.refunded)) await devolver(ev.data.object.payment_intent);
         return 200;

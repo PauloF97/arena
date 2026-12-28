@@ -62,7 +62,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
   }
   let tipoSugestao = 'ideia';
-  const HUB = ['hub', 'perfil', 'caixas', 'loja', 'mercado', 'trocas'];
+  const HUB = ['hub', 'perfil', 'caixas', 'loja', 'produtos', 'mercado', 'trocas'];
   // chegaram dados novos: redesenha sem saltos e sem piscar
   function refrescar() {
     if (!HUB.includes(E.ecra) || $('#folha').innerHTML) return;
@@ -95,7 +95,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     return `<button class="${id === atual ? 'on' : ''}" data-a="nav" data-v="${id}"><span>${ic}${marca}</span>${n}</button>`;
   }).join('')}</nav>`;
   const instalada = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-  const loja = criarLoja({ E, fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
+  const loja = criarLoja({ E, fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], foto: (k) => cfg.capas?.[k], modoFisica: () => cfg.fisica ?? 'off', $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
 
   const amigos = criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api, cabecalho, definir, conta: () => (conta?.porAtivar ? null : conta),
     aoMudar: () => { if (E.ecra === 'hub') refrescar(); }, entrarNaSala: entrarPorConvite, nomeTitulo, trocar: (t) => loja.abrirTroca(t) });
@@ -188,6 +188,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}
         <button class="btn claro" data-a="amigos">👥 Amigos${conta.nAmigos ? ` (${conta.nAmigos})` : ''}${conta.nPedidos ? ` <span class="bolha">${conta.nPedidos}</span>` : ''}</button>
         ${loja.resumoPerfil(conta)}
+        ${loja.verProdutos() ? botao('codigo', '🎟️ Tenho um código', 'fantasma') : ''}
         ${botao('definicoes', '⚙️ Privacidade e notificações', 'fantasma')}
         ${botao('somMudar', semSom() ? '🔇 Sons desligados' : '🔊 Sons ligados', 'fantasma')}
         ${botao('sugerir', '💡 Enviar sugestão', 'fantasma')}
@@ -206,12 +207,12 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <input class="campo" id="passApagar" type="password" autocomplete="current-password" placeholder="Palavra-passe"><footer>${botao('confirmarApagar', 'Apagar de vez', 'claro')}</footer>`);
     },
     privacidade() {
-      ecra(null, 'hub texto', `${cabecalho('Privacidade')}${textoPrivacidade(quemVende())}
+      ecra(null, 'hub texto', `${cabecalho('Privacidade')}${textoPrivacidade(quemVende(), cfg.fisica === 'todos' && !NA_LOJA)}
         <button class="ligacao" data-a="termos">Condições e regras</button>`);
       lerVendedor('privacidade');
     },
     termos() {
-      ecra(null, 'hub texto', `${cabecalho('Condições')}${textoTermos(quemVende(), NA_LOJA)}`);
+      ecra(null, 'hub texto', `${cabecalho('Condições')}${textoTermos(quemVende(), NA_LOJA, cfg.fisica === 'todos' && !NA_LOJA)}`);
       lerVendedor('termos');
     },
   };
@@ -222,7 +223,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (painel) return painel.desenhar();
     ecra(null, 'hub', `${cabecalho('Administração')}<p class="centro">A abrir…</p>`);
     import('./admin.js').then((m) => {
-      painel = m.criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou: () => { cfg.v = -1; lerConfig(); } });
+      painel = m.criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou: () => { cfg.v = -1; loja.recarregarProdutos(); lerConfig(); } });
       juntar(painel.ACOES);
       if (E.ecra === 'admin') painel.desenhar();
     }).catch(() => aviso('Sem ligação à internet.'));
@@ -290,6 +291,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (E.ecra === 'sugestao' || E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos' || E.ecra === 'definicoes') ir('perfil');
     else if (E.ecra === 'amigo') ir('amigos');
     else if (E.ecra === 'colecoes') ir('armario');
+    else if (E.ecra === 'codigo') ir(loja.voltarCodigo());
     else if (E.ecra === 'propor') ir(loja.voltarTroca());
     else if (E.ecra === 'recuperar') { aba = 'entrar'; ir('conta'); }
     else if (E.ecra === 'privacidade' || E.ecra === 'termos') ir(E.antes && E.antes !== E.ecra && !['privacidade', 'termos'].includes(E.antes) ? E.antes : 'hub');
@@ -311,7 +313,9 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (compra === 'cancelada') return aviso('Compra cancelada.');
     const r = await api('confirmar', { compra });
     if (r.erro) return aviso(r.erro);
-    definir(r.conta); aviso('Obrigado! O pack já é teu.'); ir('armario');
+    definir(r.conta);
+    if (r.encomenda) { loja.recarregarProdutos(); aviso('Encomenda recebida! Vamos enviar para a tua morada.'); return ir('produtos'); }
+    aviso('Obrigado! O pack já é teu.'); ir('armario');
   }
 
   atualizar();

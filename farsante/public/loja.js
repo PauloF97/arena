@@ -2,7 +2,8 @@
 import { tocar } from './sons.js';
 import { NA_LOJA } from './lojas.js';
 import { IMG } from './images.js';
-import { criarMercado, abasLoja } from './mercado.js';
+import { criarMercado, abasLoja, mostrarProdutos } from './mercado.js';
+import { criarFisica, verFisica } from './fisica.js';
 import { ITENS, ITEM, TIPOS, RARIDADES, CAIXAS, MISSOES, PACKS, CATS_PREMIUM, conteudoDoPack, precoPara } from './catalogo.js';
 
 export const figura = (avatar, eq) => IMG.extras[eq?.boneco] ?? IMG.avatares[avatar ?? 0];
@@ -17,13 +18,17 @@ export function previa(item) {
   return `<span class="pv-festa">${item.imagem ? `<img class="festa-img" src="${item.imagem.replace(/"/g, '&quot;')}" alt="">` : item.emoji}</span>`;
 }
 
-export function criarLoja({ E, fotoCaixa, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas }) {
+export function criarLoja({ E, fotoCaixa, foto, modoFisica, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas }) {
   let loja = null, aAbrir = false;
 
   const aplicar = (r) => { if (r.erro) { aviso(r.erro); return false; } if (r.conta) definir(r.conta); return true; };
   const redesenhar = (n) => { const y = scrollY; ir(n); scrollTo(0, y); };
 
   const mercado = criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa });
+
+  const fisica = criarFisica({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa, abas: abasLoja, foto, modo: modoFisica });
+  const verProdutos = () => verFisica(modoFisica(), conta());
+  mostrarProdutos(verProdutos);
 
   // a imagem escolhida no painel, ou o baú desenhado
   const desenhoCaixa = (id) => (fotoCaixa(id) ? `<img class="bau-foto" src="${fotoCaixa(id).replace(/"/g, '&quot;')}" alt="${CAIXAS[id].nome}">` : '<span class="bau"><i></i></span>');
@@ -105,6 +110,6 @@ export function criarLoja({ E, fotoCaixa, $, ecra, ir, aviso, confirmar, botao, 
       location.href = r.url;
     },
   };
-  Object.assign(ECRAS, mercado.ECRAS); Object.assign(ACOES, mercado.ACOES);
-  return { ECRAS, ACOES, aplicar, resumoPerfil: mercado.resumoPerfil, abrirTroca: mercado.abrirTroca, voltarTroca: mercado.voltarTroca, esquecer: mercado.esquecer, vendedor: () => loja?.vendedor };
+  Object.assign(ECRAS, mercado.ECRAS, fisica.ECRAS); Object.assign(ACOES, mercado.ACOES, fisica.ACOES);
+  return { ECRAS, ACOES, aplicar, resumoPerfil: mercado.resumoPerfil, abrirTroca: mercado.abrirTroca, voltarTroca: mercado.voltarTroca, esquecer: () => { mercado.esquecer(); fisica.esquecer(); }, verProdutos, voltarCodigo: fisica.voltarCodigo, recarregarProdutos: fisica.recarregar, vendedor: () => loja?.vendedor };
 }

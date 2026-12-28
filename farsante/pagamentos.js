@@ -32,6 +32,24 @@ export async function criarCompra(contaId, p, env = ambiente) {
   return s.url;
 }
 
+// produto físico: a Stripe pede a morada, que só lá fica
+export async function criarEncomenda(contaId, p, portes, env = ambiente) {
+  const s = await stripe('/checkout/sessions', {
+    mode: 'payment', client_reference_id: contaId, 'payment_intent_data[statement_descriptor_suffix]': 'JOGATANA', 'metadata[app]': 'jogatana', 'metadata[produto]': p.id, 'metadata[nome]': p.nome,
+    'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(p.preco),
+    'line_items[0][price_data][product_data][name]': `Jogatana · ${p.nome}`,
+    'shipping_address_collection[allowed_countries][0]': 'PT', 'shipping_options[0][shipping_rate_data][type]': 'fixed_amount',
+    'shipping_options[0][shipping_rate_data][display_name]': 'Portes (Portugal)', 'shipping_options[0][shipping_rate_data][fixed_amount][amount]': String(portes),
+    'shipping_options[0][shipping_rate_data][fixed_amount][currency]': 'eur',
+    success_url: `${base(env)}/?compra={CHECKOUT_SESSION_ID}`, cancel_url: `${base(env)}/?compra=cancelada`,
+  }, env);
+  return s.url;
+}
+export function encomendaPaga(s) {
+  if (s?.metadata?.app !== 'jogatana' || s.mode !== 'payment' || s.payment_status !== 'paid' || !s.client_reference_id || !s.metadata?.produto) return null;
+  return { conta: s.client_reference_id, sessao: s.id, produto: s.metadata.produto, nome: s.metadata.nome ?? s.metadata.produto, valor: s.amount_total };
+}
+
 // devolve { conta, sessao, pack, valor } se a sessão está paga, senão null
 export function paga(s) {
   // a conta Stripe é partilhada com o Arena: só aceita os pagamentos da Jogatana
@@ -44,7 +62,7 @@ export const procurarSessao = async (id, env = ambiente) => (/^cs_[A-Za-z0-9_]{8
 export async function sessaoDoPagamento(pagamento, env = ambiente) {
   if (!/^pi_[A-Za-z0-9_]{8,200}$/.test(pagamento ?? '')) return null;
   const s = (await stripe(`/checkout/sessions?payment_intent=${pagamento}&limit=1`, null, env)).data?.[0];
-  return s?.metadata?.app === 'jogatana' && s.client_reference_id && s.metadata.pack ? { conta: s.client_reference_id, sessao: s.id, pack: s.metadata.pack } : null;
+  return s?.metadata?.app === 'jogatana' && s.client_reference_id && (s.metadata.pack || s.metadata.produto) ? { conta: s.client_reference_id, sessao: s.id, ...(s.metadata.pack ? { pack: s.metadata.pack } : { produto: s.metadata.produto }) } : null;
 }
 
 export function verificarAviso(corpo, cabecalho, segredo, agora = Date.now()) {

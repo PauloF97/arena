@@ -1,7 +1,8 @@
 // Ações do painel de administração. Quem chama já confirmou que é o administrador.
 import { Buffer } from 'node:buffer';
 import * as eco from './economia.js';
-import { conteudoDoPack, CAIXAS, ITENS, PACKS, CATS_PREMIUM, COLECOES } from './public/catalogo.js';
+import { MODOS, fisicaDe, novoCodigo } from './produtos.js';
+import { conteudoDoPack, CAIXAS, ITEM, ITENS, PACKS, CATS_PREMIUM, COLECOES } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
 import { CATEGORIAS } from './public/words.js';
 import { SONS } from './public/sons.js';
@@ -70,7 +71,52 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
       .sort((x, y) => y.quando - x.quando).slice(0, 200);
   }
 
+  async function fisica() {
+    const [cfg, codigos, { contas }] = await Promise.all([gestao.ler(), armazem.codigosListar(), armazem.exportar()]);
+    const encomendas = contas.flatMap((c) => (c.dados?.encomendas ?? []).map((e) => ({ ...e, conta: c.id, cliente: c.nome, email: c.email }))).sort((a, b) => b.quando - a.quando).slice(0, 200);
+    return { ...fisicaDe(cfg), codigos, encomendas, capas: cfg.capas };
+  }
+  const limpo = (x, n) => String(x ?? '').replace(/[<>&"']/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+
   const ACOES = {
+    fisica,
+    async guardarfisica({ modo, portes }) {
+      if (portes !== undefined && inteiro(portes, 0, 5000) === null) return erro('Os portes têm de ser entre 0 e 50 €.');
+      await gestao.gravar((c) => { c.fisica = { ...fisicaDe(c), ...(MODOS.includes(modo) && { modo }), ...(portes !== undefined && { portes }) }; });
+      return fisica();
+    },
+    async guardarproduto({ id, nome, desc, preco, item, ativo }) {
+      if (inteiro(preco, 50, 100_000) === null) return erro('O preço tem de ser pelo menos 0,50 €.');
+      if (!limpo(nome, 40)) return erro('Dá um nome ao produto.');
+      await gestao.gravar((c) => {
+        const f = fisicaDe(c), velho = f.produtos.find((p) => p.id === id);
+        const p = { id: velho?.id ?? `p${Date.now().toString(36)}`, nome: limpo(nome, 40), desc: limpo(desc, 200), preco, item: Object.hasOwn(ITEM, item) ? item : '', ativo: ativo !== false };
+        c.fisica = { ...f, produtos: velho ? f.produtos.map((x) => (x.id === p.id ? p : x)) : [...f.produtos, p].slice(-40) };
+      });
+      return fisica();
+    },
+    async apagarproduto({ id }) {
+      let foto;
+      await gestao.gravar((c) => {
+        const f = fisicaDe(c), { [`produto-${id}`]: antiga, ...capas } = c.capas;
+        foto = antiga; c.capas = capas;
+        c.fisica = { ...f, produtos: f.produtos.filter((p) => p.id !== id) };
+      });
+      if (foto) await armazem.capaApagar(foto).catch((e) => console.error('foto antiga:', e.message));
+      return fisica();
+    },
+    async gerarcodigos({ item, quantos }) {
+      if (!Object.hasOwn(ITEM, item) || ITEM[item].premio) return erro('Escolhe o item que o código desbloqueia.');
+      if (inteiro(quantos, 1, 50) === null) return erro('Entre 1 e 50 códigos de cada vez.');
+      const lista = Array.from({ length: quantos }, () => ({ codigo: novoCodigo(), item }));
+      await armazem.codigosCriar(lista);
+      return { ...(await fisica()), novos: lista.map((x) => x.codigo) };
+    },
+    async apagarcodigo({ codigo }) { await armazem.codigoApagar(String(codigo)); return fisica(); },
+    async encomendaenviada({ id, sessao }) {
+      await mutar(String(id), (d) => { const e = d.encomendas?.find((x) => x.sessao === sessao); if (e && e.estado !== 'devolvida') e.estado = e.estado === 'enviada' ? 'por enviar' : 'enviada'; return !!e; });
+      return fisica();
+    },
     async sugestoes() { return { lista: await sugestoes() }; },
     async arquivarsugestao({ id, sugestao }) {
       await mutar(String(id), (d) => { d.sugestoes = (d.sugestoes ?? []).filter((s) => s.id !== sugestao); return true; });
@@ -179,7 +225,8 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
     async capa({ jogo, imagem }) {
       const deBaralho = async () => gestao.baralhos(await gestao.ler()).some((b) => `baralho-${b.id}` === jogo);
       const som = IDS_SONS.includes(jogo);
-      if (!som && !IDS_FOTOS.includes(jogo) && !(await deBaralho())) return erro('Isso não existe.');
+      const deProduto = async () => fisicaDe(await gestao.ler()).produtos.some((p) => `produto-${p.id}` === jogo);
+      if (!som && !IDS_FOTOS.includes(jogo) && !(await deBaralho()) && !(await deProduto())) return erro('Isso não existe.');
       const foto = imagem ? (som ? lerSom : lerFoto)(imagem) : null;
       if (imagem && !foto) return erro(som ? 'Esse som não serve. Usa MP3, M4A, OGG ou WAV até 300 KB.' : 'Essa foto não serve. Tenta outra.');
       const nova = foto ? await armazem.capaGravar(`${jogo}-${Date.now()}.${foto.ext}`, foto.bytes, foto.tipo) : null;

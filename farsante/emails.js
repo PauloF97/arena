@@ -57,3 +57,10 @@ export const compra = ({ nome, pack, valor, quando, referencia, vendedor }) => m
 
 export const contaApagada = ({ nome, vendedor }) => montar({ vendedor, nome, assunto: 'A tua conta foi apagada', titulo: 'Conta apagada', botao: 'Voltar à Jogatana',
   partes: [{ p: 'A tua conta Jogatana foi apagada, com as moedas, os itens e as compras. Obrigado por teres jogado connosco.' }] });
+
+const euros = (v) => `${(v / 100).toFixed(2).replace('.', ',')} €`;
+export const encomenda = ({ nome, produto, valor, referencia, vendedor }) => montar({ vendedor, nome, assunto: `Encomenda recebida: ${produto}`, titulo: 'Obrigado pela tua encomenda!',
+  partes: [{ p: 'O pagamento está confirmado. Vamos preparar a tua encomenda e enviá-la para a morada que indicaste.' }, { linhas: [['Produto', produto], ['Total com portes', euros(valor)], ['Referência', referencia]] },
+    { nota: 'Tens 14 dias, a contar de quando a recebes, para desistir da compra. Para qualquer assunto, responde a este email.' }] });
+export const encomendaNova = ({ nome, produto, valor, referencia, vendedor }) => montar({ vendedor, nome: vendedor?.nome || 'dono', assunto: `Nova encomenda: ${produto}`, titulo: 'Tens uma encomenda para enviar',
+  partes: [{ linhas: [['Produto', produto], ['Cliente', nome], ['Total', euros(valor)], ['Referência', referencia]] }, { p: 'A morada está no pagamento, no painel da Stripe. Marca como enviada em Painel → Produtos.' }] });

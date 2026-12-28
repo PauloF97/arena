@@ -2,11 +2,11 @@
 import { SONS, tocar, trocarSons, semSom } from './sons.js';
 import { IMG, BONECOS_ORIGEM } from './images.js';
 import { CATEGORIAS } from './words.js';
-import { ITEM, ITENS, PACKS, CATS_PREMIUM, COLECOES } from './catalogo.js';
+import { ITEM, ITENS, TIPOS, PACKS, CATS_PREMIUM, COLECOES } from './catalogo.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const MOTIVOS = { insultos: 'Insultos', sexual: 'Conteúdo sexual', nome: 'Nome impróprio', outro: 'Outro' };
-const ABAS = [['resumo', 'Resumo'], ['sugestoes', 'Sugestões'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos'], ['sons', 'Sons']];
+const ABAS = [['resumo', 'Resumo'], ['sugestoes', 'Sugestões'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['produtos', 'Produtos'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos'], ['sons', 'Sons']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['ronda_stop', 'Jogos de Stop'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
@@ -192,6 +192,31 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
             <div class="linha"><label class="mini ouro">📷 Escolher imagem<input type="file" accept="image/*" data-capa="caixa-${id}" hidden></label>${foto ? botao('adminCapaOriginal', 'Imagem original', '', `data-v="caixa-${id}"`) : ''}</div></div>`;
         }).join('')}`,
     },
+    produtos: {
+      pedir: () => pedir('fisica'),
+      html: (r) => {
+        const itens = ITENS.filter((i) => !i.premio);
+        const escolha = (id, atual, vazio) => `<select class="campo" id="${id}">${vazio ? `<option value="">${vazio}</option>` : ''}${itens.map((i) => `<option value="${i.id}" ${i.id === atual ? 'selected' : ''}>${TIPOS[i.tipo]}: ${esc(i.nome)}</option>`).join('')}</select>`;
+        const ficha = (p) => `<div class="linha-admin"><b>${p.id ? esc(p.nome) : '➕ Produto novo'}</b>${p.id ? `<small>${p.ativo ? 'À venda' : 'Escondido'}</small>` : ''}
+          ${p.id && r.capas?.[`produto-${p.id}`] ? `<img class="capa-admin" src="${esc(r.capas[`produto-${p.id}`])}" alt="">` : ''}
+          <input class="campo" id="pn-${p.id}" maxlength="40" placeholder="Nome (ex.: Porta-chaves Pirata)" value="${esc(p.nome)}">
+          <input class="campo" id="pd-${p.id}" maxlength="200" placeholder="Descrição (tamanho, material…)" value="${esc(p.desc)}">
+          <div class="linha"><input class="campo curto" id="pp-${p.id}" inputmode="decimal" placeholder="Preço €" value="${p.preco ? (p.preco / 100).toFixed(2).replace('.', ',') : ''}">${escolha(`pi-${p.id}`, p.item, 'Sem código')}</div>
+          <div class="linha">${botao('adminProduto', p.id ? 'Guardar' : 'Criar', 'ouro', `data-v="${p.id}" data-on="${p.ativo === false ? '' : '1'}"`)}${p.id ? `<label class="mini">📷 Foto<input type="file" accept="image/*" data-capa="produto-${p.id}" hidden></label>${botao('adminProduto', p.ativo ? 'Esconder' : 'Mostrar', '', `data-v="${p.id}" data-on="${p.ativo ? '' : '1'}"`)}${botao('adminProdutoApagar', 'Apagar', '', `data-v="${p.id}"`)}` : ''}</div></div>`;
+        const livres = r.codigos.filter((c) => !c.usado);
+        return `<b>Quem vê os produtos</b><p class="nota">Inclui a secção «Produtos» na Loja e o botão «Tenho um código». Na aplicação das lojas (Play Store, App Store) nunca aparecem.</p>
+          <div class="linha">${[['off', 'Desligado'], ['admin', 'Só eu'], ['todos', 'Todos']].map(([v, n]) => botao('adminFisica', n, r.modo === v ? 'ouro' : '', `data-v="${v}"`)).join('')}</div>
+          <p class="nota">Atenção: os pagamentos são a sério, mesmo em «Só eu».</p>
+          <b>Portes para Portugal (€)</b><div class="linha"><input class="campo curto" id="portes" inputmode="decimal" value="${(r.portes / 100).toFixed(2).replace('.', ',')}">${botao('adminPortes', 'Guardar', 'ouro')}</div>
+          <b>Produtos</b>${r.produtos.map(ficha).join('')}${ficha({ id: '', nome: '', desc: '', preco: 0, item: '', ativo: true })}
+          <b>Encomendas</b>${r.encomendas.map((e) => `<div class="linha-admin"><b>${esc(e.nome)} · ${euros(e.valor)}</b><small>${esc(e.cliente)} · ${esc(e.email)}</small><small>${new Date(e.quando).toLocaleDateString('pt-PT')} · ${esc(e.estado)} · ref. ${esc(String(e.sessao).slice(-12))}</small>
+            ${e.estado === 'devolvida' ? '' : botao('adminEnviada', e.estado === 'enviada' ? 'Voltar a «por enviar»' : 'Marcar como enviada', '', `data-v="${e.conta}" data-s="${esc(e.sessao)}"`)}</div>`).join('') || '<p class="nota">Ainda não há. A morada de cada uma está no painel da Stripe.</p>'}
+          <b>Códigos de desbloqueio</b><p class="nota">Imprime um cartão com cada código e junta-o ao produto. Cada um só se usa uma vez.</p>
+          ${escolha('cod-item', '', '')}<div class="linha"><input class="campo curto" id="cod-n" inputmode="numeric" placeholder="Quantos" value="5">${botao('adminGerar', 'Gerar', 'ouro')}${livres.length ? botao('adminCopiarCodigos', 'Copiar os livres', '') : ''}</div>
+          <small class="nota">${livres.length} por usar · ${r.codigos.length - livres.length} usados</small>
+          ${r.codigos.map((c) => `<div class="linha cod ${c.usado ? 'usado' : ''}"><code>${esc(c.codigo)}</code><small>${esc(ITEM[c.item]?.nome ?? c.item)}${c.usado ? ' · usado' : ''}</small>${c.usado ? '' : botao('adminCodigoApagar', '✕', '', `data-v="${esc(c.codigo)}" aria-label="Apagar o código"`)}</div>`).join('')}`;
+      },
+    },
     jogos: {
       pedir: () => pedir('definicoes'),
       html: (r) => `<div class="linha-admin"><b>Aviso na página principal</b><input class="campo" id="aviso-geral" maxlength="140" placeholder="Ex.: Novos baralhos de Natal!" value="${esc(r.aviso)}">${botao('adminAvisoGeral', 'Guardar aviso', 'ouro')}</div>
@@ -313,12 +338,25 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       await mandarCapa(campo.dataset.capa, imagem);
     }));
   }
-  const mandarCapa = async (jogo, imagem) => { const r = await pedir('capa', { jogo, imagem }); if (r) { dados = { aba, r }; mudou(); aviso('Guardado.'); desenhar(); } };
+  const mandarCapa = async (jogo, imagem) => { const r = await pedir('capa', { jogo, imagem }); if (r) { dados = aba === 'produtos' ? null : { aba, r }; mudou(); aviso('Guardado.'); desenhar(); } };
+  const centimos = (t) => Math.round(Number(String(t).replace(',', '.')) * 100);
+  const fisica = async (acao, corpo) => { const r = await pedir(acao, corpo); if (r) { dados = { aba, r }; mudou(); aviso(r.novos ? `${r.novos.length} códigos criados.` : 'Guardado.'); desenhar(); } };
   const guardar = async (corpo) => { const r = await pedir('guardar', corpo); if (r) { dados = { aba, r }; mudou(); aviso('Guardado.'); desenhar(); } };
   const comFicha = async (acao, corpo) => { const r = await pedir(acao, { id: ficha.id, ...corpo }); if (r?.ficha) { ficha = r.ficha; aviso('Feito.'); mostrarFicha(); } };
 
   const ACOES = {
     adminNada: () => {},
+    adminFisica: async (d) => { if (d.v === 'todos' && !(await confirmar('Mostrar os produtos a toda a gente? As compras são a sério.'))) return; fisica('guardarfisica', { modo: d.v }); },
+    adminPortes: () => fisica('guardarfisica', { portes: centimos($('#portes').value) }),
+    adminProduto: (d) => fisica('guardarproduto', { id: d.v, nome: $(`#pn-${d.v}`).value, desc: $(`#pd-${d.v}`).value, preco: centimos($(`#pp-${d.v}`).value), item: $(`#pi-${d.v}`).value, ativo: !!d.on }),
+    adminProdutoApagar: async (d) => { if (await confirmar('Apagar este produto?')) fisica('apagarproduto', { id: d.v }); },
+    adminEnviada: (d) => fisica('encomendaenviada', { id: d.v, sessao: d.s }),
+    adminGerar: () => fisica('gerarcodigos', { item: $('#cod-item').value, quantos: Number($('#cod-n').value) }),
+    adminCodigoApagar: async (d) => { if (await confirmar(`Apagar o código ${d.v}? Deixa de funcionar.`)) fisica('apagarcodigo', { codigo: d.v }); },
+    adminCopiarCodigos: async () => {
+      const texto = dados.r.codigos.filter((c) => !c.usado).map((c) => `${c.codigo}\t${ITEM[c.item]?.nome ?? c.item}`).join('\n');
+      try { await navigator.clipboard.writeText(texto); aviso('Códigos copiados.'); } catch { aviso('Não deu para copiar.'); }
+    },
     adminAba: (d) => { aba = d.v; ficha = editar = null; desenhar(); },
     adminAtualizar: () => desenhar(),
     adminCopia: async () => {

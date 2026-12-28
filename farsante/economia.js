@@ -127,6 +127,13 @@ export function equipar(d, tipo, id) {
   return true;
 }
 
+// desbloqueado com o código de um produto físico: fica para sempre
+export function desbloquear(d, id) {
+  estado(d);
+  fixar(d, id);
+  if (!(d.resgatados ??= []).includes(id)) d.resgatados.push(id);
+}
+
 // dinheiro devolvido (reembolso ou contestação): sai o que só aquele pack dava
 // a compra fica registada, para a mesma sessão nunca voltar a entregar
 export function retirarPack(d, { sessao, pack }, agora = Date.now()) {
@@ -138,7 +145,7 @@ export function retirarPack(d, { sessao, pack }, agora = Date.now()) {
   compra.devolvida = valor; compra.valor = 0;
   const ficam = d.compras.filter((x) => x.devolvida === undefined).map((x) => conteudoDoPack(x.pack)).filter(Boolean);
   for (const id of c?.itens ?? []) {
-    if (ficam.some((o) => o.itens.includes(id))) continue;
+    if (ficam.some((o) => o.itens.includes(id)) || d.resgatados?.includes(id)) continue;
     d.fixo = d.fixo.filter((x) => x !== id);
     if (d.troc[id]) continue; // também saiu numa caixa: essa cópia continua a ser da pessoa
     d.inv = d.inv.filter((x) => x !== id);

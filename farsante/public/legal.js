@@ -29,10 +29,17 @@ const GERAIS = [
   `<p>Aplica-se a lei portuguesa. Podes reclamar no <a href="https://www.livroreclamacoes.pt" target="_blank" rel="noopener">Livro de Reclamações eletrónico</a> ou recorrer a uma entidade de resolução de litígios de consumo (lista em <a href="https://www.consumidor.gov.pt" target="_blank" rel="noopener">consumidor.gov.pt</a>).</p>`,
 ];
 
+// só entram quando os produtos físicos estão à venda para toda a gente
+const FISICOS = [
+  `<p><b>Produtos físicos.</b> O preço (com IVA) e os portes aparecem antes de pagar. Para já só enviamos para Portugal. Podes desistir da compra até 14 dias depois de receberes o produto: avisa-nos, devolve-o (os portes da devolução são teus) e reembolsamos. Os produtos têm a garantia legal de 3 anos.</p>`,
+  `<p>Os códigos que vêm com os produtos usam-se uma só vez e não valem dinheiro.</p>`,
+];
+const MORADA = `<p>Se comprares um produto físico, a Stripe recolhe o teu nome e a morada para o podermos enviar. Guardamos na tua conta o produto, o valor, a data e o estado da encomenda.</p>`;
+
 const quemE = (q) => String(q || `Jogatana · ${CONTACTO}`).replace(/[<>&]/g, '');
-export const privacidade = (quem) => `<p><b>Responsável pelos dados:</b> ${quemE(quem)}</p>${PRIVACIDADE_TEXTO.join('')}`;
+export const privacidade = (quem, fisicos = false) => `<p><b>Responsável pelos dados:</b> ${quemE(quem)}</p>${PRIVACIDADE_TEXTO.join('')}${fisicos ? MORADA : ''}`;
 // dentro das aplicações das lojas não se fala de compras
-export const termos = (quem, semVendas = false) => `<p><b>${semVendas ? 'Responsável' : 'Vendedor'}:</b> ${quemE(quem)}</p>${REGRAS.join('')}${semVendas ? '' : VENDAS.join('')}${GERAIS.join('')}`;
+export const termos = (quem, semVendas = false, fisicos = false) => `<p><b>${semVendas ? 'Responsável' : 'Vendedor'}:</b> ${quemE(quem)}</p>${REGRAS.join('')}${semVendas ? '' : VENDAS.join('')}${fisicos && !semVendas ? FISICOS.join('') : ''}${GERAIS.join('')}`;
 export const apagarConta = () => `<p>Podes apagar a tua conta da Jogatana e os dados dela a qualquer momento.</p>
 <h2>Na aplicação ou no site</h2><ol><li>Entra na tua conta em <a href="/">jogatana.com</a> ou na aplicação.</li><li>Vai ao <b>Perfil</b>.</li><li>Toca em <b>Apagar a minha conta</b> e confirma com a palavra-passe.</li></ol>
 <h2>Sem conseguir entrar</h2><p>Envia um email para <a href="mailto:${CONTACTO}?subject=Apagar%20a%20minha%20conta">${CONTACTO}</a> a partir do email da conta, com o assunto «Apagar a minha conta». Respondemos no prazo máximo de 30 dias.</p>

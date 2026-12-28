@@ -8,7 +8,10 @@ const NOMES_JOGOS = { farsante: 'Farsante', testa: 'Na Testa', nunca: 'Eu Nunca'
 const COM_VITORIAS = ['farsante', 'testa', 'numero', 'stop'];
 const MAX_LADO = 6;
 const copias = (c, id) => (c.troc[id] ?? 0) + (c.fixo.includes(id) ? 1 : 0);
-export const abasLoja = (on) => `<div class="abas">${[['loja', 'Packs'], ['mercado', 'Mercado'], ['trocas', 'Trocas']].map(([v, n]) => `<button class="${on === v ? 'on' : ''}" data-a="irLoja" data-v="${v}">${n}</button>`).join('')}</div>`;
+// o separador dos produtos físicos só aparece a quem os pode ver
+let comProdutos = () => false;
+export const mostrarProdutos = (fn) => (comProdutos = fn);
+export const abasLoja = (on) => `<div class="abas">${[['loja', 'Packs'], ...(comProdutos() ? [['produtos', 'Produtos']] : []), ['mercado', 'Mercado'], ['trocas', 'Trocas']].map(([v, n]) => `<button class="${on === v ? 'on' : ''}" data-a="irLoja" data-v="${v}">${n}</button>`).join('')}</div>`;
 
 export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa }) {
   let dados = null, tipoMercado = '', troca = null;
