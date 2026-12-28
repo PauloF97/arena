@@ -23,13 +23,14 @@
 <body>
   <main id="t3d" class="hub">
     <h1>Testar um modelo 3D</h1>
-    <p>Escolhe um ficheiro <b>.glb</b>. Fica só no teu telemóvel: não é enviado e o jogo não muda.</p>
+    <p>Escolhe um ficheiro <b>.glb</b>. Se for pesado, é compactado no teu telemóvel. Não é enviado e o jogo não muda.</p>
     <label class="btn ouro">📦 Escolher ficheiro GLB<input type="file" id="ficheiro" hidden></label>
     <div id="palco" class="perfil">
       <model-viewer id="modelo" camera-controls disable-zoom auto-rotate auto-rotate-delay="0" rotation-per-second="30deg" autoplay shadow-intensity="1" environment-image="neutral" exposure="1.1" touch-action="pan-y" interaction-prompt="none" alt="O teu modelo 3D"></model-viewer>
       <div id="nome" class="placa">Paulo</div>
     </div>
     <p id="info" role="status">Arrasta o dedo sobre o modelo para o rodar.</p>
+    <a class="btn ouro" id="guardar" hidden>⬇️ Guardar o modelo leve</a>
     <div class="botoes">
       <button class="btn fantasma" id="fundo">Ver no ecrã do segredo</button>
       <button class="btn fantasma" id="rodar">Parar de rodar</button>
