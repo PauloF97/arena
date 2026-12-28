@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#5b3fd1">
+  <meta name="robots" content="noindex">
+  <title>Testar modelo 3D</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    #t3d { display: flex; flex-direction: column; gap: 14px; align-items: center; padding: calc(env(safe-area-inset-top) + 16px) 16px 32px; max-width: 480px; margin: 0 auto; }
+    #t3d h1 { font-size: 26px; text-align: center; }
+    #t3d p { text-align: center; }
+    #palco { position: relative; width: 100%; height: 56dvh; min-height: 340px; border-radius: 28px; overflow: hidden; border: 3px solid #0006; }
+    #palco.perfil { background: linear-gradient(160deg, #3355b0, #6a3fb0); }
+    #palco.segredo { background: radial-gradient(circle at 50% 28%, #fff7 0, transparent 36%), radial-gradient(circle at 50% 28%, #ffa42b 20%, #ff6a08 75%); }
+    model-viewer { width: 100%; height: calc(100% - 90px); --poster-color: transparent; }
+    #nome { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; min-width: 200px; pointer-events: none; }
+    .botoes { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    #t3d .btn { width: auto; }
+  </style>
+</head>
+<body>
+  <main id="t3d" class="hub">
+    <h1>Testar um modelo 3D</h1>
+    <p>Escolhe um ficheiro <b>.glb</b>. Fica só no teu telemóvel: não é enviado e o jogo não muda.</p>
+    <label class="btn ouro">📦 Escolher ficheiro GLB<input type="file" id="ficheiro" hidden></label>
+    <div id="palco" class="perfil">
+      <model-viewer id="modelo" camera-controls disable-zoom auto-rotate auto-rotate-delay="0" rotation-per-second="30deg" autoplay shadow-intensity="1" environment-image="neutral" exposure="1.1" touch-action="pan-y" interaction-prompt="none" alt="O teu modelo 3D"></model-viewer>
+      <div id="nome" class="placa">Paulo</div>
+    </div>
+    <p id="info" role="status">Arrasta o dedo sobre o modelo para o rodar.</p>
+    <div class="botoes">
+      <button class="btn fantasma" id="fundo">Ver no ecrã do segredo</button>
+      <button class="btn fantasma" id="rodar">Parar de rodar</button>
+    </div>
+    <a class="ligacao" href="./">Voltar à Jogatana</a>
+  </main>
+  <script type="module" src="vendor/model-viewer.min.js"></script>
+  <script type="module" src="testar3d.js"></script>
+</body>
+</html>

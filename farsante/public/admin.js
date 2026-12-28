@@ -170,7 +170,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         const img = (src, cls = '') => `<img class="${cls}" src="${esc(src)}" alt="">`;
         const grupo = (titulo, nota, cartas) => `<b>${titulo}</b><p class="nota">${nota}</p><div class="itens-admin">${cartas}</div>`;
         const de = (tipo) => ITENS.filter((i) => i.tipo === tipo);
-        return grupo('Bonecos', 'Corpo inteiro, com fundo transparente.', Object.keys(BONECOS_ORIGEM).map((k) => {
+        return `<a class="ligacao" href="testar3d.html">🧊 Testar um modelo 3D (GLB)</a>` + grupo('Bonecos', 'Corpo inteiro, com fundo transparente.', Object.keys(BONECOS_ORIGEM).map((k) => {
           const id = k.slice(7);
           return carta(k, ITEM[id]?.nome ?? `Boneco ${id}`, img(r.capas?.[k] ?? BONECOS_ORIGEM[k], 'am-boneco'));
         }).join(''))
