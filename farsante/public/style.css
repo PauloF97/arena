@@ -648,3 +648,51 @@ button.jogo.com-foto:active { box-shadow: none; }
 .chamada { display: flex; align-items: center; gap: 8px; width: 100%; padding: 12px; border-radius: 22px; background: #1d1538; border: 3px solid var(--ouro); flex: none; }
 .chamada span { flex: 1; min-width: 0; line-height: 1.3; }
 .bolha { display: inline-block; min-width: 24px; padding: 0 6px; border-radius: 20px; background: #e8365d; color: #fff; }
+
+/* grelha do inventário (ao estilo da Steam) */
+.casas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.casa { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; min-width: 0; aspect-ratio: 4 / 5; padding: 4px 3px; border-radius: 12px; border: 2px solid var(--r, #ffffff40); background: linear-gradient(180deg, #1d1538 45%, color-mix(in srgb, var(--r, #6a5a9a) 35%, #1d1538)); overflow: hidden; content-visibility: auto; contain-intrinsic-size: 100px; }
+.casa:disabled { opacity: 1; cursor: default; }
+.casa .pv { flex: 1; height: auto; min-height: 0; }
+.casa .pv img { max-height: 100%; max-width: 100%; }
+.casa .pv-moldura { width: 52px; height: 52px; }
+.casa .pv-moldura img { max-height: none; max-width: none; height: 96px; width: 100%; }
+.casa .pv-cortina { width: 38px; height: 54px; }
+.casa .pv-titulo { font-size: 10px; padding: 3px 5px; overflow-wrap: anywhere; }
+.casa .pv-festa { font-size: 32px; }
+.casa small { font-size: 11px; line-height: 1.1; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.casa .qtd { position: absolute; top: 3px; right: 3px; font-size: 11px; font-weight: 700; background: #fff; color: var(--tinta); border-radius: 10px; padding: 0 5px; }
+.casa em { position: absolute; top: 3px; left: 3px; font-style: normal; font-size: 9px; font-weight: 700; background: var(--ouro); color: #241b3a; border-radius: 8px; padding: 1px 4px; }
+.casa.falta .pv { opacity: .4; filter: grayscale(.8); }
+.casa.vazia { justify-content: center; border-style: dashed; background: #0003; font-size: 28px; }
+.inv-barra { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; width: 100%; flex: none; }
+.inv-barra input { grid-column: 1 / -1; min-height: 46px; border-radius: 23px; padding: 0 18px; background: #fff; color: var(--tinta); font-size: 16px; }
+.inv-barra select { min-width: 0; min-height: 40px; border-radius: 14px; padding: 0 6px; background: #1d1538; color: #fff; border: 2px solid #ffffff30; font: inherit; font-size: 13px; }
+.colecao { text-align: center; }
+.por-raridade { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.por-raridade span { display: flex; flex-direction: column; border-bottom: 3px solid var(--r); }
+.por-raridade small { color: var(--r); font-size: 12px; }
+/* janela de troca */
+.tabuleiro { width: 100%; padding: 10px; border-radius: 20px; background: #0004; border: 3px solid #ffffff20; flex: none; }
+.tabuleiro.on { border-color: var(--ouro); }
+.t-titulo { display: flex; justify-content: space-between; width: 100%; font-weight: 700; font-size: 17px; padding: 0 4px 8px; }
+.t-casas { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; width: 100%; }
+.t-lado { width: 100%; text-align: left; }
+.t-lado > small { display: block; padding: 4px 2px; font-weight: 700; }
+.troca-seta { text-align: center; font-size: 22px; line-height: 1; }
+/* amigos: estado e perfil */
+.bola { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #8b86a3; margin-right: 5px; }
+.bola.on { background: #35d07f; box-shadow: 0 0 8px #35d07f; }
+.amigos li b small { display: block; font-weight: 500; font-size: 12px; opacity: .85; }
+.amigos li.ver { padding: 0; }
+.amigos li.ver > button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 14px; text-align: left; }
+.amigos li.ver em { font-style: normal; font-size: 26px; opacity: .6; }
+/* interruptores */
+.opcoes-lista { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.linha-chave { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 16px; border-radius: 20px; background: var(--tinta); text-align: left; }
+.linha-chave span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.linha-chave small { font-size: 13px; opacity: .75; line-height: 1.3; }
+.linha-chave i { position: relative; width: 52px; height: 30px; border-radius: 15px; background: #ffffff30; flex: none; transition: background .2s; }
+.linha-chave i::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; transition: translate .2s; }
+.linha-chave.on i { background: #35d07f; }
+.linha-chave.on i::after { translate: 22px 0; }

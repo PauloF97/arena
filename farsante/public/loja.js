@@ -15,13 +15,13 @@ export function previa(item) {
   return `<span class="pv-festa">${item.imagem ? `<img class="festa-img" src="${item.imagem.replace(/"/g, '&quot;')}" alt="">` : item.emoji}</span>`;
 }
 
-export function criarLoja({ fotoCaixa, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas }) {
+export function criarLoja({ E, fotoCaixa, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas }) {
   let loja = null, aAbrir = false;
 
   const aplicar = (r) => { if (r.erro) { aviso(r.erro); return false; } if (r.conta) definir(r.conta); return true; };
   const redesenhar = (n) => { const y = scrollY; ir(n); scrollTo(0, y); };
 
-  const mercado = criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa });
+  const mercado = criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa });
 
   // a imagem escolhida no painel, ou o baú desenhado
   const desenhoCaixa = (id) => (fotoCaixa(id) ? `<img class="bau-foto" src="${fotoCaixa(id).replace(/"/g, '&quot;')}" alt="${CAIXAS[id].nome}">` : '<span class="bau"><i></i></span>');
@@ -98,5 +98,5 @@ export function criarLoja({ fotoCaixa, $, ecra, ir, aviso, confirmar, botao, api
     },
   };
   Object.assign(ECRAS, mercado.ECRAS); Object.assign(ACOES, mercado.ACOES);
-  return { ECRAS, ACOES, aplicar, resumoPerfil: mercado.resumoPerfil, esquecer: mercado.esquecer, vendedor: () => loja?.vendedor };
+  return { ECRAS, ACOES, aplicar, resumoPerfil: mercado.resumoPerfil, abrirTroca: mercado.abrirTroca, voltarTroca: mercado.voltarTroca, esquecer: mercado.esquecer, vendedor: () => loja?.vendedor };
 }

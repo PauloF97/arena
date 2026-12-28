@@ -93,6 +93,7 @@ const AJUSTES = {
   cat: (f) => recortar(f, { largura: 390, altura: 330, caixaL: 384, caixaA: 324 }),
   baralho: (f) => recortar(f, { largura: 256, altura: 256, caixaL: 248, caixaA: 248 }),
   cartao: (f) => ajustarFoto(f, 720, 900, true),
+  notificacao: (f) => ajustarFoto(f, 192, 192, true),
   mao: (f) => recortar(f, { largura: 200, altura: 200, caixaL: 196, caixaA: 196 }),
   pack: (f) => ajustarFoto(f, 600, 360, false),
   cortina: async (f) => {
@@ -217,6 +218,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       + grupo('Baralhos', 'Substituem o emoji. Com fundo transparente.', r.baralhos.map((b) => cartao(`baralho-${b.id}`, `${b.nome} (${JOGO[b.jogo]})`, null, b.emoji)).join(''))
       + grupo('Packs da loja', 'Imagem ao largo no cimo de cada pack.', PACKS.map((p) => cartao(`pack-${p.id}`, r.packs?.find((x) => x.id === p.id)?.nome ?? p.nome, null, '📦')).join(''))
       + grupo('Cartão de partilha', 'O fundo da imagem que se partilha no fim dos jogos. Imagem ao alto.', cartao('cartao', 'Fundo do cartão', null, '🖼️'))
+      + grupo('Ícone das notificações', 'Quadrado. Aparece nas notificações do telemóvel.', cartao('notificacao', 'Ícone', 'img/icon-192.png'))
       + grupo('Mão do gesto', 'A mão que mostra como deslizar. Com fundo transparente.', cartao('mao', 'Mão', 'img/mao.svg'));
   }
 

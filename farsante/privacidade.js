@@ -1,0 +1,9 @@
+// O que cada pessoa escolheu mostrar e receber. Sem escolha, vale o valor daqui.
+export const PRIVACIDADE = { inventario: true, online: true, soAmigos: false, pedidos: true, n_convites: true, n_amigos: true, n_trocas: true };
+export const privacidade = (dados) => ({ ...PRIVACIDADE, ...dados?.priv });
+// há sinal da aplicação aberta há menos de 2 minutos e meio
+export const ONLINE_MS = 150_000;
+export function presenca(dados, agora = Date.now()) {
+  if (!privacidade(dados).online || !dados?.online) return { online: false, ha: null };
+  return { online: agora - dados.online < ONLINE_MS, ha: Math.max(0, Math.round((agora - dados.online) / 60_000)) };
+}

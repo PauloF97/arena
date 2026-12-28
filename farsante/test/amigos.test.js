@@ -73,3 +73,28 @@ test('todos os pedidos têm nomes que o servidor encaminha (só minúsculas)', (
   const contas = criarContas(emMemoria(), email);
   for (const op of ['amigos', 'amigopedir', 'amigoresponder', 'amigoremover', 'convitesala', 'convitefechar', 'amigoligacao']) assert.ok(contas.existe(op) && /^[a-z]+$/.test(op), op);
 });
+
+test('estado online, inventário do amigo e privacidade', async () => {
+  const { armazem, api, criar } = montar(), ana = await criar('ana'), rui = await criar('rui'), zeca = await criar('zeca');
+  await api('amigopedir', { sessao: ana.sessao, codigo: rui.codigo });
+  await api('amigoresponder', { sessao: rui.sessao, codigo: ana.codigo, aceito: true });
+  const c = await armazem.porId(rui.id);
+  await armazem.gravarDados(rui.id, { ...c.dados, inv: ['b-rei', 'm-fogo'], troc: { 'b-rei': 2 }, fixo: ['m-fogo'] }, c.versao);
+  const ver = async () => (await api('amigos', { sessao: ana.sessao })).amigos[0];
+  assert.equal((await ver()).online, false);
+  await api('presente', { sessao: rui.sessao });
+  assert.equal((await ver()).online, true);
+  let a = (await api('amigover', { sessao: ana.sessao, codigo: rui.codigo })).amigo;
+  assert.deepEqual(a.itens, [{ id: 'b-rei', troc: 2 }, { id: 'm-fogo', troc: 0 }]);
+  assert.ok(!('moedas' in a) && !JSON.stringify(a).includes('@'));
+  // só amigos veem
+  assert.ok((await api('amigover', { sessao: zeca.sessao, codigo: rui.codigo })).erro);
+  const r = await api('definicoes', { sessao: rui.sessao, priv: { inventario: false, online: false, pedidos: false, soAmigos: true, admin: true, n_trocas: 'não' } });
+  assert.deepEqual([r.conta.priv.inventario, r.conta.priv.n_trocas, 'admin' in r.conta.priv], [false, true, false]);
+  a = (await api('amigover', { sessao: ana.sessao, codigo: rui.codigo })).amigo;
+  assert.equal(a.itens, null);
+  assert.deepEqual([(await ver()).online, (await ver()).ha], [false, null]);
+  assert.match((await api('amigopedir', { sessao: zeca.sessao, codigo: rui.codigo })).erro, /não está a aceitar/);
+  assert.match((await api('propor', { sessao: zeca.sessao, para: rui.codigo, dou: ['b-rei'], quero: ['m-fogo'] })).erro, /só aceita trocas de amigos/);
+  assert.match((await api('propor', { sessao: ana.sessao, para: 'FFFFFFFF', dou: ['b-rei'], quero: ['m-fogo'] })).erro, /Não há ninguém/);
+});

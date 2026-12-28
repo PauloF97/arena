@@ -1,12 +1,16 @@
 // Inventário, mercado, trocas e o perfil completo. Tudo em moedas; o servidor é que decide.
 import { ITENS, ITEM, TIPOS, RARIDADES, VENDA, PRECOS, TAXA, PACKS, CONQUISTAS, MAX_FAVORITOS, nivel, xpDoNivel } from './catalogo.js';
+import { filtroNovo, filtrar, grelha, barra, ligarBarra, casa } from './inventario.js';
 
 const NOMES_JOGOS = { farsante: 'Farsante', testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Mais Provável' };
+const MAX_LADO = 6;
 const copias = (c, id) => (c.troc[id] ?? 0) + (c.fixo.includes(id) ? 1 : 0);
 export const abasLoja = (on) => `<div class="abas">${[['loja', 'Packs'], ['mercado', 'Mercado'], ['trocas', 'Trocas']].map(([v, n]) => `<button class="${on === v ? 'on' : ''}" data-a="irLoja" data-v="${v}">${n}</button>`).join('')}</div>`;
 
-export function criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa }) {
-  let dados = null, filtro = 'boneco', tipoMercado = '', troca = { dou: null, tipo: 'boneco' };
+export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa }) {
+  let dados = null, tipoMercado = '', troca = null;
+  const inv = filtroNovo(), filtroTroca = filtroNovo();
+  let faltam = false, soTrocaveis = false;
   const esc = (s) => String(s).replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
   const redesenhar = (n) => { const y = scrollY; ir(n); scrollTo(0, y); };
   const fecharFolha = () => { $('#folha').innerHTML = ''; document.body.classList.remove('preso'); };
@@ -35,10 +39,11 @@ export function criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta,
 
   function folhaItem(id) {
     const c = conta(), i = ITEM[id], usa = c.eq[i.tipo] === id, troc = c.troc[id] ?? 0, [min, max] = PRECOS[i.r];
+    if (!c.inv.includes(id)) return folha(`<div class="item grande r-${i.r}"><em>${RARIDADES[i.r]}</em><div class="pv">${previa(i)}</div></div><h2>${i.nome}</h2><p>${TIPOS[i.tipo]} · ainda não tens</p><p class="nota">${origem(i)}</p>`);
     folha(`<div class="item grande r-${i.r}"><em>${RARIDADES[i.r]}</em><div class="pv">${previa(i)}</div></div><h2>${i.nome}</h2>
-      <p>${copias(c, id) > 1 ? `Tens ${copias(c, id)}` : 'Tens 1'}${c.fixo.includes(id) && troc ? ` · ${troc} para vender ou trocar` : ''}</p>
+      <p>${TIPOS[i.tipo]} · ${copias(c, id) > 1 ? `tens ${copias(c, id)}` : 'tens 1'}${c.fixo.includes(id) && troc ? ` · ${troc} para vender ou trocar` : ''}</p>
       ${botao('equipar', usa ? 'Tirar' : 'Usar', 'ouro', `data-tipo="${i.tipo}" ${usa ? '' : `data-id="${id}"`}`)}
-      ${botao('favorito', c.favoritos.includes(id) ? '★ Tirar dos favoritos' : '☆ Pôr nos favoritos', 'fantasma', `data-id="${id}"`)}
+      ${botao('favorito', c.favoritos.includes(id) ? '★ Tirar da montra' : '☆ Pôr na montra', 'fantasma', `data-id="${id}"`)}
       ${troc ? `<div class="pilula nome"><input id="preco" type="number" inputmode="numeric" min="${min}" max="${max}" placeholder="Preço (${min} a ${max})" aria-label="Preço"><button class="ligacao" data-a="anunciar" data-id="${id}">Pôr à venda</button></div>
         <p class="nota">No mercado recebes o preço menos ${TAXA * 100}% de taxa.</p>
         ${botao('proporTroca', 'Trocar com um amigo', 'claro', `data-id="${id}"`)}
@@ -46,16 +51,75 @@ export function criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta,
     : `<p class="nota">${i.pack ? 'Os itens dos packs não se vendem nem trocam.' : 'Esta cópia não se pode vender nem trocar. As próximas que te saírem sim.'}</p>`}`);
   }
 
-  const lista = (id) => Object.entries(TIPOS).map(([v, n]) => `<button class="${id.on === v ? 'on' : ''}" data-a="${id.a}" data-v="${v}">${n}</button>`).join('');
+  // o meu inventário
+  function grelhaMinha() {
+    const c = conta();
+    const todos = ITENS.filter((i) => (faltam ? !c.inv.includes(i.id) : c.inv.includes(i.id) && (!soTrocaveis || c.troc[i.id])))
+      .map((item) => ({ item, n: copias(c, item.id), falta: faltam, marca: c.eq[item.tipo] === item.id ? '✓ em uso' : c.troc[item.id] ? '⇄' : '' }));
+    return grelha(previa, filtrar(todos, inv), ({ item }) => `data-a="item" data-id="${item.id}"`, faltam ? 'Não te falta nada com estes filtros.' : 'Nada aqui. Abre caixas para ganhar itens.');
+  }
+  const redesenharMinha = () => { $('#grelha').innerHTML = grelhaMinha(); };
+
+  // ---------- janela de troca ----------
+  const contar = (l) => l.reduce((m, id) => m.set(id, (m.get(id) ?? 0) + 1), new Map());
+  // o que dá para pôr de cada lado, já sem o que está escolhido
+  function disponiveis() {
+    const c = conta(), meu = troca.lado === 'dou', escolhidos = contar(troca[troca.lado]), outro = troca[meu ? 'quero' : 'dou'];
+    const tem = troca.deles ? contar(troca.deles.flatMap((x) => Array(x.troc).fill(x.id))) : null;
+    const base = meu ? ITENS.filter((i) => c.troc[i.id]).map((item) => ({ item, n: c.troc[item.id] }))
+      : tem ? [...tem].filter(([id]) => ITEM[id]).map(([id, n]) => ({ item: ITEM[id], n }))
+        : ITENS.filter((i) => i.caixa).map((item) => ({ item, n: MAX_LADO }));
+    return base.filter((x) => x.item.caixa && !outro.includes(x.item.id)).map((x) => ({ ...x, n: x.n - (escolhidos.get(x.item.id) ?? 0) })).filter((x) => x.n > 0)
+      .map((x) => ({ ...x, marca: meu ? (tem && !tem.has(x.item.id) ? 'falta-lhe' : '') : (c.inv.includes(x.item.id) ? '' : 'falta-te'), semConta: !meu && !tem }));
+  }
+  const grelhaTroca = () => grelha(previa, filtrar(disponiveis(), filtroTroca).map((x) => (x.semConta ? { ...x, n: 1 } : x)), ({ item }) => `data-a="trocaPor" data-id="${item.id}"`,
+    troca.lado === 'dou' ? 'Não tens itens que dê para trocar. Só os repetidos e os saídos em caixas.' : `${troca.nome ?? 'O teu amigo'} não tem itens para trocar com estes filtros.`);
+  const tabuleiro = (lado, titulo) => `<div class="tabuleiro ${troca.lado === lado ? 'on' : ''}"><button class="t-titulo" data-a="trocaLado" data-v="${lado}">${titulo} <b>${troca[lado].length}/${MAX_LADO}</b></button>
+    <div class="t-casas">${troca[lado].map((id, k) => casa(previa, { item: ITEM[id] }, `data-a="trocaTira" data-lado="${lado}" data-k="${k}"`)).join('')}${troca[lado].length < MAX_LADO ? `<button class="casa vazia" data-a="trocaLado" data-v="${lado}" aria-label="Juntar item">＋</button>` : ''}</div></div>`;
+
+  // abre a janela de troca; o que não vier fica vazio
+  function abrirTroca(novo) {
+    troca = { para: '', nome: null, dou: [], quero: [], deles: null, contra: null, lado: 'dou', volta: 'armario', ...novo };
+    Object.assign(filtroTroca, filtroNovo());
+    ir('propor');
+  }
+  async function verAmigos() {
+    const r = await api('amigos');
+    if (!r.erro && troca) { troca.amigos = r.amigos; if (!troca.nome) redesenhar('propor'); }
+  }
+  async function escolherAmigo(codigo) {
+    const r = await api('amigover', { codigo });
+    if (r.erro) return aviso(r.erro);
+    if (!troca) return;
+    Object.assign(troca, { para: codigo, nome: r.amigo.nome, deles: r.amigo.itens });
+    redesenhar('propor');
+  }
 
   const ECRAS = {
     armario() {
-      const c = conta();
-      const itens = ITENS.filter((i) => i.tipo === filtro).map((i) => (c.inv.includes(i.id)
-        ? cartaoItem(i, c, `<button class="mini ${c.eq[i.tipo] === i.id ? 'on' : ''}" data-a="item" data-id="${i.id}">${c.eq[i.tipo] === i.id ? 'Em uso ✓' : 'Ver'}</button>`)
-        : cartaoItem(i, c, `<small>${origem(i)}</small>`, 'falta'))).join('');
-      ecra(null, 'hub', `${cabecalho('Inventário', moedas())}<p class="centro">Coleção: <b>${ITENS.filter((i) => c.inv.includes(i.id)).length} de ${ITENS.length}</b></p>
-        <div class="filtros">${lista({ a: 'filtro', on: filtro })}</div><div class="itens">${itens}</div>`);
+      const c = conta(), meus = ITENS.filter((i) => c.inv.includes(i.id)), n = nivel(c.xp);
+      ecra(null, 'hub', `${cabecalho('Inventário', moedas())}
+        <div class="painel colecao"><b>Nível ${n} · ${meus.length} de ${ITENS.length} itens</b><span class="barra"><i style="width:${(100 * meus.length) / ITENS.length}%"></i></span>
+          <div class="por-raridade">${Object.entries(RARIDADES).map(([r, nome]) => `<span class="r-${r}"><b>${meus.filter((i) => i.r === r).length}</b><small>${nome}</small></span>`).join('')}</div></div>
+        ${barra(inv)}
+        <div class="filtros"><button class="${!faltam && !soTrocaveis ? 'on' : ''}" data-a="invVer" data-v="">Os meus</button><button class="${soTrocaveis ? 'on' : ''}" data-a="invVer" data-v="troca">Para trocar ⇄</button><button class="${faltam ? 'on' : ''}" data-a="invVer" data-v="faltam">Que me faltam</button></div>
+        <div id="grelha">${grelhaMinha()}</div>
+        ${botao('trocaNova', 'Propor uma troca', 'claro')}`);
+      ligarBarra(inv, redesenharMinha);
+    },
+    propor() {
+      if (!troca) return ECRAS.armario();
+      const quem = troca.nome ? esc(troca.nome) : 'o teu amigo';
+      ecra(null, 'hub', `${cabecalho(troca.contra ? 'Contraproposta' : 'Troca', moedas())}
+        ${troca.nome ? `<p class="centro">Troca com <b>${quem}</b>${troca.contra ? '' : ' · <button class="ligacao" data-a="trocaOutro">mudar</button>'}${troca.deles ? '' : '<br><small>O inventário é privado: escolhe o que gostavas de receber.</small>'}</p>`
+    : `${troca.amigos?.length ? `<div class="filtros">${troca.amigos.map((a) => `<button data-a="trocaAmigo" data-v="${a.codigo}">${a.online ? '<i class="bola on"></i>' : ''}${esc(a.nome)}</button>`).join('')}</div>` : ''}
+          <input class="campo" id="codigoTroca" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Ou o código de jogador" value="${esc(troca.para)}">`}
+        ${tabuleiro('dou', 'Dás')}<p class="troca-seta">⇅</p>${tabuleiro('quero', 'Recebes')}
+        <h2 class="centro">${troca.lado === 'dou' ? 'O teu inventário' : troca.deles ? `Inventário de ${quem}` : 'Todos os itens'}</h2>
+        ${barra(filtroTroca)}<div id="grelha">${grelhaTroca()}</div>
+        <footer class="fixo">${botao('enviarTroca', troca.contra ? 'Enviar contraproposta' : 'Enviar proposta', 'claro', troca.dou.length && troca.quero.length ? '' : 'disabled')}</footer>`);
+      ligarBarra(filtroTroca, () => { $('#grelha').innerHTML = grelhaTroca(); });
+      $('#codigoTroca')?.addEventListener('input', (e) => (troca.para = e.target.value));
     },
     mercado() {
       const c = conta();
@@ -71,25 +135,17 @@ export function criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta,
     trocas() {
       const c = conta();
       if (!dados) carregar('trocas');
-      const linha = (t) => `<div class="painel troca"><b>${t.minha ? `Para o código ${t.para}` : `${esc(t.nome)} quer trocar`}</b>
-        <div class="lados"><figure>${previa(ITEM[t.minha ? t.dou : t.quero])}<figcaption>Dás: <b>${ITEM[t.minha ? t.dou : t.quero].nome}</b></figcaption></figure><span>⇄</span><figure>${previa(ITEM[t.minha ? t.quero : t.dou])}<figcaption>Recebes: <b>${ITEM[t.minha ? t.quero : t.dou].nome}</b></figcaption></figure></div>
-        ${t.minha ? `<button class="mini" data-a="recusar" data-v="${t.id}">Cancelar</button>` : `<div class="linha duas"><button class="mini ouro" data-a="aceitar" data-v="${t.id}" ${c.troc[t.quero] ? '' : 'disabled'}>${c.troc[t.quero] ? 'Aceitar' : 'Não tens para dar'}</button><button class="mini" data-a="recusar" data-v="${t.id}">Recusar</button></div>`}</div>`;
-      const trocas = (dados?.trocas ?? []).filter((t) => ITEM[t.dou] && ITEM[t.quero]).map(linha).join('');
+      const lado = (titulo, ids) => `<div class="t-lado"><small>${titulo}</small><div class="t-casas">${ids.filter((id) => ITEM[id]).map((id) => casa(previa, { item: ITEM[id] }, `data-a="item" data-id="${id}"`)).join('')}</div></div>`;
+      const podeDar = (ids) => [...contar(ids)].every(([id, n]) => (c.troc[id] ?? 0) >= n);
+      const carta = (t) => `<div class="painel troca"><b>${t.minha ? `Para ${esc(t.paraNome ?? `o código ${t.para}`)}` : `${esc(t.nome)} quer trocar`}</b>
+        ${lado('Dás', t.minha ? t.dou : t.quero)}<p class="troca-seta">⇅</p>${lado('Recebes', t.minha ? t.quero : t.dou)}
+        ${t.minha ? `<button class="mini" data-a="recusar" data-v="${t.id}">Cancelar proposta</button>` : `<div class="linha"><button class="mini ouro" data-a="aceitar" data-v="${t.id}" ${podeDar(t.quero) ? '' : 'disabled'}>${podeDar(t.quero) ? 'Aceitar' : 'Não tens para dar'}</button><button class="mini" data-a="contraTroca" data-v="${t.id}">Contraproposta</button><button class="mini" data-a="recusar" data-v="${t.id}">Recusar</button></div>`}</div>`;
+      const todas = dados?.trocas ?? [], recebidas = todas.filter((t) => !t.minha), enviadas = todas.filter((t) => t.minha);
       ecra(null, 'hub com-nav', `${cabecalho('Trocas', moedas())}${abasLoja('trocas')}
-        <div class="painel centro"><small>O teu código de jogador</small><b class="codigo">${c.codigo}</b><button class="mini" data-a="copiarCodigo">Copiar</button><small>Dá-o a um amigo para ele te propor uma troca.</small></div>
-        ${!dados ? '<p class="centro">A abrir…</p>' : trocas || '<p class="centro">Não há propostas. Para propor uma, abre um item no inventário.</p>'}
-        ${botao('armario', 'Propor uma troca', 'claro')}${nav('loja')}`);
-    },
-    propor() {
-      const c = conta(), dou = ITEM[troca.dou];
-      if (!dou) return ECRAS.armario();
-      const opcoes = ITENS.filter((i) => i.caixa && i.tipo === troca.tipo && i.id !== dou.id)
-        .map((i) => cartaoItem(i, c, `<button class="mini ${troca.quero === i.id ? 'on' : ''}" data-a="querer" data-id="${i.id}">${troca.quero === i.id ? 'Escolhido ✓' : 'Quero este'}</button>`)).join('');
-      ecra(null, 'hub', `${cabecalho('Propor troca', moedas())}<p class="centro">Dás: <b>${dou.nome}</b></p>
-        <input class="campo" id="codigoAmigo" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Código do amigo" value="${esc(troca.para ?? '')}">
-        <p class="centro">O que queres receber?</p><div class="filtros">${lista({ a: 'filtroTroca', on: troca.tipo })}</div><div class="itens">${opcoes}</div>
-        <footer class="fixo">${botao('enviarTroca', 'Enviar proposta', 'claro', troca.quero ? '' : 'disabled')}</footer>`);
-      $('#codigoAmigo').addEventListener('input', (e) => (troca.para = e.target.value));
+        ${botao('trocaNova', 'Nova troca', 'claro')}
+        ${!dados ? '<p class="centro">A abrir…</p>' : `${recebidas.length ? `<h2 class="centro">Recebidas (${recebidas.length})</h2>${recebidas.map(carta).join('')}` : ''}${enviadas.length ? `<h2 class="centro">Enviadas (${enviadas.length})</h2>${enviadas.map(carta).join('')}` : ''}${todas.length ? '' : '<p class="centro">Não há trocas à espera.</p>'}`}
+        <div class="painel centro"><small>O teu código de jogador</small><b class="codigo">${c.codigo}</b><button class="mini" data-a="copiarCodigo">Copiar</button></div>
+        ${nav('loja')}`);
     },
   };
 
@@ -97,7 +153,7 @@ export function criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta,
     irLoja: (d) => { if (d.v !== 'loja') dados = null; ir(d.v); },
     item: (d) => folhaItem(d.id),
     fecharItem: fecharFolha,
-    filtro: (d) => { filtro = d.v; redesenhar('armario'); },
+    invVer: (d) => { faltam = d.v === 'faltam'; soTrocaveis = d.v === 'troca'; redesenhar('armario'); },
     filtroMercado: (d) => { tipoMercado = d.v; redesenhar('mercado'); },
     equipar: async (d) => { await pedir('equipar', { tipo: d.tipo, id: d.id ?? null }, 'armario'); },
     favorito: async (d) => { await pedir('favorito', { id: d.id }, 'armario'); if (conta().inv.includes(d.id)) folhaItem(d.id); },
@@ -115,10 +171,29 @@ export function criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta,
     comprarAnuncio: async (d) => {
       if (await confirmar(`Comprar "${ITEM[d.item].nome}" por ${d.preco} moedas?`)) await pedir('comprar', { anuncio: d.v }, 'mercado', 'É teu!');
     },
-    proporTroca: (d) => { fecharFolha(); troca = { dou: d.id, tipo: ITEM[d.id].tipo, quero: null, para: troca.para }; ir('propor'); },
-    filtroTroca: (d) => { troca.tipo = d.v; redesenhar('propor'); },
-    querer: (d) => { troca.quero = d.id; redesenhar('propor'); },
-    enviarTroca: async () => { dados = null; await pedir('propor', { para: troca.para, dou: troca.dou, quero: troca.quero }, 'trocas', 'Proposta enviada.'); },
+    proporTroca: (d) => { fecharFolha(); abrirTroca({ dou: [d.id], lado: 'quero' }); verAmigos(); },
+    trocaNova: () => { abrirTroca({ volta: E.ecra === 'trocas' ? 'trocas' : 'armario' }); verAmigos(); },
+    trocaAmigo: (d) => escolherAmigo(d.v),
+    trocaOutro: () => { Object.assign(troca, { para: '', nome: null, deles: null, quero: [] }); redesenhar('propor'); verAmigos(); },
+    trocaLado: (d) => { troca.lado = d.v; redesenhar('propor'); },
+    trocaPor: (d) => { if (troca[troca.lado].length >= MAX_LADO) return aviso(`No máximo ${MAX_LADO} itens de cada lado.`); troca[troca.lado].push(d.id); redesenhar('propor'); },
+    trocaTira: (d) => { troca[d.lado].splice(Number(d.k), 1); troca.lado = d.lado; redesenhar('propor'); },
+    contraTroca: async (d) => {
+      const t = dados?.trocas.find((x) => x.id === d.v);
+      if (!t) return;
+      // os itens que a outra pessoa pôs na proposta contam como dela
+      const r = await api('amigover', { codigo: t.codigo });
+      const deles = r.amigo?.itens ? [...r.amigo.itens, ...t.dou.map((id) => ({ id, troc: 1 }))] : null;
+      const meus = contar([]);
+      const dou = t.quero.filter((id) => { meus.set(id, (meus.get(id) ?? 0) + 1); return meus.get(id) <= (conta().troc[id] ?? 0); });
+      abrirTroca({ para: t.codigo, nome: t.nome, deles, contra: t.id, dou, quero: [...t.dou], volta: 'trocas' });
+    },
+    enviarTroca: async () => {
+      const nomes = (l) => l.map((id) => ITEM[id].nome).join(', ');
+      if (!(await confirmar(`Dás: ${nomes(troca.dou)}. Recebes: ${nomes(troca.quero)}. Enviar?`))) return;
+      dados = null;
+      await pedir('propor', { para: troca.para, dou: troca.dou, quero: troca.quero, contra: troca.contra }, 'trocas', 'Proposta enviada.');
+    },
     aceitar: async (d) => { if (await confirmar('Aceitar esta troca?')) await pedir('aceitar', { troca: d.v }, 'trocas', 'Troca feita!'); },
     recusar: async (d) => { await pedir('recusar', { troca: d.v }, 'trocas'); },
     copiarCodigo: async () => { try { await navigator.clipboard.writeText(conta().codigo); aviso('Código copiado.'); } catch { aviso(conta().codigo); } },
@@ -138,5 +213,5 @@ export function criarMercado({ $, ecra, ir, aviso, confirmar, botao, api, conta,
       <h2 class="centro">Conquistas ${feitas}/${CONQUISTAS.length}</h2><div class="conquistas">${CONQUISTAS.map((q) => { const v = Math.min(q.conta(c), q.meta); return `<div class="${v >= q.meta ? 'feita' : ''}"><i>${q.emoji}</i><b>${q.nome}</b><small>${q.texto}</small><span class="barra"><i style="width:${(100 * v) / q.meta}%"></i></span></div>`; }).join('')}</div>`;
   }
 
-  return { ECRAS, ACOES, resumoPerfil, esquecer: () => { dados = null; } };
+  return { ECRAS, ACOES, resumoPerfil, abrirTroca, voltarTroca: () => troca?.volta ?? 'armario', esquecer: () => { dados = null; troca = null; } };
 }

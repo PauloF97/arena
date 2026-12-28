@@ -2,13 +2,15 @@
 // Na conta: d.amigos = [ids], d.pedidos = [ids de quem pediu], d.convites = [convites para salas].
 import * as eco from './economia.js';
 import { codigoDe } from './mercado.js';
+import { privacidade, presenca, PRIVACIDADE } from './privacidade.js';
+import { ITEM, nivel } from './public/catalogo.js';
 
 export const MAX_AMIGOS = 50, MAX_PEDIDOS = 30, CONVITE_MS = 15 * 60_000;
 export const PREMIOS_CONVITE = 10, PREMIOS_CONVITE_DIA = 2;
 const erro = (msg) => ({ erro: msg });
 const limparCodigo = (x) => String(x ?? '').trim().toUpperCase();
 
-export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico }) {
+export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico, notificar = () => {} }) {
   const MUITAS = erro('Muitas tentativas. Espera um pouco.');
   const SEM = erro('Volta a entrar na tua conta.');
 
@@ -28,7 +30,8 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
     const agora = Date.now();
     return {
       conta: publico(c), codigo: codigoDe(id),
-      amigos: amigos.map(cartao).sort((x, y) => x.nome.localeCompare(y.nome, 'pt')),
+      // quem está online primeiro
+      amigos: amigos.map((x) => ({ ...cartao(x), ...presenca(x.dados, agora) })).sort((x, y) => y.online - x.online || x.nome.localeCompare(y.nome, 'pt')),
       pedidos: pedidos.map(cartao),
       convites: (d.convites ?? []).filter((x) => agora - x.quando < CONVITE_MS).map(({ de, nome, sala }) => ({ de, nome, sala })),
       trazidos: d.trazidos ?? 0,
@@ -42,11 +45,15 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
     if (meus.includes(alvo.id)) return erro('Já são amigos.');
     if (meus.length >= MAX_AMIGOS) return erro(`Só podes ter ${MAX_AMIGOS} amigos.`);
     // se a outra pessoa já tinha pedido, ficam logo amigos
-    if ((eu.dados?.pedidos ?? []).includes(alvo.id)) { await juntar(eu.id, alvo.id); return { ok: true, amigos: true }; }
-    await mutar(alvo.id, (d) => { if ((d.pedidos ?? []).includes(eu.id) || (d.pedidos?.length ?? 0) >= MAX_PEDIDOS) return null; (d.pedidos ??= []).push(eu.id); return true; });
+    if ((eu.dados?.pedidos ?? []).includes(alvo.id)) { await juntar(eu.id, alvo.id); avisarAceite(eu, alvo.id); return { ok: true, amigos: true }; }
+    if (!privacidade(alvo.dados).pedidos) return erro('Essa pessoa não está a aceitar pedidos de amizade.');
+    const novo = await mutar(alvo.id, (d) => { if ((d.pedidos ?? []).includes(eu.id) || (d.pedidos?.length ?? 0) >= MAX_PEDIDOS) return null; (d.pedidos ??= []).push(eu.id); return true; });
+    // pedir, tirar e voltar a pedir não pode encher o telemóvel de ninguém
+    if (novo?.r && !(await demais(`pp|${eu.id}|${alvo.id}`, 2, 60 * 60_000))) notificar(alvo.id, 'amigos', { titulo: 'Pedido de amizade', corpo: `${eu.nome} quer ser teu amigo.`, abrir: 'amigos' });
     return { ok: true };
   }
 
+  const avisarAceite = (eu, outro) => notificar(outro, 'amigos', { titulo: 'Novo amigo', corpo: `Tu e ${eu.nome} já são amigos.`, abrir: 'amigos' });
   const comConta = (fn) => async (args, ip) => {
     const c = await utilizador(args.sessao);
     return c ? fn(c, args, ip) : SEM;
@@ -62,7 +69,7 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
     amigoresponder: comConta(async (c, { codigo, aceito }) => {
       const outro = await porCodigo(codigo);
       if (!outro || !(c.dados?.pedidos ?? []).includes(outro.id)) return erro('Esse pedido já não existe.');
-      if (aceito === true) await juntar(c.id, outro.id);
+      if (aceito === true) { await juntar(c.id, outro.id); avisarAceite(c, outro.id); }
       else await mutar(c.id, (d) => { d.pedidos = (d.pedidos ?? []).filter((x) => x !== outro.id); return true; });
       return vista(c.id);
     }),
@@ -81,7 +88,27 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
       if (!g?.estado.jogadores.some((j) => j.conta === c.id)) return erro('Essa sala já não existe.');
       const de = codigoDe(c.id);
       await mutar(outro.id, (d) => { d.convites = [...(d.convites ?? []).filter((x) => x.de !== de), { de, nome: c.nome, sala: String(sala), quando: Date.now() }].slice(-5); return true; });
+      if (!(await demais(`pc|${c.id}|${outro.id}`, 1, 60_000))) notificar(outro.id, 'convites', { titulo: `${c.nome} está a chamar-te`, corpo: `Entra na sala ${sala} para jogar.`, abrir: 'sala', sala: String(sala), validade: 900 });
       return { ok: true };
+    }),
+    // o perfil de um amigo: o inventário só se ele o deixar ver
+    amigover: comConta(async (c, { codigo }) => {
+      const outro = await porCodigo(codigo);
+      if (!outro || !(c.dados?.amigos ?? []).includes(outro.id) || !(outro.dados?.amigos ?? []).includes(c.id) || outro.dados.bloqueado) return erro('Já não são amigos.');
+      const d = eco.estado(structuredClone(outro.dados));
+      const itens = privacidade(d).inventario ? d.inv.filter((id) => Object.hasOwn(ITEM, id)).map((id) => ({ id, troc: d.troc[id] ?? 0 })) : null;
+      const favoritos = itens ? d.favoritos.filter((id) => d.inv.includes(id)) : [];
+      return { amigo: { ...cartao(outro), ...presenca(d), nivel: nivel(d.xp), itens, favoritos } };
+    }),
+    // sinal de que a aplicação está aberta
+    presente: comConta(async (c) => {
+      if (Date.now() - (c.dados?.online ?? 0) > 40_000) await mutar(c.id, (d) => { d.online = Date.now(); return true; });
+      return { ok: true };
+    }),
+    definicoes: comConta(async (c, { priv }) => {
+      const novas = Object.entries(priv && typeof priv === 'object' ? priv : {}).filter(([k, v]) => Object.hasOwn(PRIVACIDADE, k) && typeof v === 'boolean');
+      const m = await mutar(c.id, (d) => { d.priv = { ...d.priv, ...Object.fromEntries(novas) }; return true; });
+      return { conta: publico(m.c) };
     }),
     convitefechar: comConta(async (c, { de }) => {
       await mutar(c.id, (d) => { d.convites = (d.convites ?? []).filter((x) => x.de !== limparCodigo(de)); return true; });
@@ -120,7 +147,10 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
         d.premiosDia.n++; d.caixas.prata++;
         return true;
       });
-      if (pago) { await juntar(quem, id); gestao.contar('convite'); }
+      if (pago) {
+        await juntar(quem, id); gestao.contar('convite');
+        notificar(quem, 'amigos', { titulo: 'O teu amigo já joga!', corpo: `${c.nome} entrou pela tua ligação.`, abrir: 'amigos' });
+      }
       return { caixa: 'bronze' };
     },
     // conta apagada: sai das listas dos amigos

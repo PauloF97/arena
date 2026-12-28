@@ -55,7 +55,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     const r = await api('palavras');
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
   }
-  const HUB = ['hub', 'perfil', 'caixas', 'loja', 'armario', 'mercado', 'trocas'];
+  const HUB = ['hub', 'perfil', 'caixas', 'loja', 'mercado', 'trocas'];
   async function lerConfig() {
     const r = await api('config');
     if (r.erro || r.v === cfg.v) return;
@@ -81,10 +81,10 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     return `<button class="${id === atual ? 'on' : ''}" data-a="nav" data-v="${id}"><span>${ic}${marca}</span>${n}</button>`;
   }).join('')}</nav>`;
   const instalada = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-  const loja = criarLoja({ fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
+  const loja = criarLoja({ E, fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
 
   const amigos = criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api, cabecalho, definir, conta: () => (conta?.porAtivar ? null : conta),
-    aoMudar: () => { if (E.ecra === 'hub' && !$('#folha').innerHTML) { const y = scrollY; ir('hub'); scrollTo(0, y); } }, entrarNaSala: entrarPorConvite });
+    aoMudar: () => { if (E.ecra === 'hub' && !$('#folha').innerHTML) { const y = scrollY; ir('hub'); scrollTo(0, y); } }, entrarNaSala: entrarPorConvite, nomeTitulo, trocar: (t) => loja.abrirTroca(t) });
 
   const ECRAS = {
     ...loja.ECRAS,
@@ -174,6 +174,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}
         <button class="btn claro" data-a="amigos">👥 Amigos${conta.nAmigos ? ` (${conta.nAmigos})` : ''}${conta.nPedidos ? ` <span class="bolha">${conta.nPedidos}</span>` : ''}</button>
         ${loja.resumoPerfil(conta)}
+        ${botao('definicoes', '⚙️ Privacidade e notificações', 'fantasma')}
         <p class="centro nota">${esc(conta.email)}</p>
         ${conta.admin ? botao('admin', 'Painel de administração', 'ouro') : ''}
         ${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button>${nav('perfil')}`);
@@ -185,8 +186,9 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     privacidade() {
       ecra(null, 'hub texto', `${cabecalho('Privacidade')}
         <p><b>Responsável pelos dados:</b> ${esc(quemVende())}</p>
-        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais e só mostrar conteúdo para adultos a maiores de 18), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias, nível e conquistas, os anúncios e propostas de troca, e o último dia em que usaste a aplicação. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
-        <p>No mercado e nas trocas, os outros jogadores veem o teu nome de jogador e o item. Os teus amigos na aplicação veem o teu nome e o boneco; só fica teu amigo quem tu aceitares ou quem entrar pela tua ligação (e tu pela ligação de quem te convidou). Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
+        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais e só mostrar conteúdo para adultos a maiores de 18), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias, nível e conquistas, os anúncios e propostas de troca, o último dia e a última hora em que usaste a aplicação e as tuas escolhas de privacidade. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
+        <p>No mercado e nas trocas, os outros jogadores veem o teu nome de jogador e o item. Os teus amigos na aplicação veem o teu nome, o boneco, o nível, se estás online e o teu inventário (estes dois podes desligar em «Privacidade e notificações»); só fica teu amigo quem tu aceitares ou quem entrar pela tua ligação (e tu pela ligação de quem te convidou). Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
+        <p>Se ligares as notificações, guardamos o endereço que o teu telemóvel nos dá para as receber; passam, cifradas, pelo serviço de notificações do telemóvel (Google, Apple, Mozilla ou Microsoft). Desligam-se a qualquer momento.</p>
         <p>O email serve para entrar, ativar a conta, recuperar a palavra-passe e enviar avisos sobre a conta e as compras; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados e o servidor estão no Supabase (União Europeia) e o site na Hostinger.</p>
         <p>Guardamos estes dados enquanto a conta existir. Podes apagar a conta no teu perfil, a qualquer momento. Para não se perder nada numa avaria, fazemos cópias de segurança: uma conta apagada pode ficar nelas até 14 dias (mais nas cópias guardadas pelo responsável, que só servem para recuperar o serviço).</p>
@@ -262,7 +264,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     },
     gravarNome: async () => { if (loja.aplicar(await api('perfil', { nome: $('#nomePerfil').value }))) { aviso('Nome guardado.'); ir('perfil'); } },
     gravarData: async () => { if (loja.aplicar(await api('nascimento', { nasc: $('#nasc').value }))) { aviso('Data guardada.'); ir('perfil'); } },
-    terminarSessao: async () => { if (!(await confirmar('Terminar a sessão?'))) return; await api('sair'); definir(null); ir('hub'); },
+    terminarSessao: async () => { if (!(await confirmar('Terminar a sessão?'))) return; await amigos.desligarAparelho(); await api('sair'); definir(null); ir('hub'); },
     apagarConta: () => ir('apagar'),
     confirmarApagar: async () => { const r = await api('apagar', { pass: $('#passApagar').value }); if (r.erro) return aviso(r.erro); definir(null); aviso('Conta apagada.'); ir('hub'); },
   };
@@ -270,8 +272,9 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function pedirConta(para) { destino = para; aba = 'criar'; ir('conta'); }
   const voltar = () => {
     if (E.ecra === 'admin') { if (!painel?.voltar()) ir('perfil'); return; }
-    if (E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos') ir('perfil');
-    else if (E.ecra === 'propor') ir('armario');
+    if (E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos' || E.ecra === 'definicoes') ir('perfil');
+    else if (E.ecra === 'amigo') ir('amigos');
+    else if (E.ecra === 'propor') ir(loja.voltarTroca());
     else if (E.ecra === 'recuperar') { aba = 'entrar'; ir('conta'); }
     else if (E.ecra === 'privacidade' || E.ecra === 'termos') ir(E.antes && E.antes !== E.ecra && !['privacidade', 'termos'].includes(E.antes) ? E.antes : 'hub');
     else { destino = null; ir('hub'); }

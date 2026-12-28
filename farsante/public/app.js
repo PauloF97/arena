@@ -808,6 +808,26 @@ function entrarPorConvite(codigo) {
   ir('entrar', { codigoEntrar: codigo, separador: 'multi' });
   entrarNaSala('entrar');
 }
+// tocou numa notificação: abre o sítio certo
+async function abrirAviso(para, sala) {
+  if (!hub.conta()) return;
+  const paraSala = para === 'sala' && /^\d{4}$/.test(sala ?? '');
+  if (E.noJogo) {
+    if (paraSala && E.sala?.codigo === sala) return;
+    if (!(await confirmar(paraSala ? `Sair deste jogo e entrar na sala ${sala}?` : 'Sair do jogo para ver a notificação?'))) return;
+    if (E.sala) { ligacao.sair(); E.sala = null; }
+    noite.parar();
+    E.noJogo = false;
+    document.body.classList.remove('a-jogar');
+    $('#fechar').hidden = true;
+  }
+  folha(null, false);
+  if (paraSala) return entrarPorConvite(sala);
+  if (para === 'amigos') return ACOES.amigos();
+  if (para === 'trocas' || para === 'mercado') return ACOES.irLoja({ v: para });
+  ir('hub');
+}
+navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.abrir) abrirAviso(e.data.abrir, e.data.sala); });
 const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, entrarPorConvite, juntar: (a) => Object.assign(ACOES, a) });
 Object.assign(ACOES, hub.ACOES);
 testa = criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis: () => hub.gratis(), premiados: () => hub.baralhos('testa'), trancados: () => hub.trancados('testa'), ganhar: (v) => hub.ronda(v, 'testa'), partilhar, fimNoite: (b) => noite.receber(b) });
@@ -828,7 +848,7 @@ Object.assign(ACOES, noite.ACOES);
 const ECRAS = { ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, ...noite.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 
 const busca = new URLSearchParams(location.search);
-const convite = busca.get('sala'), compra = busca.get('compra'), pedido = busca.get('jogo'), amigo = busca.get('amigo');
+const convite = busca.get('sala'), compra = busca.get('compra'), pedido = busca.get('jogo'), amigo = busca.get('amigo'), abrir = busca.get('abrir');
 if (location.search) history.replaceState(null, '', location.pathname);
 if (/^\d{4}$/.test(convite ?? '')) {
   if (!hub.conta()) hub.pedirConta({ sala: convite });
@@ -836,6 +856,7 @@ if (/^\d{4}$/.test(convite ?? '')) {
 } else {
   ir('hub');
   if (compra) hub.retornoDaCompra(compra);
+  if (abrir) abrirAviso(abrir, busca.get('codigo'));
   if (/^[0-9a-f]{8}$/i.test(amigo ?? '')) hub.ligacaoDeAmigo(amigo.toUpperCase());
   if (['farsante', 'testa', 'nunca', 'provavel', 'numero'].includes(pedido)) {
     if (!hub.conta()) hub.pedirConta(pedido);

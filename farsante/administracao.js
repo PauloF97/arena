@@ -14,7 +14,7 @@ const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}
   // itens das caixas e packs com imagem (os títulos são texto)
   ...ITENS.filter((i) => i.tipo !== 'titulo').map((i) => `${i.tipo}-${i.id}`),
   // o resto das imagens da aplicação (os baralhos confirmam-se à parte, porque se criam no painel)
-  'logo', 'mao', 'cartao', 'intro-1', 'intro-2', 'intro-3', 'modo-classico', 'modo-desenho', 'modo-perguntas',
+  'logo', 'mao', 'cartao', 'notificacao', 'intro-1', 'intro-2', 'intro-3', 'modo-classico', 'modo-desenho', 'modo-perguntas',
   ...[...new Set([...CATEGORIAS, ...CATS_PREMIUM].map((c) => `cat-${c.id}`))],
   ...PACKS.map((p) => `pack-${p.id}`)];
 const MAX_FOTO = 300_000;

@@ -9,9 +9,11 @@ import { dirname } from 'node:path';
 import * as eco from './economia.js';
 import * as pag from './pagamentos.js';
 import * as correio from './correio.js';
-import { PACKS, conteudoDoPack, precoPara, MAX_FAVORITOS } from './public/catalogo.js';
+import { PACKS, ITEM, conteudoDoPack, precoPara, MAX_FAVORITOS } from './public/catalogo.js';
 import * as mercado from './mercado.js';
 import { criarAmigos } from './amigos.js';
+import { criarNotificacoes } from './notificacoes.js';
+import { privacidade } from './privacidade.js';
 import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
 import { idade } from './idade.js';
@@ -31,6 +33,7 @@ export function emMemoria(ficheiro = null) {
   // definições e contadores: ao lado do ficheiro das contas
   const extra = ficheiro ? ficheiro.replace(/\.json$/, '-extra.json') : null;
   let guardado = { config: {}, estat: [], mercado: { valor: {}, versao: 0 } };
+  let push = null;
   if (extra) try { guardado = JSON.parse(readFileSync(extra, 'utf8')); } catch { /* primeiro arranque */ }
   const gravarExtra = () => { if (!extra) return; mkdirSync(dirname(extra), { recursive: true }); writeFileSync(extra, JSON.stringify(guardado)); };
   const hoje = () => new Date().toISOString().slice(0, 10);
@@ -81,6 +84,7 @@ export function emMemoria(ficheiro = null) {
       guardado.mercado = { valor: structuredClone(valor), versao: versao + 1 };
       gravarTudo(); gravarExtra(); return true;
     },
+    async chavePush(nova) { guardado.push ??= push ?? nova; push = guardado.push ?? null; if (nova) gravarExtra(); return structuredClone(push); },
     async configLer() { return structuredClone(guardado.config); },
     async configGravar(valor) { guardado.config = structuredClone(valor); gravarExtra(); },
     async contar(chave, n) {
@@ -148,6 +152,7 @@ export function noSupabase({ url, chave, segredo }) {
     ambienteLer: () => rpc('ambiente_ler', {}),
     configLer: () => rpc('config_ler', {}),
     mercadoLer: () => rpc('mercado_ler', {}),
+    chavePush: (nova) => rpc('chave_push', { p_nova: nova }),
     mercadoGravar: (valor, versao, lista) => rpc('mercado_gravar', { p_valor: valor, p_versao: versao, p_contas: lista }),
     configGravar: (valor) => rpc('config_gravar', { p_valor: valor }),
     contar: (chave, n) => rpc('contar', { p_chave: chave, p_n: n }),
@@ -183,7 +188,7 @@ const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras, fixo, troc, xp, stats, tot, favoritos } = eco.estado(structuredClone(c.dados ?? {}));
   return { fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
-    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, nAmigos: c.dados?.amigos?.length ?? 0, nPedidos: c.dados?.pedidos?.length ?? 0, nConvites: (c.dados?.convites ?? []).filter((x) => Date.now() - x.quando < 15 * 60_000).length, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })) };
+    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, priv: privacidade(c.dados), nAmigos: c.dados?.amigos?.length ?? 0, nPedidos: c.dados?.pedidos?.length ?? 0, nConvites: (c.dados?.convites ?? []).filter((x) => Date.now() - x.quando < 15 * 60_000).length, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })) };
 }
 const erro = (msg) => ({ erro: msg });
 
@@ -193,7 +198,7 @@ const novoCodigo = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
 // email: { ligado(), enviar({ para, assunto, texto, html }) }
 // adiar: trabalho que não atrasa a resposta (no Supabase é preciso avisar que ainda está a correr)
-export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p) => p } = {}) {
+export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p) => p, enviarPush } = {}) {
   // conta a tentativa e diz se já passou do limite
   const demais = async (chave, max, janela = 15 * 60_000) => (await armazem.limite(resumo(chave), janela)) > max;
   const MUITAS = erro('Muitas tentativas. Espera um pouco.');
@@ -285,12 +290,41 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
   };
   const esquecer = (c) => negociar(mercado.esquecer, c, {});
 
-  const amigos = criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico });
+  const notificacoes = criarNotificacoes({ armazem, utilizador, mutar, demais, gestao, adiar, enviar: enviarPush });
+  const { notificar } = notificacoes;
+  const amigos = criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico, notificar });
+
+  // trocas e vendas: além de fazer a operação, avisa a outra pessoa
+  const proporNoMercado = noMercado(mercado.propor), aceitarNoMercado = noMercado(mercado.aceitar), comprarNoMercado = noMercado(mercado.comprar);
+  async function propor(args) {
+    const c = await utilizador(args.sessao);
+    if (!c) return erro('Volta a entrar na tua conta.');
+    const codigo = String(args.para ?? '').trim().toUpperCase(), valido = /^[0-9A-F]{8}$/.test(codigo) && codigo !== mercado.codigoDe(c.id);
+    const alvo = valido ? await armazem.porCodigo(codigo) : null;
+    if (valido && (!alvo || alvo.dados?.bloqueado)) return erro('Não há ninguém com esse código.');
+    if (alvo && privacidade(alvo.dados).soAmigos && !(alvo.dados?.amigos ?? []).includes(c.id)) return erro('Essa pessoa só aceita trocas de amigos.');
+    const r = await proporNoMercado({ ...args, paraNome: alvo?.nome });
+    if (!r.erro && alvo) notificar(alvo.id, 'trocas', { titulo: 'Proposta de troca', corpo: `${c.nome} quer trocar contigo.`, abrir: 'trocas' });
+    return r;
+  }
+  async function aceitar(args) {
+    const t = mercado.vazio((await armazem.mercadoLer()).valor).trocas.find((x) => x.id === args.troca);
+    const r = await aceitarNoMercado(args);
+    if (!r.erro && t) notificar(t.de, 'trocas', { titulo: 'Troca feita!', corpo: `Recebeste: ${[].concat(t.quero).map((id) => ITEM[id]?.nome).join(', ')}.`, abrir: 'trocas' });
+    return r;
+  }
+  async function comprar(args) {
+    const a = mercado.vazio((await armazem.mercadoLer()).valor).anuncios.find((x) => x.id === args.anuncio);
+    const r = await comprarNoMercado(args);
+    if (!r.erro && a) notificar(a.vendedor, 'trocas', { titulo: 'Vendeste um item!', corpo: `${ITEM[a.item]?.nome ?? 'O teu item'} foi comprado.`, abrir: 'mercado' });
+    return r;
+  }
 
   const administracao = criarAdministracao({ armazem, gestao, mutar, esquecer, abertas: () => armazem.salasContar() });
 
   const OPS = {
     ...amigos.OPS,
+    ...notificacoes.OPS,
     // responde sempre o mesmo, exista a conta ou não
     async recuperar({ email: para }, ip) {
       if (!email.ligado()) return erro('A recuperação por email ainda não está ligada.');
@@ -362,9 +396,9 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     },
     anunciar: noMercado(mercado.anunciar),
     retirar: noMercado(mercado.retirar),
-    comprar: noMercado(mercado.comprar),
-    propor: noMercado(mercado.propor),
-    aceitar: noMercado(mercado.aceitar),
+    comprar,
+    propor,
+    aceitar,
     recusar: noMercado(mercado.recusar),
     vender: ({ sessao, id }) => jogo(sessao, (d) => eco.vender(d, id), 'Não tens nenhuma cópia que possas vender.'),
     favorito: ({ sessao, id }) => jogo(sessao, (d) => eco.favorito(d, id, MAX_FAVORITOS) || null, `Só podes ter ${MAX_FAVORITOS} favoritos.`),
