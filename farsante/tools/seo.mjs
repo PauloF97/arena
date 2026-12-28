@@ -3,6 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REGRAS } from '../public/regras.js';
+import { IDEIAS } from './ideias.mjs';
 import { privacidade, termos, apagarConta } from '../public/legal.js';
 import { CARTAS } from '../public/grupo-cartas.js';
 import { BARALHOS } from '../public/testa-palavras.js';
@@ -141,6 +142,24 @@ ${corpo}
 `;
 const listaJogos = () => JOGOS.map((j) => `<h2><a href="/jogos/${j.url}/">${esc(REGRAS[j.id].nome)}</a></h2><p>${esc(j.resumo)}</p>`).join('');
 
+function paginaIdeia(p) {
+  const endereco = `${SITE}/ideias/${p.url}/`;
+  const dados = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Jogatana', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: p.titulo, item: endereco }] };
+  const jogos = p.jogos.map(([id, nome, texto]) => `<h2>${esc(nome)}</h2><p>${esc(texto)}</p><a class="jogar" href="/?jogo=${id}">Jogar ${esc(nome)}</a><p><a href="/jogos/${JOGOS.find((j) => j.id === id).url}/">Como se joga ${esc(nome)}</a></p>`).join('');
+  const outras = IDEIAS.filter((o) => o.url !== p.url).map((o) => `<a href="/ideias/${o.url}/">${esc(o.titulo)}</a>`).join(' ');
+  return simples(p.titulo, `${p.intro.map((x) => `<p>${esc(x)}</p>`).join('')}${jogos}
+<h2>${esc(p.dica[0])}</h2><p>${esc(p.dica[1])}</p>
+<h2>Perguntas frequentes</h2>${p.faq.map(([q, r]) => `<h3>${esc(q)}</h3><p>${esc(r)}</p>`).join('')}
+<h3>É grátis?</h3><p>Sim. Só precisas de criar uma conta (13 anos ou mais). Há packs pagos com mais conteúdo.</p>
+<h2>Mais ideias</h2><nav>${outras} <a href="/jogos/">Todos os jogos</a></nav>`, `<meta name="description" content="${esc(p.resumo)}">
+<link rel="canonical" href="${endereco}">
+<meta property="og:type" content="article"><meta property="og:locale" content="pt_PT">
+<meta property="og:title" content="${esc(p.titulo)}"><meta property="og:description" content="${esc(p.resumo)}">
+<meta property="og:url" content="${endereco}"><meta property="og:image" content="${SITE}/img/partilha.png">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">${JSON.stringify(dados)}</script>`);
+}
+
 async function vendedor(chave) {
   try {
     const r = await fetch('https://butumvharhbfdudtfwkv.supabase.co/functions/v1/jogatana/loja', { method: 'POST', headers: { apikey: chave, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
@@ -169,17 +188,21 @@ export async function gerar(saida, chave, hoje = new Date().toISOString().slice(
     }
     writeFileSync(join(saida, 'jogos', j.url, 'index.html'), pagina(j, capa));
   }
-  writeFileSync(join(saida, 'jogos', 'index.html'), simples('Jogos para jogar com amigos', listaJogos(), `<meta name="description" content="${RESUMO_LISTA}">
+  writeFileSync(join(saida, 'jogos', 'index.html'), simples('Jogos para jogar com amigos', `${listaJogos()}<h2>Ideias para cada ocasião</h2><p>${IDEIAS.map((p) => `<a href="/ideias/${p.url}/">${esc(p.titulo)}</a>`).join('<br>')}</p>`, `<meta name="description" content="${RESUMO_LISTA}">
 <link rel="canonical" href="${SITE}/jogos/">
 <meta property="og:type" content="website"><meta property="og:title" content="Jogos para jogar com amigos | Jogatana"><meta property="og:description" content="${RESUMO_LISTA}">
 <meta property="og:url" content="${SITE}/jogos/"><meta property="og:image" content="${SITE}/img/partilha.png">`));
   writeFileSync(join(saida, '404.html'), simples('Esta página não existe', `<a class="jogar" href="/">Ir para os jogos</a>${listaJogos()}`, '<meta name="robots" content="noindex">'));
+  for (const p of IDEIAS) {
+    mkdirSync(join(saida, 'ideias', p.url), { recursive: true });
+    writeFileSync(join(saida, 'ideias', p.url, 'index.html'), paginaIdeia(p));
+  }
   const quem = await vendedor(chave);
   for (const [url, titulo, texto] of LEGAIS) {
     mkdirSync(join(saida, url), { recursive: true });
     writeFileSync(join(saida, url, 'index.html'), paginaLegal(url, titulo, texto(quem)));
   }
   writeFileSync(join(saida, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /testar3d.html\n\nSitemap: ${SITE}/sitemap.xml\n`);
-  const enderecos = ['/', '/jogos/', ...JOGOS.map((j) => `/jogos/${j.url}/`), ...LEGAIS.map(([u]) => `/${u}/`)];
+  const enderecos = ['/', '/jogos/', ...JOGOS.map((j) => `/jogos/${j.url}/`), ...IDEIAS.map((p) => `/ideias/${p.url}/`), ...LEGAIS.map(([u]) => `/${u}/`)];
   writeFileSync(join(saida, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${enderecos.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 }
