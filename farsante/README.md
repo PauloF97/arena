@@ -43,7 +43,7 @@ Código em `public/grupo.js`. Cartas grátis em `public/grupo-cartas.js`; as do 
 
 ## O que é grátis e o que é pago
 
-Os jogos são todos grátis. Paga-se o Pack Palavras (mais 12 categorias e 18 baralhos) e o aspeto (Arranque, Noite; o Tudo desbloqueia tudo).
+Os jogos são todos grátis. Paga-se o Pack Palavras (mais 12 categorias e 24 baralhos) e o aspeto (Arranque, Noite; o Tudo desbloqueia tudo).
 
 O **Pack Tudo** inclui o que há no jogo na data da compra. Expansões futuras (`expansao: true` no catálogo) vendem-se à parte, a metade do preço para quem tem o Pack Tudo.
 

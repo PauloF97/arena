@@ -63,7 +63,7 @@ export const CATS_PREMIUM = [
 export const PACKS = [
   { id: 'arranque', nome: 'Pack Arranque', preco: 199, lema: '2 bonecos, moldura, cortina e título exclusivos' },
   { id: 'noite', nome: 'Pack Noite', preco: 249, lema: '2 bonecos, moldura, cortina, título e festejo' },
-  { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '12 categorias no Farsante e 18 baralhos nos outros jogos', cats: true },
+  { id: 'palavras', nome: 'Pack Palavras', preco: 299, lema: '12 categorias no Farsante e 24 baralhos nos outros jogos', cats: true },
   // tudo o que existe no jogo base (itens e palavras) no momento da compra. O que vier depois em expansões não está incluído.
   // Uma expansão nova leva expansao: true (e cats: [ids] se trouxer palavras); quem tem o Pack Tudo paga metade.
   { id: 'tudo', nome: 'Pack Tudo', preco: 999, lema: 'Tudo o que há no jogo hoje', tudo: true },

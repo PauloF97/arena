@@ -18,7 +18,7 @@ test('catálogo coerente: probabilidades, sacos das caixas, packs e palavras pag
   assert.ok(ITENS.filter((i) => i.tipo === 'boneco').every((i) => IMG.extras[i.id]));
   assert.equal(new Set(ITENS.map((i) => i.id)).size, ITENS.length);
   assert.deepEqual(PREMIUM.map((c) => c.id), CATS_PREMIUM.map((c) => c.id));
-  assert.ok(PREMIUM.every((c) => c.palavras.length === 20 && c.palavras.every((p) => p.p && p.d) && c.perguntas.length === 4));
+  assert.ok(PREMIUM.every((c) => c.palavras.length === 30 && c.palavras.every((p) => p.p && p.d) && c.perguntas.length === 16));
   assert.equal(conteudoDoPack('tudo').itens.length, ITENS.length, 'o Tudo desbloqueia 100%');
 });
 
