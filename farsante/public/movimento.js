@@ -20,7 +20,7 @@ export function sair(app, proxima) {
   dentro.querySelectorAll('[id], [data-a]').forEach((x) => { x.removeAttribute('id'); x.removeAttribute('data-a'); });
   fora.append(dentro);
   app.after(fora);
-  setTimeout(() => fora.remove(), 170);
+  setTimeout(() => fora.remove(), 230);
 }
 
 export function entrar(app) {
@@ -31,7 +31,19 @@ export function entrar(app) {
   app.classList.add('entra');
   // tira a classe no fim, para um redesenho do mesmo ecrã não voltar a animar
   clearTimeout(entrar.t);
-  entrar.t = setTimeout(() => app.classList.remove('entra'), 350);
+  entrar.t = setTimeout(() => app.classList.remove('entra'), 520);
+}
+
+// esvazia um sítio (folha, diálogo) deixando o que lá estava desvanecer por um instante
+export function esbater(el) {
+  if (calmo.matches || !el.firstChild) { el.innerHTML = ''; return; }
+  const fora = document.createElement('div');
+  fora.className = 'a-sair';
+  fora.setAttribute('aria-hidden', 'true');
+  fora.append(...el.childNodes);
+  fora.querySelectorAll('[id], [data-a]').forEach((x) => { x.removeAttribute('id'); x.removeAttribute('data-a'); });
+  el.after(fora);
+  setTimeout(() => fora.remove(), 270);
 }
 
 const INCLINAM = '.jogo:not(.breve), .pack, .caixa3d, .baralho, .modo, .cartao, .item, .cat, .voto';
@@ -45,8 +57,8 @@ export function iniciarToque() {
     const el = e.target.closest(INCLINAM);
     if (!el || el.disabled || calmo.matches) return;
     const r = el.getBoundingClientRect();
-    el.style.setProperty('--rx', `${((0.5 - (e.clientY - r.top) / r.height) * 14).toFixed(1)}deg`);
-    el.style.setProperty('--ry', `${(((e.clientX - r.left) / r.width - 0.5) * 14).toFixed(1)}deg`);
+    el.style.setProperty('--rx', `${((0.5 - (e.clientY - r.top) / r.height) * 7).toFixed(1)}deg`);
+    el.style.setProperty('--ry', `${(((e.clientX - r.left) / r.width - 0.5) * 7).toFixed(1)}deg`);
     el.classList.add('inclina');
     premido = el;
   }, { passive: true });

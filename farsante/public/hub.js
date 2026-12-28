@@ -63,12 +63,19 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   }
   let tipoSugestao = 'ideia';
   const HUB = ['hub', 'perfil', 'caixas', 'loja', 'mercado', 'trocas'];
+  // chegaram dados novos: redesenha sem saltos e sem piscar
+  function refrescar() {
+    if (!HUB.includes(E.ecra) || $('#folha').innerHTML) return;
+    const y = scrollY;
+    E.suave = true; ir(E.ecra); E.suave = false;
+    scrollTo(0, y);
+  }
   async function lerConfig() {
     const r = await api('config');
     if (r.erro || r.v === cfg.v) return;
     cfg = r; guardar('cfg', cfg); aplicarPacks();
     if (conta && ler('chave') !== chaveDe(conta)) carregarPalavras();
-    if (HUB.includes(E.ecra) && !$('#folha').innerHTML) { const y = scrollY; ir(E.ecra); scrollTo(0, y); }
+    refrescar();
   }
   async function atualizar() {
     lerConfig();
@@ -76,7 +83,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     const r = await api('eu');
     if (r.erro) return;
     definir(r.conta);
-    if (HUB.includes(E.ecra) && !$('#folha').innerHTML) { const y = scrollY; ir(E.ecra); scrollTo(0, y); }
+    refrescar();
   }
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; if (E.ecra === 'hub') ir('hub'); });
 
@@ -91,7 +98,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   const loja = criarLoja({ E, fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
 
   const amigos = criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api, cabecalho, definir, conta: () => (conta?.porAtivar ? null : conta),
-    aoMudar: () => { if (E.ecra === 'hub' && !$('#folha').innerHTML) { const y = scrollY; ir('hub'); scrollTo(0, y); } }, entrarNaSala: entrarPorConvite, nomeTitulo, trocar: (t) => loja.abrirTroca(t) });
+    aoMudar: () => { if (E.ecra === 'hub') refrescar(); }, entrarNaSala: entrarPorConvite, nomeTitulo, trocar: (t) => loja.abrirTroca(t) });
 
   const ECRAS = {
     ...loja.ECRAS,

@@ -453,35 +453,38 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .recado { padding: 12px 16px; border-radius: 20px; background: #fff; color: var(--tinta); text-align: center; font-weight: 600; }
 
 /* ---------- movimento ---------- */
-/* o ecrã novo entra peça a peça; usa translate/scale para não estragar os transform de cada peça */
-#app.entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation: chegar .22s cubic-bezier(.2, .85, .25, 1.12) backwards; }
+/* o ecrã novo desliza inteiro, sem saltos, e o antigo apaga-se por cima; usa translate para não estragar os transform de cada peça */
+:root { --suave: cubic-bezier(.22, 1, .36, 1); }
+#app.entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation: chegar .38s var(--suave) backwards; }
 #app[data-sentido=tras].entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation-name: chegar-tras; }
-#app.entra > :nth-child(2) { animation-delay: .016s; }
-#app.entra > :nth-child(3) { animation-delay: .032s; }
-#app.entra > :nth-child(4) { animation-delay: .048s; }
-#app.entra > :nth-child(5) { animation-delay: .060s; }
-#app.entra > :nth-child(n+6) { animation-delay: .072s; }
-#app.entra > .topo { animation-name: descer; }
-@keyframes chegar { from { opacity: 0; translate: 46px 14px; scale: .94; } }
-@keyframes chegar-tras { from { opacity: 0; translate: -46px 14px; scale: .94; } }
-@keyframes descer { from { opacity: 0; translate: 0 -14px; } }
-/* as grelhas entram carta a carta, a rodar */
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(-n+12) { animation: carta .24s cubic-bezier(.2, .85, .25, 1.2) backwards; }
-@keyframes carta { from { opacity: 0; scale: .7; rotate: x 55deg; translate: 0 22px; } }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(2) { animation-delay: .012s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(3) { animation-delay: .024s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(4) { animation-delay: .036s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(5) { animation-delay: .048s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(6) { animation-delay: .060s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(n+7) { animation-delay: .072s; }
+@keyframes chegar { from { opacity: 0; translate: 28px 0; } }
+@keyframes chegar-tras { from { opacity: 0; translate: -28px 0; } }
+/* nas grelhas, uma onda muito leve */
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(-n+12) { animation: carta .4s var(--suave) backwards; }
+@keyframes carta { from { opacity: 0; translate: 0 14px; } }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(2) { animation-delay: .018s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(3) { animation-delay: .036s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(4) { animation-delay: .054s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(5) { animation-delay: .072s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(6) { animation-delay: .09s; }
+#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(n+7) { animation-delay: .108s; }
 
-/* o ecrã antigo afasta-se para o fundo */
-.saida { position: fixed; z-index: 2; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; pointer-events: none; animation: partir .16s ease-in forwards; }
+/* o ecrã antigo sai devagarinho */
+.saida { position: fixed; z-index: 2; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; pointer-events: none; animation: partir .22s cubic-bezier(.4, 0, .7, .2) forwards; }
 .saida > div { display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 22px); }
 .saida.para-tras { animation-name: partir-tras; }
-/* apaga-se cedo, para os dois ecrãs não se misturarem */
-@keyframes partir { 55% { opacity: 0; } to { opacity: 0; transform: perspective(900px) translateX(-40%) rotateY(18deg) scale(.88); } }
-@keyframes partir-tras { 55% { opacity: 0; } to { opacity: 0; transform: perspective(900px) translateX(40%) rotateY(-18deg) scale(.88); } }
+@keyframes partir { to { opacity: 0; translate: -22px 0; } }
+@keyframes partir-tras { to { opacity: 0; translate: 22px 0; } }
+
+/* avisos e painéis fecham a desvanecer */
+.a-sair { pointer-events: none; }
+.a-sair * { pointer-events: none !important; animation: none !important; }
+.a-sair .veu { animation: esbater .24s ease forwards !important; }
+.a-sair .folha { animation: descer-folha .26s cubic-bezier(.4, 0, .7, .2) forwards !important; }
+.a-sair .caixa { animation: encolher .2s ease forwards !important; }
+@keyframes esbater { to { opacity: 0; } }
+@keyframes descer-folha { to { translate: 0 100%; } }
+@keyframes encolher { to { opacity: 0; scale: .95; } }
 
 /* formas a flutuar no fundo, por trás de tudo */
 .hub, .grelha { isolation: isolate; }
@@ -504,15 +507,17 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 @keyframes abanar { 0%, 60%, 100% { rotate: 0deg; } 68% { rotate: -9deg; } 76% { rotate: 8deg; } 84% { rotate: -5deg; } 92% { rotate: 3deg; } }
 
 /* toque */
-:is(.jogo, .pack, .caixa3d, .baralho, .modo, .cartao, .item, .cat, .voto) { transition: transform .22s cubic-bezier(.2, .9, .3, 1.5), box-shadow .2s, border-color .2s; }
-:is(.jogo, .pack, .caixa3d, .baralho, .modo, .cartao, .item, .cat, .voto).inclina { transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) scale(.97); transition-duration: .08s; }
-.abas button, .chip, .filtros button, .barra-nav button { transition: background .2s, color .2s, opacity .2s, scale .15s; }
-.abas button:active, .chip:active, .filtros button:active, .barra-nav button:active, .icb:active, .mini:not(:disabled):active { scale: .9; }
-.barra-nav button span { transition: translate .25s cubic-bezier(.2, .9, .3, 1.8), scale .25s cubic-bezier(.2, .9, .3, 1.8); }
+:is(.jogo, .pack, .caixa3d, .baralho, .modo, .cartao, .item, .cat, .voto) { transition: transform .45s cubic-bezier(.22, 1, .36, 1), box-shadow .25s, border-color .25s; }
+:is(.jogo, .pack, .caixa3d, .baralho, .modo, .cartao, .item, .cat, .voto).inclina { transform: perspective(700px) rotateX(var(--rx)) rotateY(var(--ry)) scale(.975); transition-duration: .14s; }
+.abas button, .chip, .filtros button, .barra-nav button { transition: background .25s, color .25s, opacity .25s, scale .2s cubic-bezier(.22, 1, .36, 1); }
+.abas button:active, .chip:active, .filtros button:active, .barra-nav button:active, .icb:active, .mini:not(:disabled):active { scale: .95; }
+.barra-nav button span { transition: translate .35s cubic-bezier(.3, 1.3, .5, 1), scale .35s cubic-bezier(.3, 1.3, .5, 1); }
 .barra-nav button.on span { translate: 0 -4px; scale: 1.18; }
-.caixa { animation: saltar .28s cubic-bezier(.2, .9, .3, 1.4); }
-@keyframes saltar { from { opacity: 0; scale: .7; rotate: x 35deg; } }
-.folha { animation: subir .34s cubic-bezier(.2, .9, .3, 1.15); }
+.caixa { animation: saltar .3s var(--suave); }
+@keyframes saltar { from { opacity: 0; scale: .93; } }
+.veu { animation-duration: .3s; }
+.folha { animation: subir-folha .44s cubic-bezier(.32, .72, 0, 1); }
+@keyframes subir-folha { from { translate: 0 100%; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after { animation: none !important; transition: none !important; } }
 
 /* Eu Nunca e Quem É Mais Provável */

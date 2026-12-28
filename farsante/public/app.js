@@ -2,7 +2,7 @@ import { tocar } from './sons.js';
 import { dizerEcra } from './erros.js';
 import { criarLigacao, salaGuardada } from './ligacao.js';
 import { CATEGORIAS } from './words.js';
-import { sair, entrar, iniciarToque, marcarSentido } from './movimento.js';
+import { sair, entrar, iniciarToque, marcarSentido, esbater } from './movimento.js';
 import { criarNumero } from './numero.js';
 import { criarNoite, classificacao } from './noite.js';
 import { partilharResultado } from './partilhar.js';
@@ -79,7 +79,7 @@ function confirmar(texto) {
   $('#dialogo').innerHTML = `<div class="veu"></div><div class="caixa" role="alertdialog"><p>${esc(texto)}</p><div><button class="btn fantasma" data-a="nao">Não</button><button class="btn claro" data-a="sim">Sim</button></div></div>`;
   return new Promise((r) => (responder = r));
 }
-function fecharDialogo(v) { $('#dialogo').innerHTML = ''; const r = responder; responder = null; r?.(v); }
+function fecharDialogo(v) { esbater($('#dialogo')); const r = responder; responder = null; r?.(v); }
 
 /* ---------- abrir e fechar um jogo ---------- */
 // em ecrã inteiro o telemóvel deixava o jogo rodar: fica preso na vertical (o Na Testa deita-o só na ronda)
@@ -129,16 +129,22 @@ async function fecharJogo() {
 }
 
 // monta um ecrã; chave igual = não mexe (para não apagar o que a pessoa está a escrever/desenhar)
+let ultimoHtml = '';
 function ecra(chave, classe, html) {
   if (chave && chave === chaveAtual) return false;
+  // um redesenho em segundo plano que não muda nada não mexe no ecrã
+  if (E.suave && E.ecra + classe === app.dataset.ecra && html === ultimoHtml) return false;
   parar();
+  // nas salas o ecrã tem sempre o mesmo nome: a chave diz quando se passou a outra coisa
+  const mudou = E.ecra + classe !== app.dataset.ecra || (E.ecra === 'sala' && !!chave && !!chaveAtual);
   chaveAtual = chave ?? '';
-  const mudou = E.ecra + classe !== app.dataset.ecra;
+  ultimoHtml = html;
   app.dataset.ecra = E.ecra + classe;
   if (mudou) sair(app, classe);
   app.className = classe;
   app.innerHTML = html;
-  if (mudou) entrar(app);
+  // redesenhar a meio de uma entrada fazia-a recomeçar
+  if (mudou) entrar(app); else app.classList.remove('entra');
   window.scrollTo(0, 0);
   return true;
 }
@@ -199,7 +205,7 @@ const TUTORIAL = [
 ];
 function folha(n, visto = true) {
   const f = $('#folha');
-  if (n == null) { f.innerHTML = ''; document.body.classList.remove('preso'); if (visto) guardar('tutorial', true); return; }
+  if (n == null) { esbater(f); document.body.classList.remove('preso'); if (visto) guardar('tutorial', true); return; }
   const [t, txt, arte] = TUTORIAL[n];
   document.body.classList.add('preso');
   f.innerHTML = `<div class="veu" data-a="fecharFolha"></div><div class="folha"><div class="arte-tut">${arte()}</div><h2>${t}</h2><p>${txt}</p><div class="pontos">${TUTORIAL.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('')}</div>${botao('tutorial', n === TUTORIAL.length - 1 ? 'Percebi!' : 'Seguinte', 'claro', `data-n="${n + 1}"`)}</div>`;
