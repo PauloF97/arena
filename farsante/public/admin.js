@@ -7,7 +7,13 @@ import { textoOferta } from './mensagens.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const MOTIVOS = { insultos: 'Insultos', sexual: 'Conteúdo sexual', nome: 'Nome impróprio', outro: 'Outro' };
-const ABAS = [['resumo', 'Resumo'], ['mensagens', 'Mensagens'], ['manutencao', 'Manutenção'], ['partilhar', 'Partilhar'], ['sugestoes', 'Sugestões'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['produtos', 'Produtos'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos'], ['sons', 'Sons']];
+const GRUPOS = [
+  ['Início', [['resumo', 'Resumo'], ['partilhar', 'Partilhar']]],
+  ['Pessoas', [['jogadores', 'Jogadores'], ['mensagens', 'Mensagens'], ['sugestoes', 'Sugestões'], ['denuncias', 'Denúncias']]],
+  ['Loja', [['loja', 'Packs'], ['produtos', 'Produtos']]],
+  ['Jogos', [['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos'], ['sons', 'Sons']]],
+  ['Sistema', [['manutencao', 'Manutenção'], ['erros', 'Erros']]],
+];
 const CHAVES = [['visitante', 'Visitantes'], ['visitante_novo', 'Visitantes pela 1.ª vez'], ['abertura', 'Aberturas do site'], ['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['ronda_stop', 'Jogos de Stop'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
@@ -138,7 +144,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     return r;
   }
   const botao = (a, t, cls = '', extra = '') => `<button class="mini ${cls}" data-a="${a}" ${extra}>${t}</button>`;
-  const moldura = (corpo) => ecra(null, 'hub painel-admin', `${cabecalho('Administração')}<div class="filtros">${ABAS.map(([id, n]) => `<button class="${aba === id ? 'on' : ''}" data-a="adminAba" data-v="${id}">${n}</button>`).join('')}</div>${corpo}`);
+  const moldura = (corpo) => ecra(null, 'hub painel-admin', `${cabecalho('Administração')}<div class="grupos">${GRUPOS.map(([g, l]) => `<button class="${l.some(([id]) => id === aba) ? 'on' : ''}" data-a="adminAba" data-v="${l[0][0]}">${g}</button>`).join('')}</div><div class="filtros">${GRUPOS.find(([, l]) => l.some(([id]) => id === aba))[1].map(([id, n]) => `<button class="${aba === id ? 'on' : ''}" data-a="adminAba" data-v="${id}">${n}</button>`).join('')}</div>${corpo}`);
   const caixaNumero = (v, t) => `<div><b>${v}</b><small>${t}</small></div>`;
 
   // cada separador: o que pedir e como mostrar
@@ -287,7 +293,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         const grupo = (titulo, nota, cartas) => `<details class="grupo-img" data-g="${titulo}" ${abertos.has(titulo) ? 'open' : ''}><summary>${titulo}</summary><p class="nota">${nota}</p><div class="itens-admin">${cartas}</div></details>`;
         // os prémios das coleções vão no fim, para não mudar os números dos outros
         const de = (tipo) => ITENS.filter((i) => i.tipo === tipo && !i.premio);
-        return `<a class="ligacao" href="testar3d.html">🧊 Testar um modelo 3D (GLB)</a>` + grupo('Bonecos', 'Corpo inteiro, com fundo transparente.', Object.keys(BONECOS_ORIGEM).map((k) => {
+        return `<a class="btn fantasma" href="testar3d.html">🧊 Testar um modelo 3D (GLB)</a>` + grupo('Bonecos', 'Corpo inteiro, com fundo transparente.', Object.keys(BONECOS_ORIGEM).map((k) => {
           const id = k.slice(7);
           return carta(k, ITEM[id]?.nome ?? `Boneco ${id}`, img(r.capas?.[k] ?? BONECOS_ORIGEM[k], 'am-boneco'));
         }).join(''))

@@ -833,3 +833,9 @@ textarea.caixa-texto{width:100%;resize:vertical;border-radius:20px;line-height:1
 .menu b { flex: 1; }
 .menu em { font-style: normal; font-size: 15px; opacity: .7; }
 .menu s { text-decoration: none; opacity: .5; font-size: 22px; }
+
+/* painel em grupos */
+.grupos { display: grid; grid-template-columns: repeat(5, 1fr); width: 100%; flex: none; gap: 4px; padding: 5px; border-radius: 20px; background: #0004; }
+.grupos button { padding: 9px 0; border-radius: 15px; font-size: 13px; }
+.grupos button.on { background: #fff; color: var(--tinta); font-weight: 700; }
+.painel-admin a.btn { display: block; text-decoration: none; text-align: center; color: #fff; }

@@ -192,7 +192,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       const p = loja.resumoPerfil(conta);
       const azulejo = (a, ic, nome, sub = '', bolha = 0) => `<button data-a="${a}"><i>${ic}${bolha ? `<u>${bolha}</u>` : ''}</i><b>${nome}</b><small>${sub}</small></button>`;
       const linha = (a, ic, nome, v = '') => `<li><button data-a="${a}"><span>${ic}</span><b>${nome}</b><em>${v}</em><s>›</s></button></li>`;
-      ecra(null, 'hub com-nav perfil-novo', `${cabecalho('O meu perfil', moedas())}
+      ecra(null, 'hub com-nav perfil-novo', `${cabecalho('Perfil', moedas())}
         <button class="cartao-eu" data-a="pPersonalizar"><span class="retrato moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>
           <span class="quem"><b>${esc(conta.nome)}</b>${nomeTitulo(conta.eq) ? `<em>${nomeTitulo(conta.eq)}</em>` : ''}${p.nivel}<small>Mudar boneco e nome ›</small></span></button>
         ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}

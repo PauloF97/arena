@@ -936,5 +936,5 @@ if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
   // quando chega uma versão nova, recarrega se a pessoa estiver na página principal
   const havia = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (havia && E.ecra === 'hub') location.reload(); });
-  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
 }

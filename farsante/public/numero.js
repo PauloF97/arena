@@ -1,7 +1,7 @@
 // Adivinha o Número: duelo de 2 num só telemóvel. Cada um vê o número do outro, nunca o seu;
 // perguntam à vez em voz alta e o primeiro a acertar no seu número ganha.
 import { tocar } from './sons.js';
-import { botaoRegras, botaoAjuda } from './regras.js';
+import { botaoRegras } from './regras.js';
 import { IMG } from './images.js';
 
 export const LIMITES_NUMERO = [50, 100, 1000];
@@ -18,7 +18,7 @@ export function criarNumero({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   const vibrar = (ms) => navigator.vibrate?.(ms);
   const nome = (i) => E.nomes[i]?.trim() || `Jogador ${i + 1}`;
   const retrato = (i) => `<img class="boneco medio" src="${IMG.avatares[i]}" alt="">`;
-  const cabecalho = (t) => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1>${botaoAjuda('numero')}</header>`;
+  const cabecalho = (t) => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1><span class="icb"></span></header>`;
 
   function novoJogo() {
     p = { numeros: sortear(max), ver: 0, aberto: false, vez: comeca, falhados: [[], []], nomes: [nome(0), nome(1)] };
