@@ -22,7 +22,7 @@ export const temPalavrao = (texto) => (String(texto ?? '').match(PALAVRA) ?? [])
 
 const erro = (msg) => ({ erro: msg });
 
-export function criarModeracao({ armazem, utilizador, mutar, demais, codigoDe, notificar = () => {}, donos = () => [] }) {
+export function criarModeracao({ armazem, utilizador, mutar, demais, codigoDe, avisarDonos = async () => {} }) {
   const porCodigo = async (codigo) => { const c = String(codigo ?? '').trim().toUpperCase(); return /^[0-9A-F]{8}$/.test(c) ? armazem.porCodigo(c) : null; };
 
   // usado pelos pedidos (por código) e pelas salas (por id de conta)
@@ -33,12 +33,7 @@ export function criarModeracao({ armazem, utilizador, mutar, demais, codigoDe, n
     // uma denúncia por pessoa de cada vez: a nova substitui a anterior
     const m = await mutar(alvoId, (x) => { x.denuncias = [...(x.denuncias ?? []).filter((y) => y.de !== de.id), d].slice(-MAX_DENUNCIAS); return true; });
     if (!m) return erro('Essa conta já não existe.');
-    if (!(await demais('aviso-denuncia', 1, 10 * 60_000))) {
-      for (const email of donos()) {
-        const dono = await armazem.porEmail(email);
-        if (dono) notificar(dono.id, 'denuncias', { titulo: 'Nova denúncia', corpo: 'Há uma denúncia para veres no painel.', abrir: 'inicio' });
-      }
-    }
+    await avisarDonos('aviso-denuncia', { titulo: 'Nova denúncia', corpo: 'Há uma denúncia para veres no painel.', abrir: 'inicio' });
     return { ok: true };
   }
 

@@ -59,6 +59,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     const r = await api('palavras', { loja: NA_LOJA });
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
   }
+  let tipoSugestao = 'ideia';
   const HUB = ['hub', 'perfil', 'caixas', 'loja', 'mercado', 'trocas'];
   async function lerConfig() {
     const r = await api('config');
@@ -179,9 +180,16 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <button class="btn claro" data-a="amigos">👥 Amigos${conta.nAmigos ? ` (${conta.nAmigos})` : ''}${conta.nPedidos ? ` <span class="bolha">${conta.nPedidos}</span>` : ''}</button>
         ${loja.resumoPerfil(conta)}
         ${botao('definicoes', '⚙️ Privacidade e notificações', 'fantasma')}
+        ${botao('sugerir', '💡 Enviar sugestão', 'fantasma')}
         <p class="centro nota">${esc(conta.email)}</p>
         ${conta.admin ? botao('admin', 'Painel de administração', 'ouro') : ''}
         ${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button>${nav('perfil')}`);
+    },
+    sugestao() {
+      ecra(null, 'hub', `${cabecalho('Enviar sugestão')}<p class="centro">Uma ideia para a Jogatana ou algo que não funciona? Escreve aqui.</p>
+        <div class="abas">${[['ideia', '💡 Ideia'], ['problema', '🐞 Problema']].map(([v, n]) => `<button class="${tipoSugestao === v ? 'on' : ''}" data-a="tipoSugestao" data-v="${v}">${n}</button>`).join('')}</div>
+        <textarea class="campo caixa-texto" id="sugestao" maxlength="600" rows="7" placeholder="${tipoSugestao === 'problema' ? 'O que aconteceu? Em que jogo?' : 'O que gostavas que houvesse?'}" aria-label="A tua sugestão"></textarea>
+        <footer>${botao('enviarSugestao', 'Enviar', 'claro')}</footer>`);
     },
     apagar() {
       ecra(null, 'hub', `${cabecalho('Apagar conta')}<p class="centro">A conta, as moedas, os itens e as compras são apagados de vez. Escreve a tua palavra-passe para confirmar.</p>
@@ -254,13 +262,21 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     gravarData: async () => { if (loja.aplicar(await api('nascimento', { nasc: $('#nasc').value }))) { aviso('Data guardada.'); ir('perfil'); } },
     terminarSessao: async () => { if (!(await confirmar('Terminar a sessão?'))) return; await amigos.desligarAparelho(); await api('sair'); definir(null); ir('hub'); },
     apagarConta: () => ir('apagar'),
+    sugerir: () => ir('sugestao'),
+    tipoSugestao: (d) => { const escrito = $('#sugestao').value; tipoSugestao = d.v; ir('sugestao'); $('#sugestao').value = escrito; },
+    enviarSugestao: async (d) => {
+      const r = await api('sugestao', { tipo: tipoSugestao, texto: $('#sugestao').value });
+      if (r.erro) return aviso(r.erro);
+      aviso('Recebida. Obrigado!');
+      ir('perfil');
+    },
     confirmarApagar: async () => { const r = await api('apagar', { pass: $('#passApagar').value }); if (r.erro) return aviso(r.erro); definir(null); aviso('Conta apagada.'); ir('hub'); },
   };
 
   function pedirConta(para) { destino = para; aba = 'criar'; ir('conta'); }
   const voltar = () => {
     if (E.ecra === 'admin') { if (!painel?.voltar()) ir('perfil'); return; }
-    if (E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos' || E.ecra === 'definicoes') ir('perfil');
+    if (E.ecra === 'sugestao' || E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos' || E.ecra === 'definicoes') ir('perfil');
     else if (E.ecra === 'amigo') ir('amigos');
     else if (E.ecra === 'propor') ir(loja.voltarTroca());
     else if (E.ecra === 'recuperar') { aba = 'entrar'; ir('conta'); }

@@ -50,7 +50,18 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
       .sort((x, y) => y.denuncias[0].quando - x.denuncias[0].quando).slice(0, 100);
   }
 
+  async function sugestoes() {
+    const { contas } = await armazem.exportar();
+    return contas.flatMap((c) => (c.dados?.sugestoes ?? []).map((s) => ({ ...s, conta: c.id, nome: c.nome, email: c.email })))
+      .sort((x, y) => y.quando - x.quando).slice(0, 200);
+  }
+
   const ACOES = {
+    async sugestoes() { return { lista: await sugestoes() }; },
+    async arquivarsugestao({ id, sugestao }) {
+      await mutar(String(id), (d) => { d.sugestoes = (d.sugestoes ?? []).filter((s) => s.id !== sugestao); return true; });
+      return { lista: await sugestoes() };
+    },
     async erros() { return { lista: await armazem.errosLer() }; },
     async limparerros() { await armazem.errosLimpar(); return { lista: [] }; },
     async denuncias() { return { lista: await denuncias() }; },

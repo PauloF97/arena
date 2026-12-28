@@ -5,7 +5,7 @@ import { ITEM, ITENS, PACKS, CATS_PREMIUM } from './catalogo.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const MOTIVOS = { insultos: 'Insultos', sexual: 'Conteúdo sexual', nome: 'Nome impróprio', outro: 'Outro' };
-const ABAS = [['resumo', 'Resumo'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
+const ABAS = [['resumo', 'Resumo'], ['sugestoes', 'Sugestões'], ['denuncias', 'Denúncias'], ['erros', 'Erros'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
@@ -147,6 +147,13 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           ${c.denuncias.map((d) => `<small>${new Date(d.quando).toLocaleDateString('pt-PT')} · <b>${MOTIVOS[d.motivo] ?? 'Outro'}</b> · por ${esc(d.nome)}${d.texto ? ` · ${esc(d.texto)}` : ''}</small>`).join('')}
           <div class="linha">${botao('adminJogador', 'Ver a conta', 'ouro', `data-v="${esc(c.id)}"`)}${botao('adminArquivar', 'Resolvida', '', `data-v="${esc(c.id)}"`)}</div></div>`).join('')
         : '<p class="centro nota">Não há denúncias. 🎉</p>') + '<p class="nota">Trata-as em menos de 24 horas: as lojas exigem resposta rápida. Na conta podes mudar o nome, bloquear ou apagar.</p>',
+    },
+    sugestoes: {
+      pedir: () => pedir('sugestoes'),
+      html: (r) => (r.lista.length ? r.lista.map((s) => `<div class="linha-admin sugestao"><b>${s.tipo === 'problema' ? '🐞 Problema' : '💡 Ideia'} · ${esc(s.nome)}</b>
+          <p>${esc(s.texto)}</p><small>${esc(s.email)} · ${new Date(s.quando).toLocaleDateString('pt-PT')}</small>
+          <div class="linha">${botao('adminSugestaoFeita', 'Arquivar', '', `data-v="${esc(s.conta)}" data-s="${esc(s.id)}"`)}</div></div>`).join('')
+        : '<p class="centro nota">Ainda não há sugestões.</p>') + '<p class="nota">Para os jogadores: Perfil → Enviar sugestão.</p>',
     },
     erros: {
       pedir: () => pedir('erros'),
@@ -310,6 +317,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminCaixa: (d) => comFicha('dar', { caixa: d.v }),
     adminOferecer: async (d) => { if (await confirmar(`Oferecer o pack "${d.v}" a ${ficha.nome}?`)) comFicha('dar', { pack: d.v }); },
     adminBloquear: async (d) => { if (await confirmar(d.on ? `Bloquear ${ficha.nome}? Deixa de conseguir entrar.` : `Desbloquear ${ficha.nome}?`)) comFicha('bloquear', { bloqueado: !!d.on }); },
+    adminSugestaoFeita: async (d) => { const r = await pedir('arquivarsugestao', { id: d.v, sugestao: d.s }); if (r) { dados = { aba, r }; desenhar(); } },
     adminLimparErros: async () => { if (!(await confirmar('Limpar a lista de erros?'))) return; const r = await pedir('limparerros'); if (r) { dados = { aba, r }; desenhar(); } },
     adminArquivar: async (d) => { const r = await pedir('arquivar', { id: d.v }); if (r) { dados = { aba, r }; desenhar(); } },
     adminMudarNome: async () => { if (await confirmar(`Trocar o nome "${ficha.nome}" por um nome neutro?`)) comFicha('mudarnome', {}); },

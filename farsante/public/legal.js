@@ -6,6 +6,7 @@ const PRIVACIDADE_TEXTO = [
   `<p>Podes denunciar e bloquear outras pessoas. Guardamos quem bloqueaste e as denúncias (quem denunciou, o motivo, a data e, nas salas, as últimas mensagens da pessoa denunciada) para o responsável as poder tratar. Um filtro esconde palavrões no que se escreve para os outros.</p>`,
   `<p>Quando a aplicação falha, guardamos o erro, o ecrã onde aconteceu e o tipo de telemóvel e navegador, sem o teu nome nem a tua conta, para o podermos corrigir.</p>`,
   `<p>Para voltares a uma sala de onde saíste sem querer, o teu telemóvel guarda o código dela durante 30 minutos.</p>`,
+  `<p>Se enviares uma sugestão, guardamos o que escreveste, com o teu nome e email, até ser arquivada ou até apagares a conta. Só o responsável a lê.</p>`,
   `<p>Se ligares as notificações, guardamos o endereço que o teu telemóvel nos dá para as receber; passam, cifradas, pelo serviço de notificações do telemóvel (Google, Apple, Mozilla ou Microsoft). Desligam-se a qualquer momento.</p>`,
   `<p>O email serve para entrar, ativar a conta, recuperar a palavra-passe e enviar avisos sobre a conta e as compras; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>`,
   `<p>Os dados e o servidor estão no Supabase (União Europeia) e o site na Hostinger.</p>`,

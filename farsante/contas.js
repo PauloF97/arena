@@ -17,6 +17,7 @@ import { privacidade } from './privacidade.js';
 import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
 import { criarErros } from './erros.js';
+import { criarSugestoes } from './sugestoes.js';
 import { idade } from './idade.js';
 import { criarModeracao, temPalavrao, haBloqueio } from './moderacao.js';
 import { PREMIUM } from './premium.js';
@@ -306,7 +307,16 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
   const notificacoes = criarNotificacoes({ armazem, utilizador, mutar, demais, gestao, adiar, enviar: enviarPush });
   const { notificar } = notificacoes;
   const amigos = criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico, notificar });
-  const moderacao = criarModeracao({ armazem, utilizador, mutar, demais, codigoDe: mercado.codigoDe, notificar, donos: admins });
+  // um aviso no telemóvel do dono, no máximo um de 10 em 10 minutos por assunto
+  async function avisarDonos(chave, aviso) {
+    if (await demais(chave, 1, 10 * 60_000)) return;
+    for (const para of admins()) {
+      const dono = await armazem.porEmail(para);
+      if (dono) notificar(dono.id, 'admin', aviso);
+    }
+  }
+  const moderacao = criarModeracao({ armazem, utilizador, mutar, demais, codigoDe: mercado.codigoDe, avisarDonos });
+  const sugestoes = criarSugestoes({ utilizador, mutar, demais, avisarDonos });
 
   // trocas e vendas: além de fazer a operação, avisa a outra pessoa
   const proporNoMercado = noMercado(mercado.propor), aceitarNoMercado = noMercado(mercado.aceitar), comprarNoMercado = noMercado(mercado.comprar);
@@ -340,6 +350,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
   const erros = criarErros({ armazem, demais });
   const OPS = {
     ...erros.OPS,
+    ...sugestoes.OPS,
     ...amigos.OPS,
     ...moderacao.OPS,
     ...notificacoes.OPS,

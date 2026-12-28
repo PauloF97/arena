@@ -742,3 +742,5 @@ body.com-conversa footer.fixo { bottom: calc(env(safe-area-inset-bottom) + 84px)
 .chip .quem{background:none;border:0;padding:0;color:inherit;font:inherit;text-decoration:underline dotted;cursor:pointer}
 #conversa .painel header .bandeira{margin-left:auto;margin-right:12px;font-size:13px;white-space:nowrap;width:auto}
 .erro-app b{overflow-wrap:anywhere}.erro-app pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:11px;text-align:left;margin:6px 0 0}
+textarea.caixa-texto{width:100%;resize:vertical;border-radius:20px;line-height:1.4;text-align:left;font-family:inherit}
+.sugestao p{margin:6px 0;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left}
