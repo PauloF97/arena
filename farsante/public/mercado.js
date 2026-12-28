@@ -170,7 +170,7 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
   };
 
   const ACOES = {
-    colecoes: () => ir('colecoes'),
+    colecoes: () => ir('colecoes', { antes: E.ecra }),
     receberColecao: async (d) => { await pedir('colecao', { id: d.v }, 'colecoes', 'Prémio recebido! Está no teu inventário.'); },
     irLoja: (d) => { if (d.v !== 'loja') dados = null; ir(d.v); },
     item: (d) => folhaItem(d.id),
@@ -232,21 +232,20 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
   }
   const porJogo = (id, s) => `${s.rondas} ${s.rondas === 1 ? 'ronda' : 'rondas'}${COM_VITORIAS.includes(id) ? ` · ${s.vitorias} ${s.vitorias === 1 ? 'ganha' : 'ganhas'} (${Math.round((100 * s.vitorias) / s.rondas)}%)` : ''}`;
 
-  // o que aparece no perfil: nível, coleção, favoritos, estatísticas e conquistas
-  function resumoPerfil(c) {
+  function partes(c) {
     const n = nivel(c.xp), de = xpDoNivel(n), ate = xpDoNivel(n + 1);
     const feitas = CONQUISTAS.filter((q) => q.conta(c) >= q.meta).length;
-    const favoritos = c.favoritos.filter((id) => c.inv.includes(id)).map((id) => cartaoItem(ITEM[id], c)).join('');
     const jogos = Object.entries(NOMES_JOGOS).filter(([id]) => c.stats[id]).map(([id, nome]) => `<li><b>${nome}</b><span>${porJogo(id, c.stats[id])}</span></li>`).join('');
-    return `<div class="painel"><b>Nível ${n}</b><span class="barra"><i style="width:${(100 * (c.xp - de)) / (ate - de)}%"></i></span><small>${c.xp - de} de ${ate - de} XP para o nível ${n + 1}</small></div>
-      <div class="numeros"><div><b>${c.tot.rondas}</b><small>rondas</small></div><div><b>${c.tot.vitorias}</b><small>vitórias</small></div><div><b>${c.tot.impostor}</b><small>vezes impostor</small></div></div>
-      ${botao('armario', `Inventário · ${ITENS.filter((i) => c.inv.includes(i.id)).length} de ${ITENS.length}`, 'claro')}
-      ${botaoColecoes(c)}
-      <h2 class="centro">Estatísticas</h2>${numeros(c)}
-      <h2 class="centro">Favoritos</h2>${favoritos ? `<div class="itens">${favoritos}</div>` : `<p class="centro nota">Escolhe até ${MAX_FAVORITOS} no inventário.</p>`}
-      ${jogos ? `<h2 class="centro">Os teus jogos</h2><ul class="respostas">${jogos}</ul>` : ''}
-      <h2 class="centro">Conquistas ${feitas}/${CONQUISTAS.length}</h2><div class="conquistas">${CONQUISTAS.map((q) => { const v = Math.min(q.conta(c), q.meta); return `<div class="${v >= q.meta ? 'feita' : ''}"><i>${q.emoji}</i><b>${q.nome}</b><small>${q.texto}</small><span class="barra"><i style="width:${(100 * v) / q.meta}%"></i></span></div>`; }).join('')}</div>`;
+    return {
+      nivel: `<span class="nivel"><b>Nível ${n}</b><span class="barra"><i style="width:${(100 * (c.xp - de)) / (ate - de)}%"></i></span></span>`,
+      montra: c.favoritos.filter((id) => c.inv.includes(id)).map((id) => cartaoItem(ITEM[id], c)).join(''),
+      itens: `${ITENS.filter((i) => c.inv.includes(i.id)).length}/${ITENS.length}`,
+      colecoes: `${COLECOES.filter((x) => c.inv.includes(x.premio)).length}/${COLECOES.length}`,
+      conquistas: `${feitas}/${CONQUISTAS.length}`,
+      estatisticas: `<div class="numeros"><div><b>${c.tot.rondas}</b><small>rondas</small></div><div><b>${c.tot.vitorias}</b><small>vitórias</small></div><div><b>${c.tot.impostor}</b><small>vezes impostor</small></div></div>${numeros(c)}${jogos ? `<h2 class="centro">Os teus jogos</h2><ul class="respostas">${jogos}</ul>` : ''}`,
+      listaConquistas: `<div class="conquistas">${CONQUISTAS.map((q) => { const v = Math.min(q.conta(c), q.meta); return `<div class="${v >= q.meta ? 'feita' : ''}"><i>${q.emoji}</i><b>${q.nome}</b><small>${q.texto}</small><span class="barra"><i style="width:${(100 * v) / q.meta}%"></i></span></div>`; }).join('')}</div>`,
+    };
   }
 
-  return { ECRAS, ACOES, resumoPerfil, abrirTroca, voltarTroca: () => troca?.volta ?? 'armario', esquecer: () => { dados = null; troca = null; } };
+  return { ECRAS, ACOES, resumoPerfil: partes, abrirTroca, voltarTroca: () => troca?.volta ?? 'armario', esquecer: () => { dados = null; troca = null; } };
 }

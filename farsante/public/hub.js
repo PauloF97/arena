@@ -189,23 +189,31 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     },
     perfil() {
       if (!conta) return ECRAS.conta();
-      ecra(null, 'hub com-nav', `${cabecalho('O meu perfil', moedas())}
-        <span class="retrato moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>
-        ${nomeTitulo(conta.eq) ? `<p class="centro titulo">${nomeTitulo(conta.eq)}</p>` : ''}
-        <div class="escolha">${IMG.avatares.map((src, i) => `<button class="${!conta.eq.boneco && i === conta.avatar ? 'on' : ''}" data-a="boneco" data-v="${i}" aria-label="Boneco ${i + 1}"><img src="${src}" alt=""></button>`).join('')}</div>
-        <div class="pilula nome"><input id="nomePerfil" maxlength="14" value="${esc(conta.nome)}" aria-label="Nome de jogador"><button class="ligacao" data-a="gravarNome">Guardar</button></div>
+      const p = loja.resumoPerfil(conta);
+      const azulejo = (a, ic, nome, sub = '', bolha = 0) => `<button data-a="${a}"><i>${ic}${bolha ? `<u>${bolha}</u>` : ''}</i><b>${nome}</b><small>${sub}</small></button>`;
+      const linha = (a, ic, nome, v = '') => `<li><button data-a="${a}"><span>${ic}</span><b>${nome}</b><em>${v}</em><s>›</s></button></li>`;
+      ecra(null, 'hub com-nav perfil-novo', `${cabecalho('O meu perfil', moedas())}
+        <button class="cartao-eu" data-a="pPersonalizar"><span class="retrato moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>
+          <span class="quem"><b>${esc(conta.nome)}</b>${nomeTitulo(conta.eq) ? `<em>${nomeTitulo(conta.eq)}</em>` : ''}${p.nivel}<small>Mudar boneco e nome ›</small></span></button>
         ${conta.temData ? '' : '<label class="data">Data de nascimento (só se indica uma vez)<input class="campo" id="nasc" type="date" min="1900-01-01"></label><button class="btn fantasma" data-a="gravarData">Guardar data</button>'}
-        <button class="btn claro" data-a="amigos">👥 Amigos${conta.nAmigos ? ` (${conta.nAmigos})` : ''}${conta.nPedidos ? ` <span class="bolha">${conta.nPedidos}</span>` : ''}</button>
-        ${botao('mensagens', `📬 Mensagens${caixaCorreio.porVer() ? ` <span class="bolha">${caixaCorreio.porVer()}</span>` : ''}`, 'claro')}
-        ${botao('amigoPartilhar', '📣 Partilhar a Jogatana', 'fantasma')}
-        ${loja.resumoPerfil(conta)}
-        ${loja.verProdutos() ? botao('codigo', '🎟️ Tenho um código', 'fantasma') : ''}
-        ${botao('definicoes', '⚙️ Privacidade e notificações', 'fantasma')}
-        ${botao('somMudar', semSom() ? '🔇 Sons desligados' : '🔊 Sons ligados', 'fantasma')}
-        ${botao('sugerir', '💡 Enviar sugestão', 'fantasma')}
-        <p class="centro nota">${esc(conta.email)}</p>
-        ${conta.admin ? botao('admin', 'Painel de administração', 'ouro') : ''}
-        ${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button>${nav('perfil')}`);
+        <div class="azulejos">${azulejo('armario', '🎒', 'Inventário', p.itens)}${azulejo('amigos', '👥', 'Amigos', conta.nAmigos || '', conta.nPedidos)}${azulejo('mensagens', '📬', 'Mensagens', '', caixaCorreio.porVer())}</div>
+        ${p.montra ? `<h2 class="centro">A minha montra</h2><div class="itens">${p.montra}</div>` : ''}
+        <ul class="menu">${linha('pEstatisticas', '📊', 'Estatísticas')}${linha('pConquistas', '🏆', 'Conquistas', p.conquistas)}${linha('colecoes', '🧩', 'Coleções', p.colecoes)}${loja.verProdutos() ? linha('codigo', '🎟️', 'Tenho um código') : ''}${linha('amigoPartilhar', '📣', 'Partilhar a Jogatana')}${linha('pDefinicoes', '⚙️', 'Definições')}</ul>
+        ${conta.admin ? botao('admin', 'Painel de administração', 'ouro') : ''}${nav('perfil')}`);
+    },
+    pPersonalizar() {
+      ecra(null, 'hub', `${cabecalho('Personalizar')}
+        <span class="retrato moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>
+        <div class="escolha">${IMG.avatares.map((src, i) => `<button class="${!conta.eq.boneco && i === conta.avatar ? 'on' : ''}" data-a="boneco" data-v="${i}"><img src="${src}" alt=""></button>`).join('')}</div>
+        <div class="pilula nome"><input id="nomePerfil" maxlength="14" value="${esc(conta.nome)}"><button class="ligacao" data-a="gravarNome">Guardar</button></div>
+        <p class="centro nota">Molduras, títulos e outros bonecos escolhem-se no Inventário.</p>`);
+    },
+    pEstatisticas() { const p = loja.resumoPerfil(conta); ecra(null, 'hub', `${cabecalho('Estatísticas')}<div class="painel">${p.nivel}</div>${p.estatisticas}`); },
+    pConquistas() { const p = loja.resumoPerfil(conta); ecra(null, 'hub', `${cabecalho(`Conquistas ${p.conquistas}`)}${p.listaConquistas}`); },
+    pDefinicoes() {
+      const linha = (a, ic, nome) => `<li><button data-a="${a}"><span>${ic}</span><b>${nome}</b><em></em><s>›</s></button></li>`;
+      ecra(null, 'hub', `${cabecalho('Definições')}<ul class="menu">${linha('definicoes', '🔒', 'Privacidade e notificações')}${linha('somMudar', semSom() ? '🔇' : '🔊', semSom() ? 'Sons desligados' : 'Sons ligados')}${linha('sugerir', '💡', 'Enviar sugestão')}</ul>
+        <p class="centro nota">${esc(conta.email)}</p>${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button>`);
     },
     sugestao() {
       ecra(null, 'hub', `${cabecalho('Enviar sugestão')}<p class="centro">Uma ideia para a Jogatana ou algo que não funciona? Escreve aqui.</p>
@@ -268,6 +276,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     ...amigos.ACOES,
     reenviar: async () => { const r = await api('reenviar'); aviso(r.erro ?? 'Enviámos outro código.'); },
     admin: () => ir('admin'),
+    pPersonalizar: () => ir('pPersonalizar'), pEstatisticas: () => ir('pEstatisticas'), pConquistas: () => ir('pConquistas'), pDefinicoes: () => ir('pDefinicoes'),
     jogar: (d) => (conta && !conta.porAtivar ? abrirJogo(d.id) : pedirConta(d.id)),
     nav: (d) => { ir(d.v); if (d.v !== 'hub') atualizar(); },
     armario: () => ir('armario'),
@@ -279,14 +288,14 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     instalar: async () => { instalar?.prompt(); instalar = null; ir('hub'); },
     boneco: async (d) => {
       if (conta.eq.boneco && !loja.aplicar(await api('equipar', { tipo: 'boneco', id: null }))) return;
-      if (loja.aplicar(await api('perfil', { avatar: Number(d.v) }))) ir('perfil');
+      if (loja.aplicar(await api('perfil', { avatar: Number(d.v) }))) ir('pPersonalizar');
     },
-    gravarNome: async () => { if (loja.aplicar(await api('perfil', { nome: $('#nomePerfil').value }))) { aviso('Nome guardado.'); ir('perfil'); } },
+    gravarNome: async () => { if (loja.aplicar(await api('perfil', { nome: $('#nomePerfil').value }))) { aviso('Nome guardado.'); ir('pPersonalizar'); } },
     gravarData: async () => { if (loja.aplicar(await api('nascimento', { nasc: $('#nasc').value }))) { aviso('Data guardada.'); ir('perfil'); } },
     terminarSessao: async () => { if (!(await confirmar('Terminar a sessão?'))) return; await amigos.desligarAparelho(); await api('sair'); definir(null); ir('hub'); },
     apagarConta: () => ir('apagar'),
     sugerir: () => ir('sugestao'),
-    somMudar: (d, b) => { const mudo = mudarSom(); const y = scrollY; ir('perfil'); scrollTo(0, y); aviso(mudo ? 'Sons desligados.' : 'Sons ligados.'); },
+    somMudar: (d, b) => { const mudo = mudarSom(); const y = scrollY; ir('pDefinicoes'); scrollTo(0, y); aviso(mudo ? 'Sons desligados.' : 'Sons ligados.'); },
     tipoSugestao: (d) => { const escrito = $('#sugestao').value; tipoSugestao = d.v; ir('sugestao'); $('#sugestao').value = escrito; },
     enviarSugestao: async (d) => {
       const r = await api('sugestao', { tipo: tipoSugestao, texto: $('#sugestao').value });
@@ -300,9 +309,10 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   function pedirConta(para) { destino = para; aba = 'criar'; ir('conta'); }
   const voltar = () => {
     if (E.ecra === 'admin') { if (!painel?.voltar()) ir('perfil'); return; }
-    if (E.ecra === 'sugestao' || E.ecra === 'apagar' || E.ecra === 'armario' || E.ecra === 'amigos' || E.ecra === 'definicoes' || E.ecra === 'mensagens') ir('perfil');
+    if (['sugestao', 'apagar', 'definicoes'].includes(E.ecra)) ir('pDefinicoes');
+    else if (['armario', 'amigos', 'mensagens', 'pPersonalizar', 'pEstatisticas', 'pConquistas', 'pDefinicoes'].includes(E.ecra)) ir('perfil');
     else if (E.ecra === 'amigo') ir('amigos');
-    else if (E.ecra === 'colecoes') ir('armario');
+    else if (E.ecra === 'colecoes') ir(E.antes === 'perfil' ? 'perfil' : 'armario');
     else if (E.ecra === 'codigo') ir(loja.voltarCodigo());
     else if (E.ecra === 'propor') ir(loja.voltarTroca());
     else if (E.ecra === 'recuperar') { aba = 'entrar'; ir('conta'); }
