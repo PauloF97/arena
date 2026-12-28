@@ -69,6 +69,8 @@ export function aplicarProprios(cfg) {
     const url = `url("${foto.replace(/["\\\n]/g, '')}")`;
     if (i.tipo === 'moldura') { emoldurar(i.id, url, foto); continue; }
     if (i.tipo === 'cortina') css += `.cortina.${i.id},.pv-cortina.${i.id}{background:${url} center/cover !important}`;
+    // por cima de uma imagem o texto preto pode não se ler: passa a branco com sombra
+    if (i.tipo === 'cortina') css += `.cortina.${i.id} .voltar,.cortina.${i.id} .depois p,.cortina.${i.id} .depois .chev{color:#fff;text-shadow:0 1px 3px #000,0 0 10px #000a;filter:drop-shadow(0 1px 3px #000)}.cortina.${i.id} .dica-gesto{background:#0009}`;
   }
   let folha = document.getElementById('proprios');
   if (!folha) { folha = Object.assign(document.createElement('style'), { id: 'proprios' }); document.head.append(folha); }
