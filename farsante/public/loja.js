@@ -50,7 +50,7 @@ export function criarLoja({ fotoCaixa, $, ecra, ir, aviso, confirmar, botao, api
         if (p.ativo === false) return '';
         const q = conteudoDoPack(p.id), tem = q.itens.every((i) => c.inv.includes(i)) && q.cats.every((i) => c.cats.includes(i));
         const amostra = q.itens.slice(0, 5).map((i) => `<span>${previa(ITEM[i])}</span>`).join('');
-        return `<div class="pack ${p.id}"><b>${p.nome.replace(/[<>&"]/g, '')}</b><small>${p.lema}</small>${amostra ? `<div class="amostra">${amostra}</div>` : ''}${q.cats.length ? `<small>${CATS_PREMIUM.map((x) => x.nome).join(' · ')}</small>` : ''}
+        return `<div class="pack ${p.id}">${IMG.packs[p.id] ? `<img class="pack-foto" src="${IMG.packs[p.id].replace(/"/g, '&quot;')}" alt="">` : ''}<b>${p.nome.replace(/[<>&"]/g, '')}</b><small>${p.lema}</small>${amostra ? `<div class="amostra">${amostra}</div>` : ''}${q.cats.length ? `<small>${CATS_PREMIUM.map((x) => x.nome).join(' · ')}</small>` : ''}
           <button class="btn ${tem ? 'fantasma' : 'ouro'}" data-a="pack" data-v="${p.id}" ${tem || !loja?.aberta ? 'disabled' : ''}>${tem ? 'Já tens ✓' : loja?.aberta ? euros(precoPara(p, c.temTudo)) : `${euros(precoPara(p, c.temTudo))} · em breve`}</button></div>`;
       };
       const linha = (t, x) => `<li><b>${t}</b><span>${x}</span></li>`;

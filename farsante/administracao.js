@@ -1,7 +1,7 @@
 // Ações do painel de administração. Quem chama já confirmou que é o administrador.
 import { Buffer } from 'node:buffer';
 import * as eco from './economia.js';
-import { conteudoDoPack, CAIXAS, ITENS } from './public/catalogo.js';
+import { conteudoDoPack, CAIXAS, ITENS, PACKS, CATS_PREMIUM } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
 import { CATEGORIAS } from './public/words.js';
 
@@ -12,7 +12,11 @@ const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}
   // os 8 bonecos de origem e os que saem em caixas e packs
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `boneco-${n}`),
   // itens das caixas e packs com imagem (os títulos são texto)
-  ...ITENS.filter((i) => i.tipo !== 'titulo').map((i) => `${i.tipo}-${i.id}`)];
+  ...ITENS.filter((i) => i.tipo !== 'titulo').map((i) => `${i.tipo}-${i.id}`),
+  // o resto das imagens da aplicação (os baralhos confirmam-se à parte, porque se criam no painel)
+  'logo', 'mao', 'intro-1', 'intro-2', 'intro-3', 'modo-classico', 'modo-desenho', 'modo-perguntas',
+  ...[...new Set([...CATEGORIAS, ...CATS_PREMIUM].map((c) => `cat-${c.id}`))],
+  ...PACKS.map((p) => `pack-${p.id}`)];
 const MAX_FOTO = 300_000;
 
 // só aceita uma imagem a sério (confirma os primeiros bytes), já ajustada no telemóvel
@@ -124,7 +128,8 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
     },
     // capa de um jogo, imagem de uma caixa ou boneco; sem imagem volta à de origem
     async capa({ jogo, imagem }) {
-      if (!IDS_FOTOS.includes(jogo)) return erro('Isso não existe.');
+      const deBaralho = async () => gestao.baralhos(await gestao.ler()).some((b) => `baralho-${b.id}` === jogo);
+      if (!IDS_FOTOS.includes(jogo) && !(await deBaralho())) return erro('Isso não existe.');
       const foto = imagem ? lerFoto(imagem) : null;
       if (imagem && !foto) return erro('Essa foto não serve. Tenta outra.');
       const nova = foto ? await armazem.capaGravar(`${jogo}-${Date.now()}.${foto.ext}`, foto.bytes, foto.tipo) : null;

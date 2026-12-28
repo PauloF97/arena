@@ -1,4 +1,5 @@
 import { botaoRegras } from './regras.js';
+import { desenhoBaralho } from './images.js';
 // Na Testa: o telemóvel vai à testa, os outros dão pistas. Inclinar o ecrã para o teto = acertou, para o chão = passar.
 const DURACOES = [30, 60, 90, 120];
 const EQUIPAS = ['Laranjas', 'Azuis', 'Rosas', 'Roxos'];
@@ -58,7 +59,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   /* ---------- ecrãs ---------- */
   const cabecalho = (t, direita = '<span class="icb"></span>') => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1>${direita}</header>`;
   const botaoSom = () => `<button class="icb som" data-a="testaSom" aria-label="Som">${mudo ? '🔇' : '🔊'}</button>`;
-  const carta = (b) => `<button class="baralho cor${Number(b.cor) || 0} ${esc0.includes(b.id) ? 'on' : ''}" data-a="testaBaralho" data-v="${b.id}" aria-pressed="${esc0.includes(b.id)}"><span>${esc(b.emoji)}</span><b>${esc(b.nome)}</b><small>${esc(b.lema)}</small></button>`;
+  const carta = (b) => `<button class="baralho cor${Number(b.cor) || 0} ${esc0.includes(b.id) ? 'on' : ''}" data-a="testaBaralho" data-v="${b.id}" aria-pressed="${esc0.includes(b.id)}">${desenhoBaralho(b.id, esc(b.emoji))}<b>${esc(b.nome)}</b><small>${esc(b.lema)}</small></button>`;
 
   const ECRAS = {
     testa() {

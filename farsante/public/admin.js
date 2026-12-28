@@ -1,6 +1,7 @@
 // Painel de administração. O servidor confirma em cada pedido que a conta é a do administrador.
 import { IMG, BONECOS_ORIGEM } from './images.js';
-import { ITEM, ITENS } from './catalogo.js';
+import { CATEGORIAS } from './words.js';
+import { ITEM, ITENS, PACKS, CATS_PREMIUM } from './catalogo.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
 const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
@@ -86,6 +87,13 @@ const AJUSTES = {
   moldura: (f) => recortar(f, { largura: 300, altura: 300, caixaL: 300, caixaA: 300, oco: true, esticar: true }),
   festa: (f) => recortar(f, { largura: 128, altura: 128, caixaL: 128, caixaA: 128 }),
   caixa: (f) => ajustarFoto(f, 400, 400, false),
+  logo: (f) => recortar(f, { largura: 720, altura: 274, caixaL: 720, caixaA: 274 }),
+  intro: (f) => ajustarFoto(f, 900, 700, false),
+  modo: (f) => recortar(f, { largura: 480, altura: 440, caixaL: 470, caixaA: 430 }),
+  cat: (f) => recortar(f, { largura: 390, altura: 330, caixaL: 384, caixaA: 324 }),
+  baralho: (f) => recortar(f, { largura: 256, altura: 256, caixaL: 248, caixaA: 248 }),
+  mao: (f) => recortar(f, { largura: 200, altura: 200, caixaL: 196, caixaA: 196 }),
+  pack: (f) => ajustarFoto(f, 600, 360, false),
   cortina: async (f) => {
     // enche o ecrã todo: corta o que sobrar dos lados
     const img = await createImageBitmap(f, { imageOrientation: 'from-image' });
@@ -102,6 +110,7 @@ const AJUSTES = {
 };
 
 export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou }) {
+  const abertos = new Set();
   let aba = 'resumo', dados = null, busca = '', salto = 0, ficha = null, editar = null, pedido = 0;
 
   async function pedir(acao, corpo) {
@@ -170,7 +179,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         const carta = (k, nome, amostra) => `<div class="linha-admin"><b>${++n} · ${esc(nome)}</b>${amostra}
           <label class="mini ouro">📷 Trocar<input type="file" accept="image/*" data-capa="${k}" hidden></label>${r.capas?.[k] ? botao('adminCapaOriginal', 'Original', '', `data-v="${k}"`) : ''}</div>`;
         const img = (src, cls = '') => `<img class="${cls}" src="${esc(src)}" alt="">`;
-        const grupo = (titulo, nota, cartas) => `<b>${titulo}</b><p class="nota">${nota}</p><div class="itens-admin">${cartas}</div>`;
+        const grupo = (titulo, nota, cartas) => `<details class="grupo-img" data-g="${titulo}" ${abertos.has(titulo) ? 'open' : ''}><summary>${titulo}</summary><p class="nota">${nota}</p><div class="itens-admin">${cartas}</div></details>`;
         const de = (tipo) => ITENS.filter((i) => i.tipo === tipo);
         return `<a class="ligacao" href="testar3d.html">🧊 Testar um modelo 3D (GLB)</a>` + grupo('Bonecos', 'Corpo inteiro, com fundo transparente.', Object.keys(BONECOS_ORIGEM).map((k) => {
           const id = k.slice(7);
@@ -182,6 +191,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
             r.capas?.[`cortina-${i.id}`] ? img(r.capas[`cortina-${i.id}`], 'am-cortina') : `<span class="pv-cortina ${i.id}"></span>`)).join(''))
           + grupo('Festejos', 'O que cai do ecrã quando ganhas. Um só objeto, com fundo transparente.', de('festa').map((i) => carta(`festa-${i.id}`, i.nome,
             r.capas?.[`festa-${i.id}`] ? img(r.capas[`festa-${i.id}`], 'am-festa') : `<span class="pv-festa">${i.emoji}</span>`)).join(''))
+          + outras(r, carta, img, grupo)
           + `<b>Títulos</b><p class="nota">São texto: escreve o nome novo. Vazio volta ao de origem.</p>${de('titulo').map((i) => `<div class="linha"><input class="campo" id="titulo-${i.id}" maxlength="24" value="${esc(r.titulos?.[i.id] ?? '')}" placeholder="${esc(NOMES_ORIGEM[i.id])}" aria-label="${esc(NOMES_ORIGEM[i.id])}">${botao('adminTitulo', 'Guardar', 'ouro', `data-v="${i.id}"`)}</div>`).join('')}`;
       },
     },
@@ -192,6 +202,21 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           <div class="linha">${botao('adminBaralho', 'Editar', '', `data-v="${b.id}"`)}${botao('adminEsconder', b.escondido ? 'Mostrar' : 'Esconder', '', `data-v="${b.id}" data-on="${b.escondido ? '' : '1'}"`)}${b.criado ? botao('adminBaralhoApagar', 'Apagar', '', `data-v="${b.id}"`) : ''}</div></div>`).join('')).join('')}`,
     },
   };
+
+  // o resto das imagens da aplicação (a numeração continua a dos itens)
+  function outras(r, carta, img, grupo) {
+    const capas = r.capas ?? {};
+    const cartao = (k, nome, origem, emoji) => carta(k, nome, capas[k] || origem ? img(capas[k] ?? origem, 'am-larga') : `<span class="am-emoji">${esc(emoji ?? '—')}</span>`);
+    const modos = { classico: 'Clássico', desenho: 'Desenho', perguntas: 'Perguntas' };
+    const cats = [...CATEGORIAS, ...CATS_PREMIUM.filter((p) => !CATEGORIAS.some((c) => c.id === p.id))];
+    return grupo('Logótipo', 'Ao largo, com fundo transparente.', cartao('logo', 'Logótipo', 'img/logo.webp'))
+      + grupo('Introdução do Farsante', 'Os três primeiros ecrãs.', [1, 2, 3].map((n) => cartao(`intro-${n}`, `Introdução ${n}`, `img/intro${n}.webp`)).join(''))
+      + grupo('Modos do Farsante', 'Com fundo transparente.', Object.entries(modos).map(([id, n]) => cartao(`modo-${id}`, n, `img/modo-${id}.webp`)).join(''))
+      + grupo('Categorias', 'Com fundo transparente.', cats.map((c) => cartao(`cat-${c.id}`, c.nome, IMG.categorias[c.id], '🖼️')).join(''))
+      + grupo('Baralhos', 'Substituem o emoji. Com fundo transparente.', r.baralhos.map((b) => cartao(`baralho-${b.id}`, `${b.nome} (${JOGO[b.jogo]})`, null, b.emoji)).join(''))
+      + grupo('Packs da loja', 'Imagem ao largo no cimo de cada pack.', PACKS.map((p) => cartao(`pack-${p.id}`, r.packs?.find((x) => x.id === p.id)?.nome ?? p.nome, null, '📦')).join(''))
+      + grupo('Mão do gesto', 'A mão que mostra como deslizar. Com fundo transparente.', cartao('mao', 'Mão', 'img/mao.svg'));
+  }
 
   function mostrarFicha() {
     const f = ficha;
@@ -229,6 +254,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     const y = scrollY; moldura(VISTAS[qual].html(r)); ligarFormulario(); scrollTo(0, y);
   }
   function ligarFormulario() {
+    // lembra as secções abertas quando o ecrã se volta a desenhar
+    document.querySelectorAll('#app .grupo-img').forEach((d) => d.addEventListener('toggle', () => (d.open ? abertos.add(d.dataset.g) : abertos.delete(d.dataset.g))));
     $('#procurar')?.addEventListener('submit', (e) => { e.preventDefault(); busca = e.target.q.value.trim(); salto = 0; desenhar(); });
     document.querySelectorAll('#app [data-capa]').forEach((campo) => campo.addEventListener('change', async () => {
       const ficheiro = campo.files[0];

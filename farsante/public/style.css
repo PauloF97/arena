@@ -614,3 +614,12 @@ button.jogo.com-foto:active { box-shadow: none; }
 .confetis i .festa-img { display: block; filter: drop-shadow(0 3px 3px #0006); }
 .confetis i:nth-child(odd) .festa-img { scale: -1 1; }
 @keyframes cair-foto { 0% { opacity: 1; translate: 0 0; rotate: -25deg; } 50% { rotate: 25deg; } 100% { opacity: 1; translate: 0 112vh; rotate: -15deg; } }
+
+/* imagens escolhidas no painel para baralhos e packs */
+.baralho span img { display: block; width: 72px; height: 72px; object-fit: contain; }
+.pack .pack-foto { width: 100%; max-height: 150px; object-fit: contain; }
+.itens-admin .am-larga { width: 100%; max-height: 90px; object-fit: contain; }
+.itens-admin .am-emoji { font-size: 40px; }
+.grupo-img { background: #1d153866; border-radius: 18px; padding: 4px 10px; }
+.grupo-img summary { font-weight: 700; font-size: 18px; padding: 12px 4px; cursor: pointer; }
+.grupo-img[open] { padding-bottom: 12px; }

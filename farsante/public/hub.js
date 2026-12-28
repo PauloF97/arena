@@ -1,7 +1,7 @@
 import { API, CABECALHOS } from './config.js';
 // Página principal com os jogos, conta, perfil e navegação.
 // Para acrescentar um jogo: junta uma entrada a JOGOS e trata o seu id em abrirJogo (app.js).
-import { IMG } from './images.js';
+import { IMG, desenhoBaralho } from './images.js';
 import { aplicarProprios } from './proprios.js';
 import { CATEGORIAS } from './words.js';
 import { criarLoja, figura, nomeTitulo } from './loja.js';
@@ -97,7 +97,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       const ios = /iphone|ipad/i.test(navigator.userAgent);
       const dica = instalada() ? '' : instalar ? botao('instalar', 'Instalar no telemóvel', 'fantasma') : ios ? '<p class="centro nota">Para ficar em ecrã inteiro: Partilhar → "Adicionar ao ecrã principal".</p>' : '';
       const recado = cfg.aviso ? `<p class="recado">📣 ${esc(cfg.aviso)}</p>` : '';
-      ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo"><img src="img/logo.webp" alt="Jogatana"></h1>
+      ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo"><img src="${IMG.logo}" alt="Jogatana"></h1>
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
         <p class="lema">Jogos para jogar com amigos</p>${recado}${prenda}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div></div>
@@ -215,7 +215,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
 
   // enquanto a conta não estiver ativada, qualquer ecrã leva ao código
   function ecraAtivar() {
-    ecra(null, 'hub', `<header class="topo hub-topo"><h1 class="logo"><img src="img/logo.webp" alt="Jogatana"></h1></header>
+    ecra(null, 'hub', `<header class="topo hub-topo"><h1 class="logo"><img src="${IMG.logo}" alt="Jogatana"></h1></header>
       <h2 class="centro">Ativa a tua conta</h2>
       <p class="centro">Enviámos um código de 6 números para <b>${esc(conta.email)}</b>. Vê também o lixo do email.</p>
       <form class="lista" id="form"><input class="campo" name="codigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="Código"><button class="btn claro" type="submit">Ativar</button></form>
@@ -294,7 +294,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     // cartas com cadeado, com o preço do pack que as abre
     trancados: (j) => trancados.filter((b) => b.jogo === j).map((b) => {
       const p = PACKS.find((x) => x.id === b.pack);
-      return `<button class="baralho trancado" data-a="verLoja"><span>${esc(b.emoji)}</span><b>${esc(b.nome)}</b><small>🔒 ${p.ativo === false ? 'Em breve' : `${(p.preco / 100).toFixed(2).replace('.', ',')} €`}</small></button>`;
+      return `<button class="baralho trancado" data-a="verLoja">${desenhoBaralho(b.id, esc(b.emoji))}<b>${esc(b.nome)}</b><small>🔒 ${p.ativo === false ? 'Em breve' : `${(p.preco / 100).toFixed(2).replace('.', ',')} €`}</small></button>`;
     }).join(''), categorias: () => [...CATEGORIAS, ...premium].filter((c) => !cfg.categorias.includes(c.id)),
     // baralhos grátis como o painel os deixou
     gratis: (j = 'testa') => {

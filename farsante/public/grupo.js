@@ -1,6 +1,6 @@
 // Eu Nunca e Quem É Mais Provável: um só telemóvel, com os nomes do grupo.
 import { botaoRegras, botaoAjuda } from './regras.js';
-import { IMG } from './images.js';
+import { IMG, desenhoBaralho } from './images.js';
 import { baralhar, fila } from './testa.js';
 
 const MAX = 20, MIN_CARTAS = 5;
@@ -44,7 +44,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   const retrato = (i) => `<img src="${IMG.avatares[i % IMG.avatares.length]}" alt="">`;
 
   const cabecalho = (t, direita = '<span class="icb"></span>') => `<header class="topo"><button class="icb" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button><h1>${t}</h1>${direita}</header>`;
-  const carta = (b) => { const on = escolha().includes(b.id); return `<button class="baralho cor${Number(b.cor) || 0} ${on ? 'on' : ''}" data-a="grupoBaralho" data-v="${b.id}" aria-pressed="${on}"><span>${esc(b.emoji)}</span><b>${esc(b.nome)}</b><small>${esc(b.lema)}</small></button>`; };
+  const carta = (b) => { const on = escolha().includes(b.id); return `<button class="baralho cor${Number(b.cor) || 0} ${on ? 'on' : ''}" data-a="grupoBaralho" data-v="${b.id}" aria-pressed="${on}">${desenhoBaralho(b.id, esc(b.emoji))}<b>${esc(b.nome)}</b><small>${esc(b.lema)}</small></button>`; };
   const abas = (lista, atual, acao) => `<div class="abas">${lista.map(([v, t]) => `<button class="${v === atual ? 'on' : ''}" data-a="${acao}" data-v="${v}">${t}</button>`).join('')}</div>`;
   const frase = (nova) => `<div class="frase cor${p.cor} ${nova ? 'nova' : ''}"><small>${jogo().inicio}</small><p class="${p.atual.length > 60 ? 'longa' : ''}">${esc(p.atual)}${E.jogo === 'nunca' ? '' : '?'}</p></div>`;
 
