@@ -116,6 +116,29 @@ export function equipar(d, tipo, id) {
   return true;
 }
 
+// dinheiro devolvido (reembolso ou contestação): sai o que só aquele pack dava
+// a compra fica registada, para a mesma sessão nunca voltar a entregar
+export function retirarPack(d, { sessao, pack }, agora = Date.now()) {
+  estado(d, agora);
+  let compra = d.compras.find((x) => x.sessao === sessao);
+  if (compra?.devolvida !== undefined) return null;
+  if (!compra) d.compras.push(compra = { sessao, pack, valor: 0, quando: agora });
+  const valor = compra.valor, c = conteudoDoPack(compra.pack);
+  compra.devolvida = valor; compra.valor = 0;
+  const ficam = d.compras.filter((x) => x.devolvida === undefined).map((x) => conteudoDoPack(x.pack)).filter(Boolean);
+  for (const id of c?.itens ?? []) {
+    if (ficam.some((o) => o.itens.includes(id))) continue;
+    d.fixo = d.fixo.filter((x) => x !== id);
+    if (d.troc[id]) continue; // também saiu numa caixa: essa cópia continua a ser da pessoa
+    d.inv = d.inv.filter((x) => x !== id);
+    d.favoritos = d.favoritos.filter((x) => x !== id);
+    for (const [tipo, usado] of Object.entries(d.eq)) if (usado === id) delete d.eq[tipo];
+  }
+  d.cats = d.cats.filter((id) => !c?.cats.includes(id) || ficam.some((o) => o.cats.includes(id)));
+  if (!ficam.some((o) => o.tudo)) delete d.tudo;
+  return { valor };
+}
+
 // pagamento confirmado pela Stripe; a mesma sessão só conta uma vez
 export function entregarPack(d, { sessao, pack, valor }, agora = Date.now()) {
   estado(d, agora);

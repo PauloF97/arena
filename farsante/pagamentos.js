@@ -40,6 +40,13 @@ export function paga(s) {
 }
 export const procurarSessao = async (id, env = ambiente) => (/^cs_[A-Za-z0-9_]{8,200}$/.test(id) ? stripe(`/checkout/sessions/${id}`, null, env) : null);
 
+// reembolsos e contestações só trazem o pagamento: a sessão diz de quem era e que pack
+export async function sessaoDoPagamento(pagamento, env = ambiente) {
+  if (!/^pi_[A-Za-z0-9_]{8,200}$/.test(pagamento ?? '')) return null;
+  const s = (await stripe(`/checkout/sessions?payment_intent=${pagamento}&limit=1`, null, env)).data?.[0];
+  return s?.metadata?.app === 'jogatana' && s.client_reference_id && s.metadata.pack ? { conta: s.client_reference_id, sessao: s.id, pack: s.metadata.pack } : null;
+}
+
 export function verificarAviso(corpo, cabecalho, segredo, agora = Date.now()) {
   const partes = String(cabecalho ?? '').split(',').map((x) => x.split('='));
   const t = Number(partes.find(([k]) => k === 't')?.[1]);

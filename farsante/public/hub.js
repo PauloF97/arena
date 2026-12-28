@@ -122,9 +122,16 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         e.preventDefault();
         const f = e.target, b = f.querySelector('[type=submit]');
         b.disabled = true; b.textContent = 'Um momento…';
-        const r = await api(novo ? 'registar' : 'entrar', { nome: f.nome?.value, email: f.email.value, pass: f.pass.value, consentimento: f.consentimento?.checked, nasc: f.nasc?.value });
+        const r = await api(novo ? 'registar' : 'entrar', { nome: f.nome?.value, email: f.email.value, pass: f.pass.value, codigo: f.codigo?.value, consentimento: f.consentimento?.checked, nasc: f.nasc?.value });
         b.disabled = false; b.textContent = novo ? 'Criar conta' : 'Entrar';
         if (r.erro) return aviso(r.erro);
+        // administrador: falta o código que foi para o email
+        if (r.pedirCodigo) {
+          f.codigo?.remove();
+          b.insertAdjacentHTML('beforebegin', '<input class="campo" name="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="Código do email">');
+          f.codigo.focus();
+          return aviso('Enviámos um código para o teu email.');
+        }
         definir(r.conta, r.sessao);
         if (conta.porAtivar) return ir('hub');
         const d = destino; destino = null;
@@ -175,7 +182,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <p>No mercado e nas trocas, os outros jogadores veem o teu nome de jogador e o item. Nas salas com vários telemóveis, o nome, os desenhos e as respostas passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
         <p>O email serve para entrar, ativar a conta, recuperar a palavra-passe e enviar avisos sobre a conta e as compras; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
         <p>Os dados e o servidor estão no Supabase (União Europeia) e o site na Hostinger.</p>
-        <p>Guardamos estes dados enquanto a conta existir. Podes apagar a conta no teu perfil, a qualquer momento.</p>
+        <p>Guardamos estes dados enquanto a conta existir. Podes apagar a conta no teu perfil, a qualquer momento. Para não se perder nada numa avaria, fazemos cópias de segurança: uma conta apagada pode ficar nelas até 14 dias (mais nas cópias guardadas pelo responsável, que só servem para recuperar o serviço).</p>
         <p>Tens direito a aceder, corrigir, apagar e receber os teus dados, e a opor-te ao seu uso: fala connosco pelo contacto acima. Podes também reclamar na <a href="https://www.cnpd.pt" target="_blank" rel="noopener">CNPD</a>.</p>
         <button class="ligacao" data-a="termos">Condições de compra</button>`);
       lerVendedor('privacidade');

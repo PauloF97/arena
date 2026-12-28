@@ -34,7 +34,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
     const d = eco.estado(structuredClone(c.dados ?? {}));
     return { ficha: {
       id: c.id, email: c.email, nome: c.nome, jogos: c.jogos, vitorias: c.vitorias, moedas: d.moedas, caixas: d.caixas, itens: d.inv.length, packsPalavras: d.cats.length > 0,
-      compras: d.compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })), nascimento: d.nasc ?? '', visto: d.visto ?? '', bloqueado: !!d.bloqueado,
+      compras: d.compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })), nascimento: d.nasc ?? '', visto: d.visto ?? '', bloqueado: !!d.bloqueado,
     } };
   }
 
@@ -49,6 +49,12 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
       return armazem.listar(String(q ?? '').trim().slice(0, 60), inteiro(salto, 0, 1_000_000) ?? 0);
     },
     jogador: ({ id }) => ficha(String(id)),
+    // cópia de segurança para guardar fora do Supabase: sem palavras-passe, sessões nem códigos
+    async copia() {
+      const tudo = await armazem.exportar();
+      const contas = tudo.contas.map(({ pass, sessoes, dados, ...c }) => { const { recup, ativar, adm, ...resto } = dados ?? {}; return { ...c, dados: resto }; });
+      return { copia: { quando: new Date().toISOString(), contas, config: tudo.config, mercado: tudo.mercado } };
+    },
     async dar({ id, moedas, caixa, pack }) {
       const m = await mutar(String(id), (d) => {
         if (moedas !== undefined) {

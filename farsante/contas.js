@@ -90,6 +90,7 @@ export function emMemoria(ficheiro = null) {
     // no computador a foto vai dentro do próprio endereço
     async capaGravar(nome, bytes, tipo) { return `data:${tipo};base64,${bytes.toString('base64')}`; },
     async capaApagar() {},
+    async exportar() { return structuredClone({ contas: [...contas.values()], config: guardado.config, mercado: guardado.mercado }); },
     async listar(q, salto) {
       const t = q.toLowerCase(), l = [...contas.values()].filter((c) => c.email.includes(t) || c.nome.toLowerCase().includes(t)).reverse();
       return { total: l.length, contas: l.slice(salto, salto + 20).map((c) => ({ id: c.id, email: c.email, nome: c.nome, jogos: c.jogos, criado: c.criado, visto: c.dados.visto, bloqueado: !!c.dados.bloqueado })) };
@@ -150,6 +151,7 @@ export function noSupabase({ url, chave, segredo }) {
     estatLer: (desde) => rpc('estat_ler', { p_desde: desde }),
     listar: (q, salto) => rpc('listar', { p_q: q, p_salto: salto }),
     totais: () => rpc('totais', {}),
+    exportar: () => rpc('exportar', {}),
   };
 }
 
@@ -178,7 +180,7 @@ const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras, fixo, troc, xp, stats, tot, favoritos } = eco.estado(structuredClone(c.dados ?? {}));
   return { fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
-    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando }) => ({ pack, valor, quando })) };
+    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })) };
 }
 const erro = (msg) => ({ erro: msg });
 
@@ -243,6 +245,12 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       mandar(m.c.email, modelos.compra, { nome: m.c.nome, pack: pack?.nome ?? p.pack, valor: p.valor, referencia: String(p.sessao).slice(-12), quando: new Date().toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon' }) });
     }
     return m;
+  };
+  const devolver = async (pagamento) => {
+    const p = await pag.sessaoDoPagamento(pagamento);
+    if (!p) return; // não é da Jogatana
+    const m = await mutar(p.conta, (d) => eco.retirarPack(d, p));
+    if (m?.r?.valor) { gestao.contar('compra', -1); gestao.contar('receita', -m.r.valor); }
   };
   // lê o mercado, aplica a operação e grava tudo junto; se alguém mexeu entretanto, repete
   async function negociar(fn, eu, args) {
@@ -422,7 +430,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (correioLigado()) m = await mandarAtivacao({ ...c, ...m.c });
       return abrirSessao({ ...c, ...m.c });
     },
-    async entrar({ email, pass }, ip) {
+    async entrar({ email, pass, codigo }, ip) {
       email = String(email ?? '').trim().toLowerCase().slice(0, 120);
       if (await demais(`${ip}|${email}`, 5) || await demais('email|' + email, 25)) return MUITAS;
       const c = await armazem.porEmail(email);
@@ -431,7 +439,24 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (!c || !certa) return erro('Email ou palavra-passe errados.');
       await armazem.limiteApagar(resumo(`${ip}|${email}`));
       if (c.dados?.bloqueado) return erro('Esta conta está bloqueada.');
-      return abrirSessao(c);
+      if (!admins().includes(email) || !correioLigado()) return abrirSessao(c);
+      // administrador: a palavra-passe não chega, é preciso o código enviado para o email
+      if (!codigo) {
+        if (await demais('adm|' + c.id, 6, 60 * 60_000)) return MUITAS;
+        const novo = novoCodigo();
+        await mutar(c.id, (d) => (d.adm = { h: resumo(c.id + novo), ate: Date.now() + CODIGO_MS, n: 0 }));
+        mandar(email, modelos.entradaAdmin, { nome: c.nome, codigo: novo });
+        return { pedirCodigo: true };
+      }
+      const m = await mutar(c.id, (d) => {
+        const r = d.adm;
+        if (!r || r.ate < Date.now() || r.n >= 5) return null;
+        r.n++;
+        const certo = r.h === resumo(c.id + String(codigo).trim());
+        if (certo) { delete d.adm; delete d.ativar; d.emailOk = true; }
+        return { certo };
+      });
+      return m?.r?.certo ? abrirSessao({ ...c, ...m.c }) : erro('Código errado ou fora de prazo. Volta a entrar para receberes outro.');
     },
     async eu({ sessao }) {
       let c = await utilizador(sessao, true);
@@ -480,6 +505,8 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (!ev) return 400;
       try {
         if (ev.type === 'checkout.session.completed' || ev.type === 'checkout.session.async_payment_succeeded') await entregar(pag.paga(ev.data.object));
+        // só conta o reembolso por inteiro
+        if (ev.type === 'charge.dispute.created' || (ev.type === 'charge.refunded' && ev.data.object.refunded)) await devolver(ev.data.object.payment_intent);
         return 200;
       } catch (e) { console.error('stripe:', e.message); return 500; }
     },

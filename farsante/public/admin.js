@@ -124,7 +124,9 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           <table class="odds"><tr><th></th><th>Hoje</th><th>7 dias</th><th>30 dias</th></tr>${CHAVES.map(([k, n]) => `<tr><th>${n}</th><td>${r.hoje[k] ?? 0}</td><td>${r.semana[k] ?? 0}</td><td>${r.mes[k] ?? 0}</td></tr>`).join('')}</table>
           <b>Rondas por dia (14 dias)</b><div class="grafico">${r.dias.map((d) => `<i style="height:${Math.round((100 * d.rondas) / max)}%" title="${d.dia}: ${d.rondas}"></i>`).join('')}</div>
           <p class="nota centro">Máximo num dia: ${Math.max(...r.dias.map((d) => d.rondas))}</p>
-          ${botao('adminAtualizar', 'Atualizar')}`;
+          ${botao('adminAtualizar', 'Atualizar')}
+          ${botao('adminCopia', '💾 Descarregar cópia de segurança', 'ouro')}
+          <p class="nota centro">Guarda o ficheiro num sítio teu (tem os emails dos jogadores, não o partilhes). Faz uma de vez em quando.</p>`;
       },
     },
     jogadores: {
@@ -200,7 +202,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       <b>Oferecer caixa</b><div class="linha">${['bronze', 'prata', 'ouro'].map((c) => botao('adminCaixa', c, '', `data-v="${c}"`)).join('')}</div>
       <b>Desbloqueio completo</b><div class="linha">${botao('adminOferecer', 'Dar o Pack Tudo', 'ouro', 'data-v="tudo"')}</div>
       <b>Oferecer outro pack</b><div class="linha">${['arranque', 'noite', 'palavras'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>
-      <b>Compras</b>${f.compras.length ? f.compras.map((c) => `<p class="nota">${new Date(c.quando).toLocaleDateString('pt-PT')} · ${esc(c.pack)} · ${c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>'}
+      <b>Compras</b>${f.compras.length ? f.compras.map((c) => `<p class="nota">${new Date(c.quando).toLocaleDateString('pt-PT')} · ${esc(c.pack)} · ${c.devolvida !== undefined ? 'devolvida' : c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>'}
       <div class="linha">${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`);
   }
 
@@ -247,6 +249,15 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminNada: () => {},
     adminAba: (d) => { aba = d.v; ficha = editar = null; desenhar(); },
     adminAtualizar: () => desenhar(),
+    adminCopia: async () => {
+      const r = await pedir('copia');
+      if (!r) return;
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([JSON.stringify(r.copia)], { type: 'application/json' }));
+      a.download = `jogatana-copia-${r.copia.quando.slice(0, 10)}.json`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    },
     adminPagina: (d) => { salto = Math.max(0, salto + Number(d.v)); desenhar(); },
     adminJogador: async (d) => { const r = await pedir('jogador', { id: d.v }); if (r) { ficha = r.ficha; mostrarFicha(); scrollTo(0, 0); } },
     adminMoedas: () => { const n = parseInt($('#moedas').value.replace('−', '-'), 10); if (!n) return aviso('Escreve quantas moedas.'); comFicha('dar', { moedas: n }); },

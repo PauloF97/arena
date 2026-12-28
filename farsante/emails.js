@@ -45,6 +45,9 @@ export const boasVindas = ({ nome, vendedor }) => montar({ vendedor, nome, assun
 export const recuperacao = ({ nome, codigo, vendedor }) => montar({ vendedor, nome, assunto: `${codigo} é o teu código da Jogatana`, titulo: 'Nova palavra-passe', botao: 'Abrir a Jogatana',
   partes: [{ p: 'Pediste para definir uma palavra-passe nova. Este é o teu código:' }, { codigo }, { p: 'Vale durante 15 minutos.' }, { nota: 'Se não foste tu a pedir, ignora este email: a tua palavra-passe continua igual.' }] });
 
+export const entradaAdmin = ({ nome, codigo, vendedor }) => montar({ vendedor, nome, assunto: `${codigo} é o teu código de administrador`, titulo: 'Entrada no painel', botao: 'Abrir a Jogatana',
+  partes: [{ p: 'Alguém escreveu a palavra-passe certa da conta de administrador. Para entrar, escreve este código:' }, { codigo }, { p: 'Vale durante 15 minutos.' }, { nota: 'Se não foste tu, muda já a palavra-passe em «Esqueci-me da palavra-passe».' }] });
+
 export const passeMudada = ({ nome, vendedor }) => montar({ vendedor, nome, assunto: 'A tua palavra-passe foi alterada', titulo: 'Palavra-passe alterada',
   partes: [{ p: 'A palavra-passe da tua conta Jogatana acabou de ser alterada. As outras sessões abertas foram terminadas.' }, { nota: 'Se não foste tu, pede já uma palavra-passe nova em «Esqueci-me da palavra-passe» e responde a este email.' }] });
 
