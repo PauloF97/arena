@@ -2,6 +2,7 @@
 // Cada gravação confirma a versão: se dois telemóveis mexerem ao mesmo tempo, um repete.
 import { randomBytes, randomInt } from 'node:crypto';
 import { novaSala, entrar, mensagem, tempo, vista } from './sala.js';
+import { temPalavrao } from './moderacao.js';
 import { MAX_JOGADORES } from './public/game.js';
 import { JOGOS_SALA, meusDaSala } from './sala-jogos.js';
 import { idade } from './idade.js';
@@ -59,17 +60,44 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
     throw new Error('sala muito concorrida');
   }
 
+  // denunciar ou bloquear alguém que está na sala (ou que escreveu na conversa dela)
+  async function moderar(m) {
+    const g = await armazem.salaLer(String(m.codigo));
+    if (!g) return { erro: 'A sala já fechou.', fora: true };
+    const s = g.estado, eu = s.jogadores.find((j) => j.chave === m.chave);
+    if (!eu) return { erro: 'Saíste desta sala.', fora: true };
+    const alvo = s.jogadores[m.quem];
+    if (!eu.conta) return erro('Entra na tua conta.');
+    if (!alvo?.conta || alvo.conta === eu.conta) return erro('Esse jogador já não está na sala.');
+    const conta = await contas.porId(eu.conta);
+    if (m.t === 'denunciar') {
+      const texto = (s.chat ?? []).filter((c) => c.conta === alvo.conta && c.texto).slice(-5).map((c) => c.texto).join(' | ');
+      const r = await contas.moderacao.denunciar(conta, alvo.conta, { motivo: m.motivo, texto: `Nome na sala: ${alvo.nome}. ${texto}`, sala: s.codigo });
+      return r.erro ? r : { ok: true };
+    }
+    const r = await contas.moderacao.bloquear(conta, alvo.conta);
+    if (r.erro) return r;
+    const x = await alterar(String(m.codigo), (sala) => {
+      const j = sala.jogadores.find((y) => y.chave === m.chave);
+      if (j) j.bloqueios = [...new Set([...(j.bloqueios ?? []), alvo.conta])];
+      return {};
+    });
+    const i = x?.s.jogadores.findIndex((j) => j.chave === m.chave) ?? -1;
+    return i < 0 ? { ok: true } : { ok: true, n: x.versao, sala: vista(x.s, i) };
+  }
+
   return async function sala(m, ip) {
     if (m.t === 'criar' || m.t === 'entrar') {
       const nome = nomeLimpo(m.nome);
       const id = typeof m.id === 'string' && m.id.length >= 8 && m.id.length <= 64 ? m.id : null;
       if (!nome || !id) return erro('Escreve o teu nome.');
+      if (temPalavrao(nome)) return erro('Escolhe outro nome.');
       const conta = m.sessao ? await contas.utilizador(m.sessao) : null;
       if (exigeConta && !conta) return erro('Entra na tua conta para jogar.');
       const painel = await contas.gestao.ler();
       const jogo = Object.hasOwn(JOGOS_SALA, m.jogo) ? m.jogo : 'farsante';
       if (m.t === 'criar' && painel.jogos[jogo] === false) return erro(`${JOGOS_SALA[jogo].nome} está em manutenção.`);
-      const chave = novaChave(), quem = { id, nome, conta, chave, adulto: idade(conta?.dados?.nasc) >= 18 };
+      const chave = novaChave(), quem = { id, nome, conta, chave, adulto: !m.loja && idade(conta?.dados?.nasc) >= 18 };
       if (m.t === 'criar') {
         if (await demais(`sala|${ip}`, 30, 60 * 60_000)) return erro('Muitas tentativas. Espera um pouco.');
         for (let k = 0; k < 20; k++) {
@@ -92,6 +120,7 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
 
     if (!/^\d{4}$/.test(String(m.codigo)) || !CHAVE.test(String(m.chave))) return erro('Saíste desta sala.');
     if (await demais(`sala|${m.chave}`, m.t === 'risco' ? 600 : 240, 60_000)) return erro('Muitas mensagens. Espera um pouco.');
+    if (m.t === 'denunciar' || m.t === 'bloquear') return moderar(m);
     const x = await alterar(String(m.codigo), (s, ctx) => mensagem(s, m.chave, m, ctx));
     if (!x) return { erro: 'A sala já fechou.', fora: true };
     const mensagens = [];

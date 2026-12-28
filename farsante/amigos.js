@@ -1,6 +1,7 @@
 // Amigos, convites para salas e o prémio de quem traz gente nova.
 // Na conta: d.amigos = [ids], d.pedidos = [ids de quem pediu], d.convites = [convites para salas].
 import * as eco from './economia.js';
+import { haBloqueio } from './moderacao.js';
 import { codigoDe } from './mercado.js';
 import { privacidade, presenca, PRIVACIDADE } from './privacidade.js';
 import { ITEM, nivel } from './public/catalogo.js';
@@ -41,6 +42,7 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
   async function pedir(eu, alvo) {
     if (!alvo || alvo.dados?.bloqueado || alvo.dados?.ativar) return erro('Não há ninguém com esse código.');
     if (alvo.id === eu.id) return erro('Esse é o teu próprio código.');
+    if (haBloqueio(eu, alvo)) return erro('Não há ninguém com esse código.');
     const meus = eu.dados?.amigos ?? [];
     if (meus.includes(alvo.id)) return erro('Já são amigos.');
     if (meus.length >= MAX_AMIGOS) return erro(`Só podes ter ${MAX_AMIGOS} amigos.`);

@@ -1,3 +1,5 @@
+import { privacidade as textoPrivacidade, termos as textoTermos } from './legal.js';
+import { NA_LOJA } from './lojas.js';
 import { API, CABECALHOS } from './config.js';
 // Página principal com os jogos, conta, perfil e navegação.
 // Para acrescentar um jogo: junta uma entrada a JOGOS e trata o seu id em abrirJogo (app.js).
@@ -35,6 +37,8 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   aplicarPacks();
   let pedido = null;   // email para o qual se pediu o código
   let sessao = ler('sessao'), conta = ler('conta'), premium = ler('premium') ?? [], baralhos = ler('baralhos') ?? [], trancados = ler('trancados') ?? [], instalar = null, aba = 'criar', destino = null;
+  // dentro da aplicação não se reaproveita o que o navegador guardou (podia ter conteúdo para adultos)
+  if (NA_LOJA && !ler('chave')?.startsWith('true|')) { premium = []; baralhos = []; }
   if (conta && !conta.caixas) conta = null;   // guardada por uma versão antiga: volta a carregar
 
   async function api(op, corpo) {
@@ -50,9 +54,9 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
-  const chaveDe = (c) => `${c.email}|${c.cats.length}|${!!c.adulto}|${!!c.porAtivar}|${cfg.v}|9`;
+  const chaveDe = (c) => `${NA_LOJA}|${c.email}|${c.cats.length}|${!!c.adulto}|${!!c.porAtivar}|${cfg.v}|9`;
   async function carregarPalavras() {
-    const r = await api('palavras');
+    const r = await api('palavras', { loja: NA_LOJA });
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
   }
   const HUB = ['hub', 'perfil', 'caixas', 'loja', 'mercado', 'trocas'];
@@ -119,7 +123,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
           <input class="campo" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Email">
           <input class="campo" name="pass" type="password" maxlength="72" autocomplete="${novo ? 'new-password' : 'current-password'}" placeholder="Palavra-passe${novo ? ' (8 ou mais)' : ''}">
           ${novo ? '<label class="data">Data de nascimento<input class="campo" name="nasc" type="date" min="1900-01-01" autocomplete="bday" required></label>' : ''}
-          ${novo ? '<label class="aceito"><input type="checkbox" name="consentimento"><span>Tenho 13 anos ou mais e aceito a <button type="button" class="ligacao" data-a="privacidade">política de privacidade</button></span></label>' : ''}
+          ${novo ? '<label class="aceito"><input type="checkbox" name="consentimento"><span>Tenho 13 anos ou mais e aceito as <button type="button" class="ligacao" data-a="termos">condições e regras</button> e a <button type="button" class="ligacao" data-a="privacidade">política de privacidade</button></span></label>' : ''}
           <button class="btn claro" type="submit">${novo ? 'Criar conta' : 'Entrar'}</button>
         </form>
         ${novo ? '<p class="centro nota">Ganhas moedas e caixas a jogar, e uma prenda todos os dias.</p>' : '<button class="ligacao" data-a="esqueci">Esqueci-me da palavra-passe</button>'}`);
@@ -184,28 +188,12 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <input class="campo" id="passApagar" type="password" autocomplete="current-password" placeholder="Palavra-passe"><footer>${botao('confirmarApagar', 'Apagar de vez', 'claro')}</footer>`);
     },
     privacidade() {
-      ecra(null, 'hub texto', `${cabecalho('Privacidade')}
-        <p><b>Responsável pelos dados:</b> ${esc(quemVende())}</p>
-        <p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais e só mostrar conteúdo para adultos a maiores de 18), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias, nível e conquistas, os anúncios e propostas de troca, o último dia e a última hora em que usaste a aplicação e as tuas escolhas de privacidade. Contamos também, sem nomes, quantas rondas e compras se fazem por dia. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>
-        <p>No mercado e nas trocas, os outros jogadores veem o teu nome de jogador e o item. Os teus amigos na aplicação veem o teu nome, o boneco, o nível, se estás online e o teu inventário (estes dois podes desligar em «Privacidade e notificações»); só fica teu amigo quem tu aceitares ou quem entrar pela tua ligação (e tu pela ligação de quem te convidou). Nas salas com vários telemóveis, o nome, os desenhos, as respostas, o que escreves na conversa e os baralhos que criaste (se fores o anfitrião) passam pelo nosso servidor para os outros os verem, e desaparecem com a sala.</p>
-        <p>Se ligares as notificações, guardamos o endereço que o teu telemóvel nos dá para as receber; passam, cifradas, pelo serviço de notificações do telemóvel (Google, Apple, Mozilla ou Microsoft). Desligam-se a qualquer momento.</p>
-        <p>O email serve para entrar, ativar a conta, recuperar a palavra-passe e enviar avisos sobre a conta e as compras; não enviamos publicidade. Não vendemos nem partilhamos estes dados. Os pagamentos são feitos na Stripe: nunca vemos o teu cartão.</p>
-        <p>Os dados e o servidor estão no Supabase (União Europeia) e o site na Hostinger.</p>
-        <p>Guardamos estes dados enquanto a conta existir. Podes apagar a conta no teu perfil, a qualquer momento. Para não se perder nada numa avaria, fazemos cópias de segurança: uma conta apagada pode ficar nelas até 14 dias (mais nas cópias guardadas pelo responsável, que só servem para recuperar o serviço).</p>
-        <p>Tens direito a aceder, corrigir, apagar e receber os teus dados, e a opor-te ao seu uso: fala connosco pelo contacto acima. Podes também reclamar na <a href="https://www.cnpd.pt" target="_blank" rel="noopener">CNPD</a>.</p>
-        <button class="ligacao" data-a="termos">Condições de compra</button>`);
+      ecra(null, 'hub texto', `${cabecalho('Privacidade')}${textoPrivacidade(quemVende())}
+        <button class="ligacao" data-a="termos">Condições e regras</button>`);
       lerVendedor('privacidade');
     },
     termos() {
-      ecra(null, 'hub texto', `${cabecalho('Condições')}
-        <p><b>Vendedor:</b> ${esc(quemVende())}</p>
-        <p>Os packs são conteúdo digital (aparência e categorias de palavras), com preço fixo em euros e IVA incluído. Não dão vantagem no jogo e não são convertíveis em dinheiro.</p>
-        <p>O Pack Tudo inclui o conteúdo que existe no jogo na data da compra. Não garante atualizações futuras: novos packs e expansões são vendidos à parte, e quem tem o Pack Tudo compra as expansões a metade do preço.</p>
-        <p>São entregues na tua conta logo após o pagamento. Ao comprar pedes essa entrega imediata e reconheces que perdes o direito de livre resolução de 14 dias. Se algo não chegar ou não funcionar, contacta o vendedor.</p>
-        <p>As caixas e as moedas ganham-se a jogar. Não se compram, não se vendem e não valem dinheiro. No mercado e nas trocas só se usam moedas e itens saídos das caixas; é proibido vendê-los por dinheiro, e podemos fechar contas que o façam ou que usem contas falsas para acumular itens.</p>
-        <p>Menores de 18 anos só podem comprar com autorização de quem tem a sua guarda.</p>
-        <p>Cada pessoa usa a sua conta. Não uses o jogo para insultar ou assediar outras pessoas: podemos fechar contas que o façam.</p>
-        <p>Aplica-se a lei portuguesa. Podes reclamar no <a href="https://www.livroreclamacoes.pt" target="_blank" rel="noopener">Livro de Reclamações eletrónico</a> ou recorrer a uma entidade de resolução de litígios de consumo (lista em <a href="https://www.consumidor.gov.pt" target="_blank" rel="noopener">consumidor.gov.pt</a>).</p>`);
+      ecra(null, 'hub texto', `${cabecalho('Condições')}${textoTermos(quemVende(), NA_LOJA)}`);
       lerVendedor('termos');
     },
   };
@@ -307,7 +295,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     ECRAS, ACOES, voltar, atualizar, ronda, anunciar, retornoDaCompra, pedirConta,
     conta: () => (conta?.porAtivar ? null : conta), sessao: () => sessao, baralhos: (j) => baralhos.filter((b) => (b.jogo ?? 'testa') === j),
     // cartas com cadeado, com o preço do pack que as abre
-    trancados: (j) => trancados.filter((b) => b.jogo === j).map((b) => {
+    trancados: (j) => (NA_LOJA ? [] : trancados).filter((b) => b.jogo === j).map((b) => {
       const p = PACKS.find((x) => x.id === b.pack);
       return `<button class="baralho trancado" data-a="verLoja">${desenhoBaralho(b.id, esc(b.emoji))}<b>${esc(b.nome)}</b><small>🔒 ${p.ativo === false ? 'Em breve' : `${(p.preco / 100).toFixed(2).replace('.', ',')} €`}</small></button>`;
     }).join(''), categorias: () => [...CATEGORIAS, ...premium].filter((c) => !cfg.categorias.includes(c.id)),

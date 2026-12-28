@@ -17,6 +17,7 @@ import { privacidade } from './privacidade.js';
 import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
 import { idade } from './idade.js';
+import { criarModeracao, temPalavrao, haBloqueio } from './moderacao.js';
 import { PREMIUM } from './premium.js';
 
 const scryptP = promisify(scrypt);
@@ -293,6 +294,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
   const notificacoes = criarNotificacoes({ armazem, utilizador, mutar, demais, gestao, adiar, enviar: enviarPush });
   const { notificar } = notificacoes;
   const amigos = criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico, notificar });
+  const moderacao = criarModeracao({ armazem, utilizador, mutar, demais, codigoDe: mercado.codigoDe, notificar, donos: admins });
 
   // trocas e vendas: além de fazer a operação, avisa a outra pessoa
   const proporNoMercado = noMercado(mercado.propor), aceitarNoMercado = noMercado(mercado.aceitar), comprarNoMercado = noMercado(mercado.comprar);
@@ -302,6 +304,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     const codigo = String(args.para ?? '').trim().toUpperCase(), valido = /^[0-9A-F]{8}$/.test(codigo) && codigo !== mercado.codigoDe(c.id);
     const alvo = valido ? await armazem.porCodigo(codigo) : null;
     if (valido && (!alvo || alvo.dados?.bloqueado)) return erro('Não há ninguém com esse código.');
+    if (alvo && haBloqueio(c, alvo)) return erro('Não podes trocar com essa pessoa.');
     if (alvo && privacidade(alvo.dados).soAmigos && !(alvo.dados?.amigos ?? []).includes(c.id)) return erro('Essa pessoa só aceita trocas de amigos.');
     const r = await proporNoMercado({ ...args, paraNome: alvo?.nome });
     if (!r.erro && alvo) notificar(alvo.id, 'trocas', { titulo: 'Proposta de troca', corpo: `${c.nome} quer trocar contigo.`, abrir: 'trocas' });
@@ -324,6 +327,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
 
   const OPS = {
     ...amigos.OPS,
+    ...moderacao.OPS,
     ...notificacoes.OPS,
     // responde sempre o mesmo, exista a conta ou não
     async recuperar({ email: para }, ip) {
@@ -417,12 +421,12 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     },
     // contas antigas sem data: indica-se uma vez, no perfil, e não se muda
     nascimento: ({ sessao, nasc }) => jogo(sessao, (d) => (d.nasc || idade(nasc) === null ? null : (d.nasc = nasc)), 'Essa data não é válida.'),
-    async palavras({ sessao }) {
+    async palavras({ sessao, loja }) {
       const c = await utilizador(sessao);
       const cats = c?.dados?.cats ?? [], cfg = await gestao.ler();
       return {
         categorias: PREMIUM.filter((x) => cats.includes(x.id)),
-        testa: [...(idade(c?.dados?.nasc) >= 18 ? gestao.adultos(cfg) : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
+        testa: [...(!loja && idade(c?.dados?.nasc) >= 18 ? gestao.adultos(cfg) : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
         trancados: c ? gestao.trancados(cfg, cats.length > 0) : [],
       };
     },
@@ -460,9 +464,10 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     async registar({ nome, email, pass, consentimento, nasc, convite }, ip) {
       nome = limparNome(nome); email = String(email ?? '').trim().toLowerCase();
       if (!nome) return erro('Escreve o teu nome.');
+      if (temPalavrao(nome)) return erro('Escolhe outro nome.');
       if (email.length > 120 || !EMAIL.test(email)) return erro('Esse email não parece válido.');
       if (!passValida(pass)) return erro('A palavra-passe tem de ter entre 8 e 72 caracteres.');
-      if (consentimento !== true) return erro('Tens de aceitar a política de privacidade.');
+      if (consentimento !== true) return erro('Tens de aceitar as condições e a política de privacidade.');
       const anos = idade(nasc);
       if (anos === null) return erro('Indica a tua data de nascimento.');
       if (anos < 13) return erro('Para criar conta é preciso ter 13 anos ou mais.');
@@ -513,6 +518,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     async perfil({ sessao, nome, avatar }) {
       const c = await utilizador(sessao);
       if (!c) return erro('Volta a entrar na tua conta.');
+      if (temPalavrao(limparNome(nome))) return erro('Escolhe outro nome.');
       c.nome = limparNome(nome) || c.nome;
       if (Number.isInteger(avatar) && avatar >= 0 && avatar < 8) c.avatar = avatar;
       await armazem.gravar(c.id, c);
@@ -541,6 +547,8 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     utilizador,
     gestao,
     demais,
+    moderacao,
+    porId: (id) => armazem.porId(id),
     existe: (op) => Object.hasOwn(OPS, op),
     executar: (op, corpo, ip) => OPS[op](corpo, ip),
     premiar: async (id, vitoria, extra) => {

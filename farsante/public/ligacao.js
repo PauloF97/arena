@@ -97,6 +97,17 @@ export function criarLigacao({ receber, semSala, falhou }) {
     despachar(a);
   }
 
+  // um pedido à parte, com resposta (denunciar e bloquear)
+  async function perguntar(corpo) {
+    const a = atual;
+    if (!a?.chave) return { erro: 'Saíste desta sala.' };
+    try {
+      const r = await pedir({ ...corpo, codigo: a.codigo, chave: a.chave });
+      if (r.sala) tratar(a, { t: 'sala', n: r.n, sala: r.sala });
+      return r;
+    } catch { return { erro: 'Sem ligação à internet.' }; }
+  }
+
   // criar uma sala ou entrar numa que existe
   async function entrar(pedido) {
     fechar();
@@ -123,5 +134,5 @@ export function criarLigacao({ receber, semSala, falhou }) {
   document.addEventListener('visibilitychange', voltou);
   addEventListener('pageshow', voltou);
 
-  return { entrar, enviar, sair: () => { avisar('sair'); fechar(); } };
+  return { entrar, enviar, perguntar, sair: () => { avisar('sair'); fechar(); } };
 }

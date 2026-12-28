@@ -42,7 +42,29 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas }
     } };
   }
 
+  // as denúncias guardadas nas contas, das mais recentes para as mais antigas
+  async function denuncias() {
+    const { contas } = await armazem.exportar();
+    return contas.filter((c) => c.dados?.denuncias?.length)
+      .map((c) => ({ id: c.id, nome: c.nome, email: c.email, bloqueado: !!c.dados.bloqueado, denuncias: [...c.dados.denuncias].sort((x, y) => y.quando - x.quando) }))
+      .sort((x, y) => y.denuncias[0].quando - x.denuncias[0].quando).slice(0, 100);
+  }
+
   const ACOES = {
+    async denuncias() { return { lista: await denuncias() }; },
+    // vista e resolvida: sai da lista (o bloqueio, se o houve, mantém-se)
+    async arquivar({ id }) {
+      await mutar(String(id), (d) => { d.denuncias = []; return true; });
+      return { lista: await denuncias() };
+    },
+    // obriga a mudar um nome que não devia existir
+    async mudarnome({ id }) {
+      const c = await armazem.porId(String(id));
+      if (!c) return erro('Essa conta já não existe.');
+      c.nome = `Jogador${String(c.id).replace(/\D/g, '').slice(0, 4)}`;
+      await armazem.gravar(c.id, c);
+      return ficha(c.id);
+    },
     async resumo() {
       const [totais, linhas] = await Promise.all([armazem.totais(), armazem.estatLer(dia(29))]);
       const somar = (desde) => linhas.filter((l) => l.dia >= desde).reduce((o, l) => ({ ...o, [l.chave]: (o[l.chave] ?? 0) + Number(l.n) }), {});

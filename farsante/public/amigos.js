@@ -1,4 +1,5 @@
 // Amigos: ecrã, convites para salas e a ligação para trazer gente nova.
+import { moderar } from './lojas.js';
 import { figura, previa } from './loja.js';
 import { ITEM, ITENS } from './catalogo.js';
 import { filtroNovo, filtrar, grelha, barra, ligarBarra, casa } from './inventario.js';
@@ -57,7 +58,7 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
       <div class="painel trazer"><b>🎁 Traz um amigo</b><p>Quando ele criar conta pela tua ligação e jogar a primeira vez, ganhas uma <b>caixa de prata</b> e ele uma de bronze. Ficam logo amigos.</p>
         ${botao('amigoPartilhar', 'Partilhar a minha ligação', 'ouro')}<small>O teu código: <b>${esc(dados?.codigo ?? c.codigo)}</b>${dados?.trazidos ? ` · já trouxeste ${dados.trazidos}` : ''}</small></div>
       <div class="linha"><input class="campo codigo-amigo" id="codigoAmigo" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Código do amigo">${botao('amigoAdicionar', 'Adicionar', 'claro')}</div>
-      ${dados?.pedidos.length ? `<h2>Pedidos</h2><ul class="amigos">${dados.pedidos.map((p) => linha(p, `<button class="mini ouro" data-a="amigoAceitar" data-v="${p.codigo}">Aceitar</button><button class="mini" data-a="amigoRecusar" data-v="${p.codigo}">Não</button>`)).join('')}</ul>` : ''}
+      ${dados?.pedidos.length ? `<h2>Pedidos</h2><ul class="amigos">${dados.pedidos.map((p) => linha(p, `<button class="mini ouro" data-a="amigoAceitar" data-v="${p.codigo}">Aceitar</button><button class="mini" data-a="amigoRecusar" data-v="${p.codigo}">Não</button><button class="mini" data-a="denunciar" data-v="${p.codigo}" data-n="${esc(p.nome)}" aria-label="Denunciar ${esc(p.nome)}">🚩</button>`)).join('')}</ul>` : ''}
       <h2>Os teus amigos${dados?.amigos.length ? ` <small>(${ligados} online)</small>` : ''}</h2>
       ${!dados ? '<p class="centro">A carregar…</p>' : dados.amigos.length ? `<ul class="amigos">${dados.amigos.map(amigoLinha).join('')}</ul>` : '<p class="centro nota">Ainda não tens amigos aqui. Partilha a tua ligação ou pede o código a alguém.</p>'}
       <p class="centro nota">Para os convidares, cria uma sala (em qualquer jogo) e toca em «Convidar um amigo».</p>
@@ -106,7 +107,8 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
         ${a.itens === null ? `<p class="centro nota">🔒 ${esc(a.nome)} tem o inventário privado. Ainda podes propor uma troca.</p>`
     : `${montra.length ? `<h2 class="centro">Montra</h2><div class="casas">${montra.map((id) => casa(previa, { item: ITEM[id] }, 'disabled')).join('')}</div>` : ''}
           <p class="centro nota">${a.itens.length} de ${ITENS.length} itens · toca num item para o pedir em troca</p>${barra(filtro)}<div id="grelha">${grelhasDoAmigo()}</div>`}
-        <button class="ligacao" data-a="amigoTirar" data-v="${a.codigo}" data-n="${esc(a.nome)}">Deixar de ser amigo</button>`}`);
+        <button class="ligacao" data-a="amigoTirar" data-v="${a.codigo}" data-n="${esc(a.nome)}">Deixar de ser amigo</button>
+        <button class="ligacao" data-a="denunciar" data-v="${a.codigo}" data-n="${esc(a.nome)}">🚩 Denunciar ou bloquear</button>`}`);
     ligarBarra(filtro, () => { $('#grelha').innerHTML = grelhasDoAmigo(); });
   }
 
@@ -132,7 +134,19 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
       <h2>Notificações</h2><div class="opcoes-lista">${aparelho}
         ${s('n_convites', 'Convites para jogar', 'Quando um amigo te chama para uma sala.')}
         ${s('n_amigos', 'Amigos', 'Pedidos de amizade e amigos novos.')}
-        ${s('n_trocas', 'Trocas e mercado', 'Propostas, trocas feitas e vendas.')}</div>`);
+        ${s('n_trocas', 'Trocas e mercado', 'Propostas, trocas feitas e vendas.')}</div>
+      <h2>Pessoas bloqueadas</h2><div id="bloqueados"><p class="centro nota">A ver…</p></div>`);
+    pintarBloqueados();
+  }
+  let bloqueados = null;
+  function mostrarBloqueados() {
+    const el = $('#bloqueados');
+    if (el && bloqueados) el.innerHTML = bloqueados.length ? `<ul class="amigos">${bloqueados.map((p) => `<li><b>${esc(p.nome)}</b><span><button class="mini" data-a="desbloquear" data-v="${p.codigo}">Desbloquear</button></span></li>`).join('')}</ul>` : '<p class="centro nota">Não bloqueaste ninguém.</p>';
+  }
+  async function pintarBloqueados() {
+    mostrarBloqueados();
+    const r = await api('bloqueados');
+    if (r.bloqueados) { bloqueados = r.bloqueados; mostrarBloqueados(); }
   }
   const redesenharDefinicoes = () => { if (E.ecra === 'definicoes') { const y = scrollY; ecraDefinicoes(); scrollTo(0, y); } };
   async function mudarPush(fazer) {
@@ -164,6 +178,9 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
     definicoes: () => { ir('definicoes'); verPush().then(redesenharDefinicoes); },
     privMudar: async (d) => { if (receber(await api('definicoes', { priv: { [d.v]: !conta().priv?.[d.v] } }))) redesenharDefinicoes(); },
     pushLigar: () => mudarPush(push.ligar),
+    denunciar: (d) => moderar({ nome: d.n, aviso, denunciar: (motivo) => api('denunciar', { codigo: d.v, motivo }),
+      bloquear: async () => { const r = await api('bloquear', { codigo: d.v }); if (!r.erro) { if (E.ecra === 'amigo') { amigo = null; ir('amigos'); } else carregar(); } return r; } }),
+    desbloquear: async (d) => { const r = await api('desbloquear', { codigo: d.v }); if (r.bloqueados) { bloqueados = r.bloqueados; mostrarBloqueados(); } },
     pushDesligar: () => mudarPush(push.desligar),
     pushTestar: async () => { const r = await api('pushtestar'); aviso(r.erro ?? 'Enviada. Deve aparecer daqui a uns segundos.'); },
     amigoPartilhar: partilharLigacao,

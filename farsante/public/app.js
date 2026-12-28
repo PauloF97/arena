@@ -6,6 +6,7 @@ import { criarNoite, classificacao } from './noite.js';
 import { partilharResultado } from './partilhar.js';
 import { criarGrupo } from './grupo.js';
 import { criarOnline } from './online.js';
+import { NA_LOJA } from './lojas.js';
 import { IMG } from './images.js';
 import { criarHub } from './hub.js';
 import { criarTesta } from './testa.js';
@@ -176,7 +177,7 @@ function ecraInicio() {
   const modos = Object.entries(MODOS).map(([id, m]) => `<button class="modo ${id} ${E.cfg.modo === id ? 'on' : ''}" data-a="modo" data-v="${id}">${id === 'perguntas' ? '<em>Novo</em>' : ''}<img src="${IMG.modos[id]}" alt=""><b>${m.nome}</b><small>${m.lema}</small></button>`).join('');
   const minhas = hub.categorias();
   const cats = minhas.map((c) => `<button class="cat ${sel.includes(c.id) ? 'on' : ''}" data-a="cat" data-v="${c.id}" aria-pressed="${sel.includes(c.id)}">${imagemCat(c.id)}<b>${c.nome}</b></button>`).join('')
-    + CATS_PREMIUM.filter((p) => !minhas.some((c) => c.id === p.id)).map((c) => `<button class="cat fechada" data-a="verLoja">${imagemCat(c.id)}<b>${c.nome}</b><u>🔒</u></button>`).join('');
+    + (NA_LOJA ? [] : CATS_PREMIUM).filter((p) => !minhas.some((c) => c.id === p.id)).map((c) => `<button class="cat fechada" data-a="verLoja">${imagemCat(c.id)}<b>${c.nome}</b><u>🔒</u></button>`).join('');
   const rolagem = $('.modos')?.scrollLeft ?? 0, y = window.scrollY;
   ecra(null, 'grelha inicio', `<header class="topo"><button class="icb" data-a="jogadores" aria-label="Jogadores">${icone('grupo')}</button><h1 class="logo">Farsante</h1><button class="icb" data-a="ajuda" aria-label="Como se joga">${icone('info')}</button></header>
     ${botaoRegras('farsante')}
@@ -522,7 +523,7 @@ const ligacao = criarLigacao({ receber, falhou: (msg) => aviso(msg), semSala: (m
 const enviar = (m) => ligacao.enviar(m);
 function ligar(primeira) {
   vistaAntes = '';
-  ligacao.entrar({ ...primeira, sessao: hub.sessao() });
+  ligacao.entrar({ ...primeira, sessao: hub.sessao(), loja: NA_LOJA });
 }
 function sairSala() {
   ligacao.sair();
@@ -875,7 +876,7 @@ noite = criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, partil
     novaRonda();
   } });
 Object.assign(ACOES, noite.ACOES);
-online = criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, ligado: (j) => hub.ligado(j), qr: qrSvg, correr, partilhar, farsante: opcoesFarsante });
+online = criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar: (m) => ligacao.perguntar(m), ligado: (j) => hub.ligado(j), qr: qrSvg, correr, partilhar, farsante: opcoesFarsante });
 Object.assign(ACOES, online.ACOES);
 const ECRAS = { online: ecraOnline, ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, ...noite.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 

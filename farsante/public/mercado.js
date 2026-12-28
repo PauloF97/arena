@@ -139,7 +139,7 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
       const podeDar = (ids) => [...contar(ids)].every(([id, n]) => (c.troc[id] ?? 0) >= n);
       const carta = (t) => `<div class="painel troca"><b>${t.minha ? `Para ${esc(t.paraNome ?? `o código ${t.para}`)}` : `${esc(t.nome)} quer trocar`}</b>
         ${lado('Dás', t.minha ? t.dou : t.quero)}<p class="troca-seta">⇅</p>${lado('Recebes', t.minha ? t.quero : t.dou)}
-        ${t.minha ? `<button class="mini" data-a="recusar" data-v="${t.id}">Cancelar proposta</button>` : `<div class="linha"><button class="mini ouro" data-a="aceitar" data-v="${t.id}" ${podeDar(t.quero) ? '' : 'disabled'}>${podeDar(t.quero) ? 'Aceitar' : 'Não tens para dar'}</button><button class="mini" data-a="contraTroca" data-v="${t.id}">Contraproposta</button><button class="mini" data-a="recusar" data-v="${t.id}">Recusar</button></div>`}</div>`;
+        ${t.minha ? `<button class="mini" data-a="recusar" data-v="${t.id}">Cancelar proposta</button>` : `<div class="linha"><button class="mini ouro" data-a="aceitar" data-v="${t.id}" ${podeDar(t.quero) ? '' : 'disabled'}>${podeDar(t.quero) ? 'Aceitar' : 'Não tens para dar'}</button><button class="mini" data-a="contraTroca" data-v="${t.id}">Contraproposta</button><button class="mini" data-a="recusar" data-v="${t.id}">Recusar</button></div><button class="ligacao" data-a="denunciar" data-v="${t.codigo}" data-n="${esc(t.nome)}">🚩 Denunciar ou bloquear</button>`}</div>`;
       const todas = dados?.trocas ?? [], recebidas = todas.filter((t) => !t.minha), enviadas = todas.filter((t) => t.minha);
       ecra(null, 'hub com-nav', `${cabecalho('Trocas', moedas())}${abasLoja('trocas')}
         ${botao('trocaNova', 'Nova troca', 'claro')}

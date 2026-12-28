@@ -1,3 +1,4 @@
+import { censurar } from './moderacao.js';
 // Os jogos de sala em que cada um joga no seu telemóvel: Eu Nunca, Quem É Mais Provável,
 // Na Testa e Adivinha o Número. Funções puras sobre o estado da sala, como em sala.js.
 // A partida está em s.m; os jogadores da partida são identificados pelo id (s.m.ids).
@@ -155,7 +156,7 @@ export function mensagem(s, j, msg, ctx) {
   } else {
     const minha = i === m.vez;
     if (msg.t === 'perguntar' && m.fase === 'perguntar' && minha) {
-      const texto = String(msg.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 80);
+      const texto = censurar(String(msg.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 80));
       m.pergunta = { de: i, texto: texto || 'Perguntou em voz alta' }; m.fase = 'responder'; return true;
     }
     if (msg.t === 'responder' && m.fase === 'responder' && i >= 0 && !minha) {
@@ -210,8 +211,8 @@ export function limparMeus(jogo, lista) {
   let cartas = 0, letras = 0;
   const bons = [];
   for (const b of Array.isArray(lista) ? lista.slice(0, MAX_MEUS) : []) {
-    const nome = linha(b?.nome, 24);
-    const palavras = [...new Set((Array.isArray(b?.palavras) ? b.palavras : []).slice(0, 500).map((p) => (typeof p === 'string' ? linha(p, jogo === 'testa' ? 40 : 140) : '')).filter(Boolean))];
+    const nome = censurar(linha(b?.nome, 24));
+    const palavras = [...new Set((Array.isArray(b?.palavras) ? b.palavras : []).slice(0, 500).map((p) => (typeof p === 'string' ? censurar(linha(p, jogo === 'testa' ? 40 : 140)) : '')).filter(Boolean))];
     if (!nome || palavras.length < 5 || typeof b.id !== 'string' || !/^meu-[a-z0-9]{1,20}$/.test(b.id) || bons.some((x) => x.id === b.id)) continue;
     const tamanho = palavras.reduce((t, p) => t + p.length, 0);
     if (cartas + palavras.length > MAX_MEUS_CARTAS || letras + tamanho > MAX_MEUS_LETRAS) continue;

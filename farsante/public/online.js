@@ -4,6 +4,7 @@
 import { botaoAjuda } from './regras.js';
 import { IMG } from './images.js';
 import { figura } from './loja.js';
+import { NA_LOJA, moderar, escolherPessoa } from './lojas.js';
 
 export const JOGOS_ONLINE = {
   farsante: { nome: 'Farsante', min: 3, lema: 'Há um impostor entre vocês' },
@@ -14,7 +15,7 @@ export const JOGOS_ONLINE = {
 };
 const REACOES = ['😂', '😮', '🔥', '👏', '🤔', '😈', '❤️', '💀'];
 
-export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, ligado, qr, correr, partilhar, farsante }) {
+export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar, ligado, qr, correr, partilhar, farsante }) {
   const sala = () => E.sala;
   const manda = () => sala().eu === sala().anfitriao;
   const boneco = (j, i) => figura(j?.avatar ?? i % IMG.avatares.length, j?.eq ?? {});
@@ -54,7 +55,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   }
   function espera() {
     const s = sala(), jogo = JOGOS_ONLINE[s.jogo], url = `${location.origin}${location.pathname}?sala=${s.codigo}`;
-    const chips = s.jogadores.map((j, i) => `<span class="chip ${j.eq?.moldura ?? ''} ${j.ligado ? '' : 'off'}"><img src="${boneco(j, i)}" alt="">${esc(j.nome)}${i === s.anfitriao ? ' ★' : ''}${j.noite ? ` <b class="pts">${j.noite}⭐</b>` : ''}${manda() && i !== s.eu ? `<button class="tirar" data-a="onlineExpulsar" data-v="${i}" aria-label="Retirar ${esc(j.nome)}">✕</button>` : ''}</span>`).join('');
+    const chips = s.jogadores.map((j, i) => `<span class="chip ${j.eq?.moldura ?? ''} ${j.ligado ? '' : 'off'}"><img src="${boneco(j, i)}" alt="">${i !== s.eu ? `<button class="quem" data-a="onlineModerar" data-n="${esc(j.nome)}">${esc(j.nome)}</button>` : esc(j.nome)}${i === s.anfitriao ? ' ★' : ''}${j.noite ? ` <b class="pts">${j.noite}⭐</b>` : ''}${manda() && i !== s.eu ? `<button class="tirar" data-a="onlineExpulsar" data-v="${i}" aria-label="Retirar ${esc(j.nome)}">✕</button>` : ''}</span>`).join('');
     const escolher = manda() ? `<div class="chips jogos-sala">${Object.entries(JOGOS_ONLINE).filter(([id]) => ligado(id)).map(([id, x]) => `<button class="chip ${id === s.jogo ? 'on' : ''}" data-a="onlineJogo" data-v="${id}">${x.nome}</button>`).join('')}</div>` : '';
     const n = s.jogadores.filter((j) => j.ligado).length;
     levarBaralhos();
@@ -178,7 +179,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   caixa.hidden = true;
   caixa.innerHTML = `<div class="baloes" aria-live="polite"></div>
     <button class="bola" data-a="conversaAbrir" aria-label="Conversa">💬<i hidden></i></button>
-    <div class="painel" hidden><header><b>Conversa</b><button data-a="conversaFechar" aria-label="Fechar">✕</button></header>
+    <div class="painel" hidden><header><b>Conversa</b><button class="bandeira" data-a="onlineDenunciar">🚩 Denunciar</button><button data-a="conversaFechar" aria-label="Fechar">✕</button></header>
       <ul></ul><div class="reacoes">${REACOES.map((e) => `<button data-a="reagir" data-v="${e}">${e}</button>`).join('')}</div>
       <form class="enviar" data-envio="conversa"><input class="campo" maxlength="80" autocomplete="off" placeholder="Escreve aos outros" aria-label="Mensagem"><button class="btn claro" aria-label="Enviar">➤</button></form></div>`;
   document.body.append(caixa);
@@ -231,7 +232,17 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   });
 
   const opcao = (mudar) => { const s = sala(), o = structuredClone(s.opc); mudar(o[s.jogo], o); enviar({ t: 'opcoes', o }); };
+  // denunciar ou bloquear alguém da sala
+  const moderarNaSala = (nome) => {
+    const pedir = async (corpo) => {
+      const quem = sala()?.jogadores.findIndex((j) => j.nome === nome) ?? -1;
+      return quem < 0 ? { erro: 'Esse jogador já não está na sala.' } : perguntar({ ...corpo, quem });
+    };
+    moderar({ nome, aviso, denunciar: (motivo) => pedir({ t: 'denunciar', motivo }), bloquear: () => pedir({ t: 'bloquear' }) });
+  };
   const ACOES = {
+    onlineModerar: (d) => moderarNaSala(d.n),
+    onlineDenunciar: () => escolherPessoa(sala().jogadores.filter((_, i) => i !== sala().eu).map((j) => j.nome), moderarNaSala),
     onlineJogo: (d) => enviar({ t: 'jogo', jogo: d.v }),
     onlineOpcao: (d) => opcao((o) => (o[d.campo] = Number(d.v))),
     onlineBaralho: (d) => opcao((o) => {

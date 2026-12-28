@@ -4,7 +4,8 @@ import { CATEGORIAS } from './words.js';
 import { ITEM, ITENS, PACKS, CATS_PREMIUM } from './catalogo.js';
 import { NOMES_ORIGEM } from './proprios.js';
 const euros = (c) => `${(c / 100).toFixed(2).replace('.', ',')} €`;
-const ABAS = [['resumo', 'Resumo'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
+const MOTIVOS = { insultos: 'Insultos', sexual: 'Conteúdo sexual', nome: 'Nome impróprio', outro: 'Outro' };
+const ABAS = [['resumo', 'Resumo'], ['denuncias', 'Denúncias'], ['jogadores', 'Jogadores'], ['loja', 'Loja'], ['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos']];
 const CHAVES = [['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
@@ -140,6 +141,13 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           <p class="nota centro">Guarda o ficheiro num sítio teu (tem os emails dos jogadores, não o partilhes). Faz uma de vez em quando.</p>`;
       },
     },
+    denuncias: {
+      pedir: () => pedir('denuncias'),
+      html: (r) => (r.lista.length ? r.lista.map((c) => `<div class="linha-admin"><b>${esc(c.nome)}${c.bloqueado ? ' 🚫 bloqueado' : ''}</b><small>${esc(c.email)}</small>
+          ${c.denuncias.map((d) => `<small>${new Date(d.quando).toLocaleDateString('pt-PT')} · <b>${MOTIVOS[d.motivo] ?? 'Outro'}</b> · por ${esc(d.nome)}${d.texto ? ` · ${esc(d.texto)}` : ''}</small>`).join('')}
+          <div class="linha">${botao('adminJogador', 'Ver a conta', 'ouro', `data-v="${esc(c.id)}"`)}${botao('adminArquivar', 'Resolvida', '', `data-v="${esc(c.id)}"`)}</div></div>`).join('')
+        : '<p class="centro nota">Não há denúncias. 🎉</p>') + '<p class="nota">Trata-as em menos de 24 horas: as lojas exigem resposta rápida. Na conta podes mudar o nome, bloquear ou apagar.</p>',
+    },
     jogadores: {
       pedir: () => pedir('jogadores', { q: busca, salto }),
       html: (r) => `<form class="linha" id="procurar"><input class="campo" name="q" placeholder="Nome ou email" value="${esc(busca)}">${botao('adminNada', 'Procurar', 'ouro', 'type="submit"')}</form>
@@ -232,7 +240,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       <b>Desbloqueio completo</b><div class="linha">${botao('adminOferecer', 'Dar o Pack Tudo', 'ouro', 'data-v="tudo"')}</div>
       <b>Oferecer outro pack</b><div class="linha">${['arranque', 'noite', 'palavras'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>
       <b>Compras</b>${f.compras.length ? f.compras.map((c) => `<p class="nota">${new Date(c.quando).toLocaleDateString('pt-PT')} · ${esc(c.pack)} · ${c.devolvida !== undefined ? 'devolvida' : c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>'}
-      <div class="linha">${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`);
+      <div class="linha">${botao('adminMudarNome', 'Apagar o nome')}${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`);
   }
 
   function mostrarBaralho() {
@@ -295,6 +303,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminCaixa: (d) => comFicha('dar', { caixa: d.v }),
     adminOferecer: async (d) => { if (await confirmar(`Oferecer o pack "${d.v}" a ${ficha.nome}?`)) comFicha('dar', { pack: d.v }); },
     adminBloquear: async (d) => { if (await confirmar(d.on ? `Bloquear ${ficha.nome}? Deixa de conseguir entrar.` : `Desbloquear ${ficha.nome}?`)) comFicha('bloquear', { bloqueado: !!d.on }); },
+    adminArquivar: async (d) => { const r = await pedir('arquivar', { id: d.v }); if (r) { dados = { aba, r }; desenhar(); } },
+    adminMudarNome: async () => { if (await confirmar(`Trocar o nome "${ficha.nome}" por um nome neutro?`)) comFicha('mudarnome', {}); },
     adminApagar: async () => {
       if (!(await confirmar(`Apagar a conta de ${ficha.nome}? Não há volta atrás.`))) return;
       if (await pedir('apagarJogador', { id: ficha.id })) { ficha = null; aviso('Conta apagada.'); desenhar(); }

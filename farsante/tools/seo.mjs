@@ -3,6 +3,7 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REGRAS } from '../public/regras.js';
+import { privacidade, termos, apagarConta } from '../public/legal.js';
 import { CARTAS } from '../public/grupo-cartas.js';
 import { BARALHOS } from '../public/testa-palavras.js';
 import { CATEGORIAS } from '../public/words.js';
@@ -91,6 +92,35 @@ ${j.extra}
 `;
 }
 
+// as páginas públicas que a Play Store e a App Store pedem
+export const LEGAIS = [['privacidade', 'Política de privacidade', privacidade], ['termos', 'Condições e regras', termos], ['apagar-conta', 'Apagar a conta', apagarConta]];
+const paginaLegal = (url, titulo, corpo) => `<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${titulo} | Jogatana</title>
+<meta name="description" content="${titulo} da Jogatana, os jogos de grupo para o telemóvel.">
+<link rel="canonical" href="${SITE}/${url}/">
+<link rel="icon" href="/img/icon-192.png">
+<style>${ESTILO}</style>
+</head>
+<body><main>
+<nav><a href="/">← Jogatana</a></nav>
+<h1>${titulo}</h1>
+${corpo}
+<footer><p>${LEGAIS.map(([u, t]) => `<a href="/${u}/">${t}</a>`).join(' ')}</p></footer>
+</main></body></html>
+`;
+
+async function vendedor(chave) {
+  try {
+    const r = await fetch('https://butumvharhbfdudtfwkv.supabase.co/functions/v1/jogatana/loja', { method: 'POST', headers: { apikey: chave, 'content-type': 'application/json' }, body: '{}', signal: AbortSignal.timeout(30000) });
+    const v = (await r.json()).vendedor;
+    return [v?.nome, v?.contacto].filter(Boolean).join(' · ');
+  } catch (e) { console.error('vendedor:', e.message); return ''; }
+}
+
 // as capas escolhidas no painel: copiam-se para o site (as do painel apagam-se quando se troca)
 async function capas(chave) {
   try {
@@ -111,7 +141,12 @@ export async function gerar(saida, chave, hoje = new Date().toISOString().slice(
     }
     writeFileSync(join(saida, 'jogos', j.url, 'index.html'), pagina(j, capa));
   }
+  const quem = await vendedor(chave);
+  for (const [url, titulo, texto] of LEGAIS) {
+    mkdirSync(join(saida, url), { recursive: true });
+    writeFileSync(join(saida, url, 'index.html'), paginaLegal(url, titulo, texto(quem)));
+  }
   writeFileSync(join(saida, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /testar3d.html\n\nSitemap: ${SITE}/sitemap.xml\n`);
-  const enderecos = ['/', ...JOGOS.map((j) => `/jogos/${j.url}/`)];
+  const enderecos = ['/', ...JOGOS.map((j) => `/jogos/${j.url}/`), ...LEGAIS.map(([u]) => `/${u}/`)];
   writeFileSync(join(saida, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${enderecos.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 }

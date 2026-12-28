@@ -1,4 +1,5 @@
 // Ecrãs de caixas, loja e armário (tudo o que é personalização e compras).
+import { NA_LOJA } from './lojas.js';
 import { IMG } from './images.js';
 import { criarMercado, abasLoja } from './mercado.js';
 import { ITENS, ITEM, TIPOS, RARIDADES, CAIXAS, MISSOES, PACKS, CATS_PREMIUM, conteudoDoPack, precoPara } from './catalogo.js';
@@ -49,6 +50,7 @@ export function criarLoja({ E, fotoCaixa, $, ecra, ir, aviso, confirmar, botao, 
         const p = PACKS.find((x) => x.id === id);
         if (p.ativo === false) return '';
         const q = conteudoDoPack(p.id), tem = q.itens.every((i) => c.inv.includes(i)) && q.cats.every((i) => c.cats.includes(i));
+        if (NA_LOJA && !tem) return '';
         const amostra = q.itens.slice(0, 5).map((i) => `<span>${previa(ITEM[i])}</span>`).join('');
         return `<div class="pack ${p.id}">${IMG.packs[p.id] ? `<img class="pack-foto" src="${IMG.packs[p.id].replace(/"/g, '&quot;')}" alt="">` : ''}<b>${p.nome.replace(/[<>&"]/g, '')}</b><small>${p.lema}</small>${amostra ? `<div class="amostra">${amostra}</div>` : ''}${q.cats.length ? `<small>${CATS_PREMIUM.map((x) => x.nome).join(' · ')}</small>` : ''}
           <button class="btn ${tem ? 'fantasma' : 'ouro'}" data-a="pack" data-v="${p.id}" ${tem || !loja?.aberta ? 'disabled' : ''}>${tem ? 'Já tens ✓' : loja?.aberta ? euros(precoPara(p, c.temTudo)) : `${euros(precoPara(p, c.temTudo))} · em breve`}</button></div>`;
@@ -57,6 +59,10 @@ export function criarLoja({ E, fotoCaixa, $, ecra, ir, aviso, confirmar, botao, 
       const guia = `<details class="painel guia"><summary>O que é grátis e o que é pago</summary>
         <b>Grátis para sempre</b><ul>${linha('Jogos', 'os 4 completos')}${linha('Farsante', '12 categorias')}${linha('Na Testa', '12 baralhos')}${linha('Eu Nunca', '3 baralhos')}${linha('Mais Provável', '2 baralhos')}${linha('Os vossos', 'criem baralhos à vontade')}${linha('Prémios', 'moedas, caixas e missões')}</ul>
         <b>Pago (uma vez, sem mensalidades)</b><ul>${linha('Pack Tudo', 'tudo o que há hoje (expansões futuras à parte, a metade do preço para quem o tem)')}${linha('Pack Palavras', 'mais temas nos 4 jogos')}${linha('Aspeto', 'bonecos, molduras, cortinas e títulos exclusivos')}</ul></details>`;
+      if (NA_LOJA) {
+        const meus = PACKS.map((p) => cartaoPack(p.id)).join('');
+        return ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}<p class="centro nota">Troca e vende os teus itens no Mercado e nas Trocas, só com moedas.</p>${meus}${nav('loja')}`);
+      }
       ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}${guia}${cartaoPack('tudo')}
         <h2>Mais jogo</h2>${cartaoPack('palavras')}
         <h2>O teu aspeto</h2>${cartaoPack('arranque')}${cartaoPack('noite')}

@@ -1,6 +1,7 @@
 // Regras das salas com vários telemóveis. Funções puras sobre o estado (JSON) de uma sala:
 // quem guarda o estado e quem avisa os telemóveis está em salas.js. Nada aqui usa relógios:
 // os prazos ficam em s.fim e são aplicados por tempo(), sempre que alguém fala com a sala.
+import { censurar } from './moderacao.js';
 import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, acertou, descobertos, temUltima, pontosDaRonda, campeoes } from './public/game.js';
 import { CATEGORIAS } from './public/words.js';
 import { PREMIUM } from './premium.js';
@@ -20,12 +21,16 @@ export function novaSala(codigo, anfitriao, cfg, contaCats, painel, jogo = 'fars
   return { codigo, jogadores: [], anfitriao, fase: 'sala', jogo: Object.hasOwn(JOGOS_SALA, jogo) ? jogo : 'farsante', opc: jogos.opcoes(), decks: [], cfg: configurar(cfg, MAX_JOGADORES, ligadas(painel, todasDe(contaCats))), ronda: null, numero: 0, usadas: [], placar: {}, noite: {}, chat: [], seq: 0, expulsos: [], riscos: [], pistas: [] };
 }
 
+// mensagens de quem este jogador bloqueou
+const calado = (s, i, c) => !!c.conta && !!s.jogadores[i]?.bloqueios?.includes(c.conta);
+
 export function vista(s, i, agora = Date.now()) {
   const r = s.ronda;
   const v = {
     codigo: s.codigo, eu: i, anfitriao: s.jogadores.findIndex((j) => j.id === s.anfitriao), fase: s.fase, cfg: s.cfg,
     jogadores: s.jogadores.map((j) => ({ pontos: s.placar[j.id] ?? 0, noite: s.noite?.[j.id] ?? 0, nome: j.nome, avatar: j.avatar, eq: j.eq, ligado: j.ligado, pronto: j.pronto })),
-    jogo: s.jogo ?? 'farsante', opc: s.opc, chat: s.chat ?? [],
+    jogo: s.jogo ?? 'farsante', opc: s.opc,
+    chat: (s.chat ?? []).filter((c) => !calado(s, i, c)).map(({ conta, ...c }) => c),
   };
   if (s.fase === 'sala') v.decks = s.decks;
   if (v.jogo !== 'farsante') {
@@ -154,6 +159,9 @@ export function atualizarBaralhos(s, ctx) {
 }
 
 export function entrar(s, { id, nome, conta, chave, adulto }, ctx) {
+  // quem se bloqueou não se volta a encontrar
+  const meus = conta?.dados?.bloqueios ?? [];
+  if (s.jogadores.some((x) => x.id !== id && x.conta && (meus.includes(x.conta) || (conta && x.bloqueios?.includes(conta.id))))) return 'Não podes entrar nesta sala.';
   if (s.expulsos?.includes(id) || (conta && s.expulsos?.includes(conta.id))) return 'Foste retirado desta sala.';
   let j = s.jogadores.find((x) => x.id === id);
   if (s.adultas && s.fase === 'jogo' && !adulto) return 'Esta partida é só para maiores de 18.';
@@ -163,7 +171,7 @@ export function entrar(s, { id, nome, conta, chave, adulto }, ctx) {
     j = { id, nome, pronto: false, avatar: conta?.avatar ?? null, eq: conta?.dados?.eq ?? {}, cats: conta?.dados?.cats ?? [], conta: conta?.id ?? null };
     s.jogadores.push(j);
   }
-  Object.assign(j, { chave, ligado: true, visto: ctx.agora, adulto: !!adulto });
+  Object.assign(j, { chave, ligado: true, visto: ctx.agora, adulto: !!adulto, bloqueios: meus });
   passarAnfitriao(s);
   if (s.fase === 'sala') atualizarBaralhos(s, ctx);
   return null;
@@ -243,7 +251,7 @@ export function mensagem(s, chave, m, ctx) {
     const texto = String(m.texto ?? '').replace(/\s+/g, ' ').trim().slice(0, 40);
     if (!texto) return nada;
     if (dizAPalavra(s, i, texto)) return { erro: 'Não podes escrever a palavra secreta.' };
-    s.pistas.push({ j: i, texto });
+    s.pistas.push({ j: i, texto: censurar(texto) });
     pistaDe(s, s.turno + 1, ctx);
   } else if (m.t === 'config' && manda && s.fase === 'sala') s.cfg = configurar(m.cfg, MAX_JOGADORES, categoriasDe(s, ctx.painel));
   else if (m.t === 'comecar' && manda && (s.fase === 'sala' || s.fase === 'fim')) {
@@ -255,7 +263,7 @@ export function mensagem(s, chave, m, ctx) {
     if (s.ronda.modo === 'perguntas') {
       const texto = String(m.entrega ?? '').trim().slice(0, 60);
       if (!texto) return nada;
-      j.entrega = texto;
+      j.entrega = censurar(texto);
     }
     j.pronto = true;
   } else if (m.t === 'risco' && s.fase === 'desenho' && i === s.vez) {
@@ -311,7 +319,7 @@ function conversar(s, i, m, ctx) {
   const j = s.jogadores[i];
   s.chat ??= [];
   if (ctx.agora - (j.falou ?? 0) < 700) return false;
-  const base = { n: (s.seq = (s.seq ?? 0) + 1), de: i, nome: j.nome };
+  const base = { n: (s.seq = (s.seq ?? 0) + 1), de: i, nome: j.nome, ...(j.conta && { conta: j.conta }) };
   if (m.t === 'reagir') {
     const e = jogos.reacao(m.e);
     if (!e) return false;
@@ -326,7 +334,7 @@ function conversar(s, i, m, ctx) {
       if (certo) jogos.mensagem(s, s.jogadores.find((x) => x.id !== j.id && p.ids.includes(x.id)) ?? j, { t: 'certo', p: p.palavra }, ctx);
     } else if (p && simples(p.palavra).length > 1 && simples(texto).includes(simples(p.palavra))) s.chat.push({ ...base, texto: '🙊 (tentou escrever a palavra)' });
     else if ((s.jogo ?? 'farsante') === 'farsante' && s.fase !== 'sala' && dizAPalavra(s, i, texto)) s.chat.push({ ...base, texto: '🙊 (tentou escrever a palavra)' });
-    else s.chat.push({ ...base, texto });
+    else s.chat.push({ ...base, texto: censurar(texto) });
   }
   j.falou = ctx.agora;
   s.chat = s.chat.slice(-30);
