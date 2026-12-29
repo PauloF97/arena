@@ -20,6 +20,13 @@ const FORMAS = [
   ['######', '######', '##..##', '##..##', '##..##', '######', '######'], // anel
   ['##..##', '##..##', '##..##', '######', '######', '######', '.####.'], // ferradura
   ['.#..#.', '######', '######', '######', '.####.', '.####.', '..##..'], // coração
+  ['##..##', '##..##', '######', '######', '######', '##..##', '##..##'], // letra H
+  ['##....', '###...', '####..', '#####.', '######', '######', '######'], // escada
+  ['######', '######', '.####.', '..##..', '.####.', '######', '######'], // ampulheta
+  ['###...', '####..', '#####.', '.####.', '.#####', '..####', '...###'], // diagonal
+  ['###.##', '###.##', '###...', '######', '...###', '##.###', '##.###'], // quatro cantos
+  ['######', '######', '######', '.####.', '..##..', '..##..', '.####.'], // taça
+  ['##..##', '##..##', '##..##', '##..##', '##..##', '######', '######'], // letra U
 ];
 // confirma que a ordem de saída resolve mesmo o nível, com as regras todas
 function resolve({ veiculos, fila, ordem, garagem }) {
@@ -46,12 +53,12 @@ function resolve({ veiculos, fila, ordem, garagem }) {
   }
   return true;
 }
-function gerar(n, semente = n) {
-  for (let t = 0; t < 80; t++) { const nv = tentar(n, sorte(semente + t * 1009)); if (nv.veiculos.length >= 6 && resolve(nv)) return nv; }
+function gerar(n, semente = n, forma = n < 3 ? 0 : (n - 3) % FORMAS.length) {
+  for (let t = 0; t < 80; t++) { const nv = tentar(n, sorte(semente + t * 1009), forma); if (nv.veiculos.length >= 6 && resolve(nv)) return nv; }
   return tentar(1, sorte(1));
 }
-function tentar(n, r) {
-  const forma = FORMAS[n < 3 ? 0 : (n - 3) % FORMAS.length];
+function tentar(n, r, f = 0) {
+  const forma = FORMAS[f];
   const um = (l) => l[Math.floor(r() * l.length)], dentro = ([x, y]) => x >= 0 && y >= 0 && x < COLS && y < LINS;
   const quantos = Math.min(9 + n, 18), ncores = Math.min(3 + Math.floor((n - 1) / 2), CORES.length), abertos = n < 3 ? 2 : n < 8 ? 3 : 4;
   const ocup = new Set(), reservado = new Set(), veiculos = [], k = (c) => String(c);
@@ -117,7 +124,7 @@ function tentar(n, r) {
   // surpresas visuais
   if (n >= 5) veiculos.forEach((v) => { const tapado = caminho(v).some((c) => veiculos.some((o) => o !== v && celulas(o).some((d) => k(d) === k(c)))); if (tapado && v.abre === undefined && v.par === undefined && r() < .28) v.misterio = true; });
   const oculto = fila.map((_, j) => n >= 8 && j > 10 && r() < .16);
-  return { veiculos, fila, ordem, garagem, oculto };
+  return { veiculos, fila, ordem, garagem, oculto, forma: f };
 }
 
 // ---------- som ----------
@@ -320,6 +327,64 @@ function estacao(tema) {
   letreiro.position.set(0, 1.52, z + .72); cena.add(letreiro);
   if (neve) for (let i = 0; i < 9; i++) malha(bolha(.16, .15, i), mat('#ffffff'), -1.2 + i * .3, 1.72, z + .5).scale.y = .6;
 }
+const relvas = new Map();
+const relvaParque = (tema) => relvas.get(tema.nome) ?? relvas.set(tema.nome, mat('#ffffff', { map: textura(256, 256, granulado(tema.chao[0], tema.chao[1], 1500), [.45, .45]) })).get(tema.nome);
+let parque = null, matParque = null;
+function desenharParque() {
+  const forma = FORMAS[S.nivelDados.forma], tema = TEMAS[temaFeito];
+  if (parque) { cenaFundo.remove(parque); parque.traverse((o) => o.geometry?.dispose()); }
+  matParque ??= { borda: mat('#f6f1e6', { roughness: .55 }), piso: mat('#9ba4bd', { roughness: .8 }), risco: mat('#d9deea', { roughness: .7 }),
+    verde: mat('#3f9e47'), verde2: mat('#6cc456'), tronco: mat('#8a5a38'), pedra: mat('#a3a7b0'), neve: mat('#ffffff'), pinho: mat('#2d7550'), cacto: mat('#3f9150'), areia: mat('#b9a58c'), vermelho: mat('#e8383c'), azul: mat('#1673e6'), flores: ['#ff5d8f', '#ffd23f', '#ffffff', '#c77dff'].map((c) => mat(c)) };
+  const M = matParque, havia = new Set(cena.children), tem = (x, y) => forma[y]?.[x] === '#';
+  let k = 17 + S.semente; const r = () => ((k = (k * 16807) % 2147483647) / 2147483647);
+  const bloco = (x, z, w, d, m, y, h, raio) => malha(almofada(w, h, d, raio, .012), m, x, y, z, cena, false);
+  // primeiro o lancil, um pouco maior, depois o piso por cima: fica o contorno da forma
+  const passos = (tam, m, y, h, raio) => { for (let y0 = 0; y0 < LINS; y0++) for (let x = 0; x < COLS; x++) if (tem(x, y0)) {
+    bloco(gx(x), gz(y0), tam, tam, m, y, h, raio);
+    if (tem(x + 1, y0)) bloco(gx(x) + .5, gz(y0), .5, tam, m, y, h, .01);
+    if (tem(x, y0 + 1)) bloco(gx(x), gz(y0) + .5, tam, .5, m, y, h, .01);
+    if (tem(x + 1, y0) && tem(x, y0 + 1) && tem(x + 1, y0 + 1)) bloco(gx(x) + .5, gz(y0) + .5, .5, .5, m, y, h, .01);
+  } };
+  passos(1.14, M.borda, -.02, .045, .2); passos(1.0, M.piso, -.012, .05, .14);
+  for (let y = 0; y < LINS; y++) for (let x = 0; x < COLS; x++) if (tem(x, y)) for (const d of [-.3, .3]) malha(new THREE.BoxGeometry(.16, .008, .025), M.risco, gx(x) + d, .04, gz(y), cena, false);
+  // espaços vazios: decoração alta só onde nenhuma carrinha passa
+  const passam = new Set(); S.nivelDados.veiculos.forEach((v) => caminho(v).forEach((c) => passam.add(String(c))));
+  const bola = (m, rr, x, y, z, sy = 1) => { const o = malha(new THREE.SphereGeometry(rr, 12, 9), m, x, y, z); o.scale.y = sy; return o; };
+  const cone = (m, a, h, x, y, z) => malha(new THREE.ConeGeometry(a, h, 10), m, x, y, z);
+  const cil = (m, a, h, x, y, z) => malha(new THREE.CylinderGeometry(a, a * 1.15, h, 8), m, x, y, z);
+  const nome = tema.nome;
+  for (let y = 0; y < LINS; y++) for (let x = 0; x < COLS; x++) {
+    if (tem(x, y)) continue;
+    const X = gx(x), Z = gz(y), alto = !passam.has(String([x, y])), j = () => (r() - .5) * .3;
+    if (alto) {
+      const qual = (x * 2 + y + S.semente) % 4, cx = X + j(), cz = Z + j(), tam = .85 + r() * .3;
+      const pinheiro = (nevado) => { cil(M.tronco, .05, .16, cx, .06, cz); [[.3, .34, .28], [.22, .3, .5], [.14, .26, .7]].forEach(([a, h, yy]) => { cone(M.pinho, a * tam, h, cx, yy, cz); if (nevado) cone(M.neve, a * tam * .55, h * .5, cx, yy + h * .27, cz); }); };
+      const rochas = () => { bola(M.pedra, .2 * tam, cx, .08, cz, .7); bola(M.pedra, .12, cx + .24, .05, cz + .12, .7); bola(M.pedra, .08, cx - .2, .04, cz + .2, .7); };
+      const arvore = () => { cil(M.tronco, .06, .26, cx, .12, cz); bola(M.verde, .27 * tam, cx, .42, cz); bola(M.verde2, .18, cx + .16, .36, cz + .08); bola(M.verde2, .15, cx - .12, .55, cz + .06); };
+      const arbustos = () => { bola(M.verde, .17, cx - .1, .11, cz, .8); bola(M.verde2, .14, cx + .14, .09, cz + .08, .8); bola(M.verde, .11, cx + .05, .07, cz - .18, .8); for (let p = 0; p < 6; p++) bola(M.flores[p % 4], .03, cx - .2 + r() * .4, .24, cz - .1 + r() * .2); };
+      const cacto = () => { cil(M.cacto, .09 * tam, .55, cx, .27, cz); bola(M.cacto, .09 * tam, cx, .55, cz); for (const d of [-1, 1]) { const sobe = d > 0 ? .08 : 0; cil(M.cacto, .05, .22, cx + d * .18, .34 + sobe, cz); bola(M.cacto, .05, cx + d * .18, .45 + sobe, cz); cil(M.cacto, .05, .16, cx + d * .1, .24 + sobe, cz).rotation.z = Math.PI / 2; } };
+      const guardaSol = () => { cil(M.neve, .02, .55, cx, .27, cz); const c2 = r() < .5 ? M.vermelho : M.azul; for (let i = 0; i < 8; i++) malha(new THREE.ConeGeometry(.36, .16, 3, 1, false, i * .785, .785), i % 2 ? c2 : M.neve, cx, .58, cz); malha(new THREE.BoxGeometry(.18, .02, .4), M.azul, cx + .26, .02, cz + .08); };
+      const palmeira = () => { for (let i = 0; i < 4; i++) cil(M.tronco, .055, .16, cx + i * i * .012, .08 + i * .15, cz); const folha = new THREE.ConeGeometry(.09, .5, 5); folha.translate(0, .25, 0); for (let i = 0; i < 7; i++) { const f = malha(folha, i % 2 ? M.verde : M.verde2, cx + .1, .66, cz); f.rotation.set(0, i * .9, 1.8, 'YXZ'); f.scale.z = .3; } };
+      const castelo = () => { malha(new THREE.BoxGeometry(.4, .16, .4), M.areia, cx, .08, cz); for (const [dx, dz] of [[-.18, -.18], [.18, -.18], [-.18, .18], [.18, .18], [0, 0]]) { cil(M.areia, .07, dx ? .24 : .36, cx + dx, dx ? .12 : .18, cz + dz); cone(M.areia, .1, .12, cx + dx, dx ? .3 : .42, cz + dz); } };
+      const bolaPraia = () => { bola(M.neve, .17, cx, .17, cz); bola(M.vermelho, .11, cx - .09, .22, cz + .05); bola(M.azul, .11, cx + .09, .2, cz + .06); };
+      const boneco = () => { bola(M.neve, .2, cx, .17, cz); bola(M.neve, .14, cx, .43, cz); bola(M.neve, .1, cx, .62, cz); cone(M.vermelho, .03, .13, cx, .62, cz + .13).rotation.x = Math.PI / 2; cil(M.azul, .08, .1, cx, .74, cz); };
+      const monte = () => { bola(M.neve, .3, cx, .02, cz, .55); bola(M.neve, .2, cx + .2, .02, cz + .12, .55); };
+      const lanterna = () => { cil(M.pedra, .025, .6, cx, .3, cz); bola(M.flores[1], .1, cx, .64, cz); };
+      ({ Vila: [arvore, arbustos, arvore, rochas], Praia: [guardaSol, palmeira, castelo, bolaPraia], Neve: [() => pinheiro(true), boneco, () => pinheiro(true), monte],
+        Noite: [arvore, lanterna, arbustos, lanterna], Deserto: [cacto, rochas, cacto, rochas], Montanha: [() => pinheiro(false), rochas, () => pinheiro(false), arbustos] })[nome][qual]();
+    }
+    for (let i = 0; i < (alto ? 3 : 6); i++) {
+      const a = X + (r() - .5) * .8, b = Z + (r() - .5) * .8;
+      if (nome === 'Neve') bola(M.neve, .09, a, .01, b, .45);
+      else if (nome === 'Deserto' || nome === 'Montanha') bola(M.pedra, .05 + r() * .04, a, .02, b, .6);
+      else if (nome === 'Praia') bola(M.areia, .05, a, .02, b, .6);
+      else { const m = M.flores[r() * 4 | 0]; for (let p = 0; p < 4; p++) bola(m, .035, a + Math.cos(p * 1.57) * .05, .03, b + Math.sin(p * 1.57) * .05); }
+    }
+  }
+  parque = new THREE.Group(); cena.children.filter((o) => !havia.has(o)).forEach((o) => parque.add(o));
+  compactar(parque, true); cenaFundo.add(parque); fundoVelho = true;
+}
+
 function cenario(tema) {
   const praia = tema.nome === 'Praia', neve = tema.nome === 'Neve', noite = !!tema.noite, deserto = tema.nome === 'Deserto', serra = tema.nome === 'Montanha';
   cenaFundo.background.set(tema.chao[0]).convertSRGBToLinear();
@@ -363,7 +428,7 @@ function cenario(tema) {
   const borda = mat('#f6f1e6', { roughness: .55 }), branco = mat('#f7f7f7', { roughness: .6 }), amarelo = mat('#ffd23f');
   bloco(30, 1.24, 0, Z_SAIDA, asfalto, -.098, .1, .05);                 // rua de saída, de ponta a ponta
   bloco(9.0, 10.15, 0, .05, asfalto);                                   // rua em anel
-  bloco(6.2, 7.2, 0, 0, mat('#b9c1d4'), -.085, .1, .35);                // parque
+  bloco(6.2, 7.2, 0, 0, relvaParque(tema), -.085, .1, .35);              // terreno do parque
   bloco(8.3, 2.5, 0, -6.22, mat('#aeb9d2'), -.09, .1, .3);              // paragens
   tubo(arredondadaPts(6.2, 7.2, .35, .03), .05, borda, true, 200);
   tubo([[-4.55, .05, -4.95], [-4.55, .05, 0], [-4.5, .05, 4.5], [-3.9, .05, 5.14], [0, .05, 5.16], [3.9, .05, 5.14], [4.5, .05, 4.5], [4.55, .05, 0], [4.55, .05, -4.95]], .1, borda, false, 260);
@@ -975,7 +1040,7 @@ function desmontar() {
 function montar(modo, foto) {
   const antigo = S?.nivelDados, semente = modo.diario ? modo.diario : modo.n;
   desmontar();
-  const n = foto && antigo ? antigo : gerar(modo.diario ? 14 : dificil(modo.n) ? modo.n + 7 : modo.n, semente);
+  const n = foto && antigo ? antigo : gerar(modo.diario ? 14 : dificil(modo.n) ? modo.n + 7 : modo.n, semente, modo.diario ? semente % FORMAS.length : modo.n < 3 ? 0 : (modo.n - 3) % FORMAS.length);
   S = {
     modo, semente, nivelDados: n, garagem: n.garagem,
     veiculos: n.veiculos.map((v) => ({ ...v, estado: v.garagem > 0 ? 'garagem' : 'praca', dentro: 0, sentados: 0, passageiros: [] })),
@@ -995,6 +1060,7 @@ function montar(modo, foto) {
     for (let j = 0; j < v.dentro; j++) { const p = pessoa3d(v.cor, j); delete p.userData.pessoa; articular(p); v.obj.corpo.add(p); p.position.copy(v.obj.bancos[j]); p.scale.setScalar(1.22); p.userData.pessoa = false; v.passageiros.push(p); }
   });
   S.veiculos.forEach((v) => { if (v.estado === 'praca') marcar(v); });
+  desenharParque();
   if (S.garagem) fazerGaragem();
   refazerFila();
   $('#nivel').textContent = modo.diario ? 'Desafio do dia' : dificil(modo.n) ? `💀 Nível ${modo.n} · Difícil` : `Nível ${modo.n} · ${TEMAS[temaFeito].nome}`;
