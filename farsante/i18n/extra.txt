@@ -188,3 +188,4 @@ Prémio: +1 de cada ajuda · {0} dias seguidos 🔥|Reward: +1 of each booster �
 vazia|empty|vacío
 A abrir o parque…|Opening the parking lot…|Abriendo el aparcamiento…
 Vira o telemóvel ao alto para jogar.|Turn your phone upright to play.|Pon el móvil en vertical para jugar.
+Sai outro quando tiras o que está à porta. Só sabes quantos faltam.|Another one comes out when you move the one at the door. You only know how many are left.|Sale otro cuando sacas el que está en la puerta. Solo sabes cuántos quedan.

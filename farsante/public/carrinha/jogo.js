@@ -4,8 +4,8 @@ const CORES = ['#e8283c', '#1673e6', '#17a34a', '#f5b301', '#8b3fe0', '#f26a0f',
 const COLS = 6, LINS = 7, LUGARES = 4;
 const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
 const $ = (s) => document.querySelector(s);
-let nivel = 1, S = null, som = !window.CARRINHA.mudo, audio = null, rapidez = 1;
-try { rapidez = localStorage.getItem('jogatana.carrinha-vel') === '2' ? 2 : 1; } catch {}
+let nivel = 1, S = null, som = !window.CARRINHA.mudo, audio = null, rapidez = 2;
+try { rapidez = localStorage.getItem('jogatana.carrinha-vel') === '1' ? 1 : 2; } catch {}
 nivel = window.CARRINHA.dados.nivel || window.CARRINHA.dados.max || 1;
 
 // ---------- gerar um nível (sempre com solução) ----------
@@ -29,11 +29,11 @@ const FORMAS = [
   ['##..##', '##..##', '##..##', '##..##', '##..##', '######', '######'], // letra U
 ];
 // confirma que a ordem de saída resolve mesmo o nível, com as regras todas
-function resolve({ veiculos, fila, ordem, garagem }) {
+function resolve({ veiculos, fila, ordem, garagens }) {
   const f = fila.slice(), lug = [], saiu = new Set();
   const obstaculos = (menos) => {
-    const s = new Set(garagem ? [String(garagem.casa)] : []), atual = garagem?.ids.find((id) => !saiu.has(id));
-    for (const v of veiculos) if (!saiu.has(v.id) && !menos.includes(v.id) && (v.garagem === undefined || v.id === atual)) celulas(v).forEach((c) => s.add(String(c)));
+    const s = new Set(garagens.map((g) => String(g.casa))), atual = garagens.map((g) => g.ids.find((id) => !saiu.has(id)));
+    for (const v of veiculos) if (!saiu.has(v.id) && !menos.includes(v.id) && (v.garagem === undefined || v.id === atual[v.casa])) celulas(v).forEach((c) => s.add(String(c)));
     return s;
   };
   for (let i = 0; f.length;) {
@@ -44,7 +44,7 @@ function resolve({ veiculos, fila, ordem, garagem }) {
     if (lug.length + juntos.length > LUGARES) return false;
     for (const o of juntos) {
       if (o.chave !== undefined && !saiu.has(o.chave)) return false;
-      if (o.garagem !== undefined && garagem.ids.find((id) => !saiu.has(id)) !== o.id) return false;
+      if (o.garagem !== undefined && garagens[o.casa].ids.find((id) => !saiu.has(id)) !== o.id) return false;
       const oc = obstaculos(juntos.map((j) => j.id));
       if (caminho(o).some((c) => oc.has(String(c)))) return false;
     }
@@ -60,25 +60,41 @@ function gerar(n, semente = n, forma = n < 3 ? 0 : (n - 3) % FORMAS.length) {
 function tentar(n, r, f = 0) {
   const forma = FORMAS[f];
   const um = (l) => l[Math.floor(r() * l.length)], dentro = ([x, y]) => x >= 0 && y >= 0 && x < COLS && y < LINS;
-  const quantos = Math.min(9 + n, 18), ncores = Math.min(3 + Math.floor((n - 1) / 2), CORES.length), abertos = n < 3 ? 2 : n < 8 ? 3 : 4;
+  const quantos = Math.min(11 + n, 22), ncores = Math.min(3 + Math.floor((n - 1) / 2), CORES.length), abertos = n < 3 ? 2 : n < 8 ? 3 : 4;
   const ocup = new Set(), reservado = new Set(), veiculos = [], k = (c) => String(c);
-  const junta = (v) => { v.id = veiculos.length; v.cor = v.id < ncores ? v.id : Math.floor(r() * ncores); v.lot = v.len === 3 ? 10 : 6; veiculos.push(v); return v; };
-  // garagem: uma casa que vai largando carrinhas no mesmo sítio
-  let garagem = null;
-  if (n >= 7 && n % 2 === 1) for (let t = 0; t < 200 && !garagem; t++) {
+  // o tipo decide os lugares: carro 4, carrinha 6, autocarro 10; polícia, ambulância e bombeiros são raros
+  const raros = {};
+  const tipoDe = (len) => {
+    if (len === 3) return n >= 9 && !raros.bombeiros && r() < .25 ? (raros.bombeiros = 'bombeiros') : 'autocarro';
+    if (n >= 4 && !raros.policia && r() < .14) return (raros.policia = 'policia');
+    if (n >= 6 && !raros.ambulancia && r() < .09) return (raros.ambulancia = 'ambulancia');
+    return n >= 2 && r() < .42 ? 'carro' : 'carrinha';
+  };
+  const LOT = { carro: 4, policia: 4, carrinha: 6, ambulancia: 6, autocarro: 10, bombeiros: 10 };
+  const junta = (v) => { v.id = veiculos.length; v.cor = v.id < ncores ? v.id : Math.floor(r() * ncores); v.tipo = tipoDe(v.len); v.lot = LOT[v.tipo]; veiculos.push(v); return v; };
+  // garagens: casas que vão largando veículos no mesmo sítio, sem se saber quais lá estão
+  const garagens = [], querG = n >= 4 && n % 3 !== 0 ? (n >= 11 && n % 2 === 1 ? 2 : 1) : 0;
+  const reservas = () => { reservado.clear(); garagens.filter((g) => !g.cheia).forEach((g) => g.reserva.forEach((p) => reservado.add(p))); };
+  for (let t = 0; t < 600 && garagens.length < querG; t++) {
     const v = { x: Math.floor(r() * COLS), y: Math.floor(r() * LINS), dir: um(['U', 'R', 'D', 'L']), len: 2 };
     const c = celulas(v), [dx, dy] = DIRS[v.dir], casa = [v.x - 2 * dx, v.y - 2 * dy];
-    if (![...c, casa].every((p) => dentro(p) && forma[p[1]][p[0]] === '#') || caminho(v).length < 2) continue;
-    [...c, casa].forEach((p) => ocup.add(k(p))); caminho(v).forEach((p) => reservado.add(k(p)));
-    garagem = { casa, dir: v.dir, ids: [junta({ ...v, garagem: 2 }).id], molde: v };
+    if (![...c, casa].every((p) => dentro(p) && forma[p[1]][p[0]] === '#' && !ocup.has(k(p)) && !reservado.has(k(p))) || caminho(v).length < 2 || caminho(v).some((p) => ocup.has(k(p)))) continue;
+    [...c, casa].forEach((p) => ocup.add(k(p)));
+    const dentroDela = 2 + Math.floor(r() * (n < 8 ? 2 : 4)); // quantos estão escondidos
+    const g = { casa, dir: v.dir, molde: v, escondidos: dentroDela, reserva: caminho(v).map(k), cheia: false };
+    g.ids = [junta({ ...v, garagem: dentroDela, casa: garagens.length }).id];
+    garagens.push(g); reservas();
   }
   // cada veículo novo tem o caminho livre dos anteriores, por isso saem pela ordem inversa
-  for (let t = 0; t < 5000 && veiculos.length < quantos; t++) {
-    if (garagem && garagem.ids.length < 3 && (veiculos.length >= 6 || t > 3000)) {
-      for (const i of [1, 0]) garagem.ids.unshift(junta({ ...garagem.molde, garagem: i }).id);
-      reservado.clear(); continue;
+  for (let t = 0; t < 6000 && (veiculos.length < quantos || garagens.some((g) => !g.cheia)); t++) {
+    const gi = garagens.findIndex((g, i) => !g.cheia && (veiculos.length >= 6 + i * 4 || t > 2500 + i * 500));
+    if (gi >= 0) {
+      const g = garagens[gi];
+      for (let i = g.escondidos - 1; i >= 0; i--) g.ids.unshift(junta({ ...g.molde, garagem: i, casa: gi }).id);
+      g.cheia = true; reservas(); continue;
     }
-    const v = { x: Math.floor(r() * COLS), y: Math.floor(r() * LINS), dir: um(['U', 'R', 'D', 'L']), len: n > 2 && r() < .22 ? 3 : 2 };
+    if (veiculos.length >= quantos) continue;
+    const v = { x: Math.floor(r() * COLS), y: Math.floor(r() * LINS), dir: um(['U', 'R', 'D', 'L']), len: n > 2 && r() < .2 ? 3 : 2 };
     const c = celulas(v);
     if (c.some((p) => !dentro(p) || forma[p[1]][p[0]] !== '#' || ocup.has(k(p)) || reservado.has(k(p)))) continue;
     if (caminho(v).some((p) => ocup.has(k(p)))) continue;
@@ -124,7 +140,7 @@ function tentar(n, r, f = 0) {
   // surpresas visuais
   if (n >= 5) veiculos.forEach((v) => { const tapado = caminho(v).some((c) => veiculos.some((o) => o !== v && celulas(o).some((d) => k(d) === k(c)))); if (tapado && v.abre === undefined && v.par === undefined && r() < .28) v.misterio = true; });
   const oculto = fila.map((_, j) => n >= 8 && j > 10 && r() < .16);
-  return { veiculos, fila, ordem, garagem, oculto, forma: f };
+  return { veiculos, fila, ordem, garagens: garagens.map(({ casa, dir, ids }) => ({ casa, dir, ids })), oculto, forma: f };
 }
 
 // ---------- som ----------
@@ -662,30 +678,37 @@ const cache = new Map(), guardada = (k, f) => cache.get(k) ?? cache.set(k, f()).
 const MAT_CARRO = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: .32, roughness: .24, envMapIntensity: 1 });
 const CREME = mat('#fbf3df', { roughness: .3 });
 // quatro feitios: 0 moderna, 1 pão de forma, 2 elétrico, 3 safari
-function veiculo3d(hex, len, tipo = 0) {
+const LUZ_V = new THREE.MeshStandardMaterial({ color: cor('#ff2a2a'), emissive: cor('#ff0000'), emissiveIntensity: .9, roughness: .15 });
+const LUZ_A = new THREE.MeshStandardMaterial({ color: cor('#2a7bff'), emissive: cor('#0050ff'), emissiveIntensity: .9, roughness: .15 });
+const BRANCO_V = mat('#ffffff', { roughness: .3, metalness: .2 }), CRUZ = mat('#e0101c');
+function veiculo3d(hex, len, tipo = 0, classe = 'carrinha') {
+  const ligeiro = classe === 'carro' || classe === 'policia', luzes = [];
   const g = new THREE.Group(), modelo = new THREE.Group(), vibra = new THREE.Group(), corpo = new THREE.Group(), rodas = [], teto = new THREE.Group(); g.add(modelo); modelo.add(vibra); vibra.add(corpo); corpo.add(teto);
   const pintura = guardada('pintura' + hex, () => new THREE.MeshStandardMaterial({ color: cor(hex), metalness: .38, roughness: .22, envMapIntensity: 1 }));
-  const L = len - .1, m = L / 2, W = .8, eixos = L > 2 ? [.16, .8] : [.21, .79];
+  const L = len - .1 - (ligeiro ? .08 : 0), m = L / 2, W = ligeiro ? .76 : .8, eixos = L > 2 ? [.16, .8] : [.21, .79];
   const arco = (f) => Math.max(.17, ...eixos.map((e) => { const d = (f - e) * L; return Math.abs(d) < .212 ? RAIO + Math.sqrt(.212 ** 2 - d * d) : 0; }));
   const perfil = (base, alto, n, fecho, marg = 0) => (f) => { const k = boleado(f, .09); return { base: base(f) + (1 - k) * .08, topo: alto - (1 - k) * .05, largura: (W / 2 - marg) * (.78 + .22 * k), n, fecho }; };
-  corpo.add(pele({ z0: -m, z1: m, materiais: [pintura, PRETO], secao: perfil(arco, .43, 5, 0), material: (x, y) => (y < .2 ? 1 : 0) }));
+  corpo.add(pele({ z0: -m, z1: m, materiais: [pintura, PRETO], secao: perfil(arco, .43, ligeiro ? 3.4 : 5, 0), material: (x, y) => (y < .2 ? 1 : 0) }));
+  if (ligeiro) malha(almofada(W - .1, .05, L * .27, .16, .02), pintura, 0, .43, -m + L * .17, corpo, false); // capô
   // caixa aberta: rebordo redondo, chão e bancos
-  malha(almofada(W, .16, L - .06, .26, .035, .085), pintura, 0, .39, 0, corpo);
-  malha(almofada(W - .15, .025, L - .22, .18, .008), PISO, 0, .425, 0, corpo, false);
-  const filas = len === 3 ? 5 : 3, passo = len === 3 ? .46 : .44, bancos = [];
+  malha(almofada(W, .16, ligeiro ? L * .66 : L - .06, .26, .035, .085), pintura, 0, .39, ligeiro ? L * .13 : 0, corpo);
+  malha(almofada(W - .15, .025, ligeiro ? L * .57 : L - .22, .18, .008), PISO, 0, .425, ligeiro ? L * .13 : 0, corpo, false);
+  const filas = len === 3 ? 5 : ligeiro ? 2 : 3, passo = len === 3 ? .46 : ligeiro ? .42 : .44, bancos = [];
   for (let i = 0; i < filas; i++) for (const x of [-.155, .155]) {
-    const z = (i - (filas - 1) / 2) * passo + .08;
+    const z = (i - (filas - 1) / 2) * passo + (ligeiro ? .2 : .08);
     malha(geoAssento, BANCO, x, .43, z, corpo, false); malha(geoCosto, BANCO, x, .45, z + .12, corpo, false);
     bancos.push(new THREE.Vector3(x, .43, z - .01));
   }
   // tejadilho com janelas, que salta quando chega à paragem
   const passoJ = len === 3 ? .15 : .22, janela = (f) => Math.abs(((f - .05) / passoJ) % 1) < .1;
   const [n, fecho] = [[6, .12], [3.8, .2], [11, .03], [5, .1], [5.5, .14], [8, .06]][tipo];
-  teto.add(pele({ z0: -m + .05, z1: m - .03, materiais: [pintura, VIDRO, CREME, PRETO], secao: perfil(() => .46, .9, n, fecho, .012),
+  teto.add(pele({ z0: -m + (ligeiro ? L * .36 : .05), z1: m - (ligeiro ? L * .17 : .03), materiais: [pintura, VIDRO, CREME, PRETO], secao: perfil(() => .46, ligeiro ? .76 : .9, n, fecho, .012),
     material: (x, y, f) => {
       if (tipo === 1 && y > .84 && Math.abs(x) > .2 && Math.abs(x) < .25) return 2; // risca creme
       if (tipo === 2) { if (y > .53 && y < .8) return janela(f) || y < .56 || y > .77 ? 2 : 1; return 0; }
-      return y > .56 && y < .78 ? (janela(f) ? (tipo === 3 ? 3 : 0) : 1) : 0;
+      const vidro = ligeiro ? y > .52 && y < .69 : y > .56 && y < .78;
+      if (!vidro && (classe === 'policia' || classe === 'ambulancia') && y > .68) return 2; // tejadilho branco
+      return vidro ? (janela(f) ? (tipo === 3 ? 3 : 0) : 1) : 0;
     } }));
   if (tipo === 1) {
     for (const x of [-1, 1]) { const r = caixa(.34, .06, .03, CREME, x * .13, .47, -m - .004, corpo, false); r.rotation.z = x * .5; bola(CREME, x * .24, .33, -m - .004, .085, .085, .025, corpo); caixa(.016, .06, L * .8, CREME, x * (W / 2 + .004), .43, 0, corpo, false); }
@@ -708,8 +731,19 @@ function veiculo3d(hex, len, tipo = 0) {
     const cone = malha(new THREE.ConeGeometry(.13, .28, 12), mat('#d9a05b'), 0, 1.04, m * .62, teto, false); cone.rotation.x = Math.PI;
     bola(mat('#ffd0e0'), 0, 1.23, m * .62, .15, .13, .15, teto); bola(mat('#fff1c2'), 0, 1.37, m * .62, .11, .1, .11, teto); bola(mat('#c8102e'), 0, 1.48, m * .62, .04, .04, .04, teto);
   }
-  const seta = new THREE.Mesh(new THREE.PlaneGeometry(.4, len === 3 ? .66 : .54), MAT_SETA); seta.rotation.x = -Math.PI / 2; seta.position.y = .912; seta.renderOrder = 2; teto.add(seta);
-  const parabrisas = malha(almofada(W - .2, .2, .05, .02, .02), VIDRO, 0, .52, -m + .13, corpo, false); parabrisas.rotation.x = .3;
+  const luz = (x, y, z, pai, w = .25) => { luzes.push(malha(almofada(w, .1, .16, .045, .02), x < 0 ? LUZ_V : LUZ_A, x, y, z, pai, false)); };
+  if (classe === 'policia' || classe === 'ambulancia' || classe === 'bombeiros') {
+    const alto = classe === 'bombeiros' ? .9 : ligeiro ? .76 : .9, zt = m - L * (ligeiro ? .26 : .17);
+    caixa(.6, .03, .2, PRETO, 0, alto + .005, zt, teto, false);
+    luz(-.15, alto + .02, zt, teto); luz(.15, alto + .02, zt, teto);
+    luz(-.13, .56, ligeiro ? -m + L * .37 : -m + .17, corpo, .2); luz(.13, .56, ligeiro ? -m + L * .37 : -m + .17, corpo, .2);
+    for (const x of [-1, 1]) caixa(.025, .2, L * .4, BRANCO_V, x * (W / 2 + .006), .33, .06, corpo, false); // portas brancas
+  }
+  if (classe === 'ambulancia') { const zc = -m + L * .17; caixa(.4, .02, .36, BRANCO_V, 0, .9, zc + .1, teto, false); caixa(.34, .03, .11, CRUZ, 0, .912, zc + .1, teto, false); caixa(.11, .03, .34, CRUZ, 0, .912, zc + .1, teto, false); }
+  if (classe === 'bombeiros') { for (const x of [-.29, .29]) caixa(.05, .05, L * .74, JANTE, x, .94, .02, teto, false); for (let z = -m * .6; z < m * .7; z += .17) caixa(.58, .025, .04, JANTE, 0, .93, z, teto, false); }
+  const seta = new THREE.Mesh(new THREE.PlaneGeometry(.4, len === 3 ? .66 : ligeiro ? .42 : classe === 'ambulancia' ? .44 : .54), MAT_SETA); seta.rotation.x = -Math.PI / 2; seta.position.y = ligeiro ? .775 : .912;
+  if (classe === 'bombeiros') seta.position.y = .975; if (ligeiro) seta.position.z = -m * .02; if (classe === 'ambulancia') seta.position.z = m * .12; seta.renderOrder = 2; teto.add(seta);
+  const parabrisas = malha(almofada(W - .2, .2, .05, .02, .02), VIDRO, 0, .52, -m + .13, corpo, false); parabrisas.rotation.x = ligeiro ? .55 : .3; if (ligeiro) parabrisas.position.z = -m + L * .33;
   for (const s of [-1, 1]) {
     bola(JANTE, s * .21, .33, -m + .03, .08, .062, .042, corpo); bola(FAROL, s * .21, .33, -m + .015, .064, .048, .042, corpo);
     bola(STOPS, s * .23, .36, m - .02, .065, .048, .035, corpo);
@@ -724,7 +758,7 @@ function veiculo3d(hex, len, tipo = 0) {
       caixa(.008, .2, .009, PRETO, s * (W / 2), .33, zz, corpo, false);                     // juntas das portas
       if (i) caixa(.014, .018, .07, JANTE, s * (W / 2 + .004), .345, zz - .07, corpo, false); // puxadores
     }
-    const calha = malha(new THREE.CylinderGeometry(.012, .012, L - .55, 8), JANTE, s * .25, .9, .02, teto, false); calha.rotation.x = Math.PI / 2;
+    if (!ligeiro) { const calha = malha(new THREE.CylinderGeometry(.012, .012, L - .55, 8), JANTE, s * .25, .9, .02, teto, false); calha.rotation.x = Math.PI / 2; }
   }
   for (let i = 0; i < 3; i++) caixa(.17, .008, .012, JANTE, 0, .285 + i * .022, -m - .013, corpo, false); // grelha
   bola(PRETO, 0, .3, -m + .015, .1, .042, .03, corpo);
@@ -733,7 +767,7 @@ function veiculo3d(hex, len, tipo = 0) {
   for (const e of eixos) for (const s of [-1, 1]) roda(modelo, rodas, s * (W / 2 - .062), -m + e * L, s);
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1.15, L + .34), MAT_SOMBRA); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .018; modelo.add(sombra);
   const dentro = new THREE.Group(); corpo.children.filter((o) => o.material === BANCO || o.material === PISO).forEach((o) => dentro.add(o)); corpo.add(dentro); dentro.visible = false;
-  compactar(corpo, false, [teto, dentro], MAT_CARRO); compactar(dentro, false, [], MAT_CARRO); compactar(teto, false, [seta], MAT_CARRO); rodas.forEach((r) => compactar(r, false, [], MAT_CARRO));
+  compactar(corpo, false, [teto, dentro, ...luzes], MAT_CARRO); compactar(dentro, false, [], MAT_CARRO); compactar(teto, false, [seta, ...luzes], MAT_CARRO); rodas.forEach((r) => compactar(r, false, [], MAT_CARRO));
   return { g, modelo, vibra, corpo, rodas, teto, dentro, bancos, traseira: m + .1, eixoTras: -m + eixos[1] * L };
 }
 
@@ -886,7 +920,7 @@ function percurso(v, i) {
 }
 // primeira casa do caminho que está tapada (-1 = livre)
 function livre(v, menos = []) {
-  const oc = new Set(S.garagem ? [String(S.garagem.casa)] : []);
+  const oc = new Set(S.garagens.map((g) => String(g.casa)));
   for (const o of S.veiculos) if (o.estado === 'praca' && o !== v && !menos.includes(o)) celulas(o).forEach((c) => oc.add(String(c)));
   return caminho(v).findIndex((c) => oc.has(String(c)));
 }
@@ -934,7 +968,7 @@ async function sair(v, i) {
 }
 // o que muda no parque quando uma carrinha sai: garagem, cadeados e surpresas
 function depoisDeSair(v) {
-  if (v.garagem !== undefined) proximaDaGaragem();
+  if (v.garagem !== undefined) proximaDaGaragem(v.casa);
   S.veiculos.filter((o) => o.chave === v.id).forEach((o) => { if (o.estado === 'praca') marcar(o); tom(1200, .1, .1); tom(1500, .14, .18); });
   S.veiculos.forEach((o) => { if (o.misterio && o.estado === 'praca' && livre(o) < 0) revelar(o); });
 }
@@ -950,7 +984,7 @@ function ensinar() {
   const m = jogo.appendChild(document.createElement('div')); m.id = 'mao'; m.textContent = '👆';
   const [x, z] = centro(v); colar(m, x, .7, z);
 }
-function posEtiquetas() { if ($('#mao')) ensinar(); S?.veiculos.forEach(posEtiqueta); if (S?.casaTag) colar(S.casaTag, gx(S.garagem.casa[0]), .95, gz(S.garagem.casa[1])); }
+function posEtiquetas() { if ($('#mao')) ensinar(); S?.veiculos.forEach(posEtiqueta); S?.casas?.forEach((c, i) => colar(c.tag, gx(S.garagens[i].casa[0]), .95, gz(S.garagens[i].casa[1]))); }
 
 // ---- fila ----
 const CINZA = 8;
@@ -990,6 +1024,7 @@ async function partir(v, s) {
   await animar(.35, () => {}, s); if (S !== s) return;
   await animar(.45, (k) => { v.obj.corpo.position.y = Math.abs(Math.sin(k * Math.PI * 2)) * .1; v.passageiros.forEach((p) => mexer(p, -1.3, Math.sin(k * Math.PI) * 2.6)); }, s);
   v.tag.remove(); v.tag = null; motor();
+  if (v.tipo === 'policia' || v.tipo === 'ambulancia' || v.tipo === 'bombeiros') for (let i = 0; i < 4; i++) tom(i % 2 ? 660 : 880, .18, i * .2, 'square', .025);
   const x = v.obj.g.position.x;
   conduzir(v, [[x, v.obj.g.position.z], [x, Z_SAIDA], [9, Z_SAIDA]], { velocidade: 7.5, escala: v.obj.g.scale.x, arranca: false }).then(() => largar(v.obj.g));
   await animar(.32, () => {}, s); if (S !== s) return;
@@ -1025,7 +1060,7 @@ function tirarFoto() {
 }
 function fazerCarrinha(v) {
   const tipo = dados.feitios[(v.id + S.semente) % dados.feitios.length];
-  v.obj = veiculo3d(v.misterio ? '#6d7282' : CORES[v.cor], v.len, tipo);
+  v.obj = veiculo3d(v.misterio ? '#6d7282' : CORES[v.cor], v.len, v.tipo === 'carrinha' ? tipo : 0, v.misterio ? 'carrinha' : v.tipo);
   const [x, z] = centro(v), [dx, dz] = DIRS[v.dir];
   v.obj.g.position.set(x, 0, z); v.obj.g.rotation.y = Math.atan2(-dx, -dz);
   v.obj.g.userData.v = v; cena.add(v.obj.g);
@@ -1033,7 +1068,7 @@ function fazerCarrinha(v) {
 function desmontar() {
   if (!S) return;
   S.veiculos.forEach((v) => { if (v.obj) largar(v.obj.g); largar(v.elo); });
-  largar(S.casa); S.helis.forEach(largar);
+  S.casas.forEach((c) => largar(c.g)); S.helis.forEach(largar);
   anims.clear(); $('#etiquetas').innerHTML = '';
   cena.children.filter((o) => o.userData.pessoa).forEach((o) => cena.remove(o));
 }
@@ -1042,7 +1077,7 @@ function montar(modo, foto) {
   desmontar();
   const n = foto && antigo ? antigo : gerar(modo.diario ? 14 : dificil(modo.n) ? modo.n + 7 : modo.n, semente, modo.diario ? semente % FORMAS.length : modo.n < 3 ? 0 : (modo.n - 3) % FORMAS.length);
   S = {
-    modo, semente, nivelDados: n, garagem: n.garagem,
+    modo, semente, nivelDados: n, garagens: n.garagens, casas: [],
     veiculos: n.veiculos.map((v) => ({ ...v, estado: v.garagem > 0 ? 'garagem' : 'praca', dentro: 0, sentados: 0, passageiros: [] })),
     fila: (foto?.fila ?? n.fila).slice(), oculto: (foto?.oculto ?? n.oculto).slice(), total: n.fila.length, ordem: n.ordem,
     lugares: Array(foto ? foto.lugares.length : LUGARES).fill(null), pessoas: [], fim: false, ocupado: false, saindo: 0, ajudas: foto?.ajudas ?? 0, heli: false, chegadas: foto?.chegadas ?? 0, inicio: foto?.inicio ?? performance.now(), antes: null, helis: [],
@@ -1061,7 +1096,7 @@ function montar(modo, foto) {
   });
   S.veiculos.forEach((v) => { if (v.estado === 'praca') marcar(v); });
   desenharParque();
-  if (S.garagem) fazerGaragem();
+  S.garagens.forEach((_, i) => fazerGaragem(i));
   refazerFila();
   $('#nivel').textContent = modo.diario ? 'Desafio do dia' : dificil(modo.n) ? `💀 Nível ${modo.n} · Difícil` : `Nível ${modo.n} · ${TEMAS[temaFeito].nome}`;
   $('#painel').classList.remove('on'); extra.visible = S.lugares.length === LUGARES; sujo = true;
@@ -1099,26 +1134,25 @@ function revelar(v) {
   if (v.estado === 'praca') { marcar(v); animar(.35, (k) => v.obj.g.scale.setScalar(1 + Math.sin(k * Math.PI) * .18)); }
   tom(880, .1); tom(1320, .16, .08);
 }
-function fazerGaragem() {
-  const g = new THREE.Group(), [dx, dz] = DIRS[S.garagem.dir];
+function fazerGaragem(i) {
+  const dg = S.garagens[i], g = new THREE.Group(), [dx, dz] = DIRS[dg.dir];
   malha(almofada(.94, .7, .9, .12, .04), mat('#f4e2c4'), 0, 0, 0, g, false);
   const perfil = new THREE.Shape(); perfil.moveTo(-.54, 0); perfil.lineTo(0, .34); perfil.lineTo(.54, 0);
   malha(new THREE.ExtrudeGeometry(perfil, { depth: .96, bevelEnabled: false }), mat('#c8502f'), 0, .68, -.48, g, false);
   caixa(.68, .52, .06, mat('#39415c'), 0, .26, -.45, g, false);
   for (let i = 0; i < 4; i++) caixa(.66, .02, .03, mat('#8d96b5'), 0, .1 + i * .11, -.485, g, false);
-  g.position.set(gx(S.garagem.casa[0]), 0, gz(S.garagem.casa[1])); g.rotation.y = Math.atan2(-dx, -dz);
-  cena.add(g); S.casa = g;
-  S.casaTag = $('#etiquetas').appendChild(document.createElement('span')); contarGaragem();
+  g.position.set(gx(dg.casa[0]), 0, gz(dg.casa[1])); g.rotation.y = Math.atan2(-dx, -dz);
+  cena.add(g); S.casas[i] = { g, tag: $('#etiquetas').appendChild(document.createElement('span')) }; contarGaragem(i);
 }
-function contarGaragem() { const n = S.garagem.ids.filter((id) => S.veiculos[id].estado === 'garagem').length; S.casaTag.textContent = n ? `🚐 +${n}` : 'vazia'; }
-function proximaDaGaragem() {
-  const id = S.garagem.ids.find((i) => S.veiculos[i].estado === 'garagem');
-  if (id === undefined) return contarGaragem();
+function contarGaragem(i) { const n = S.garagens[i].ids.filter((id) => S.veiculos[id].estado === 'garagem').length, t = S.casas[i].tag; t.textContent = n ? `❓ ×${n}` : 'vazia'; t.style.fontSize = '17px'; }
+function proximaDaGaragem(i) {
+  const dg = S.garagens[i], id = dg.ids.find((x) => S.veiculos[x].estado === 'garagem');
+  if (id === undefined) return contarGaragem(i);
   const v = S.veiculos[id]; v.estado = 'praca'; fazerCarrinha(v);
-  const g = v.obj.g, [x, z] = centro(v), [ox, oz] = [gx(S.garagem.casa[0]), gz(S.garagem.casa[1])];
+  const g = v.obj.g, [x, z] = centro(v), [ox, oz] = [gx(dg.casa[0]), gz(dg.casa[1])];
   g.position.set(ox, 0, oz); g.scale.setScalar(.4);
   animar(.45, (k) => { g.position.x = ox + (x - ox) * suave(k); g.position.z = oz + (z - oz) * suave(k); g.scale.setScalar(.4 + .6 * suave(k)); if (k === 1) marcar(v); });
-  contarGaragem();
+  contarGaragem(i);
 }
 
 // ---------- ajudas ----------
@@ -1290,7 +1324,7 @@ function ganhar() {
 // avisa quando aparece uma novidade pela primeira vez
 const NOVIDADES = {
   misterio: ['Carrinha surpresa ❓', 'Só mostra a cor quando o caminho fica livre.', () => S.veiculos.some((v) => v.misterio)],
-  garagem: ['Garagem 🏠', 'Larga outra carrinha quando tiras a que está à porta.', () => S.garagem],
+  garagem: ['Garagem 🏠', 'Sai outro quando tiras o que está à porta. Só sabes quantos faltam.', () => S.garagens.length],
   ocultos: ['Bonecos escondidos', 'Os cinzentos só mostram a cor quando chegam à frente da fila.', () => S.oculto.some(Boolean)],
   chave: ['Cadeado 🔒', 'A carrinha trancada só sai depois de tirares a que tem a chave 🔑.', () => S.veiculos.some((v) => v.chave !== undefined)],
   par: ['Carrinhas ligadas 🔗', 'Saem as duas ao mesmo tempo: precisam do caminho livre e de 2 paragens.', () => S.veiculos.some((v) => v.par !== undefined)],
@@ -1554,6 +1588,7 @@ function ciclo(agora) {
   const real = antes ? (agora - antes) / 1000 : .016;
   const dt = Math.min(.05, real) * rapidez; antes = agora;
   let mexe = anims.size > 0 || fumos.length > 0 || marcas.length > 0;
+  if (mexe) { const pisca = Math.floor(agora / 180) % 2; LUZ_V.emissiveIntensity = pisca ? 1.4 : .15; LUZ_A.emissiveIntensity = pisca ? .15 : 1.4; }
   for (const a of [...anims]) { a.t += dt; const k = Math.min(1, a.t / a.dur); a.passo(k, dt); if (k === 1) { anims.delete(a); a.ok(); } }
   S?.pessoas.forEach((p, i) => {
     const al = p.userData.alvo; if (!al) return;
