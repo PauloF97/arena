@@ -1,9 +1,9 @@
 @familia Family
-Grandma:lap:stories,Wedding:ring:seating,Baby:nappy:nights,Mother-in-law:lunch:politeness,Big brother:bossing:example,Cousin:summer:partners,Christening:water:guests,Photo album:memories:attic,Pet:fur:expense,Pocket money:coins:responsibility,Sunday lunch:table:habit,Godfather:gift:promise,Twins:identical:confusion,Cot:sleep:rocking,Inheritance:will:silence,Moving house:boxes:exhaustion,Grounding:bedroom:reflection,Family holiday:car:traffic,TV remote:sofa:dispute,Washing machine:socks:Saturday,Grandpa:retirement:stories,Nephew:spoiling:tiredness,Brother-in-law:barbecue:opinion,Nursery:naps:goodbye,Family portrait:wall:smile,Nappy:changing:courage,House keys:door:independence,Sofa:cushions:territory,Shopping list:fridge:forgetting,Surprise visit:doorbell:pyjamas
+Grandma:lap:stories,Wedding:ring:seating,Baby:diaper:nights,Mother-in-law:lunch:politeness,Big brother:bossing:example,Cousin:summer:partners,Christening:water:guests,Photo album:memories:attic,Pet:fur:expense,Pocket money:coins:responsibility,Sunday lunch:table:habit,Godfather:gift:promise,Twins:identical:confusion,Cot:sleep:rocking,Inheritance:will:silence,Moving house:boxes:exhaustion,Grounding:bedroom:reflection,Family trip:car:traffic,TV remote:sofa:dispute,Washing machine:socks:Saturday,Grandpa:retirement:stories,Nephew:spoiling:tiredness,Brother-in-law:barbecue:opinion,Nursery:naps:goodbye,Family portrait:wall:smile,Diaper:changing:courage,House keys:door:independence,Sofa:cushions:territory,Shopping list:fridge:forgetting,Surprise visit:doorbell:pajamas
 Who's in charge at your place?|Who's the best cook in your family?
-How many cousins do you have?|How many neighbours do you know by name?
+How many cousins do you have?|How many neighbors do you know by name?
 What time is dinner at your place?|What time do you wake up on Sundays?
-What phrase did your mum repeat the most?|What phrase did your teacher repeat the most?
+What phrase did your mom repeat the most?|What phrase did your teacher repeat the most?
 Who makes the best cake in your family?|Who tells the worst jokes in your family?
 How many people come to your Christmas dinner?|How many people are in the family group chat?
 How old were your parents when you were born?|How old would you like to be when you become a grandparent?
@@ -13,11 +13,11 @@ What did you inherit from your parents?|What do you wish you had inherited from 
 Who always arrives late for lunch?|Who always arrives first?
 What would you name a child?|What would you name a dog?
 What was the most annoying rule at home?|What was the most annoying rule at school?
-Where did you spend holidays as a child?|Where did you spend weekends as a child?
-What present would you give your mum?|What present would you give a colleague?
+Where did you spend vacations as a child?|Where did you spend weekends as a child?
+What present would you give your mom?|What present would you give a colleague?
 How many siblings would you have liked?|How many children would you like?
 @educacao School
-Blackboard:chalk:front,Backpack:back:weight,Test:nerves:silence,Teacher:lesson:patience,Break time:bell:knees,University:degree:independence,Calculator:keys:shortcut,Eraser:mistakes:regret,School bus:yellow:morning,Canteen:tray:queue,Diploma:scroll:frame,Group project:one does it all:freeloading,Cheating:crib notes:discretion,School trip:packed lunch:permission,Maths:sums:fear,Dictation:spelling:slowness,Pencil case:zip:organisation,Exam:season:heat,Notebook:lines:cover,Headteacher:office:summons,Chalk:dust:nails,Ruler:centimetres:measure,School bell:ring:relief,Homework:notebook:excuse,Parents' evening:grades:nerves,School gym:mat:team,World map:countries:wall,Microscope:lenses:detail,Recorder:music:torture,Summer holidays:beach:longing
+Blackboard:chalk:front,Backpack:school:weight,Test:nerves:silence,Teacher:lesson:patience,Break time:bell:knees,University:degree:independence,Calculator:keys:shortcut,Eraser:mistakes:regret,School bus:yellow:morning,Canteen:tray:line,Diploma:scroll:frame,Group project:one does it all:freeloading,Cheating:crib notes:discretion,School trip:packed lunch:permission,Math:sums:fear,Dictation:spelling:slowness,Pencil case:zip:organization,Exam:season:heat,Notebook:lines:cover,Headteacher:office:summons,Chalk:dust:nails,Ruler:centimetres:measure,School bell:ring:relief,Homework:notebook:excuse,Parents' evening:grades:nerves,School gym:mat:team,World map:countries:wall,Microscope:lenses:detail,Recorder:music:torture,Summer vacation:beach:longing
 What was your best grade?|What was your lucky number?
 Which subject would you scrap at school?|Which subject would you add at school?
 How many hours did you study for a test?|How many hours do you spend on your phone?
@@ -29,13 +29,13 @@ Which course would you choose now?|Which course would you never take?
 What time did you get up for school?|What time do you get up on Saturdays?
 How many pupils were in your class?|How many colleagues do you have today?
 What did you doodle in your notebooks?|What would you get tattooed if you had to?
-Which teacher will you never forget?|Which neighbour will you never forget?
-What was your favourite seat in class?|What's your favourite seat on the bus?
+Which teacher will you never forget?|Which neighbor will you never forget?
+What was your favorite seat in class?|What's your favorite seat on the bus?
 Which language would you like to speak?|Which country would you like to visit?
 How heavy was your school bag, in kilos?|How heavy is your suitcase, in kilos?
 What nickname did you have at school?|What nickname do they use for you at home?
-@futebol Football
-Penalty:twelve yards:pressure,Goalkeeper:gloves:loneliness,Referee:whistle:controversy,Offside:line:step,Red card:dismissal:dressing room,Corner:flag:curl,Goalposts:net:back,Fans:chanting:Sunday,Manager:bench:press conference,Trophy:lift:cabinet,Boots:studs:size,Goal:celebration:hug,Free kick:wall:distance,World Cup:four years:flags,VAR:screen:waiting,Derby:rivals:neighbours,Captain:armband:coin,Warm-up:bibs:before,Transfer:millions:contract,Table football:bar:wrist,Ball:leather:argument,Final whistle:end:relief,Injury:stretcher:patience,Stickers:album:duplicates,Anthem:hand on heart:shivers,Stadium:pitch:ticket,Own goal:own:shame,Substitution:board:rest,Commentator:microphone:certainty,Stand:seat:rain
+@futebol Soccer
+Penalty:twelve yards:pressure,Goalkeeper:gloves:loneliness,Referee:whistle:controversy,Offside:line:step,Red card:dismissal:dressing room,Corner:flag:curl,Goalposts:net:back,Fans:chanting:Sunday,Manager:bench:press conference,Trophy:lift:cabinet,Boots:studs:size,Goal:celebration:hug,Free kick:wall:distance,World Cup:four years:flags,VAR:screen:waiting,Derby:rivals:neighbors,Captain:armband:coin,Warm-up:bibs:before,Transfer:millions:contract,Foosball:bar:wrist,Ball:leather:argument,Final whistle:end:relief,Injury:stretcher:patience,Stickers:album:duplicates,Anthem:hand on heart:shivers,Stadium:pitch:ticket,Own goal:own:shame,Substitution:board:rest,Commentator:microphone:certainty,Stand:seat:rain
 How many goals does a good match have?|How many coffees do you drink on a bad day?
 Who's the best player ever?|Who's the nicest athlete?
 What position would you play?|What job at a stadium would you like?
@@ -50,16 +50,16 @@ Who here would be the best manager?|Who here would be the worst referee?
 What number would you put on your shirt?|What number would you pick in the lottery?
 What do you shout when there's a goal?|What do you shout when you get a fright?
 How much is the world's best player worth, in millions?|How much would you like to win in the lottery, in millions?
-What snack goes with a match?|What snack goes with a film?
+What snack goes with a match?|What snack goes with a movie?
 Which goal or move will you never forget?|Which day of your life will you never forget?
 @natureza Nature
-Mushroom:cap:autumn,Volcano:lava:island,Rainbow:colours:after,Waterfall:drop:noise,Forest:shade:cool,Thunderstorm:flash:fright,Desert:camel:extremes,Sunflower:sun:oil,River:banks:journey,Mountain:peak:patience,Bee:honey:allergy,Owl:night:barn,Dolphin:jumps:smile,Cactus:spines:endurance,Tide:moon:timetable,Snow:flakes:silence,Cave:echo:damp,Butterfly:cocoon:fragility,Shark:fin:fear,Oak:acorn:shade,Lake:ducks:reflection,Sand:hourglass:shoes,Fog:headlights:unknown,Ant:trail:discipline,Pine:cones:resin,Lightning:thunder:photo,Dew:drops:dawn,Goat:hill:stubbornness,Island:castaway:distance,Moss:damp:north
+Mushroom:cap:autumn,Volcano:lava:island,Rainbow:colors:after,Waterfall:drop:noise,Forest:shade:cool,Thunderstorm:flash:fright,Desert:camel:extremes,Sunflower:sun:oil,River:banks:journey,Mountain:peak:patience,Bee:honey:allergy,Owl:night:barn,Dolphin:jumps:smile,Cactus:spines:endurance,Tide:moon:schedule,Snow:flakes:silence,Cave:echo:damp,Butterfly:cocoon:fragility,Shark:fin:fear,Oak:acorn:shade,Lake:ducks:reflection,Sand:hourglass:shoes,Fog:headlights:unknown,Ant:trail:discipline,Pine:cones:resin,Lightning:thunder:photo,Dew:drops:dawn,Goat:hill:stubbornness,Island:castaway:distance,Moss:damp:north
 Which animal would you like to be?|Which animal scares you?
 What's the perfect temperature?|What age would you like to stay forever?
 What's your season?|Which season ruins your mood?
 How long would you survive in a forest?|How long can you last without your phone?
 Which flower would you give?|Which flower would you plant on the balcony?
-What scenery do you want on holiday?|What scenery do you put on your phone's wallpaper?
+What scenery do you want on vacation?|What scenery do you put on your phone's wallpaper?
 Which natural wonder would you like to see live?|Which natural event scares you?
 How many degrees make a perfect day?|What temperature do you set the heating or air con to?
 Which tree do you know best?|Which fruit would you pick from a tree?
@@ -68,5 +68,5 @@ Which critter don't you mind finding at home?|Which critter makes you scream?
 How many plants do you have at home?|How many mugs do you have at home?
 What would you take on a hike?|What would you take to a desert island?
 What time is the sky at its prettiest?|What time do you feel most energetic?
-Which colour stands for autumn?|Which colour stands for your mood today?
+Which color stands for autumn?|Which color stands for your mood today?
 How many kilometres would you walk to see a waterfall?|How many kilometres would you travel to eat at a good restaurant?

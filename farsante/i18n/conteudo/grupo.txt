@@ -57,7 +57,7 @@ been scared on a plane from start to finish|he pasado miedo en un avión de prin
 sung in the car the whole journey|he cantado en el coche todo el viaje
 @n-telemovel|Phone|Digital confessions|Móvil|Confesiones digitales
 dropped my phone down the toilet|se me ha caído el móvil al váter
-stalked an ex's profile|he cotilleado el perfil de un ex
+stalked an ex's profile|he espiado el perfil de un ex
 deleted a message before the person could read it|he borrado un mensaje antes de que lo leyeran
 left someone on "seen" on purpose|he dejado a alguien en visto a propósito
 pretended I had no signal|he fingido que no tenía cobertura
@@ -250,7 +250,7 @@ defended a friend without knowing if they were right|he defendido a un amigo sin
 cried in front of my friends|he llorado delante de mis amigos
 paid the whole bill to avoid doing the sums|he pagado toda la cuenta para no hacer números
 played dumb when it was time to split the bill|me he hecho el despistado a la hora de dividir la cuenta
-had a nickname I hated|he tenido un mote que odiaba
+had a nickname I hated|he tenido un apodo que odiaba
 made a group chat just to talk about someone else|he creado un grupo solo para hablar de otra persona
 been upset and not said why|me he enfadado sin decir por qué
 asked for advice and done the opposite|he pedido consejo y he hecho lo contrario
@@ -363,7 +363,7 @@ take the longest to choose|tarde más en elegir
 finish eating first|acabe de comer primero
 stain their top on the first bite|se manche la camiseta al primer bocado
 open a restaurant|abra un restaurante
-set the kitchen on fire frying an egg|incendie la cocina haciendo un huevo
+set the kitchen on fire frying an egg|incendie la cocina friendo un huevo
 say they're not hungry and eat off everyone's plate|diga que no tiene hambre y coma del plato de los demás
 take a packed lunch everywhere|lleve táper a todas partes
 try insects without a second thought|pruebe insectos sin dudar

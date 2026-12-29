@@ -11,7 +11,7 @@ Globo:aire:ligereza,Tarta de cumpleaños:velas:contar,DJ:música:cascos,Karaoke:
 ¿Qué llevas siempre a una cena con amigos?|¿Qué llevas siempre a la playa?
 ¿Cuál es la fiesta más lejos de casa a la que has ido?|¿Cuál es el sitio más lejos donde has dormido?
 Del 0 al 10, ¿cuánto te gusta bailar?|Del 0 al 10, ¿cuánto te gusta madrugar?
-¿Qué picoteo desaparece primero de la mesa?|¿Qué picoteo sobra siempre?
+¿Qué aperitivo desaparece primero de la mesa?|¿Qué aperitivo sobra siempre?
 ¿A quién invitarías para animar la fiesta?|¿A quién invitarías para ayudarte en una mudanza?
 ¿Cuál es el mejor mes para hacer una fiesta?|¿Cuál es el mejor mes para irse de vacaciones?
 ¿Qué tema elegirías para una fiesta de disfraces?|¿Qué tema elegirías para una película sobre ti?

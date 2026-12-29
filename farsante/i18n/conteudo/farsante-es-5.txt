@@ -47,7 +47,7 @@ Miguel Induráin:pedales:pulsaciones,Carl Lewis:oro:Los Ángeles,Carolina Marín
 ¿A qué hora entrenarías si fueras profesional?|¿A qué hora prefieres hacer la compra?
 ¿Qué edad es demasiada para competir?|¿Qué edad es demasiado poca para tener móvil?
 ¿Cuántos kilómetros corre al día un maratoniano?|¿Cuántos miles de pasos das al día?
-¿Qué equipamiento deportivo tienes muerto de risa?|¿Qué electrodoméstico tienes muerto de risa?
+¿Qué equipamiento deportivo tienes sin usar?|¿Qué electrodoméstico tienes sin usar?
 ¿Qué deporte veían tus abuelos?|¿Qué programa veían tus abuelos?
 ¿Quién de aquí aguantaría más en una carrera?|¿Quién de aquí aguantaría más sin hablar?
 ¿Cuántos años entrena alguien antes de ir a unos Juegos?|¿Cuántos años dura una carrera con especialidad?
@@ -87,7 +87,7 @@ Primera cita:nervios:cuenta,Flores:jarrón:detalle,Beso:labios:despedida,Cena a 
 ¿Qué te quita el interés al instante?|¿Qué te quita la paciencia al instante?
 ¿Cuántos mensajes al día son normales en una pareja?|¿Cuántos cafés al día son normales en una oficina?
 ¿Qué flor o regalo no falla nunca?|¿Qué regalo de Navidad no falla nunca?
-¿Qué apodo cariñoso usas o has usado?|¿Qué mote les pones a tus amigos?
+¿Qué apodo cariñoso usas o has usado?|¿Qué apodo les pones a tus amigos?
 @natal Navidad
 Papá Noel:barba:cola,Árbol de Navidad:adornos:cajas,Reno:cuernos:tirar,Belén:figuras:musgo,Pavo:horno:descongelar,Turrón:almendra:dientes,Roscón de Reyes:corona:haba,Chimenea:hollín:limpieza,Trineo:nieve:vuelo,Calcetín:chimenea:ilusión,Acebo:hojas:pinchar,Duende:ayudante:turnos,Misa del gallo:medianoche:sueño,Muñeco de nieve:zanahoria:provisional,Estrella:punta:escalera,Envoltorio:lazo:tijeras,Nochebuena:familia:mesa,Luces:parpadear:fusible,Campana:sonido:anuncio,Polvorón:migas:hablar,Calendario de Adviento:ventanitas:impaciencia,Las doce uvas:campanadas:atragantarse,Carta a los Reyes:deseos:buzón,Gorro:pompón:calor,Chimenea encendida:leña:cabezada,Jersey navideño:renos:picor,Regalo escondido:armario:curiosidad,Papel de regalo:celo:esquina,Villancicos:voces:puerta,Mesa de Navidad:mantel:sitios
 ¿Cuál es el mejor dulce de Navidad?|¿Cuál es el peor dulce que has probado?

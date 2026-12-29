@@ -33,9 +33,9 @@ Pizarra:tiza:frente,Mochila:espalda:peso,Examen:nervios:silencio,Profesor:clase:
 ¿Cuál era tu sitio favorito en clase?|¿Cuál es tu sitio favorito en el autobús?
 ¿Qué idioma te gustaría hablar?|¿Qué país te gustaría conocer?
 ¿Cuánto pesaba tu mochila, en kilos?|¿Cuánto pesa tu maleta de viaje, en kilos?
-¿Qué mote tenías en el colegio?|¿Qué mote te dicen en casa?
+¿Qué apodo tenías en el colegio?|¿Qué apodo te dicen en casa?
 @futebol Fútbol
-Penalti:once metros:presión,Portero:guantes:soledad,Árbitro:silbato:polémica,Fuera de juego:línea:paso,Tarjeta roja:expulsión:vestuario,Córner:banderín:rosca,Portería:red:fondo,Afición:cánticos:domingo,Entrenador:banquillo:rueda de prensa,Copa:levantar:vitrina,Botas:tacos:número,Gol:celebración:abrazo,Falta directa:barrera:distancia,Mundial:cuatro años:banderas,VAR:pantalla:espera,Derbi:rivales:vecinos,Capitán:brazalete:moneda,Calentamiento:petos:antes,Fichaje:millones:contrato,Futbolín:bar:muñeca,Balón:cuero:discusión,Pitido final:fin:alivio,Lesión:camilla:paciencia,Cromos:álbum:repetidos,Himno:mano en el pecho:escalofrío,Estadio:césped:entrada,Gol en propia:propia:vergüenza,Cambio:cartelón:descanso,Comentarista:micrófono:certezas,Grada:asiento:lluvia
+Penalti:once metros:presión,Portero:guantes:soledad,Árbitro:silbato:polémica,Fuera de juego:línea:paso,Tarjeta roja:expulsión:vestuario,Córner:banderín:rosca,Portería:red:fondo,Afición:cánticos:domingo,Entrenador:banquillo:rueda de prensa,Copa:levantar:vitrina,Botas:tacos:número,Gol:celebración:abrazo,Falta directa:barrera:distancia,Mundial:cuatro años:banderas,VAR:pantalla:espera,Derbi:rivales:vecinos,Capitán:brazalete:moneda,Calentamiento:petos:antes,Fichaje:millones:contrato,Futbolín:bar:muñeca,Balón:cuero:discusión,Pitido final:fin:alivio,Lesión:camilla:paciencia,Cromos:álbum:repetidos,Himno:mano en el pecho:escalofrío,Estadio:césped:entrada,Gol en propia:portería:vergüenza,Cambio:cartelón:descanso,Comentarista:micrófono:certezas,Grada:asiento:lluvia
 ¿Cuántos goles tiene un buen partido?|¿Cuántos cafés tomas en un mal día?
 ¿Quién es el mejor jugador de la historia?|¿Quién es el deportista más simpático?
 ¿En qué posición jugarías?|¿Qué trabajo en un estadio te gustaría tener?
@@ -50,7 +50,7 @@ Penalti:once metros:presión,Portero:guantes:soledad,Árbitro:silbato:polémica,
 ¿Qué número llevarías en la camiseta?|¿Qué número elegirías en la lotería?
 ¿Qué gritas cuando hay gol?|¿Qué gritas cuando te asustas?
 ¿Cuánto vale el mejor jugador del mundo, en millones?|¿Cuánto te gustaría ganar en la lotería, en millones?
-¿Qué picoteo va con un partido?|¿Qué picoteo va con una película?
+¿Qué aperitivo va con un partido?|¿Qué aperitivo va con una película?
 ¿Qué gol o jugada no olvidarás nunca?|¿Qué día de tu vida no olvidarás nunca?
 @natureza Naturaleza
 Seta:sombrero:otoño,Volcán:lava:isla,Arcoíris:colores:después,Cascada:caída:ruido,Bosque:sombra:fresco,Tormenta:destello:susto,Desierto:camello:extremos,Girasol:sol:aceite,Río:orillas:recorrido,Montaña:cima:paciencia,Abeja:miel:alergia,Búho:noche:granero,Delfín:saltos:sonrisa,Cactus:pinchos:resistencia,Marea:luna:horario,Nieve:copos:silencio,Cueva:eco:humedad,Mariposa:capullo:fragilidad,Tiburón:aleta:miedo,Roble:bellota:sombra,Lago:patos:reflejo,Arena:reloj:zapatos,Niebla:faros:incógnita,Hormiga:fila:disciplina,Pino:piñas:resina,Relámpago:trueno:foto,Rocío:gotas:madrugada,Cabra:monte:terquedad,Isla:náufrago:distancia,Musgo:humedad:norte
@@ -62,7 +62,7 @@ Seta:sombrero:otoño,Volcán:lava:isla,Arcoíris:colores:después,Cascada:caída
 ¿Qué paisaje prefieres en vacaciones?|¿Qué paisaje pones de fondo en el móvil?
 ¿Qué fenómeno de la naturaleza te gustaría ver en directo?|¿Qué fenómeno de la naturaleza te asusta?
 ¿Cuántos grados hacen un día perfecto?|¿A cuántos grados pones la calefacción o el aire?
-¿Qué árbol conoces mejor?|¿Qué fruta cogerías de un árbol?
+¿Qué árbol conoces mejor?|¿Qué fruta arrancarías de un árbol?
 ¿Qué sonido de la naturaleza te ayuda a dormir?|¿Qué sonido te despierta de mal humor?
 ¿Qué bicho no te importa encontrar en casa?|¿Qué bicho te hace gritar?
 ¿Cuántas plantas tienes en casa?|¿Cuántas tazas tienes en casa?

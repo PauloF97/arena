@@ -1,8 +1,8 @@
 @musica Music
-Guitar:strings:campfire,Drums:sticks:neighbours,Piano:keys:scale,Microphone:voice:nerves,Concert:stage:queue,Opera:soprano:elegance,Vinyl:needle:collection,Headphones:ears:knot,Conductor:baton:gesture,Violin:bow:chin,Rap:rhymes:speed,Festival:wristband:mud,Chorus:repeat:memory,Saxophone:blow:night,Choir:voices:Sunday,Radio:tuning:journey,Accordion:bellows:square,Tango:passion:rose,Flute:holes:school,Band:rehearsal:arguments,Tambourine:shake:beat,Harp:strings:patience,DJ:decks:headphones,Sheet music:notes:wind,Playlist:list:road trip,Karaoke:lyrics:courage,Stave:lines:teacher,Metronome:tempo:stubbornness,Autograph:signature:queue,Out of tune:ear:honesty
+Guitar:strings:campfire,Drums:sticks:neighbors,Piano:keys:scale,Microphone:voice:nerves,Concert:stage:line,Opera:soprano:elegance,Vinyl:needle:collection,Headphones:ears:knot,Conductor:baton:gesture,Violin:bow:chin,Rap:rhymes:speed,Festival:wristband:mud,Chorus:repeat:memory,Saxophone:blow:night,Choir:voices:Sunday,Radio:tuning:journey,Accordion:bellows:square,Tango:passion:rose,Flute:holes:school,Band:rehearsal:arguments,Tambourine:shake:beat,Harp:strings:patience,DJ:decks:headphones,Sheet music:notes:wind,Playlist:songs:road trip,Karaoke:lyrics:courage,Stave:lines:teacher,Metronome:tempo:stubbornness,Autograph:signature:line,Out of tune:ear:honesty
 What song do you sing in the shower?|What song annoys you?
 How many concerts have you been to?|How many weddings have you been to?
-How much would you pay to see your favourite artist?|How much would you pay for a pair of trainers?
+How much would you pay to see your favorite artist?|How much would you pay for a pair of sneakers?
 Which artist would you take to dinner?|Which famous person can't you stand?
 What song would you play at your wedding?|What song would you wake up to?
 What instrument would you play in a band?|What sport would you play in a team?
@@ -11,31 +11,31 @@ Which singer has the best voice?|Which TV presenter has the best voice?
 What song would you sing at karaoke?|What song is stuck in your head?
 Where do you listen to music most?|Where do you spend most time on your phone?
 How old were you at your first concert?|How old were you when you got your first job?
-Which music genre do you avoid?|Which film genre do you avoid?
+Which music genre do you avoid?|Which movie genre do you avoid?
 How long is a good concert, in minutes?|How long is a good lesson, in minutes?
 What would you call your band?|What would you call your restaurant?
 What song reminds you of summer?|What smell reminds you of summer?
 From 0 to 10, how well do you sing?|From 0 to 10, how well do you cook?
 @viagens Travel
-Passport:stamp:drawer,Suitcase:wheels:weight,Aeroplane:wings:applause,Hotel:reception:key,Map:folds:argument,Train:rails:scenery,Cruise:cabin:dinner,Fridge magnet:fridge:obligation,Backpack:back:shoulders,Customs:check:queue,Photograph:remember:pose,Camper van:road:freedom,Tour guide:flag:group,Boarding pass:gate:validity,Sunscreen:skin:forgetting,Time zone:sleep:tiredness,Hostel:bunk bed:sharing,Toll:pay:change,Lighthouse:light:loneliness,Desert:dunes:emptiness,Delay:board:patience,Souvenir:shop:shelf,Itinerary:plan:argument,Exchange rate:currency:fee,Taxi:meter:suspicion,Layover:connection:sprint,Vaccine:needle:in advance,Hotel pool:towel:dawn,Window seat:clouds:elbow,Postcard:stamp:delay
+Passport:stamp:drawer,Suitcase:wheels:weight,Aeroplane:wings:applause,Hotel:reception:key,Map:folds:argument,Train:rails:scenery,Cruise:cabin:dinner,Fridge magnet:souvenir:obligation,Backpack:hiking:shoulders,Customs:check:line,Photograph:remember:pose,Camper van:road:freedom,Tour guide:flag:group,Boarding pass:gate:validity,Sunscreen:skin:forgetting,Time zone:sleep:tiredness,Hostel:bunk bed:sharing,Toll:pay:change,Lighthouse:coast:loneliness,Desert:dunes:emptiness,Delay:board:patience,Souvenir:shop:shelf,Itinerary:plan:argument,Exchange rate:currency:fee,Taxi:meter:suspicion,Layover:connection:sprint,Vaccine:needle:in advance,Hotel pool:towel:dawn,Window seat:clouds:elbow,Postcard:stamp:delay
 How many countries have you visited?|How many homes have you lived in?
 Which country do you really want to see?|Where would you never go alone?
 How many days is the ideal trip?|How many days can you go without a shower?
 What's never missing from your suitcase?|What do you always forget at home?
 Which transport do you prefer on a trip?|Which transport do you use every day?
 Who would you travel the world with?|Who would you start a business with?
-How much do you spend on a holiday?|How much would you spend on a new phone?
+How much do you spend on a vacation?|How much would you spend on a new phone?
 How many hours can you last on a plane?|How many hours can you last in a meeting or class?
 What souvenir do you always bring back?|What do you buy without needing it?
-Where do you prefer to sleep on holiday?|Where did you sleep best as a child?
+Where do you prefer to sleep on vacation?|Where did you sleep best as a child?
 Which continent are you still to visit?|Which continent has the best food?
-What time do you wake up on holiday?|What time do you wake up on a normal day?
+What time do you wake up on vacation?|What time do you wake up on a normal day?
 Which city in your country would you show a foreigner first?|Which city in your country do you know least?
 How many items of clothing do you pack for a week?|How many items of clothing do you buy a year?
-Which language is most useful when travelling?|Which language sounds the prettiest?
-What do you photograph most on holiday?|What do you photograph most at home?
+Which language is most useful when traveling?|Which language sounds the prettiest?
+What do you photograph most on vacation?|What do you photograph most at home?
 @anos90 The 90s
-Tamagotchi:looking after:responsibility,Walkman:cassette:walking,Floppy disk:save:limit,Pager:beep:urgency,Game Boy:batteries:playground,VHS tape:rewind:rental,Modem:noise:waiting,Yo-yo:string:trick,Pogs:flip:collection,Discman:skipping:bump,Phone book:pages:surnames,Phone box:coins:change,Flared jeans:wide:fashion,Disposable camera:film:developing,Furby:talking:creepy,Bubble gum:bubble:shoe,Skateboard:wheels:knees,Brick phone:antenna:toughness,CD:scratches:shine,Teletext:remote:patience,Video shop:late fee:choosing,Trading cards:swap:playground,Macarena:dance:wedding,Piggy bank:pig:hammer,Marbles:glass:knees,Letter:post:waiting,Cassette tape:pencil:recording,Colour TV:antenna:thump,Roller skates:wheels:bruises,Diary:padlock:secret
+Tamagotchi:looking after:responsibility,Walkman:cassette:walking,Floppy disk:save:limit,Pager:beep:urgency,Game Boy:batteries:playground,VHS tape:rewind:rental,Modem:noise:waiting,Yo-yo:string:trick,Pogs:flip:collection,Discman:skipping:bump,Phone book:pages:surnames,Phone box:coins:change,Flared jeans:wide:fashion,Disposable camera:movie:developing,Furby:talking:creepy,Bubble gum:chewing:shoe,Skateboard:wheels:knees,Brick phone:antenna:toughness,CD:scratches:shine,Teletext:remote:patience,Video store:late fee:choosing,Trading cards:swap:playground,Macarena:dance:wedding,Piggy bank:pig:hammer,Marbles:glass:knees,Letter:post:waiting,Cassette tape:pencil:recording,Color TV:antenna:thump,Roller skates:wheels:bruises,Diary:padlock:secret
 What cartoon did you watch as a child?|What TV show did you hate?
 How much was your pocket money?|How much do you spend on coffee a week?
 What toy did you want and never get?|What present would you return?
@@ -46,14 +46,14 @@ How much did an ice cream cost when you were a child, in cents?|How much does a 
 Which old trend should come back?|Which of today's trends should end?
 What game did you play at break?|What app do you open when you're bored?
 How many TV channels did you have?|How many streaming apps do you pay for today?
-Which old film did you watch non-stop?|Which new film haven't you seen?
+Which old movie did you watch non-stop?|Which new movie haven't you seen?
 Which sweet is gone and missed?|Which sweet do you always buy at the supermarket?
 How many phone numbers did you know by heart?|How many passwords do you know by heart?
 What hairstyle did you have as a child?|What hairstyle would you never have?
 What old object do you still keep?|What new object never leaves you?
 Which TV character did you imitate?|Which teacher did you imitate?
 @tecnologia Technology
-Mobile phone:pocket:distraction,Laptop:lid:lap,Wi-Fi:password:neighbour,Drone:propellers:buzzing,Robot:programmed:factory,Charger:cable:borrowing,Printer:ink:urgency,Satellite:orbit:distance,Video game:controller:hours,Smartwatch:wrist:steps,Mouse:click:drag,Cloud:files:forgetting,Virus:protection:update,Camera:lens:smile,Television:screen:evening,3D printer:layers:prototype,Robot vacuum:rounds:pet,GPS:route:stubbornness,Battery:percentage:anxiety,Speaker:volume:barbecue,Earphones:wires:knots,Keyboard:keys:crumbs,Touchscreen:finger:smudges,Selfie stick:arm:tourists,Password:secret:forgetting,Update:restart:timing,USB stick:port:wrong way up,Video call:microphone:pyjamas,Alarm:wake up:snooze,QR code:squares:menu
+Mobile phone:pocket:distraction,Laptop:lid:lap,Wi-Fi:password:neighbor,Drone:propellers:buzzing,Robot:programmed:factory,Charger:cable:borrowing,Printer:ink:urgency,Satellite:orbit:distance,Video game:controller:hours,Smartwatch:wrist:steps,Mouse:click:drag,Cloud:files:forgetting,Virus:protection:update,Camera:lens:smile,Television:screen:evening,3D printer:layers:prototype,Robot vacuum:rounds:pet,GPS:route:stubbornness,Battery:percentage:anxiety,Speaker:volume:barbecue,Earphones:wires:knots,Keyboard:keys:crumbs,Touchscreen:finger:smudges,Selfie stick:arm:tourists,Password:secret:forgetting,Update:restart:timing,USB stick:port:wrong way up,Video call:microphone:pajamas,Alarm:wake up:snooze,QR code:squares:menu
 How many hours a day are you on your phone?|How many hours do you spend watching TV?
 Which app do you open first in the morning?|Which app would you delete?
 How many photos do you have on your phone?|How many contacts do you have saved?
@@ -71,37 +71,37 @@ Who do you ask for help when the computer breaks?|Who do you ask for help when t
 How many group chats are you in?|How many keys do you carry?
 What would your ideal Wi-Fi name be?|What was your first account name?
 @fantasia Fantasy
-Dragon:scales:hoarding,Wizard:wand:beard,Castle:towers:siege,Fairy:wings:size,Unicorn:horn:purity,Mermaid:tail:choice,Ogre:swamp:onion,Potion:bottle:label,Broomstick:fly:parking,Leprechaun:gold:mischief,Giant:tall:footsteps,Ghost:sheet:chills,Werewolf:moon:calendar,Genie:wishes:three,Knight:armour:honour,Princess:crown:ball,Phoenix:ashes:persistence,Treasure:map:greed,Crystal ball:future:mist,Flying carpet:fringe:traffic,Elf:ears:long life,Troll:bridge:toll,Witch:cauldron:bad name,Vampire:fangs:invitation,Zombie:brain:slowness,Elixir:youth:promise,Magic wand:spark:wrist,Dwarf:axe:mine,Magic sword:stone:worthy,Portal:passage:return
+Dragon:scales:hoarding,Wizard:wand:beard,Castle:towers:siege,Fairy:wings:size,Unicorn:horn:purity,Mermaid:tail:choice,Ogre:swamp:onion,Potion:bottle:label,Broomstick:fly:parking,Leprechaun:gold:mischief,Giant:tall:footsteps,Ghost:sheet:chills,Werewolf:moon:calendar,Genie:wishes:three,Knight:armour:honour,Princess:crown:ball,Phoenix:ashes:persistence,Treasure:map:greed,Crystal ball:future:mist,Flying carpet:bangs:traffic,Elf:ears:long life,Troll:bridge:toll,Witch:cauldron:bad name,Vampire:fangs:invitation,Zombie:brain:slowness,Elixir:youth:promise,Magic wand:spark:wrist,Dwarf:axe:mine,Magic sword:stone:worthy,Portal:passage:return
 Which superpower would you pick?|Which talent would you like to have?
 What would your magical pet be?|Which animal scares you?
 What would you ask a genie for first?|What would you buy first if you were rich?
-Which film villain do you like most?|Which character annoys you?
+Which movie villain do you like most?|Which character annoys you?
 Which magic potion would you drink?|Which juice would you drink every day?
-Where would you build your castle?|Where would you build your holiday home?
+Where would you build your castle?|Where would you build your vacation home?
 How many years would you sleep like Sleeping Beauty?|How many hours would you sleep with no alarm?
 What would you hide in a treasure chest?|What do you hide in your drawer?
 Which creature would you ride to work?|Which vehicle would you drive to work?
 What spell would you cast on your boss or teacher?|What present would you give your boss or teacher?
-What colour was your dragon?|What colour was your first bike?
+What color was your dragon?|What color was your first bike?
 How many gold coins would you ask for?|How many followers would you like?
 Which magic gift would be handiest every day?|Which skill would you like to learn this year?
 Which creature would you share a house with?|Which colleague would you share a room with?
 What magic word would you invent?|What word do you use when you hurt yourself?
 What would you name your kingdom?|What would you name your own island?
 @portugal Portugal
-Rooster of Barcelos:colourful:luck,Tiles:wall:façade,Tram:rails:hill,Caravel:sails:wind,Cork:oak tree:patience,Sardine:coals:smell,Port wine:cellar:tour,Custard tart:cinnamon:queue,Portuguese guitar:strings:nails,Belém Tower:river:postcard,Cobblestones:stones:heels,Fado:longing:silence,Pork sandwich:bread:counter,Lisbon bridge:red:traffic jam,Mountain:snow:queue,Vasco da Gama:voyage:spices,Carnation:April:florist,Folk dance:dancing:costume,Sintra palace:fairytale:hills,Nazaré:waves:viewpoint,Codfish cake:parsley:platter,Chorizo:roasted:flame,Fátima:pilgrims:blisters,Francesinha:sauce:nap,Douro:terraces:bends,Algarve:beach:traffic,Chestnuts:paper cone:smoke,Doughnut on the beach:sand:shouting,Coimbra:students:farewell,Ginjinha:tiny cup:counter
+Rooster of Barcelos:colorful:luck,Tiles:wall:façade,Tram:rails:hill,Caravel:sails:wind,Cork:oak tree:patience,Sardine:coals:smell,Port wine:cellar:tour,Custard tart:cinnamon:line,Portuguese guitar:strings:nails,Belém Tower:river:postcard,Cobblestones:old town:heels,Fado:longing:silence,Pork sandwich:bread:counter,Lisbon bridge:red:traffic jam,Mountain:snow:line,Vasco da Gama:voyage:spices,Carnation:April:florist,Folk dance:dancing:costume,Sintra palace:fairytale:hills,Nazaré:waves:viewpoint,Codfish cake:parsley:platter,Chorizo:roasted:flame,Fátima:pilgrims:blisters,Francesinha:sauce:nap,Douro:terraces:bends,Algarve:beach:traffic,Chestnuts:paper cone:smoke,Doughnut on the beach:sand:shouting,Coimbra:students:farewell,Ginjinha:tiny cup:counter
 Which city is the best to live in?|Which city has the worst traffic?
 Which dish would you make a tourist try?|Which dish can't you eat?
 How many coffees do you drink a day?|How many times a month do you go to the beach?
 Which local festival do you never miss?|Which festival do you avoid?
 Which regional sweet is the best?|Which cheese or cured meat is the best?
 Which town would you retire to?|Which town would you pick for a honeymoon?
-How many custard tarts would you like to try?|How many sweets can you eat in a row?
+How many custard tarts would you like to try?|How many candies can you eat in a row?
 Which word is only used where you're from?|Which exclamation do you use most?
 Which monument have you visited the most?|Which monument haven't you visited yet?
 How much does a good coffee cost, in cents?|How much does a bread roll cost, in cents?
 Which river or beach means the most to you?|Which mountain or countryside means the most to you?
-Which artist from your country would you play to a foreigner?|Which film or series from your country would you show a foreigner?
+Which artist from your country would you play to a foreigner?|Which movie or series from your country would you show a foreigner?
 Which habit from your country is the best?|Which habit from your country is the worst?
 What do you eat on Sundays?|What do you eat on Christmas Eve?
 How long does a family lunch last, in hours?|How long does your longest car journey last, in hours?

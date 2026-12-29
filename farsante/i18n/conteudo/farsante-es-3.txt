@@ -25,7 +25,7 @@ Bombero:manguera:calor,Médico:estetoscopio:privacidad,Panadero:madrugada:tempra
 ¿Qué trabajo harías gratis?|¿Qué trabajo solo harías por mucho dinero?
 ¿Cuánto es un buen sueldo mensual?|¿Cuánto gastas en un mes normal?
 ¿Cuántas horas al día deberíamos trabajar?|¿Cuántas horas al día deberíamos dormir?
-¿Qué profesión tiene el uniforme más chulo?|¿Qué profesión tiene el peor horario?
+¿Qué profesión tiene el uniforme más bonito?|¿Qué profesión tiene el peor horario?
 ¿Quién de aquí sería un buen policía?|¿Quién de aquí sería un buen cocinero?
 ¿A qué profesional llamas más a casa?|¿A qué profesional evitas visitar?
 ¿En qué trabajarías si no necesitaras dinero?|¿En qué voluntariado te meterías?
@@ -42,7 +42,7 @@ Elefante:trompa:circo,Jirafa:cuello:tensión,Gato:bigotes:caja,Perro:correa:cart
 ¿Qué animal se parece a ti por la mañana?|¿Qué animal se parece a ti el viernes por la noche?
 ¿Qué animal te ganaría una carrera?|¿Qué animal te ganaría una pelea?
 ¿Cuántos años vive un perro?|¿Cuántos años duran tus zapatos?
-¿Qué nombre le pondrías a un gato?|¿Qué mote te ponían de pequeño?
+¿Qué nombre le pondrías a un gato?|¿Qué apodo te ponían de pequeño?
 ¿Qué animal te gustaría ver de cerca?|¿A qué animal te gustaría acariciar?
 ¿Qué animal es el más inteligente?|¿Qué animal es el más bonito?
 ¿Qué sonido de animal haces mejor?|¿Qué animal haces mejor con mímica?

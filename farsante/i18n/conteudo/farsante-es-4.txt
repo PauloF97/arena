@@ -17,7 +17,7 @@ Guitarra:cuerdas:hoguera,Batería:baquetas:vecinos,Piano:teclas:escala,Micrófon
 ¿Qué canción te recuerda al verano?|¿Qué olor te recuerda al verano?
 Del 0 al 10, ¿qué tal cantas?|Del 0 al 10, ¿qué tal cocinas?
 @viagens Viajes
-Pasaporte:sello:cajón,Maleta:ruedas:peso,Avión:alas:aplausos,Hotel:recepción:llave,Mapa:pliegues:discusión,Tren:vías:paisaje,Crucero:camarote:cena,Imán de nevera:nevera:compromiso,Mochila:espalda:hombros,Aduana:control:cola,Fotografía:recordar:pose,Autocaravana:carretera:libertad,Guía turístico:banderín:grupo,Tarjeta de embarque:puerta:validez,Protector solar:piel:olvido,Cambio horario:sueño:cansancio,Albergue:litera:compartir,Peaje:pagar:cambio,Faro:luz:soledad,Desierto:dunas:vacío,Retraso:panel:paciencia,Souvenir:tienda:estantería,Itinerario:plan:discusión,Cambio de moneda:divisa:comisión,Taxi:taxímetro:desconfianza,Escala:conexión:carrera,Vacuna:jeringuilla:antelación,Piscina del hotel:toalla:madrugada,Ventanilla:nubes:codo,Postal:sello:tardanza
+Pasaporte:sello:cajón,Maleta:ruedas:peso,Avión:alas:aplausos,Hotel:recepción:llave,Mapa:pliegues:discusión,Tren:vías:paisaje,Crucero:camarote:cena,Imán de nevera:recuerdo:compromiso,Mochila:espalda:hombros,Aduana:control:cola,Fotografía:recordar:pose,Autocaravana:carretera:libertad,Guía turístico:banderín:grupo,Tarjeta de embarque:puerta:validez,Protector solar:piel:olvido,Cambio horario:sueño:cansancio,Albergue:litera:compartir,Peaje:pagar:cambio,Faro:luz:soledad,Desierto:dunas:vacío,Retraso:panel:paciencia,Souvenir:tienda:estantería,Itinerario:plan:discusión,Cambio de moneda:divisa:comisión,Taxi:taxímetro:desconfianza,Escala:conexión:carrera,Vacuna:jeringuilla:antelación,Piscina del hotel:toalla:madrugada,Ventanilla:nubes:codo,Postal:sello:tardanza
 ¿Cuántos países has visitado?|¿En cuántas casas has vivido?
 ¿Qué país quieres conocer sí o sí?|¿Adónde no irías nunca solo?
 ¿Cuántos días dura el viaje ideal?|¿Cuántos días aguantas sin ducharte?
@@ -47,7 +47,7 @@ Tamagotchi:cuidar:responsabilidad,Walkman:casete:paseo,Disquete:guardar:límite,
 ¿A qué jugabas en el recreo?|¿Qué aplicación abres cuando te aburres?
 ¿Cuántos canales tenías en casa?|¿Cuántas plataformas pagas hoy?
 ¿Qué película antigua veías sin parar?|¿Qué película nueva no has visto?
-¿Qué chuche ya no se vende y se echa de menos?|¿Qué dulce compras siempre en el súper?
+¿Qué golosina ya no se vende y se echa de menos?|¿Qué dulce compras siempre en el súper?
 ¿Cuántos teléfonos te sabías de memoria?|¿Cuántas contraseñas te sabes de memoria?
 ¿Qué peinado llevabas de pequeño?|¿Qué peinado no llevarías nunca?
 ¿Qué objeto antiguo guardas todavía?|¿Qué objeto nuevo no sueltas?

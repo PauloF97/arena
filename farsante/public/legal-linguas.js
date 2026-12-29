@@ -59,7 +59,7 @@ export default {
     ],
     vendas: [
       `<p>Los packs son contenido digital (apariencia y categorías de palabras), con precio fijo en euros e IVA incluido. No dan ventaja en el juego y no se pueden convertir en dinero.</p>`,
-      `<p>El Pack Total incluye el contenido que existe en el juego en la fecha de compra. No garantiza actualizaciones futuras: los nuevos packs y expansiones se venden aparte, y quien tiene el Pack Total compra las expansiones a mitad de precio.</p>`,
+      `<p>El Pack Todo incluye el contenido que existe en el juego en la fecha de compra. No garantiza actualizaciones futuras: los nuevos packs y expansiones se venden aparte, y quien tiene el Pack Todo compra las expansiones a mitad de precio.</p>`,
       `<p>Se entregan en tu cuenta justo después del pago. Al comprar pides esa entrega inmediata y reconoces que pierdes el derecho de desistimiento de 14 días. Si algo no llega o no funciona, contacta con el vendedor.</p>`,
       `<p>Los menores de 18 años solo pueden comprar con permiso de su tutor.</p>`,
     ],

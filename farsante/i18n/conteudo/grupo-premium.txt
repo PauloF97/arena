@@ -1,4 +1,4 @@
-@n-escola|School|Tests, cheat notes and detention|Colegio|Exámenes, chuletas y castigos
+@n-escola|School|Tests, cheat notes and detention|Colegio|Exámenes, trampas y castigos
 copied in a test|he copiado en un examen
 skipped a class to go to the café|he faltado a clase para irme a la cafetería
 been sent out of class|me han echado de clase
@@ -16,7 +16,7 @@ eaten secretly in class|he comido a escondidas en clase
 lied about my grade|he mentido sobre mi nota
 written on a desk|he escrito en el pupitre
 jumped over the school wall|he saltado la valla del colegio
-gone to the nurse just to dodge a test|he ido a la enfermería para escaquearme de un examen
+gone to the nurse just to dodge a test|he ido a la enfermería para librarme de un examen
 swapped seats with someone to fool the teacher|me he cambiado de sitio para engañar al profesor
 laughed so much I was kicked out of the library|me he reído tanto que me echaron de la biblioteca
 @n-trabalho|Work|Office secrets|Trabajo|Secretos de oficina
@@ -90,7 +90,7 @@ answer emails at three in the morning|conteste correos a las tres de la madrugad
 bring their dog to work|lleve el perro al trabajo
 hold a meeting that could have been an email|convoque una reunión que podía ser un correo
 forget an important deadline|se olvide de una entrega importante
-know all the gossip|se sepa todos los cotilleos
+know all the gossip|se sepa todos los chismes
 end up everyone's boss|acabe siendo el jefe de todos
 sleep through the lunch break|duerma en la pausa de comer
 break the printer|rompa la impresora
@@ -132,7 +132,7 @@ pretended to like something to impress someone|he fingido que me gustaba algo pa
 forgotten an important date|he olvidado una fecha importante
 sent a romantic message to the wrong person|he enviado un mensaje romántico a quien no era
 ended a relationship by text|he cortado una relación por mensaje
-been rejected|me han dado calabazas
+been rejected|me han rechazado
 written someone a poem|le he escrito un poema a alguien
 cried over a break-up|he llorado por una ruptura
 gone back to someone I swore I'd forget|he vuelto con alguien que juré olvidar
@@ -195,7 +195,7 @@ slept under the stars|he dormido al raso
 ridden a horse|he montado a caballo
 got a tattoo or piercing on impulse|me he hecho un tatuaje o un piercing sin pensarlo
 sung in front of strangers|he cantado delante de desconocidos
-held a snake or a strange animal|he cogido una serpiente o un animal raro
+held a snake or a strange animal|he agarrado una serpiente o un animal raro
 driven through the night|he conducido toda la noche
 gone in the sea in winter|me he bañado en el mar en invierno
 done a zip line|me he tirado en tirolina
@@ -242,7 +242,7 @@ stay behind to tidy up|se quede a recoger al final
 plan the next party before this one ends|organice otra fiesta antes de que acabe esta
 show up in costume when there was no need|aparezca disfrazado sin que hiciera falta
 tell the same story three times|cuente la misma historia tres veces
-catch the bouquet at a wedding|coja el ramo en una boda
+catch the bouquet at a wedding|atrape el ramo en una boda
 dance with the grandparents|baile con los abuelos
 bring the best food|lleve la mejor comida
 stay chatting in the kitchen|se quede de charla en la cocina
@@ -252,7 +252,7 @@ want to leave after half an hour|quiera irse a la media hora
 have five children|tenga cinco hijos
 be the fun uncle or aunt|sea el tío o la tía divertida
 forget a child at school|se olvide a un niño en el colegio
-sneak sweets to the nieces and nephews|dé chuches a los sobrinos a escondidas
+sneak sweets to the nieces and nephews|dé golosinas a los sobrinos a escondidas
 repeat their parents' sayings|repita las frases de sus padres
 organise Sunday lunch|organice la comida del domingo
 send good-morning pictures to the group chat|mande los buenos días con imágenes al grupo
@@ -299,7 +299,7 @@ go back to school as a teacher|vuelva al colegio como profesor
 get a PhD|haga un doctorado
 drop out and get rich|deje la carrera y se haga rico
 remind the teacher about the homework|le recuerde los deberes al profesor
-skip PE|se escaquee de educación física
+skip PE|se libre de educación física
 win the cross-country race|gane el campo a través
 be in the school band|toque en la banda del colegio
 cry over a grade|llore por una nota

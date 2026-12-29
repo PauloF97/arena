@@ -26,7 +26,7 @@ const T = [
   ['Se não foste tu, pede já uma palavra-passe nova em «Esqueci-me da palavra-passe» e responde a este email.', 'If it wasn’t you, ask for a new password now under “I forgot my password” and reply to this email.', 'Si no has sido tú, pide ya una contraseña nueva en «He olvidado mi contraseña» y responde a este correo.'],
   ['Compra confirmada: {0}', 'Purchase confirmed: {0}', 'Compra confirmada: {0}'],
   ['Obrigado pela tua compra!', 'Thank you for your purchase!', '¡Gracias por tu compra!'],
-  ['Ver o meu armário', 'See my locker', 'Ver mi armario'],
+  ['Ver o meu armário', 'See my inventory', 'Ver mi inventario'],
   ['O pagamento está confirmado e o pack já está na tua conta.', 'Your payment is confirmed and the pack is already in your account.', 'El pago está confirmado y el pack ya está en tu cuenta.'],
   ['Pack', 'Pack', 'Pack'],
   ['Valor (IVA incluído)', 'Amount (VAT included)', 'Importe (IVA incluido)'],

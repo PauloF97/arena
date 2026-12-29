@@ -28,7 +28,7 @@ export default {
   },
   legais: { privacidade: 'Política de privacidad', termos: 'Condiciones y normas', apagar: 'Eliminar la cuenta', descricao: (t) => `${t} de Jogatana, juegos de grupo para el móvil.` },
   apagarConta: (c) => `<p>Puedes eliminar tu cuenta de Jogatana y sus datos en cualquier momento.</p>
-<h2>En la aplicación o en la web</h2><ol><li>Entra en tu cuenta en <a href="/">jogatana.com</a> o en la aplicación.</li><li>Ve a <b>Perfil</b>.</li><li>Toca <b>Eliminar mi cuenta</b> y confirma con la contraseña.</li></ol>
+<h2>En la aplicación o en la web</h2><ol><li>Entra en tu cuenta en <a href="/">jogatana.com</a> o en la aplicación.</li><li>Ve a <b>Perfil</b>.</li><li>Toca <b>Borrar mi cuenta</b> y confirma con la contraseña.</li></ol>
 <h2>Si no puedes entrar</h2><p>Envía un correo a <a href="mailto:${c}?subject=Eliminar%20mi%20cuenta">${c}</a> desde el correo de la cuenta, con el asunto «Eliminar mi cuenta». Respondemos en un máximo de 30 días.</p>
 <h2>Qué se elimina</h2><p>El correo, el nombre, el muñeco, la fecha de nacimiento, la contraseña, las monedas, los objetos, el historial de partidas, los amigos, los anuncios y las propuestas. No hay vuelta atrás.</p>
 <h2>Qué puede quedar</h2><p>Las copias de seguridad conservan la cuenta hasta 14 días (más en las copias que guarda el responsable, solo para recuperar el servicio). Los registros de pagos quedan en Stripe y en la contabilidad el tiempo que obliga la ley.</p>`,

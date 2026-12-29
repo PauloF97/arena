@@ -90,7 +90,7 @@
 102|Who's the|Quién es el
 103|There's an impostor among you. The others know the word. Can you catch them before it's too late?|Hay un impostor entre vosotros. Los demás saben la palabra. ¿Podéis pillarlo antes de que sea tarde?
 104|Got it|Entendido
-105|Talk it through|Habla con maña
+105|Be sneaky|Habla con astucia
 106|Guess better|Adivina mejor
 107|Give clues about the secret word without saying it. Careful: the impostor is listening and trying to blend in.|Da pistas sobre la palabra secreta sin decirla. Cuidado: el impostor está escuchando e intenta disimular.
 108|Let's play!|¡A jugar!
@@ -110,7 +110,7 @@
 124|How to play|Cómo se juega
 125|Impostor|El Impostor
 126|Categories|Categorías
-127|Selected{5}|Seleccionado{5}
+127|Selected|Seleccionado{5}
 128|Reveal your|Descubre tu
 129|Swipe up.|Desliza hacia arriba.
 130|Secret word or impostor?|¿Palabra secreta o impostor?
@@ -373,7 +373,7 @@
 418|Open a box|Abre una caja
 421|Computer|Ordenador
 427|We're making Jogatana even better.|Estamos haciendo mejoras en Jogatana.
-428|Expected: {0}|Previsión: {0}
+428|Expected back: {0}|Vuelta prevista: {0}
 429|Back soon!|¡Volvemos enseguida!
 430|I'm the administrator|Soy el administrador
 431|🔧 Maintenance on: only you can use the site.|🔧 Mantenimiento activado: solo tú puedes usar el sitio.
@@ -481,7 +481,7 @@
 555|One letter, lots of words, beat the clock|Una letra y muchas palabras, contrarreloj
 556|one phone each|un móvil cada uno
 557|Please sign in again.|Vuelve a entrar en tu cuenta.
-558|Confirm your email to use this.|Confirma tu email para usar esto.
+558|Confirm your email to use this.|Confirma tu correo para usar esto.
 559|No internet connection.|Sin conexión a internet.
 560|Games|Juegos
 561|Boxes|Cajas
@@ -511,22 +511,22 @@
 585|privacy policy|política de privacidad
 586|Earn coins and boxes by playing, plus a gift every day.|Ganas monedas y cajas jugando, y un regalo cada día.
 587|Forgot my password|He olvidado mi contraseña
-588|Email|Email
+588|Email|Correo
 589|Password{6}|Contraseña{6}
 590|I already have an account|Ya tengo cuenta
 591|One moment…|Un momento…
-592|Code from the email|Código del email
-593|We've sent a code to your email.|Te hemos enviado un código al email.
+592|Code from the email|Código del correo
+593|We've sent a code to your email.|Te hemos enviado un código al correo.
 594|Recover|Recuperar
 595|If there's an account with|Si existe una cuenta con
 596|, we've sent a 6-digit code. Check your spam folder too.|, te hemos enviado un código de 6 cifras. Mira también el correo no deseado.
-597|Type your account email and we'll send a code.|Escribe el email de tu cuenta y te enviamos un código.
+597|Type your account email and we'll send a code.|Escribe el correo de tu cuenta y te enviamos un código.
 598|New password (8 or more)|Nueva contraseña (8 o más)
 599|Change password|Cambiar contraseña
 600|Send code|Enviar código
 601|Ask for another code|Pedir otro código
 602|Password changed.|Contraseña cambiada.
-604|✉️ Confirm your email|✉️ Confirmar el email
+604|✉️ Confirm your email|✉️ Confirmar el correo
 605|Date of birth (asked only once)|Fecha de nacimiento (solo se indica una vez)
 606|Save date|Guardar fecha
 607|Inventory|Inventario
@@ -538,7 +538,7 @@
 615|I have a code|Tengo un código
 616|Share Jogatana|Compartir Jogatana
 618|Settings|Ajustes
-619|Admin panel|Panel de administração
+619|Admin panel|Panel de administración
 620|Change character and name ›|Cambiar muñeco y nombre ›
 621|Customize|Personalizar
 622|Frames, titles and other characters are chosen in your Inventory.|Los marcos, títulos y otros muñecos se eligen en el Inventario.
@@ -563,14 +563,14 @@
 645|Terms and rules|Condiciones y reglas
 646|Terms|Condiciones
 647|Administration|Administración
-648|Confirm email|Confirmar email
+648|Confirm email|Confirmar correo
 649|We've sent a 6-digit code. Check your spam folder too.|Te hemos enviado un código de 6 cifras. Mira también el correo no deseado.
 650|Confirm|Confirmar
 651|Send another code|Enviar otro código
 652|To use the market, friends, gifts and purchases, confirm that|Para usar el mercado, los amigos, los regalos y las compras, confirma que
 653|is yours. You can play all you like without it.|es tuyo. Puedes jugar todo lo que quieras sin eso.
 654|Sign out of this account|Cerrar esta sesión
-655|Email confirmed!|¡Email confirmado!
+655|Email confirmed!|¡Correo confirmado!
 656|We've sent a code.|Te hemos enviado un código.
 659|Name saved.|Nombre guardado.
 660|Date saved.|Fecha guardada.
@@ -636,7 +636,7 @@
 723|Free forever|Gratis para siempre
 724|Paid (one time, no subscription)|De pago (una vez, sin cuotas)
 725|Trade and sell your items in the Market and in Trades, coins only.|Intercambia y vende tus objetos en el Mercado y en Intercambios, solo con monedas.
-726|More game|Más juego
+726|More to play|Más para jugar
 727|Your look|Tu aspecto
 728|Terms of purchase|Condiciones de compra
 729|Duplicate: saved in your inventory, to sell or trade.|Repetido: guardado en el inventario, para vender o intercambiar.
@@ -714,7 +714,7 @@
 808|Send offer|Enviar propuesta
 809|All|Todo
 810|Your listing|Tu anuncio
-811|Withdraw|Retirar
+811|Remove|Retirar
 812|Opening the market…|Abriendo el mercado…
 813|Nothing for sale yet. List one of your items from the inventory.|Todavía no hay nada a la venta. Pon un objeto tuyo desde el inventario.
 814|My inventory|Mi inventario
@@ -801,7 +801,7 @@
 910|Numbers from 1 to|Números del 1 al
 911|For 2 players|Para 2 jugadores
 912|Memorize it. {1} mustn't see.|Memorízalo. {1} no puede verlo.
-913|Take the phone, {0}.|Coge el móvil, {0}.
+913|Take the phone, {0}.|Toma el móvil, {0}.
 914|no peeking!|¡no mires!
 916|Got it memorized|Ya lo memoricé
 918|See {0}'s number|Ver el número de {0}
@@ -845,7 +845,7 @@
 970|Decks|Mazos
 971|Statements|Frases
 972|Time per turn|Tiempo por turno
-973|Laps|Vueltas
+973|Turns each|Vueltas
 974|Rounds|Rondas
 975|Time limit|Tiempo máximo
 976|Remove {1}|Quitar a {1}
@@ -929,7 +929,7 @@
 1066|Food|Comida
 1067|Object|Objeto
 1068|Job|Profesión
-1069|Colour|Color
+1069|Color|Color
 1070|Brand|Marca
 1071|Movie or series|Película o serie
 1072|Sport|Deporte
@@ -948,7 +948,7 @@
 1085|No answer|Sin respuesta
 1086|Doesn't start with {0}|No empieza por {0}
 1087|Rejected|Rechazada
-1089|Looks good|Visto
+1089|Looks good|Ya está
 1090|{2} of {3} categories|{2} de {3} categorías
 1091|Tap 👎 if it doesn't count. If most reject it, it scores zero.|Toca 👎 si no vale. Si la mayoría la rechaza, se queda en cero.
 1092|Repeated is 5, unique is 10, empty is 0.|Repetida vale 5, única vale 10, vacía vale 0.
@@ -1036,11 +1036,11 @@
 1189|Replay|Repetir
 1190|Level map|Mapa de niveles
 1191|Mystery van ❓|Furgo sorpresa ❓
-1192|It only shows its colour when the way is clear.|Solo enseña el color cuando el camino queda libre.
+1192|It only shows its color when the way is clear.|Solo enseña el color cuando el camino queda libre.
 1193|Garage 🏠|Garaje 🏠
 1194|Sends out another van when you move the one at the door.|Saca otra furgo cuando quitas la que está en la puerta.
 1195|Hidden riders|Muñecos escondidos
-1196|The grey ones only show their colour when they reach the front of the queue.|Los grises solo enseñan el color cuando llegan al principio de la fila.
+1196|The grey ones only show their color when they reach the front of the queue.|Los grises solo enseñan el color cuando llegan al principio de la fila.
 1197|Padlock 🔒|Candado 🔒
 1198|The locked van only leaves after you move the one with the key 🔑.|La furgo cerrada solo sale después de sacar la que tiene la llave 🔑.
 1199|Linked vans 🔗|Furgos unidas 🔗
@@ -1091,8 +1091,8 @@
 1247|You got: {0}.|Recibiste: {0}.
 1248|You sold an item!|¡Vendiste un objeto!
 1249|Your item|Tu objeto
-1250|Email recovery isn't set up yet.|La recuperación por email aún no está activada.
-1251|That email doesn't look valid.|Ese email no parece válido.
+1250|Email recovery isn't set up yet.|La recuperación por correo aún no está activada.
+1251|That email doesn't look valid.|Ese correo no parece válido.
 1252|The password must have 8 to 72 characters.|La contraseña debe tener entre 8 y 72 caracteres.
 1253|Wrong or expired code. Ask for a new one.|Código incorrecto o caducado. Pide uno nuevo.
 1254|This account is blocked.|Esta cuenta está bloqueada.
@@ -1101,7 +1101,7 @@
 1257|You have no boxes of that kind.|No tienes cajas de ese tipo.
 1258|You haven't completed that collection yet.|Todavía no has completado esa colección.
 1259|You have no copy you can sell.|No tienes ninguna copia que puedas vender.
-1260|You can only have {0} favourites.|Solo puedes tener {0} favoritos.
+1260|You can only have {0} favorites.|Solo puedes tener {0} favoritos.
 1261|You don't have that item yet.|Todavía no tienes ese objeto.
 1262|Round too quick to earn a reward.|Ronda demasiado rápida para dar premio.
 1263|That date isn't valid.|Esa fecha no es válida.
@@ -1117,8 +1117,8 @@
 1273|Enter your date of birth.|Indica tu fecha de nacimiento.
 1274|You need to be 13 or older to create an account.|Para crear una cuenta hay que tener 13 años o más.
 1275|Sign-ups are closed for now.|Los registros están cerrados por ahora.
-1276|There's already an account with that email.|Ya existe una cuenta con ese email.
-1277|Wrong email or password.|Email o contraseña incorrectos.
+1276|There's already an account with that email.|Ya existe una cuenta con ese correo.
+1277|Wrong email or password.|Correo o contraseña incorrectos.
 1278|Wrong or expired code. Sign in again to get another.|Código incorrecto o caducado. Vuelve a entrar para recibir otro.
 1279|Wrong password.|Contraseña incorrecta.
 1280|Jogatana is under maintenance. Come back soon.|Jogatana está en mantenimiento. Vuelve en un rato.
