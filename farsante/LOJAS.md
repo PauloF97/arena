@@ -6,6 +6,7 @@ Ainda não é para publicar nas lojas: fica para o futuro. Mas cada atualizaçã
 
 ## Em cada atualização
 
+- Texto novo vai nas três línguas: português no código, inglês e espanhol em `i18n/extra.txt` (depois `node i18n/gerar.mjs`); emails e notificações em `correio-traducoes.js`; textos legais em `public/legal-linguas.js`; palavras e cartas em `i18n/conteudo/` (depois `node i18n/juntar.mjs`). O painel de administração fica em português.
 - Texto novo que outras pessoas veem passa pelo filtro (`censurar` ou `temPalavrao`, em `moderacao.js`).
 - Sítio novo onde aparecem outras pessoas tem de dar para denunciar e bloquear, e respeitar os bloqueios.
 - Compra ou preço novo fica escondido dentro da app (`NA_LOJA`), sem ligações nem avisos para comprar no site.

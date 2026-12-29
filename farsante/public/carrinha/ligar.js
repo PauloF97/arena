@@ -1,6 +1,9 @@
 // Liga a Carrinha Cheia à conta da Jogatana: confirma quem pode jogar, traz e guarda o progresso.
 import { API, CABECALHOS } from '../config.js';
 import { semSom, mudarSom } from '../sons.js';
+import { iniciar } from '../i18n.js';
+
+await iniciar().catch(() => {});
 
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const escrever = (k, v) => { try { localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* sem espaço */ } };

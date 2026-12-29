@@ -37,8 +37,11 @@ export function criarTradutor(dicionario) {
           break;
         }
       }
+      // «🎭 Farsante»: o símbolo fica, o resto traduz-se
+      if (r === null) { const s = limpo.match(/^([^\p{L}\p{N}{]+ )(.+)$/u); if (s && exatos.has(s[2])) r = s[1] + exatos.get(s[2]); }
       // listas como «Corações, Comum»
-      if (r === null && fundo < 2 && limpo.includes(', ')) { const p = limpo.split(', '), q = p.map((x) => t(x, 2)); if (q.every((x, i) => x !== p[i])) r = q.join(', '); }
+      const junta = [', ', ' · '].find((j) => limpo.includes(j));
+      if (r === null && fundo < 2 && junta) { const p = limpo.split(junta), q = p.map((x) => t(x, 2)); if (q.some((x, i) => x !== p[i])) r = q.join(junta); }
       if (feitos.size > 4000) feitos.clear();
       feitos.set(limpo, r);
     }
@@ -51,10 +54,12 @@ export function criarTradutor(dicionario) {
 export let lingua = 'pt';
 export let t = (x) => x;
 const ATRIBUTOS = ['placeholder', 'aria-label', 'title', 'alt'];
-const fora = (el) => !el || el.closest('script,style,textarea,[translate="no"]');
+// o painel de administração fica sempre em português (com as suas janelas e avisos)
+const noPainel = (el) => el.closest('#app,#dialogo,#aviso') && document.querySelector('#app.painel-admin');
+const fora = (el) => !el || el.closest('script,style,textarea,[translate="no"]') || noPainel(el);
 function no(n) {
   if (n.nodeType === 3) { if (!fora(n.parentElement)) { const v = t(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; } return; }
-  if (n.nodeType !== 1 || n.closest('[translate="no"]')) return;
+  if (n.nodeType !== 1 || n.closest('[translate="no"]') || noPainel(n)) return;
   for (const a of ATRIBUTOS) { const v = n.getAttribute(a); if (v) { const w = t(v); if (w !== v) n.setAttribute(a, w); } }
   if (!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.tagName)) for (const f of n.childNodes) no(f);
 }

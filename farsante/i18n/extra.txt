@@ -98,3 +98,34 @@ Resposta repetida: 5 pontos.|Repeated answer: 5 points.|Respuesta repetida: 5 pu
 Vazia, recusada ou com a letra errada: 0.|Empty, rejected or wrong letter: 0.|Vacía, rechazada o con la letra equivocada: 0.
 Quem tiver mais pontos no fim das rondas.|Whoever has the most points after all rounds.|Quien tenga más puntos al final de las rondas.
 ❓ Como se joga?|❓ How do you play?|❓ ¿Cómo se juega?
+a fingir?|faking it?|fingiendo?
+Os jogadores|The players|Los jugadores
+vencem!|win!|¡ganan!
+O impostor|The impostor|El impostor
+adivinhou!|guessed it!|¡lo ha adivinado!
+Ninguém os|Nobody found|¡Nadie los
+descobriu!|them out!|ha descubierto!
+Ninguém o|Nobody found|¡Nadie lo
+Apanhado, mas|Caught, but|Pillado, pero
+marcou!|they scored!|¡ha marcado!
+Falta um|One more|¡Falta un
+Impostores|Impostors|¡Impostores
+descobertos!|caught!|descubiertos!
+Impostor|Impostor|¡Impostor
+descoberto!|caught!|descubierto!
+DESCOBERTO|CAUGHT|DESCUBIERTO
+DESENHO|DRAWING|DIBUJO
++{0} moedas|+{0} coins|+{0} monedas
+{0} certos|{0} right|{0} aciertos
+certos|right|aciertos
+juntos ou em casas diferentes.|together or in different homes.|juntos o en casas distintas.
+mesmo em casas diferentes.|even in different homes.|aunque estéis en casas distintas.
+responde.|answers.|responde.
+mesma cor|own color|mismo color
+Desfazer|Undo|Deshacer
+Levar|Airlift|Llevar
+Paragem|Stop|Parada
+Recomeçar o nível|Restart level|Reiniciar el nivel
+Prata|Silver|Plata
+Ouro|Gold|Oro
+Bronze|Bronze|Bronce
