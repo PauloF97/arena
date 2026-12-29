@@ -48,7 +48,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
 
   async function api(op, corpo) {
     try {
-      const r = await fetch(`${API}/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: JSON.stringify({ sessao, ...corpo }) });
+      const r = await fetch(`${API}/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: JSON.stringify({ sessao, lingua, ...corpo }) });
       const resposta = await r.json();
       // conta por ativar a tentar usar algo que pede o email confirmado
       if (conta?.porAtivar && resposta.erro === 'Volta a entrar na tua conta.') { ir('ativar'); return { erro: 'Confirma o teu email para usares isto.' }; }
@@ -62,7 +62,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
-  const chaveDe = (c) => `${NA_LOJA}|${c.email}|${c.cats.length}|${!!c.adulto}|${!!c.porAtivar}|${cfg.v}|9`;
+  const chaveDe = (c) => `${NA_LOJA}|${c.email}|${c.cats.length}|${!!c.adulto}|${!!c.porAtivar}|${cfg.v}|${lingua}|9`;
   async function carregarPalavras() {
     const r = await api('palavras', { loja: NA_LOJA });
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }

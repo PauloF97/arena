@@ -1,0 +1,419 @@
+@n-leve|Light|To warm up with no shame|Suave|Para empezar sin vergüenza
+fallen asleep at the cinema|me he quedado dormido en el cine
+lied about my age|he mentido sobre mi edad
+pretended not to see someone so I wouldn't have to say hi|he fingido no ver a alguien para no saludar
+eaten food that fell on the floor|me he comido algo que se cayó al suelo
+sung in the shower like it was a concert|he cantado en la ducha como en un concierto
+sent a message to the wrong person|he enviado un mensaje a quien no era
+laughed when I really shouldn't have|me he reído cuando no tocaba
+pretended to be listening and understood nothing|he fingido escuchar sin enterarme de nada
+blamed the traffic when it wasn't true|he culpado al tráfico sin ser verdad
+worn the same clothes two days in a row|he repetido ropa dos días seguidos
+talked to myself in the middle of the street|he hablado solo en mitad de la calle
+tripped and pretended it was on purpose|he tropezado y fingido que era a propósito
+forgotten a friend's birthday|se me ha olvidado el cumpleaños de un amigo
+cried watching a cartoon|he llorado viendo dibujos animados
+eaten dessert before lunch|me he comido el postre antes de la comida
+stayed up all night just watching series|he pasado la noche en vela viendo series
+waved back at someone who wasn't waving at me|he devuelto un saludo que no era para mí
+pushed a door that said "pull"|he empujado una puerta que ponía «tirar»
+regifted a present someone gave me|he regalado algo que me habían regalado
+said "on my way" while still at home|he dicho «ya llego» sin salir de casa
+broken something and not told anyone|he roto algo y no lo he contado
+called someone by the wrong name|he llamado a alguien por otro nombre
+put salt in my coffee by mistake|he echado sal al café sin querer
+burnt the dinner|he dejado que se queme la cena
+snored and denied it|he roncado y lo he negado
+left home with my clothes inside out|he salido de casa con la ropa del revés
+pretended I'd read the book|he fingido haber leído el libro
+hidden food so I wouldn't have to share|he escondido comida para no compartir
+danced alone in front of the mirror|he bailado solo delante del espejo
+been scared of the dark as a grown-up|he tenido miedo a la oscuridad de adulto
+@n-viagens|Travel|Holidays, airports and mishaps|Viajes|Vacaciones, aeropuertos y peripecias
+missed a flight|he perdido un vuelo
+got on the wrong train|me he equivocado de tren
+slept in an airport|he dormido en un aeropuerto
+lost my suitcase on a trip|he perdido la maleta en un viaje
+camped in the pouring rain|he acampado bajo la lluvia
+got lost in a city with a dead phone|me he perdido en una ciudad sin batería en el móvil
+taken towels or shampoo from a hotel|me he llevado toallas o champús de un hotel
+got sunburnt on the first day of the holidays|me he quemado el primer día de vacaciones
+been seasick on a boat|me he mareado en un barco
+hitchhiked|he hecho autostop
+visited a country without knowing a word of the language|he visitado un país sin saber ni una palabra del idioma
+paid a fortune for water at a tourist spot|he pagado una fortuna por un agua en un sitio turístico
+forgotten my passport or ID at home|me he dejado el pasaporte o el DNI en casa
+gone on holiday without booking anywhere to sleep|me he ido de vacaciones sin reservar dónde dormir
+eaten something without knowing what it was|he comido algo sin saber qué era
+walked into the wrong toilet because I didn't get the sign|me he metido en el baño equivocado por no entender el cartel
+taken over a hundred photos of the same sunset|he hecho más de cien fotos a la misma puesta de sol
+been stuck in a hotel lift|me he quedado encerrado en un ascensor de hotel
+packed way too much and used only half|he llevado ropa de más y usado solo la mitad
+argued because of the satnav|he discutido por culpa del GPS
+pretended to understand what a foreign waiter was saying|he fingido entender lo que decía un camarero extranjero
+travelled on my own|he hecho un viaje solo
+swum in the sea at night|me he bañado en el mar de noche
+been scared on a plane from start to finish|he pasado miedo en un avión de principio a fin
+sung in the car the whole journey|he cantado en el coche todo el viaje
+@n-telemovel|Phone|Digital confessions|Móvil|Confesiones digitales
+dropped my phone down the toilet|se me ha caído el móvil al váter
+stalked an ex's profile|he cotilleado el perfil de un ex
+deleted a message before the person could read it|he borrado un mensaje antes de que lo leyeran
+left someone on "seen" on purpose|he dejado a alguien en visto a propósito
+pretended I had no signal|he fingido que no tenía cobertura
+posted a photo with way too much filter|he publicado una foto con demasiado filtro
+accidentally liked a very old photo|he dado «me gusta» sin querer a una foto muy antigua
+sent a voice note over three minutes long|he enviado un audio de más de tres minutos
+had a fake social media account|he tenido una cuenta falsa en una red social
+taken twenty selfies to pick one|me he hecho veinte selfis para elegir uno
+left a group chat without saying anything|me he salido de un grupo sin decir nada
+muted the family group chat|he silenciado el grupo de la familia
+read someone's chat over their shoulder|he leído la conversación de otro por encima del hombro
+dozed off and dropped the phone on my face|me he dormido y se me ha caído el móvil en la cara
+googled my own name|he buscado mi propio nombre en internet
+taken a screenshot and sent it to the very person in it|he hecho una captura y se la he mandado a la propia persona
+answered pretending I was in a meeting|he contestado fingiendo que estaba en una reunión
+used my phone on the toilet for over half an hour|he estado más de media hora con el móvil en el baño
+spent money in a game and not wanted to admit it|he gastado dinero en un juego sin querer admitirlo
+looked for my phone while holding it|he buscado el móvil con el móvil en la mano
+ignored a call and texted straight back|he ignorado una llamada y mandado un mensaje enseguida
+spilled a secret I saw in a story|he contado un secreto que vi en una historia
+hit snooze five times|le he dado a «posponer» cinco veces
+walked into something while staring at the screen|me he chocado con algo por mirar la pantalla
+replied to a message only in my head|he contestado un mensaje solo en mi cabeza
+@p-amigos|Friends|The group classic|Amigos|El clásico del grupo
+be late to everything|llegue tarde a todo
+get rich|se haga rico
+end up on TV|salga en la tele
+fall asleep at a party|se duerma en una fiesta
+lose their keys|pierda las llaves
+get married first|se case primero
+have ten cats|tenga diez gatos
+survive an apocalypse|sobreviva a un apocalipsis
+die first in a horror film|caiga primero en una peli de terror
+cry at a wedding|llore en una boda
+forget their wallet when it's time to pay|se olvide la cartera a la hora de pagar
+laugh at a serious moment|se ría en una situación seria
+move abroad|se vaya a vivir a otro país
+take the last slice without asking|se coma la última porción sin preguntar
+become famous for something silly|se haga famoso por una tontería
+argue with a waiter|discuta con un camarero
+organise the next dinner|organice la próxima cena
+cancel at the last minute|cancele en el último momento
+chat with strangers in a queue|hable con desconocidos en la cola
+win a dance contest|gane un concurso de baile
+get lost with the satnav on|se pierda con el GPS puesto
+be right in an argument|tenga razón en una discusión
+spoil a film ending|cuente el final de una película
+reply to a message three days later|conteste un mensaje tres días después
+give the best advice|dé los mejores consejos
+spend their whole pay in one day|se gaste el sueldo en un día
+adopt every stray animal|adopte a todos los animales de la calle
+break their phone|rompa el móvil
+make up an excuse in two seconds|se invente una excusa en dos segundos
+sing the loudest in the car|cante más alto en el coche
+@p-futuro|Future|Ten years from now…|Futuro|Dentro de diez años…
+start a business|monte un negocio
+be president of something|sea presidente de algo
+live on a farm|viva en una granja
+travel around the world|dé la vuelta al mundo
+write a book|escriba un libro
+have a huge family|tenga una familia enorme
+win the lottery and tell no one|gane la lotería y no se lo cuente a nadie
+go to space|vaya al espacio
+become an influencer|se haga influencer
+be the funniest grandparent|sea el abuelo o la abuela más divertido
+still live with their parents|siga viviendo con sus padres
+appear on the news|salga en las noticias
+invent something useful|invente algo útil
+change careers five times|cambie de profesión cinco veces
+own a house by the beach|tenga una casa en la playa
+look exactly the same as today|esté igualito que hoy
+run a marathon|corra un maratón
+become a chef|se haga chef
+become a millionaire and lend money to everyone|se haga millonario y preste dinero a todos
+live without a phone|viva sin móvil
+open a bar|abra un bar
+join a reality show|entre en un reality
+become a serious athlete|se convierta en atleta de verdad
+retire before forty|se jubile antes de los cuarenta
+still be in this group of friends|siga en este grupo de amigos
+@n-infancia|Childhood|Before we were grown-ups|Infancia|Antes de ser mayores
+wet the bed and blamed something else|me he hecho pis en la cama y le he echado la culpa a otra cosa
+had an imaginary friend|he tenido un amigo imaginario
+cut my own hair|me he cortado el pelo yo solo
+drawn on the walls at home|he pintado las paredes de casa
+pretended to be ill to skip school|me he hecho el enfermo para no ir al colegio
+been grounded from watching TV|me han castigado sin tele
+hidden vegetables in a napkin|he escondido la verdura en la servilleta
+cried on the first day of school|he llorado el primer día de colegio
+pretended to be asleep so I'd be carried out of the car|me he hecho el dormido para no bajar andando del coche
+broken a window with a ball|he roto un cristal de un balonazo
+stolen biscuits before dinner|he robado galletas antes de cenar
+rung a doorbell and run away|he llamado a un timbre y he salido corriendo
+believed my toys came to life|he creído que los juguetes cobraban vida
+got lost in a supermarket|me he perdido en un supermercado
+tried to run away and come back by snack time|he intentado escaparme de casa y he vuelto para merendar
+swallowed chewing gum and got scared|me he tragado un chicle y me he asustado
+jumped on the bed until something broke|he saltado en la cama hasta romper algo
+blamed a sibling or cousin|le he echado la culpa a un hermano o un primo
+worn my parents' clothes or shoes|me he puesto la ropa o los zapatos de mis padres
+sneaked a toy into school|he llevado un juguete a escondidas al colegio
+eaten soil or sand|he comido tierra o arena
+been scared of a monster under the bed|he tenido miedo a un monstruo debajo de la cama
+built a blanket fort in the living room|he hecho una cabaña con mantas en el salón
+lied to my parents about homework|he mentido a mis padres sobre los deberes
+fallen off my bike and got a scar|me he caído de la bici y tengo cicatriz
+called the police or fire brigade for fun|he llamado a la policía o a los bomberos en broma
+kept an animal in secret|he tenido un animal a escondidas
+believed the pool drain would swallow me|he creído que el desagüe de la piscina me iba a tragar
+opened a present before the day|he abierto un regalo antes de tiempo
+been embarrassed by my parents kissing me at the school gate|me ha dado vergüenza que mis padres me besaran en la puerta del colegio
+@n-casa|At Home|What happens behind closed doors|En casa|Lo que pasa de puertas adentro
+left the oven or hob on when I went out|me he dejado el horno o el fuego encendido al salir
+been locked out of home|me he quedado fuera de casa sin llaves
+shrunk clothes in the wash|he encogido ropa en la lavadora
+dyed the whole wash because of one item|he teñido toda la colada por una sola prenda
+used the same towel longer than I should|he usado la misma toalla más de lo debido
+stuffed the mess in a cupboard before guests arrived|he metido el desorden en un armario antes de que llegaran visitas
+killed a plant by not watering it|he matado una planta por no regarla
+left the dishes soaking for more than a day|he dejado los platos en remojo más de un día
+pretended I didn't hear the doorbell|he fingido no oír el timbre
+eaten straight from the fridge with the door open|he comido directamente de la nevera con la puerta abierta
+finished the toilet roll and not replaced it|he acabado el papel higiénico sin reponerlo
+let food go off at the back of the fridge|he dejado que se estropee comida al fondo de la nevera
+built furniture and had pieces left over|he montado un mueble y me han sobrado piezas
+blocked a pipe|he atascado una tubería
+spent the whole day in pyjamas|me he pasado el día entero en pijama
+swept dirt under the rug|he barrido la suciedad debajo de la alfombra
+almost burnt water|casi he quemado el agua
+broken a remote, or hidden that I did|he roto un mando o he ocultado que lo rompí
+slept on the sofa with the TV on all night|he dormido en el sofá con la tele puesta toda la noche
+ordered food with a full fridge|he pedido comida teniendo la nevera llena
+been scared of a spider and called for help|me ha asustado una araña y he pedido ayuda
+used someone else's toothbrush by mistake|he usado sin querer el cepillo de dientes de otro
+left the tap running|me he dejado el grifo abierto
+put something metal in the microwave|he metido algo de metal en el microondas
+pretended I'd already tidied my room|he fingido que ya había ordenado mi cuarto
+argued about the temperature|he discutido por la temperatura
+kept an empty box because it might come in handy|he guardado una caja vacía por si acaso
+set off the alarm by accident|he hecho saltar la alarma sin querer
+looked for my glasses while wearing them|he buscado las gafas teniéndolas puestas
+thrown out something important with the rubbish|he tirado algo importante junto con la basura
+@n-comida|Food|Table confessions|Comida|Confesiones en la mesa
+eaten a whole pizza on my own|me he comido una pizza entera yo solo
+said something was delicious when it wasn't|he dicho que algo estaba riquísimo sin estarlo
+eaten from someone's plate without them noticing|he picado del plato de otro sin que se diera cuenta
+hidden a chocolate just for me|he escondido chocolate solo para mí
+ordered dessert even when full|he pedido postre aun estando lleno
+had cereal for dinner|he cenado cereales
+eaten something past its date|he comido algo caducado
+put pineapple on pizza and liked it|he puesto piña en la pizza y me ha gustado
+rolled out of an all-you-can-eat buffet|he salido rodando de un bufé
+passed off shop-bought food as my own cooking|he hecho pasar comida comprada por casera
+mixed up salt and sugar|he confundido la sal con el azúcar
+eaten at midnight with the lights off|he comido a medianoche con la luz apagada
+tasted food at the supermarket more than once|he repetido degustación en el supermercado
+spilled a drink all over someone|le he tirado una bebida encima a alguien
+lied that I'd already eaten|he mentido diciendo que ya había comido
+dipped chips in ice cream|he mojado patatas fritas en helado
+gone for thirds at a family dinner|he repetido tres veces en una cena familiar
+taken leftovers home from a wedding or party|me he llevado sobras de una boda o una fiesta
+burnt my tongue because I couldn't wait|me he quemado la lengua por no esperar
+stopped eating something because of a video|he dejado de comer algo por un vídeo
+been on a diet that lasted one day|he hecho una dieta que duró un día
+licked the plate|he lamido el plato
+eaten raw cake batter|he comido masa de bizcocho cruda
+stolen the last chip|he robado la última patata frita
+choked from laughing|me he atragantado de la risa
+ordered the same dish ten times in a row|he pedido el mismo plato diez veces seguidas
+photographed food before letting anyone eat|he hecho foto a la comida antes de dejar comer a nadie
+drunk milk or juice from the carton|he bebido leche o zumo a morro del cartón
+sent a dish back at a restaurant|he devuelto un plato en un restaurante
+eaten something way too spicy just to show off|he comido algo picantísimo solo para presumir
+@n-amizade|Friendships|For people who know each other well|Amistades|Para quienes se conocen bien
+forgotten to reply to a friend for a week|he tardado una semana en contestar a un amigo
+made up an excuse not to go out|me he inventado una excusa para no salir
+told a secret I shouldn't have|he contado un secreto que no debía
+lent something and never seen it again|he prestado algo y no lo he vuelto a ver
+kept something I borrowed|me he quedado con algo prestado
+laughed at a friend before helping them|me he reído de un amigo antes de ayudarle
+lied about liking someone's haircut|he mentido sobre un peinado
+forgotten the name of someone who knew me well|he olvidado el nombre de alguien que me conocía bien
+been jealous of a friend's new friend|he tenido celos del nuevo amigo de un amigo
+planned a surprise that went wrong|he preparado una sorpresa que salió mal
+said I liked a present and then exchanged it|he dicho que me gustaba un regalo y luego lo he cambiado
+turned up an hour late|he llegado una hora tarde a una quedada
+cancelled plans because I'd rather stay in|he cancelado planes porque prefería quedarme en casa
+bad-mouthed someone who then heard me|he criticado a alguien y me ha oído
+defended a friend without knowing if they were right|he defendido a un amigo sin saber si tenía razón
+cried in front of my friends|he llorado delante de mis amigos
+paid the whole bill to avoid doing the sums|he pagado toda la cuenta para no hacer números
+played dumb when it was time to split the bill|me he hecho el despistado a la hora de dividir la cuenta
+had a nickname I hated|he tenido un mote que odiaba
+made a group chat just to talk about someone else|he creado un grupo solo para hablar de otra persona
+been upset and not said why|me he enfadado sin decir por qué
+asked for advice and done the opposite|he pedido consejo y he hecho lo contrario
+introduced two friends and regretted it|he presentado a dos amigos y me he arrepentido
+sung Happy Birthday without knowing whose it was|he cantado cumpleaños feliz sin saber de quién era
+been the last to hear some news|he sido el último en enterarme de una noticia
+crashed at a friend's without telling anyone|he dormido en casa de un amigo sin avisar a nadie
+planned a trip that never happened|he planeado un viaje que nunca se hizo
+pretended to know a band to fit in|he fingido conocer un grupo de música para encajar
+sent a screenshot to the wrong chat|he mandado una captura al grupo equivocado
+forgiven something I said I never would|he perdonado algo que dije que nunca perdonaría
+@p-diaadia|Everyday|The little things|Día a día|Las pequeñas cosas
+fall asleep and miss their stop|se duerma y se pase de parada
+leave home in slippers|salga de casa en zapatillas
+forget their phone in the fridge|se deje el móvil en la nevera
+arrive early|llegue antes de hora
+press the wrong lift button|pulse el botón equivocado del ascensor
+talk to themselves in the supermarket|hable solo en el supermercado
+get stuck in a revolving door|se quede atrapado en una puerta giratoria
+set ten alarms|ponga diez alarmas
+answer a voice note with an even longer one|conteste un audio con otro audio enorme
+miss the bus by one second|pierda el autobús por un segundo
+drink cold coffee because they forgot it|se beba el café frío porque se le olvidó
+have a thousand tabs open|tenga mil pestañas abiertas
+put their jumper on inside out|se ponga el jersey del revés
+say good morning at three in the afternoon|diga buenos días a las tres de la tarde
+get rained on for not checking the forecast|se moje por no mirar el tiempo
+leave everything to the last day|lo deje todo para el último día
+always be on one per cent battery|vaya siempre con un uno por ciento de batería
+greet the wrong person|salude a quien no es
+walk into a room and forget why|entre en una habitación y no sepa a qué iba
+trip on a step that isn't there|tropiece con un escalón que no existe
+carry a bag full of old papers|lleve el bolso lleno de papeles viejos
+actually read the terms and conditions|se lea las condiciones de uso
+make lists and lose them|haga listas y las pierda
+tidy the house at one in the morning|ordene la casa a la una de la madrugada
+stop to pet every dog|se pare a acariciar a todos los perros
+park in three moves, or in thirty|aparque en tres maniobras, o en treinta
+reply "you too" when the waiter says "enjoy your meal"|conteste «igualmente» cuando el camarero dice «que aproveche»
+never find a matching pair of socks|nunca encuentre la pareja de los calcetines
+wake up before the alarm|se despierte antes que la alarma
+save the day with a good joke|salve el día con un buen chiste
+@p-dinheiro|Money|Who spends and who saves|Dinero|Quién gasta y quién ahorra
+blow it all in the sales|se lo gaste todo en rebajas
+keep every receipt|guarde todos los tickets
+find a banknote in the street|se encuentre un billete en la calle
+lose a note from their pocket|pierda un billete del bolsillo
+buy something they'll never use|compre algo que nunca va a usar
+haggle in a clothes shop|regatee en una tienda de ropa
+lend money and forget to ask for it back|preste dinero y se olvide de pedirlo
+borrow money and forget to pay it back|pida prestado y se olvide de devolverlo
+have a real piggy bank|tenga una hucha de verdad
+invest in a crazy idea|invierta en una idea loca
+get rich from something simple|se haga rico con algo sencillo
+pay everyone's bill|pague la cuenta de todos
+count every last penny|haga cuentas hasta el último céntimo
+sign up for a service and never cancel|se suscriba a algo y no lo cancele nunca
+shop online at three in the morning|compre por internet a las tres de la madrugada
+say they're broke and turn up with new stuff|diga que no tiene dinero y aparezca con cosas nuevas
+save for a year for one trip|ahorre un año para un viaje
+spend their bonus in one day|se gaste la paga extra en un día
+win a raffle|gane una rifa
+fall for a three-for-two deal they didn't need|pique en un tres por dos sin necesitarlo
+sell everything in the house online|venda por internet todo lo que tiene en casa
+be the group's accountant|sea el contable del grupo
+forget their PIN|se olvide el PIN de la tarjeta
+change phones every year|cambie de móvil cada año
+wear the same coat for ten years|use el mismo abrigo diez años
+buy something expensive "to save money"|compre algo caro para ahorrar
+over-tip out of embarrassment|deje propina de más por vergüenza
+make a budget and stick to it|haga un presupuesto y lo cumpla
+want to split the bill to the penny|quiera dividir la cuenta al céntimo
+open a weird shop|abra una tienda rara
+@p-casa|At Home|Who's the walking disaster at home?|En casa|¿Quién es el desastre de la casa?
+leave the milk out of the fridge|deje la leche fuera de la nevera
+spend all Sunday on the sofa|se pase el domingo en el sofá
+kill a cactus|mate un cactus
+call for help because of a spider|pida socorro por una araña
+build furniture without reading the instructions|monte un mueble sin leer las instrucciones
+flood the bathroom|inunde el baño
+burn rice|queme el arroz
+keep the house spotless|tenga la casa siempre impecable
+keep bags inside bags|guarde bolsas dentro de bolsas
+spend an hour in the shower|esté una hora en la ducha
+leave all the lights on|deje todas las luces encendidas
+forget the washing in the machine for two days|se olvide la colada dos días en la lavadora
+talk to their plants|hable con las plantas
+have a drawer full of cables|tenga un cajón lleno de cables
+complain about the dishes and not wash them|se queje de los platos y no los friegue
+move the furniture around in the middle of the night|cambie los muebles de sitio de madrugada
+lose the remote while holding it|pierda el mando teniéndolo en la mano
+wake everyone up with their noise|despierte a todos haciendo ruido
+start painting a wall and give up halfway|empiece a pintar una pared y la deje a medias
+have a bedroom that looks like a shop|tenga un cuarto que parece una tienda
+put up Christmas decorations a month early|decore la casa un mes antes de Navidad
+order food with dinner already made|pida comida con la cena hecha
+get locked out on the balcony|se quede encerrado en el balcón
+know where everything is|sepa dónde está todo
+raid the fridge in the middle of the night|asalte la nevera de madrugada
+hoover up a sock|aspire un calcetín
+pretend not to be home|finja que no está en casa
+do building work that takes three years|haga obras que duren tres años
+sleep with five pillows|duerma con cinco almohadas
+be the first to sort out whatever breaks|sea el primero en arreglar lo que se rompe
+@p-comida|Food|The group's foodies|Comida|Los glotones del grupo
+eat someone else's dessert|se coma el postre de otro
+win an eating contest|gane un concurso de comer
+order the strangest dish on the menu|pida el plato más raro de la carta
+take the longest to choose|tarde más en elegir
+finish eating first|acabe de comer primero
+stain their top on the first bite|se manche la camiseta al primer bocado
+open a restaurant|abra un restaurante
+set the kitchen on fire frying an egg|incendie la cocina haciendo un huevo
+say they're not hungry and eat off everyone's plate|diga que no tiene hambre y coma del plato de los demás
+take a packed lunch everywhere|lleve táper a todas partes
+try insects without a second thought|pruebe insectos sin dudar
+live on pasta for life|viva toda la vida a base de pasta
+make the best barbecue|haga la mejor barbacoa
+forget dinner in the oven|se olvide la cena en el horno
+be vegetarian for one day|sea vegetariano por un día
+take food home from a dinner party|se lleve comida de una cena
+complain it's too salty|se queje de que está salado
+have a secret sweet stash|tenga dulces escondidos
+eat cold pizza for breakfast|desayune pizza fría
+invent a horrible recipe|invente una receta horrible
+pick the pickles out of the burger|quite los pepinillos de la hamburguesa
+ask for extra sauce|pida salsa extra
+survive on coffee alone|sobreviva solo con café
+know the best place to eat|sepa cuál es el mejor sitio para comer
+hit the buffet and not stop|llegue al bufé y no pare
+cry over spicy food|llore con el picante
+ask for the bill and then a coffee|pida la cuenta y justo después un café
+mix sweet and savoury without shame|mezcle dulce y salado sin vergüenza
+cut the cake into tiny bits to look like they ate less|corte la tarta en trocitos para que parezca que comió menos
+talk the group into always going to the same place|convenza al grupo de ir siempre al mismo sitio
+@p-caos|Chaos|When it all goes wrong|Caos|Cuando todo sale mal
+get locked in a restaurant toilet|se quede encerrado en el baño de un restaurante
+send a message about someone to that very person|mande un mensaje sobre alguien a esa misma persona
+lose a shoe running for the train|pierda un zapato corriendo al tren
+set off a shop alarm|haga saltar la alarma de una tienda
+fall into a pool fully clothed|se caiga vestido a una piscina
+run out of petrol|se quede sin gasolina
+show up to a wedding on the wrong day|vaya a una boda el día equivocado
+start chatting to a mannequin|se ponga a hablar con un maniquí
+get into a stranger's car|se suba al coche de otro
+break something in a china shop|rompa algo en una tienda de porcelana
+get stuck in a child's swing|se quede atascado en un columpio de niño
+get hit by a pigeon|choque con una paloma
+get the giggles at a funeral|le dé un ataque de risa en un funeral
+be chased by a goose|acabe perseguido por un ganso
+fall asleep on the beach and wake up stripy|se duerma en la playa y despierte a rayas
+share their screen in a meeting with the wrong thing open|comparta pantalla en una reunión con lo que no debe abierto
+get the date of their flight wrong|se confunda de día de vuelo
+accidentally call their ex|llame a su ex sin querer
+fall over while trying to impress someone|se caiga intentando impresionar a alguien
+get a finger stuck in a bottle|se quede con un dedo atascado en una botella
+buy a ticket to the wrong city|compre un billete a otra ciudad
+lose their voice on the day they have to sing|se quede sin voz el día de cantar
+be mistaken for a waiter|sea confundido con un camarero
+bring a broken umbrella to a storm|lleve un paraguas roto en pleno temporal
+save the day without knowing how|salve el día sin saber cómo
+step in the only puddle in the street|pise el único charco de la calle
+become famous for a video of them falling|se haga famoso por un vídeo cayéndose
+set off the car alarm in the middle of the night|haga saltar la alarma del coche de madrugada
+hug a stranger from behind|abrace a un desconocido por la espalda
+laugh their way out of trouble|salga de un problema a carcajadas

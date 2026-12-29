@@ -1,4 +1,4 @@
-import { STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, LETRAS, nomeCat, respostaServe } from './public/stop.js';
+import { STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, LETRAS, LETRAS_DE, nomeCat, respostaServe } from './public/stop.js';
 import { censurar } from './moderacao.js';
 // Os jogos de sala em que cada um joga no seu telemóvel: Eu Nunca, Quem É Mais Provável,
 // Na Testa e Adivinha o Número. Funções puras sobre o estado da sala, como em sala.js.
@@ -96,7 +96,7 @@ const fimDaVez = (s) => { s.m.fase = 'resumo'; s.m.palavra = null; s.fim = null;
 
 /* ---------- Stop ---------- */
 function rondaStop(s, ctx) {
-  const m = s.m, livres = [...LETRAS].filter((l) => !m.letras.includes(l));
+  const m = s.m, livres = [...(LETRAS_DE[s.lingua] ?? LETRAS)].filter((l) => !m.letras.includes(l));
   m.letra = baralhar(livres)[0];
   m.letras.push(m.letra);
   m.n++; m.fase = 'letra'; m.resp = {}; m.parou = null; m.cat = 0; m.vetos = {}; m.vistos = [];

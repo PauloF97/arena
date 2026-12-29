@@ -5,6 +5,7 @@ import { novaSala, entrar, mensagem, tempo, vista } from './sala.js';
 import { temPalavrao } from './moderacao.js';
 import { MAX_JOGADORES } from './public/game.js';
 import { JOGOS_SALA, meusDaSala } from './sala-jogos.js';
+import { traduzirBaralhos } from './gestao.js';
 import { idade } from './idade.js';
 
 const erro = (msg) => ({ erro: msg });
@@ -39,7 +40,8 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
   const comBaralhos = (painel) => (s, jogo) => {
     const g = contas.gestao, dono = s.jogadores.find((x) => x.id === s.anfitriao);
     const adultos = s.jogadores.length && s.jogadores.every((x) => x.adulto);
-    return [...g.visiveis(painel, 'gratis'), ...(dono?.cats?.length ? g.visiveis(painel, 'pago') : []), ...(adultos ? g.adultos(painel) : []), ...meusDaSala(s, jogo)].filter((b) => (b.jogo ?? 'testa') === jogo);
+    const origem = [...g.visiveis(painel, 'gratis'), ...(dono?.cats?.length ? g.visiveis(painel, 'pago') : []), ...(adultos ? g.adultos(painel) : [])];
+    return [...traduzirBaralhos(origem, painel, s.lingua), ...meusDaSala(s, jogo)].filter((b) => (b.jogo ?? 'testa') === jogo);
   };
 
   // lê a sala, aplica fn, grava; devolve { s, versao, r, efeitos, mudou }
@@ -102,7 +104,7 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
       if (m.t === 'criar') {
         if (await demais(`sala|${ip}`, 30, 60 * 60_000)) return erro('Muitas tentativas. Espera um pouco.');
         for (let k = 0; k < 20; k++) {
-          const s = novaSala(String(randomInt(1000, 10000)), id, m.cfg, conta?.dados?.cats, painel, jogo);
+          const s = novaSala(String(randomInt(1000, 10000)), id, m.cfg, conta?.dados?.cats, painel, jogo, m.lingua);
           entrar(s, quem, { agora: Date.now(), painel, baralhos: comBaralhos(painel) });
           if (!(await armazem.salaCriar(s.codigo, s))) continue;
           contas.gestao.contar('sala');

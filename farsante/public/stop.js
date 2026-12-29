@@ -9,6 +9,8 @@ export const STOP_MIN = 3, STOP_MAX = 8, STOP_LETRAS_CAT = 24;
 export const nomeCat = (c) => (c[0] === '+' ? c.slice(1) : STOP_CATS[c]);
 // sem K, Q, W, X, Y e Z: quase não há respostas em português
 export const LETRAS = 'ABCDEFGHIJLMNOPRSTUV';
+// cada língua usa as letras em que há palavras que cheguem
+export const LETRAS_DE = { pt: LETRAS, en: 'ABCDEFGHIJKLMNOPRSTW', es: 'ABCDEFGHIJLMNOPRSTUV' };
 
 const simples = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 export const respostaServe = (texto, letra) => { const t = simples(texto); return t.length >= 2 && t.startsWith(simples(letra)); };

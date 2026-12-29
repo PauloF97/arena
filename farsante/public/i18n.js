@@ -64,11 +64,20 @@ export function mudarLingua(nova) {
   location.reload();
 }
 
+// os jogos grátis jogam-se no próprio telemóvel: troca-se o conteúdo na lista que já existe
+async function trocarConteudo(l) {
+  const [{ default: c }, { traduzido }, { CATEGORIAS }, { BARALHOS }, { CARTAS }] = await Promise.all(
+    [`./i18n/jogos-${l}.js`, './traduzir.js', './words.js', './testa-palavras.js', './grupo-cartas.js'].map((f) => import(f)));
+  for (const [lista, dic] of [[CATEGORIAS, c.farsante], [BARALHOS, c.testa], [CARTAS, c.grupo]])
+    for (const x of lista) Object.assign(x, traduzido(x, dic));
+}
+
 export async function iniciar() {
   lingua = escolher(navigator.languages ?? [navigator.language], localStorage.getItem('jogatana.lingua'));
   if (lingua === 'pt') return lingua;
   const { default: dicionario } = await import(`./i18n/${lingua}.js`);
   t = criarTradutor(dicionario);
+  await trocarConteudo(lingua);
   document.documentElement.lang = lingua;
   document.title = t(document.title);
   no(document.body);

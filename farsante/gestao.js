@@ -8,6 +8,16 @@ import { GRUPO_PREMIUM } from './grupo-premium.js';
 import { GRUPO_ADULTOS } from './grupo-adultos.js';
 import { CATEGORIAS } from './public/words.js';
 import { PREMIUM } from './premium.js';
+import { traduzido } from './public/traduzir.js';
+import TRADUCOES from './traducoes-servidor.js';
+
+// os baralhos de origem na língua pedida; os que foram criados ou mudados no painel ficam como estão
+export const traduzirBaralhos = (lista, cfg, lingua) => {
+  const t = TRADUCOES[lingua];
+  if (!t) return lista;
+  const doPainel = new Set(cfg.baralhos.map((b) => b.id));
+  return lista.map((b) => (doPainel.has(b.id) ? b : traduzido(b, { ...t.testa, ...t.grupo })));
+};
 
 // +18 nunca se vende: a Stripe restringe conteúdo para adultos
 export const ACESSOS = ['gratis', 'pago', 'adultos'];

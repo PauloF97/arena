@@ -25,6 +25,9 @@ import { anotar, JOGOS as COM_REGISTO } from './atividade.js';
 import { idade } from './idade.js';
 import { criarModeracao, temPalavrao, haBloqueio } from './moderacao.js';
 import { PREMIUM } from './premium.js';
+import { traduzido } from './public/traduzir.js';
+import TRADUCOES from './traducoes-servidor.js';
+import { traduzirBaralhos } from './gestao.js';
 
 const scryptP = promisify(scrypt);
 const resumo = (t) => createHash('sha256').update(t).digest('hex');
@@ -513,13 +516,13 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     },
     // contas antigas sem data: indica-se uma vez, no perfil, e não se muda
     nascimento: ({ sessao, nasc }) => jogo(sessao, (d) => (d.nasc || idade(nasc) === null ? null : (d.nasc = nasc)), 'Essa data não é válida.'),
-    async palavras({ sessao, loja }) {
+    async palavras({ sessao, loja, lingua }) {
       const c = await jogador(sessao);
       const cats = c?.dados?.cats ?? [], cfg = await gestao.ler();
       return {
-        categorias: PREMIUM.filter((x) => cats.includes(x.id)),
-        testa: [...(!loja && idade(c?.dados?.nasc) >= 18 ? gestao.adultos(cfg) : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])],
-        trancados: c ? gestao.trancados(cfg, cats.length > 0) : [],
+        categorias: PREMIUM.filter((x) => cats.includes(x.id)).map((x) => traduzido(x, TRADUCOES[lingua]?.farsante)),
+        testa: traduzirBaralhos([...(!loja && idade(c?.dados?.nasc) >= 18 ? gestao.adultos(cfg) : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])], cfg, lingua),
+        trancados: c ? traduzirBaralhos(gestao.trancados(cfg, cats.length > 0).map((b) => ({ ...b })), cfg, lingua) : [],
       };
     },
     async loja() { return { aberta: pag.ligados() && (await gestao.ler()).loja, vendedor: pag.vendedor() }; },

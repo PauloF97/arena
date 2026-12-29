@@ -5,6 +5,8 @@ import { censurar } from './moderacao.js';
 import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, acertou, descobertos, temUltima, pontosDaRonda, campeoes } from './public/game.js';
 import { CATEGORIAS } from './public/words.js';
 import { PREMIUM } from './premium.js';
+import { traduzido } from './public/traduzir.js';
+import TRADUCOES from './traducoes-servidor.js';
 import * as jogos from './sala-jogos.js';
 const { JOGOS_SALA, simples, pontuar } = jogos;
 export const SEGUNDOS_PISTA = 60;
@@ -15,10 +17,11 @@ export const SEM_SINAL_MS = 40_000;   // sem dar sinal durante isto, conta como 
 
 const ligadas = (cfg, l) => l.filter((c) => !cfg.categorias.includes(c.id));
 const ligados = (s) => s.jogadores.filter((j) => j.ligado);
-const todasDe = (cats) => [...CATEGORIAS, ...PREMIUM.filter((c) => cats?.includes(c.id))];
+// as palavras saem na língua de quem criou a sala
+const todasDe = (cats, lingua) => [...CATEGORIAS, ...PREMIUM.filter((c) => cats?.includes(c.id))].map((c) => traduzido(c, TRADUCOES[lingua]?.farsante));
 
-export function novaSala(codigo, anfitriao, cfg, contaCats, painel, jogo = 'farsante') {
-  return { codigo, jogadores: [], anfitriao, fase: 'sala', jogo: Object.hasOwn(JOGOS_SALA, jogo) ? jogo : 'farsante', opc: jogos.opcoes(), decks: [], cfg: configurar(cfg, MAX_JOGADORES, ligadas(painel, todasDe(contaCats))), ronda: null, numero: 0, usadas: [], placar: {}, noite: {}, chat: [], seq: 0, expulsos: [], riscos: [], pistas: [] };
+export function novaSala(codigo, anfitriao, cfg, contaCats, painel, jogo = 'farsante', lingua = 'pt') {
+  return { codigo, lingua: Object.hasOwn(TRADUCOES, lingua) ? lingua : 'pt', jogadores: [], anfitriao, fase: 'sala', jogo: Object.hasOwn(JOGOS_SALA, jogo) ? jogo : 'farsante', opc: jogos.opcoes(), decks: [], cfg: configurar(cfg, MAX_JOGADORES, ligadas(painel, todasDe(contaCats, lingua))), ronda: null, numero: 0, usadas: [], placar: {}, noite: {}, chat: [], seq: 0, expulsos: [], riscos: [], pistas: [] };
 }
 
 // mensagens de quem este jogador bloqueou
@@ -178,7 +181,7 @@ export function entrar(s, { id, nome, conta, chave, adulto }, ctx) {
 }
 
 // as categorias compradas pelo anfitrião valem para toda a sala
-const categoriasDe = (s, painel) => ligadas(painel, todasDe(s.jogadores.find((j) => j.id === s.anfitriao)?.cats));
+const categoriasDe = (s, painel) => ligadas(painel, todasDe(s.jogadores.find((j) => j.id === s.anfitriao)?.cats, s.lingua));
 
 function iniciar(s, ctx) {
   s.jogadores = s.jogadores.filter((j) => j.ligado);
