@@ -1226,33 +1226,114 @@ function jogarDiario() { fecharEcra(); montar({ diario: 1000000 + hoje() }); nov
 const comecar = () => montar(S ? S.modo : { n: nivel });
 
 function fecharEcra() { $('#mapa').classList.remove('on'); }
-const PAISAGENS = [
-  { fundo: '#8fd16b', enfeite: '<circle cx="0" cy="-20" r="20" fill="#3fa34d"/><circle cx="-10" cy="-12" r="13" fill="#4cb356"/><rect x="-4" y="-6" width="8" height="18" rx="3" fill="#8a5a38"/>' },
-  { fundo: '#f4d58d', enfeite: '<path d="M0 14q-3-20 4-40" stroke="#a9763f" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M4-26q-22-10-30 8 18-12 30-4zm0 0q22-12 32 6-20-10-32-2zm0 0q-6-22-26-20 16 4 26 20zm0 0q8-22 28-18-18 4-28 18z" fill="#2f9e56"/>' },
-  { fundo: '#e8f2fc', enfeite: '<path d="M0-36 18-8H-18zM0-20 22 8h-44z" fill="#2f7a55"/><path d="M0-36 8-23H-8z" fill="#fff"/><rect x="-4" y="8" width="8" height="9" fill="#8a5a38"/>' },
-  { fundo: '#2b3159', enfeite: '<rect x="-16" y="-34" width="32" height="50" rx="3" fill="#4a5390"/><g fill="#ffd873"><rect x="-10" y="-27" width="7" height="8"/><rect x="3" y="-27" width="7" height="8"/><rect x="-10" y="-13" width="7" height="8"/><rect x="3" y="1" width="7" height="8"/></g>' },
-  { fundo: '#e9ac63', enfeite: '<g stroke="#3f8f4a" stroke-width="10" fill="none" stroke-linecap="round"><path d="M0 14v-44M0-6h-14v-14M0-14h14v-12"/></g>' },
-  { fundo: '#6fa874', enfeite: '<path d="M-34 14 0-34 34 14z" fill="#7b8498"/><path d="M0-34 12-17 4-20-2-14-12-17z" fill="#fff"/>' },
-];
-const BAU = '<svg viewBox="0 0 44 36"><path d="M4 16h36v18H4z" fill="#b8673a" stroke="#1c2147" stroke-width="2.5"/><path d="M4 16c0-9 8-12 18-12s18 3 18 12z" fill="#d98a4c" stroke="#1c2147" stroke-width="2.5"/><path d="M4 16h36" stroke="#ffc531" stroke-width="4"/><rect x="18" y="13" width="8" height="11" rx="2" fill="#ffc531" stroke="#1c2147" stroke-width="2"/></svg>';
+// ---------- mapa: uma viagem em 3D, uma fotografia por paisagem ----------
+const PASSO_M = 112, DESVIO = [-.04, .22, .19, -.2, -.23], SOBRA = 52, ELEV = 52 * Math.PI / 180;
+const CHAOS = [['#7cc653', '#98d86c'], ['#f2d28a', '#fbe4ac'], ['#e6f0fb', '#ffffff'], ['#4a5578', '#59658a'], ['#e6a55c', '#f3bd79'], ['#5f9d62', '#79b574']];
+const pedacos = {};
+function pintarRegiao(t, W) {
+  const chave = `${t}|${W}`;
+  if (pedacos[chave]) return pedacos[chave];
+  const H = PASSO_M * 5, k = W / 9, sen = Math.sin(ELEV), coss = Math.cos(ELEV);
+  const X = (sx) => (sx - W / 2) / k, Z = (sy) => (sy - H / 2) / (k * sen);
+  let semente = 11 + t * 97;
+  const r = () => ((semente = (semente * 16807) % 2147483647) / 2147483647), entre = (a, b) => a + r() * (b - a);
+  const c = new THREE.Scene(); c.environment = cena.environment;
+  const noite = t === 3, ceu = new THREE.HemisphereLight(cor(noite ? '#b9c2f0' : '#d8ebff'), cor('#6b7350'), noite ? .5 : .42), sol = new THREE.DirectionalLight(cor(noite ? '#9fb4ff' : t === 4 ? '#ffd9a0' : '#fff0d0'), noite ? .6 : 1.3);
+  sol.position.set(-7, 11, 4); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 12, bottom: -12, near: 1, far: 40 }); sol.shadow.bias = -.0005; sol.shadow.radius = 3;
+  c.add(ceu, sol);
+  const M = {}, m = (h, extra) => (extra ? mat(h, extra) : (M[h] ??= mat(h)));
+  const p = (geo, material, x, y, z, pai = c) => malha(geo, material, x, y, z, pai);
+  const bola = (rr, material, x, y, z, pai, sx = 1, sy = 1, sz = 1) => { const o = p(new THREE.SphereGeometry(rr, 16, 12), material, x, y, z, pai); o.scale.set(sx, sy, sz); return o; };
+  const cil = (a, b, h, material, x, y, z, pai, n = 14) => p(new THREE.CylinderGeometry(a, b, h, n), material, x, y, z, pai);
+  const cone = (a, h, material, x, y, z, pai, n = 14) => p(new THREE.ConeGeometry(a, h, n), material, x, y, z, pai);
+  const chato = (forma, material, y) => { const o = p(new THREE.ShapeGeometry(forma, 24), material, 0, y, 0); o.rotation.x = -Math.PI / 2; o.castShadow = false; return o; };
+  const disco = (x, z, rx, rz, material, y) => { const s = new THREE.Shape(); for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2, q = 1 + Math.sin(a * 3 + x) * .12 + Math.sin(a * 5 + z) * .07; s[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * rx * q, -(z + Math.sin(a) * rz * q)); } return chato(s, material, y); };
+  // chão, com manchas e a transição ondulada para a paisagem anterior
+  const chao = p(new THREE.PlaneGeometry(12, Z(H) * 2 + 7), mat('#ffffff', { map: textura(256, 256, granulado(CHAOS[t][0], CHAOS[t][1], 1400), [3, 4]) }), 0, 0, 0); chao.rotation.x = -Math.PI / 2; chao.castShadow = false;
+  for (let i = 0; i < 16; i++) disco(entre(-4.5, 4.5), entre(Z(0), Z(H)), entre(.4, 1.3), entre(.3, .8), m(CHAOS[t][1]), .004 + i * .0001);
+  // a estrada
+  const meio = (i) => [W * (.5 + DESVIO[(i + 10) % 5]), H - PASSO_M * (i + .5)];
+  // a mesma estrada em todas as paisagens, para as junções coincidirem ao milímetro
+  const pts = Array.from({ length: 11 }, (_, i) => meio(i - 3)).map(([x, y]) => new THREE.Vector3(X(x), 0, Z(y)));
+  const curva = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), N = 460, amostras = curva.getSpacedPoints(N);
+  const fita = (largura, y, material) => { const v = []; for (let i = 0; i < N; i++) { const lado = (j) => { const a = amostras[j], tg = curva.getTangentAt(j / N), nx = tg.z * largura / 2, nz = -tg.x * largura / 2; return [[a.x + nx, y, a.z + nz], [a.x - nx, y, a.z - nz]]; }; const [a, b] = lado(i), [d, e] = lado(i + 1); v.push(...a, ...d, ...b, ...b, ...d, ...e); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.computeVertexNormals(); const o = p(g, material, 0, 0, 0); o.castShadow = false; material.side = THREE.DoubleSide; return o; };
+  fita(1.22, .03, m(t === 2 ? '#b9c6de' : '#f7efdc')); fita(.92, .045, mat('#ffffff', { map: textura(128, 128, granulado('#6d768e', '#8d96ac', 1200), [2, 2]) }));
+  for (let i = 5; i < N; i += 10) { const tg = curva.getTangentAt(i / N), o = p(new THREE.BoxGeometry(.07, .012, .24), m('#ffd23f'), amostras[i].x, .056, amostras[i].z); o.rotation.y = Math.atan2(tg.x, tg.z); o.castShadow = false; }
+  for (let i = -1; i < 6; i++) { const [sx, sy] = meio(i), x = X(sx), z = Z(sy); cil(.78, .84, .14, m('#ffffff'), x, .07, z, c, 28); cil(.62, .66, .1, m('#ffd23f'), x, .17, z, c, 28); }
+  // ---- peças ----
+  const grupo = (x, z, s = 1, giro = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = giro; c.add(g); return g; };
+  const arvore = (x, z, s) => { const g = grupo(x, z, s), verde = m(['#3f9e47', '#55b34c', '#2f8a4e'][r() * 3 | 0]); cil(.09, .14, .5, m('#8a5a38'), 0, .25, 0, g); bola(.42, verde, 0, .82, 0, g); bola(.3, verde, .28, .62, .08, g); bola(.28, m('#6cc456'), -.22, .66, .14, g); bola(.24, m('#6cc456'), .04, 1.12, .06, g); if (r() < .3) for (let i = 0; i < 6; i++) bola(.055, m('#e8383c'), Math.cos(i) * .34, .7 + (i % 3) * .14, .3, g); };
+  const palmeira = (x, z, s) => { const g = grupo(x, z, s, entre(0, 6)); for (let i = 0; i < 6; i++) cil(.085, .11, .24, m(i % 2 ? '#a9763f' : '#94662f'), i * i * .012, .12 + i * .22, 0, g); const folha = new THREE.ConeGeometry(.16, .95, 5); folha.translate(0, .46, 0); for (let i = 0; i < 8; i++) { const f = p(folha, m(i % 2 ? '#2f9e56' : '#4cbb62'), .42, 1.42, 0, g); f.rotation.set(0, i * .785, 1.8, 'YXZ'); f.scale.z = .25; } bola(.09, m('#7a4a22'), .34, 1.3, .08, g); bola(.09, m('#7a4a22'), .52, 1.3, -.02, g); };
+  const pinheiro = (x, z, s, nevado) => { const g = grupo(x, z, s); cil(.08, .11, .3, m('#7a5234'), 0, .15, 0, g); [[.52, .62, .5, '#23603f'], [.41, .56, .84, '#2d7550'], [.29, .5, 1.16, '#3a8a5e']].forEach(([rr, h, y, h2]) => { cone(rr, h, m(h2), 0, y, 0, g, 12); if (nevado) cone(rr * .58, h * .55, m('#ffffff'), 0, y + h * .24, 0, g, 12); }); };
+  const casa = (x, z, s, parede, telha) => { const g = grupo(x, z, s, entre(-.4, .4)); p(almofada(.95, .66, .8, .08, .03), m(parede), 0, 0, 0, g); const t2 = cone(.78, .5, m(telha), 0, .91, 0, g, 4); t2.rotation.y = Math.PI / 4; t2.scale.z = .85; p(new THREE.BoxGeometry(.14, .34, .14), m('#f3e8d4'), .26, 1.0, 0, g); p(new THREE.BoxGeometry(.2, .34, .04), m('#7a4a2b'), 0, .17, .41, g); for (const q of [-.29, .29]) p(new THREE.BoxGeometry(.18, .18, .04), noite ? m('#ffd873', { emissive: cor('#ffc23d'), emissiveIntensity: 1 }) : m('#3d7fc0'), q, .38, .41, g); };
+  const predio = (x, z, s) => { const g = grupo(x, z, s), h = entre(1.2, 2.2); p(almofada(.82, h, .74, .05, .02), m(['#c9876a', '#9a78b8', '#5f9aa8', '#d0b183'][r() * 4 | 0]), 0, 0, 0, g); const on = m('#ffd873', { emissive: cor('#ffc23d'), emissiveIntensity: 1.1 }), off = m('#1d2244'); for (let y = .25; y < h - .18; y += .3) for (const q of [-.2, .2]) p(new THREE.BoxGeometry(.18, .15, .04), r() < .7 ? on : off, q, y, .38, g); p(new THREE.BoxGeometry(.3, .14, .3), m('#2a3058'), .1, h + .07, 0, g); };
+  const candeeiro = (x, z) => { const g = grupo(x, z); cil(.035, .05, .9, m('#232a3c'), 0, .45, 0, g); bola(.14, m('#fff3bf', { emissive: cor('#ffdf80'), emissiveIntensity: 1.4 }), 0, .98, 0, g); disco(x, z, .55, .45, new THREE.MeshBasicMaterial({ color: cor('#ffc23d'), transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false }), .02); };
+  const cacto = (x, z, s) => { const g = grupo(x, z, s, entre(-.5, .5)), v = m('#3f9150'); cil(.13, .15, 1, v, 0, .5, 0, g); bola(.13, v, 0, 1, 0, g); for (const [d, y, h] of [[-1, .42, .36], [1, .6, .28]]) { const b = cil(.075, .075, .26, v, d * .2, y, 0, g); b.rotation.z = Math.PI / 2; cil(.075, .075, h, v, d * .32, y + h / 2, 0, g); bola(.075, v, d * .32, y + h, 0, g); bola(.075, v, d * .32, y, 0, g); } if (r() < .5) bola(.07, m('#ff6f9c'), 0, 1.13, 0, g); };
+  const rocha = (x, z, s, h = '#9a9ea8') => { const g = grupo(x, z, s, entre(0, 6)); p(bolha(.3, .2, x + z), m(h), 0, .12, 0, g).scale.y = .7; p(bolha(.16, .25, z), m(h), .34, .06, .1, g); };
+  const serra = (x, z, s) => { const g = grupo(x, z, s, entre(0, 6)); cone(1.05, 1.5, m('#7d8598', { flatShading: true }), 0, .75, 0, g, 7); cone(.43, .62, m('#ffffff', { flatShading: true }), 0, 1.21, 0, g, 7); cone(.62, .9, m('#6f778b', { flatShading: true }), .72, .45, .3, g, 6); };
+  const piramide = (x, z, s) => { const g = grupo(x, z, s, .5); cone(.9, 1, m('#d9914a', { flatShading: true }), 0, .5, 0, g, 4); cone(.5, .56, m('#e8a65c', { flatShading: true }), 1, .28, .35, g, 4); };
+  const boneco = (x, z) => { const g = grupo(x, z), b = m('#ffffff'); bola(.26, b, 0, .24, 0, g); bola(.19, b, 0, .6, 0, g); bola(.13, b, 0, .86, 0, g); const n = cone(.035, .18, m('#ff8a2a'), 0, .86, .18, g); n.rotation.x = Math.PI / 2; cil(.09, .09, .16, m('#222838'), 0, 1.02, 0, g); cil(.14, .14, .03, m('#222838'), 0, .95, 0, g); bola(.035, m('#e8283c'), 0, .66, .18, g); };
+  const guardaSol = (x, z, h) => { const g = grupo(x, z, 1, entre(0, 6)); cil(.025, .025, .8, m('#ffffff'), 0, .4, 0, g); for (let i = 0; i < 8; i++) p(new THREE.ConeGeometry(.5, .24, 3, 1, false, i * .785, .785), m(i % 2 ? h : '#ffffff'), 0, .86, 0, g); p(new THREE.BoxGeometry(.3, .03, .6), m('#2f9bff'), .46, .03, .1, g); };
+  const flor = (x, z) => { const h = ['#ff5d8f', '#ffd23f', '#ffffff', '#c77dff'][r() * 4 | 0]; for (let i = 0; i < 5; i++) bola(.055, m(h), x + entre(-.25, .25), .06, z + entre(-.18, .18)); };
+  const agua = (x, z, rx, rz, gelo) => { disco(x, z, rx + .14, rz + .14, m(gelo ? '#c3d4ee' : t === 4 ? '#7fb06a' : '#e9d8a6'), .016); disco(x, z, rx, rz, mat(gelo ? '#a9d8f5' : '#35b8e0', { roughness: .1, metalness: .25, envMapIntensity: 1.2 }), .022); };
+  // ---- espalhar, longe da estrada e sem sair pelo topo ----
+  const ocupado = [];
+  const livre = (x, z, raio) => amostras.every((a) => Math.hypot(a.x - x, a.z - z) > raio + .68) && ocupado.every(([ox, oz, or]) => Math.hypot(ox - x, oz - z) > raio + or);
+  const por = (quantos, raio, alto, fazer, lados) => { for (let i = 0, f = 0; i < quantos * 40 && f < quantos; i++) { const x = lados ? (r() < .5 ? -1 : 1) * entre(2.6, 4.3) : entre(-4.3, 4.3), z = entre(Z(SOBRA) + alto * coss / sen + .05, Z(H) - .3); if (!livre(x, z, raio)) continue; ocupado.push([x, z, raio]); fazer(x, z); f++; } };
+  // cantos reservados para a placa e para o baú
+  for (const [i, dx] of [[0, DESVIO[0] > 0 ? -1 : 1], [4, DESVIO[4] > 0 ? -1 : 1]]) ocupado.push([X(W * (.5 + DESVIO[i]) + dx * 100), Z(meio(i)[1]), .95]);
+  if (t === 0) { por(1, 1, .3, (x, z) => agua(x, z, 1, .65)); por(4, .72, 1.2, (x, z) => casa(x, z, entre(.9, 1.1), ['#fff4dc', '#ffcf4d', '#f59a9a', '#96cbf2'][r() * 4 | 0], '#c8502f'), true); por(20, .42, 1.3, (x, z) => arvore(x, z, entre(.7, 1.05))); por(16, .28, .2, flor); por(5, .3, .3, (x, z) => rocha(x, z, .55)); }
+  if (t === 1) { const s = new THREE.Shape(); s.moveTo(6, -(Z(0) - 1)); for (let i = 0; i <= 30; i++) { const z = Z(0) - 1 + i * (Z(H) - Z(0) + 2) / 30; s.lineTo(3.55 + Math.sin(z * 1.4) * .3, -z); } s.lineTo(6, -(Z(H) + 1)); const espuma = chato(s, m('#ffffff'), .017); const mar = chato(s, mat('#2fb4e0', { roughness: .1, metalness: .25, envMapIntensity: 1.2 }), .022); mar.position.x = .16; for (let z = -5; z < 6; z += 1) ocupado.push([3.9, z, .75]); const barco = grupo(3.95, -.6, 1, .3); p(almofada(.42, .18, .9, .2, .03), m('#e8383c'), 0, .05, 0, barco); cil(.025, .025, .9, m('#ffffff'), 0, .66, 0, barco); const vela = cone(.34, .7, m('#ffffff'), .16, .74, 0, barco, 3); vela.scale.z = .12; por(11, .5, 1.6, (x, z) => palmeira(x, z, entre(.8, 1.05))); por(5, .55, 1.1, (x, z) => guardaSol(x, z, ['#ff5a5f', '#2f9bff', '#ffc531'][r() * 3 | 0])); por(12, .25, .3, (x, z) => rocha(x, z, .4, '#c9b48e')); por(10, .2, .2, (x, z) => bola(.09, m('#ff9a7a'), x, .05, z, c, 1, .5, 1)); }
+  if (t === 2) { por(2, 1, .3, (x, z) => agua(x, z, 1, .6, true)); por(3, .7, 1.2, (x, z) => casa(x, z, 1, '#b5523b', '#ffffff'), true); por(4, .35, 1.2, boneco); por(24, .42, 1.5, (x, z) => pinheiro(x, z, entre(.7, 1.05), true)); por(14, .3, .3, (x, z) => bola(.3, m('#ffffff'), x, .02, z, c, 1.2, .45, 1)); }
+  if (t === 3) { por(16, .55, 2.3, predio); por(6, .25, 1.1, candeeiro); por(8, .42, 1.3, (x, z) => arvore(x, z, .75)); }
+  if (t === 4) { por(1, 1.1, .3, (x, z) => { agua(x, z, .9, .6); palmeira(x - .8, z - .2, .75); }); por(3, 1.1, 1.1, (x, z) => piramide(x - .3, z, entre(.75, 1)), true); por(14, .4, 1.4, (x, z) => cacto(x, z, entre(.65, 1))); por(14, .35, .4, (x, z) => rocha(x, z, entre(.5, 1), '#c4804c')); por(10, .25, .2, (x, z) => disco(x, z, .5, .14, m('#f3bd79'), .02)); }
+  if (t === 5) { por(5, 1.05, 1.6, (x, z) => serra(x, z, entre(.8, 1.05)), true); por(2, .72, 1.2, (x, z) => casa(x, z, 1, '#8a5a38', '#3f5f4a')); por(1, .9, .3, (x, z) => agua(x, z, .9, .55)); por(22, .4, 1.5, (x, z) => pinheiro(x, z, entre(.65, 1))); por(9, .3, .4, (x, z) => rocha(x, z, entre(.5, .8))); por(8, .25, .2, flor); }
+  const dir = new THREE.Vector3(0, Math.sin(ELEV), Math.cos(ELEV)), cam = new THREE.OrthographicCamera(-W / 2 / k, W / 2 / k, H / 2 / k, -(H / 2 + SOBRA) / k, .1, 80);
+  cam.position.copy(dir).multiplyScalar(30); cam.lookAt(0, 0, 0);
+  render.setPixelRatio(Math.min(devicePixelRatio, 2)); render.setSize(W, H + SOBRA, false); render.shadowMap.needsUpdate = true; render.render(c, cam);
+  pedacos[chave] = render.domElement.toDataURL('image/jpeg', .9);
+  c.traverse((o) => o.geometry?.dispose());
+  return pedacos[chave];
+}
+let fotoBaus = null;
+function pintarBaus() {
+  if (fotoBaus) return fotoBaus;
+  const uma = (aberto) => {
+    const c = new THREE.Scene(); c.environment = cena.environment; luzes(c, false);
+    const m = (h, e) => mat(h, e), madeira = m('#b5662f', { roughness: .55 }), ouro = m('#ffc531', { metalness: .8, roughness: .28, envMapIntensity: 1.3 });
+    malha(almofada(1.5, .72, 1, .1, .04), madeira, 0, 0, 0, c);
+    const tampa = new THREE.Group(); tampa.position.set(0, .72, -.5); c.add(tampa);
+    const meia = new THREE.CylinderGeometry(.5, .5, 1.5, 20, 1, false, 0, Math.PI); meia.rotateZ(Math.PI / 2);
+    malha(meia, madeira, 0, 0, .5, tampa); if (aberto) tampa.rotation.x = -1.9;
+    for (const x of [-.55, .55]) { malha(new THREE.BoxGeometry(.14, .76, 1.04), ouro, x, .37, 0, c); const a = new THREE.TorusGeometry(.5, .06, 8, 20, Math.PI); a.rotateY(Math.PI / 2); malha(a, ouro, x, 0, .5, tampa); }
+    malha(almofada(.3, .34, .1, .05, .02), ouro, 0, .4, .52, c);
+    if (aberto) for (let i = 0; i < 14; i++) malha(new THREE.CylinderGeometry(.14, .14, .05, 12), ouro, -.5 + (i % 5) * .25, .74 + (i % 3) * .06, -.2 + (i % 4) * .12, c).rotation.set(i, 0, i * .5);
+    const cam = new THREE.PerspectiveCamera(26, 1.15, .1, 40); cam.position.set(1.4, 2.6, 4.2); cam.lookAt(0, .62, 0);
+    render.setPixelRatio(1); render.setSize(230, 200, false); render.shadowMap.needsUpdate = true; render.render(c, cam);
+    return render.domElement.toDataURL();
+  };
+  return (fotoBaus = [uma(false), uma(true)]);
+}
 function desenharViagem(m, feito, ate) {
-  const L = Math.min(jogo.clientWidth, 520), PASSO = 92, total = Math.ceil(ate / 5) * 5, alto = total * PASSO + 130;
-  const px = (n) => L * (.5 + .27 * Math.sin((n - 1) * 1.15)), py = (n) => alto - 70 - (n - 1) * PASSO;
-  let caminho = `M ${px(1)} ${alto}L ${px(1)} ${py(1)}`;
-  for (let n = 1; n < total; n++) caminho += ` C ${px(n)} ${py(n) - PASSO / 2} ${px(n + 1)} ${py(n + 1) + PASSO / 2} ${px(n + 1)} ${py(n + 1)}`;
-  let chao = '', enfeites = '', placas = '', baus = '';
-  for (let r = 0; r * 5 < total; r++) {
-    const t = r % TEMAS.length, p = PAISAGENS[t], cima = r * 5 + 5 >= total ? 0 : py(r * 5 + 5) - PASSO / 2, baixo = r ? py(r * 5 + 1) + PASSO / 2 : alto;
-    chao += `<rect x="0" y="${cima}" width="${L}" height="${baixo - cima}" fill="${p.fundo}"/>`;
-    for (let k = 0; k < 5; k++) { const n = r * 5 + k + 1, lado = px(n) > L / 2 ? -1 : 1; enfeites += `<g transform="translate(${L / 2 + lado * L * (.33 + .05 * (k % 2))} ${py(n) + (k % 2 ? 12 : -8)}) scale(${k % 2 ? .8 : 1.05})">${p.enfeite}</g>`; }
-    placas += `<span class="placa" style="${px(r * 5 + 1) > L / 2 ? 'left:10px' : 'right:10px'};top:${py(r * 5 + 1) - 52}px">${TEMAS[t].nome}</span>`;
-    const n = r * 5 + 5, lado = px(n) > L / 2 ? -1 : 1;
-    baus += `<span class="bau${dados.estrelas[n] ? ' aberto' : ''}" style="left:${px(n) + lado * 92}px;top:${py(n)}px">${BAU}${dados.estrelas[n] ? '✓ aberto' : '+1 de cada'}</span>`;
+  const W = Math.min(jogo.clientWidth, 520), H = PASSO_M * 5, regioes = Math.ceil(ate / 5), total = regioes * 5, alto = regioes * H;
+  const px = (n) => W * (.5 + DESVIO[(n - 1) % 5]), py = (n) => alto - PASSO_M * (n - .5);
+  const baus = pintarBaus(), carrinha = miniatura(dados.feitios[0] ?? 0);
+  const fotos = Array.from({ length: regioes }, (_, r) => pintarRegiao(r % TEMAS.length, W));
+  enquadrar(); render.setPixelRatio(ratio); render.setSize(jogo.clientWidth, jogo.clientHeight, false); fundoVelho = true;
+  let extras = '';
+  for (let r = 0; r < regioes; r++) {
+    const a = r * 5 + 1, b = r * 5 + 5;
+    extras += `<span class="placa" style="${px(a) > W / 2 ? 'left:12px' : 'right:12px'};top:${py(a) - 22}px">${TEMAS[r % TEMAS.length].nome}</span>`;
+    const ix = Math.min(W - 52, Math.max(52, px(b) + (px(b) > W / 2 ? -100 : 100))), aberto = !!dados.estrelas[b];
+    extras += `<span class="bau${aberto ? ' aberto' : ''}" style="left:${ix}px;top:${py(b)}px"><img src="${baus[aberto ? 1 : 0]}" alt=""><b>${aberto ? '✓ aberto' : '+1 de cada'}</b></span>`;
   }
-  const botoes = Array.from({ length: total }, (_, i) => i + 1).map((n) => `<button data-n="${n}" ${n > dados.max ? 'disabled' : ''} class="${n === dados.max ? 'atual' : dados.estrelas[n] ? 'feito' : ''}" style="left:${px(n)}px;top:${py(n)}px">${n > dados.max ? n : dificil(n) ? `💀${n}` : n}<small>${'★'.repeat(dados.estrelas[n] || 0)}</small></button>`).join('');
+  const botoes = Array.from({ length: total }, (_, i) => i + 1).map((n) => {
+    const atual = n === dados.max, est = dados.estrelas[n] || 0;
+    return `<button data-n="${n}" ${n > dados.max ? 'disabled' : ''} class="no${atual ? ' atual' : dados.estrelas[n] ? ' feito' : ''}${dificil(n) ? ' dificil' : ''}" style="left:${px(n)}px;top:${py(n) - 12}px">${n}${est ? `<small>${[1, 2, 3].map((i) => `<s class="${i <= est ? 'on' : ''}">★</s>`).join('')}</small>` : ''}${atual ? `<img src="${carrinha}" alt="">` : ''}</button>`;
+  }).join('');
   m.classList.add('viagem');
   m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><b>⭐ ${totalEstrelas()}</b><span class="dir"><button class="voltar musica${musica ? '' : ' off'}" aria-label="Música">🎵</button><button class="voltar somb" aria-label="Som">${som ? '🔊' : '🔇'}</button></span></header>
-    <div id="estrada"><div class="trilho" style="width:${L}px;height:${alto}px"><svg width="${L}" height="${alto}">${chao}${enfeites}<path d="${caminho}" fill="none" stroke="#f6f1e6" stroke-width="42" stroke-linecap="round"/><path d="${caminho}" fill="none" stroke="#565d70" stroke-width="32" stroke-linecap="round"/><path d="${caminho}" fill="none" stroke="#ffd23f" stroke-width="3" stroke-dasharray="10 12"/></svg>${placas}${baus}${botoes}</div></div>
+    <div id="estrada"><div class="trilho" style="width:${W}px;height:${alto}px">${fotos.map((f, r) => `<img class="pedaco" src="${f}" alt="" style="top:${alto - (r + 1) * H}px;height:${H + SOBRA}px">`).join('')}${extras}${botoes}</div></div>
     <nav><button class="diario"><i>${feito ? '✓' : '🔥'}</i>${feito ? 'Desafio feito' : 'Desafio do dia'}</button><button class="garagem"><i>🚐</i>Carrinhas</button><button class="podio"><i>🏆</i>Amigos</button>${window.CARRINHA.loja() ? '<button class="loja"><i>🛒</i>Ajudas</button>' : ''}</nav>`;
 }
 function abrirMapa() {
