@@ -1,9 +1,10 @@
 // Páginas para o Google: uma por jogo, mais robots.txt e sitemap.xml. São geradas ao publicar,
 // a partir das mesmas regras e cartas grátis que a aplicação usa (nunca do conteúdo pago).
-import { mkdirSync, writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { REGRAS } from '../public/regras.js';
 import { IDEIAS } from './ideias.mjs';
+import { gerarLinguas } from './paginas/linguas.mjs';
 import { privacidade, termos, apagarConta } from '../public/legal.js';
 import { CARTAS } from '../public/grupo-cartas.js';
 import { BARALHOS } from '../public/testa-palavras.js';
@@ -101,7 +102,7 @@ ${j.extra}
 }
 
 // uma página com os factos todos num sítio: é o que um assistente precisa para recomendar
-const FACTOS = [['O que é', 'Jogos para jogar com amigos no telemóvel'], ['Preço', 'Grátis para jogar, com packs pagos opcionais'], ['Instalação', 'Não é preciso: abre no navegador em jogatana.com'], ['Telemóveis', 'Android e iPhone'], ['Língua', 'Português de Portugal'], ['Idade', '13 anos ou mais'], ['Conta', 'É preciso criar conta'], ['Pessoas', 'De 2 a 20, conforme o jogo'], ['Como jogar', 'Num só telemóvel ou cada um no seu, numa sala com código']];
+const FACTOS = [['O que é', 'Jogos para jogar com amigos no telemóvel'], ['Preço', 'Grátis para jogar, com packs pagos opcionais'], ['Instalação', 'Não é preciso: abre no navegador em jogatana.com'], ['Telemóveis', 'Android e iPhone'], ['Línguas', 'Português, inglês e espanhol'], ['Idade', '13 anos ou mais'], ['Conta', 'É preciso criar conta'], ['Pessoas', 'De 2 a 20, conforme o jogo'], ['Como jogar', 'Num só telemóvel ou cada um no seu, numa sala com código']];
 const RESUMO_SOBRE = 'A Jogatana é um site português com jogos para jogar com amigos no telemóvel: Farsante (o impostor), Na Testa, Eu Nunca, Quem É Mais Provável, Adivinha o Número e Stop.';
 const SOBRE_FAQ = [['A Jogatana é grátis?', 'Sim. Há conteúdo grátis em todos os jogos e packs pagos opcionais.'], ['É preciso instalar uma aplicação?', 'Não. Abre no navegador e pode juntar-se ao ecrã principal.'], ['Dá para jogar à distância?', 'Sim, cada um no seu telemóvel, numa sala com código.']];
 const paginaSobre = () => simples('O que é a Jogatana', `<p>${esc(RESUMO_SOBRE)}</p>${lista(FACTOS.map(([a, b]) => `${a}: ${b}`))}
@@ -204,7 +205,7 @@ async function capas(chave) {
 }
 
 export async function gerar(saida, chave, hoje = new Date().toISOString().slice(0, 10)) {
-  const escolhidas = await capas(chave);
+  const escolhidas = await capas(chave), capasSite = {};
   for (const j of JOGOS) {
     mkdirSync(join(saida, 'jogos', j.url), { recursive: true });
     let capa = null;
@@ -213,6 +214,7 @@ export async function gerar(saida, chave, hoje = new Date().toISOString().slice(
       const r = await fetch(origem, { signal: AbortSignal.timeout(30000) }).catch(() => null);
       if (r?.ok) { capa = `capa.${origem.split('.').pop()}`; writeFileSync(join(saida, 'jogos', j.url, capa), Buffer.from(await r.arrayBuffer())); }
     }
+    capasSite[j.id] = capa;
     writeFileSync(join(saida, 'jogos', j.url, 'index.html'), pagina(j, capa));
   }
   writeFileSync(join(saida, 'jogos', 'index.html'), simples('Jogos para jogar com amigos', `${listaJogos()}<h2>Ideias para cada ocasião</h2><p>${IDEIAS.map((p) => `<a href="/ideias/${p.url}/">${esc(p.titulo)}</a>`).join('<br>')}</p>`, `<meta name="description" content="${RESUMO_LISTA}">
@@ -232,7 +234,13 @@ export async function gerar(saida, chave, hoje = new Date().toISOString().slice(
     mkdirSync(join(saida, url), { recursive: true });
     writeFileSync(join(saida, url, 'index.html'), paginaLegal(url, titulo, texto(quem)));
   }
+  const { grupos, alternativas, outrasLinguas } = await gerarLinguas({ saida, quem, JOGOS, SITE, ESTILO, capasSite, esc, lista, perguntas });
+  // as portuguesas passam a dizer onde estão as outras línguas
+  for (const g of grupos.values()) {
+    const f = join(saida, g.pt, 'index.html');
+    writeFileSync(f, readFileSync(f, 'utf8').replace('</head>', `${alternativas(g)}\n</head>`).replace('</main>', `${outrasLinguas(g, 'pt')}\n</main>`));
+  }
   writeFileSync(join(saida, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /testar3d.html\n\nSitemap: ${SITE}/sitemap.xml\n`);
-  const enderecos = ['/', '/o-que-e/', '/jogos/', ...JOGOS.map((j) => `/jogos/${j.url}/`), ...IDEIAS.map((p) => `/ideias/${p.url}/`), ...LEGAIS.map(([u]) => `/${u}/`)];
+  const enderecos = ['/', ...[...grupos.values()].flatMap((g) => [g.pt, g.en, g.es])];
   writeFileSync(join(saida, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${enderecos.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 }

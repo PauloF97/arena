@@ -1,6 +1,7 @@
 // Stop: uma letra, várias categorias, cada um escreve no seu telemóvel. As regras estão em
 // sala-jogos.js (servidor); aqui estão as categorias e os ecrãs.
 import { tocar } from './sons.js';
+import { lingua } from './i18n.js';
 
 export const STOP_CATS = { nome: 'Nome', animal: 'Animal', pais: 'País ou cidade', comida: 'Comida', objeto: 'Objeto', profissao: 'Profissão', cor: 'Cor', marca: 'Marca', filme: 'Filme ou série', desporto: 'Desporto', corpo: 'Parte do corpo', famoso: 'Famoso' };
 export const STOP_DEFEITO = ['nome', 'animal', 'pais', 'comida', 'objeto', 'profissao'];
@@ -47,7 +48,7 @@ export function criarStop({ $, esc, botao, enviar, sala, manda, cab, desenho, ac
     roda = setInterval(() => {
       const el = $('#st-roda');
       if (!el) return clearInterval(roda);
-      if (Date.now() < paraEm) { el.textContent = LETRAS[Math.floor(Math.random() * LETRAS.length)]; return; }
+      if (Date.now() < paraEm) { const abc = LETRAS_DE[lingua] ?? LETRAS; el.textContent = abc[Math.floor(Math.random() * abc.length)]; return; }
       clearInterval(roda);
       el.textContent = m.letra; el.classList.add('parou');
       $('#st-comeca').textContent = 'Prepara-te!';

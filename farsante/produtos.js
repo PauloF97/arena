@@ -36,7 +36,7 @@ export function criarProdutos({ armazem, gestao, pag, utilizador, eAdmin, mutar,
         encomendas: (c.dados?.encomendas ?? []).map(({ nome, valor, quando, estado }) => ({ nome, valor, quando, estado })).reverse(),
       };
     },
-    async encomendar({ sessao, produto, aceito }) {
+    async encomendar({ sessao, produto, aceito, lingua }) {
       const { r, c, cfg } = await quem(sessao);
       if (r) return r;
       const f = fisicaDe(cfg), p = f.produtos.find((x) => x.id === produto && x.ativo);
@@ -45,7 +45,7 @@ export function criarProdutos({ armazem, gestao, pag, utilizador, eAdmin, mutar,
       if (aceito !== true) return erro('Confirma que aceitas as condições de compra.');
       if (await demais('compra|' + c.id, 10, 60 * 60_000)) return erro('Muitas tentativas. Espera um pouco.');
       gestao.contar('checkout');
-      return { url: await pag.criarEncomenda(c.id, p, f.portes) };
+      return { url: await pag.criarEncomenda(c.id, p, f.portes, undefined, lingua) };
     },
     async resgatar({ sessao, codigo }, ip) {
       const { r, c } = await quem(sessao);

@@ -4,6 +4,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { Buffer } from 'node:buffer';
 import { env as ambiente } from './ambiente.js';
+import { tradutorServidor } from './lingua-servidor.js';
 
 export const vendedor = (env = ambiente) => ({ nome: env.JOGATANA_VENDEDOR ?? '', contacto: env.JOGATANA_CONTACTO ?? '' });
 export const ligados = (env = ambiente) => !!((env.JOGATANA_STRIPE_KEY || env.STRIPE_SECRET_KEY) && (env.JOGATANA_STRIPE_WEBHOOK || env.STRIPE_WEBHOOK_SECRET) && env.JOGATANA_VENDEDOR && env.JOGATANA_CONTACTO);
@@ -21,25 +22,28 @@ async function stripe(caminho, campos, env) {
 }
 
 // p: o pack com o nome e o preço atuais
-export async function criarCompra(contaId, p, env = ambiente) {
+export async function criarCompra(contaId, p, env = ambiente, lingua = 'pt') {
+  // a página de pagamento da Stripe abre na língua de quem compra
+  const t = tradutorServidor(lingua), locale = ['en', 'es'].includes(lingua) ? lingua : 'pt';
   const s = await stripe('/checkout/sessions', {
-    mode: 'payment', client_reference_id: contaId, 'payment_intent_data[statement_descriptor_suffix]': 'JOGATANA', 'metadata[app]': 'jogatana', 'metadata[pack]': p.id,
+    mode: 'payment', locale, client_reference_id: contaId, 'payment_intent_data[statement_descriptor_suffix]': 'JOGATANA', 'metadata[app]': 'jogatana', 'metadata[pack]': p.id,
     'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(p.preco),
-    'line_items[0][price_data][product_data][name]': `Jogatana · ${p.nome}`,
+    'line_items[0][price_data][product_data][name]': `Jogatana · ${t(p.nome)}`,
     success_url: `${base(env)}/?compra={CHECKOUT_SESSION_ID}`, cancel_url: `${base(env)}/?compra=cancelada`,
-    'custom_text[submit][message]': 'Ao pagar pedes a entrega imediata do conteúdo digital e perdes o direito de livre resolução de 14 dias.',
+    'custom_text[submit][message]': t('Ao pagar pedes a entrega imediata do conteúdo digital e perdes o direito de livre resolução de 14 dias.'),
   }, env);
   return s.url;
 }
 
 // produto físico: a Stripe pede a morada, que só lá fica
-export async function criarEncomenda(contaId, p, portes, env = ambiente) {
+export async function criarEncomenda(contaId, p, portes, env = ambiente, lingua = 'pt') {
+  const t = tradutorServidor(lingua), locale = ['en', 'es'].includes(lingua) ? lingua : 'pt';
   const s = await stripe('/checkout/sessions', {
-    mode: 'payment', client_reference_id: contaId, 'payment_intent_data[statement_descriptor_suffix]': 'JOGATANA', 'metadata[app]': 'jogatana', 'metadata[produto]': p.id, 'metadata[nome]': p.nome,
+    mode: 'payment', locale, client_reference_id: contaId, 'payment_intent_data[statement_descriptor_suffix]': 'JOGATANA', 'metadata[app]': 'jogatana', 'metadata[produto]': p.id, 'metadata[nome]': p.nome,
     'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(p.preco),
-    'line_items[0][price_data][product_data][name]': `Jogatana · ${p.nome}`,
+    'line_items[0][price_data][product_data][name]': `Jogatana · ${t(p.nome)}`,
     'shipping_address_collection[allowed_countries][0]': 'PT', 'shipping_options[0][shipping_rate_data][type]': 'fixed_amount',
-    'shipping_options[0][shipping_rate_data][display_name]': 'Portes (Portugal)', 'shipping_options[0][shipping_rate_data][fixed_amount][amount]': String(portes),
+    'shipping_options[0][shipping_rate_data][display_name]': t('Portes (Portugal)'), 'shipping_options[0][shipping_rate_data][fixed_amount][amount]': String(portes),
     'shipping_options[0][shipping_rate_data][fixed_amount][currency]': 'eur',
     success_url: `${base(env)}/?compra={CHECKOUT_SESSION_ID}`, cancel_url: `${base(env)}/?compra=cancelada`,
   }, env);

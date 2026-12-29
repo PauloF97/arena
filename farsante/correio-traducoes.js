@@ -43,6 +43,9 @@ const T = [
   ['Produto', 'Product', 'Producto'],
   ['Total com portes', 'Total with shipping', 'Total con envío'],
   ['Tens 14 dias, a contar de quando a recebes, para desistir da compra. Para qualquer assunto, responde a este email.', 'You have 14 days from receiving it to cancel the purchase. For anything, reply to this email.', 'Tienes 14 días desde que lo recibes para desistir de la compra. Para cualquier cosa, responde a este correo.'],
+  // página de pagamento
+  ['Ao pagar pedes a entrega imediata do conteúdo digital e perdes o direito de livre resolução de 14 dias.', 'By paying you ask for immediate delivery of the digital content and lose the 14-day right of withdrawal.', 'Al pagar pides la entrega inmediata del contenido digital y pierdes el derecho de desistimiento de 14 días.'],
+  ['Portes (Portugal)', 'Shipping (Portugal)', 'Envío (Portugal)'],
   // notificações no telemóvel
   ['Proposta de troca', 'Trade offer', 'Propuesta de intercambio'],
   ['{0} quer trocar contigo.', '{0} wants to trade with you.', '{0} quiere intercambiar contigo.'],

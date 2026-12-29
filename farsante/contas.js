@@ -534,7 +534,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (!Object.hasOwn(administracao, acao)) return erro('Não existe.');
       return administracao[acao](dados, c);
     },
-    async checkout({ sessao, pack, aceito }, ip) {
+    async checkout({ sessao, pack, aceito, lingua }, ip) {
       const c = await utilizador(sessao);
       if (!c) return erro('Volta a entrar na tua conta.');
       const cfg = await gestao.ler();
@@ -546,7 +546,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (q.itens.every((i) => d.inv.includes(i)) && q.cats.every((i) => d.cats.includes(i))) return erro('Já tens este pack.');
       if (await demais('compra|' + c.id, 10, 60 * 60_000)) return MUITAS;
       gestao.contar('checkout');
-      return { url: await pag.criarCompra(c.id, { ...escolhido, preco: precoPara(escolhido, d.tudo) }) };
+      return { url: await pag.criarCompra(c.id, { ...escolhido, preco: precoPara(escolhido, d.tudo) }, undefined, lingua) };
     },
     async confirmar({ sessao, compra }) {
       const c = await utilizador(sessao);

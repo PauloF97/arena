@@ -16,7 +16,7 @@ const topo = () => (temLogo
 function montar({ assunto, titulo, nome, partes, botao = 'Abrir a Jogatana', vendedor, lingua = 'pt' }) {
   const t = tradutorServidor(lingua);
   [assunto, titulo, botao] = [assunto, titulo, botao].map((x) => t(x));
-  partes = partes.map((x) => (x.p ? { p: t(x.p) } : x.nota ? { nota: t(x.nota) } : x.linhas ? { linhas: x.linhas.map(([a, b]) => [t(a), b]) } : x));
+  partes = partes.map((x) => (x.p ? { p: t(x.p) } : x.nota ? { nota: t(x.nota) } : x.linhas ? { linhas: x.linhas.map(([a, b]) => [t(a), t(b)]) } : x));
   const ola = t(`Olá ${nome},`), lema = t('Jogos para jogar com amigos');
   const corpo = partes.map((x) => {
     if (x.codigo) return `<div style="margin:20px 0;padding:18px;background:#fff4d1;border:2px dashed #ffc21c;border-radius:18px;text-align:center;font-size:40px;font-weight:700;letter-spacing:10px;color:#241b3a">${esc(x.codigo)}</div>`;
