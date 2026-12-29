@@ -9,7 +9,7 @@ import { dirname } from 'node:path';
 import * as eco from './economia.js';
 import * as pag from './pagamentos.js';
 import * as correio from './correio.js';
-import { PACKS, ITEM, conteudoDoPack, precoPara, MAX_FAVORITOS } from './public/catalogo.js';
+import { PACKS, ITEM, conteudoDoPack, precoPara, MAX_FAVORITOS, AJUDAS_PACKS } from './public/catalogo.js';
 import * as mercado from './mercado.js';
 import { criarAmigos } from './amigos.js';
 import { criarNotificacoes } from './notificacoes.js';
@@ -20,7 +20,7 @@ import { criarAdministracao } from './administracao.js';
 import { criarErros } from './erros.js';
 import { criarSugestoes } from './sugestoes.js';
 import { criarProdutos } from './produtos.js';
-import { criarCarrinha } from './carrinha.js';
+import { criarCarrinha, podeJogar } from './carrinha.js';
 import { anotar, JOGOS as COM_REGISTO } from './atividade.js';
 import { idade } from './idade.js';
 import { criarModeracao, temPalavrao, haBloqueio } from './moderacao.js';
@@ -299,7 +299,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     const m = await mutar(p.conta, (d) => eco.entregarPack(d, p));
     if (m?.r) {
       gestao.contar('compra'); gestao.contar('receita', p.valor);
-      const pack = gestao.packs(await gestao.ler()).find((x) => x.id === p.pack);
+      const pack = gestao.packs(await gestao.ler()).find((x) => x.id === p.pack) ?? AJUDAS_PACKS.find((x) => x.id === p.pack);
       mandar(m.c.email, modelos.compra, { nome: m.c.nome, lingua: m.c.dados?.lingua, pack: pack?.nome ?? p.pack, valor: p.valor, referencia: String(p.sessao).slice(-12), quando: new Date().toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon' }) });
     }
     return m;
@@ -552,6 +552,15 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (!c) return erro('Volta a entrar na tua conta.');
       const cfg = await gestao.ler();
       if (!pag.ligados() || !cfg.loja) return erro('A loja está fechada.');
+      const ajudas = AJUDAS_PACKS.find((x) => x.id === pack);
+      if (ajudas) {
+        // só quem pode jogar a Carrinha Cheia as pode comprar
+        if (!podeJogar(cfg, c, eAdmin(c))) return erro('Esse pack não está à venda.');
+        if (aceito !== true) return erro('Confirma que aceitas as condições de compra.');
+        if (await demais('compra|' + c.id, 10, 60 * 60_000)) return MUITAS;
+        gestao.contar('checkout');
+        return { url: await pag.criarCompra(c.id, { ...ajudas, volta: 'carrinha/' }, undefined, lingua) };
+      }
       const escolhido = gestao.packs(cfg).find((x) => x.id === pack && x.ativo);
       if (!escolhido) return erro('Esse pack não está à venda.');
       if (aceito !== true) return erro('Confirma que aceitas as condições de compra.');

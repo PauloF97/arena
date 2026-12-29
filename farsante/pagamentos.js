@@ -29,7 +29,7 @@ export async function criarCompra(contaId, p, env = ambiente, lingua = 'pt') {
     mode: 'payment', locale, client_reference_id: contaId, 'payment_intent_data[statement_descriptor_suffix]': 'JOGATANA', 'metadata[app]': 'jogatana', 'metadata[pack]': p.id,
     'line_items[0][quantity]': '1', 'line_items[0][price_data][currency]': 'eur', 'line_items[0][price_data][unit_amount]': String(p.preco),
     'line_items[0][price_data][product_data][name]': `Jogatana · ${t(p.nome)}`,
-    success_url: `${base(env)}/?compra={CHECKOUT_SESSION_ID}`, cancel_url: `${base(env)}/?compra=cancelada`,
+    success_url: `${base(env)}/${p.volta ?? ''}?compra={CHECKOUT_SESSION_ID}`, cancel_url: `${base(env)}/${p.volta ?? ''}?compra=cancelada`,
     'custom_text[submit][message]': t('Ao pagar pedes a entrega imediata do conteúdo digital e perdes o direito de livre resolução de 14 dias.'),
   }, env);
   return s.url;

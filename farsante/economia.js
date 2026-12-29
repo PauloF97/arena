@@ -1,6 +1,6 @@
 // Regras de moedas, caixas, missões e compras. Funções puras sobre os "dados" de uma conta.
 import { randomInt } from 'node:crypto';
-import { ITENS, ITEM, TIPOS, CAIXAS, VENDA, MISSOES, CATS_PREMIUM, COLECOES, conteudoDoPack } from './public/catalogo.js';
+import { ITENS, ITEM, TIPOS, CAIXAS, VENDA, MISSOES, CATS_PREMIUM, COLECOES, conteudoDoPack, AJUDAS_PACKS, AJUDA_TIPOS } from './public/catalogo.js';
 
 export const PONTOS_CAIXA = 6;       // ronda = 1 ponto, vitória = 2
 export const RONDAS_DIA = 20;        // rondas por dia que contam para as caixas
@@ -141,8 +141,13 @@ export function retirarPack(d, { sessao, pack }, agora = Date.now()) {
   let compra = d.compras.find((x) => x.sessao === sessao);
   if (compra?.devolvida !== undefined) return null;
   if (!compra) d.compras.push(compra = { sessao, pack, valor: 0, quando: agora });
-  const valor = compra.valor, c = conteudoDoPack(compra.pack);
+  const valor = compra.valor, c = conteudoDoPack(compra.pack), ajudas = AJUDAS_PACKS.find((x) => x.id === compra.pack);
   compra.devolvida = valor; compra.valor = 0;
+  if (ajudas) {
+    // só se tira o que chegou a ser entregue
+    if (compra.entregue) for (const k of AJUDA_TIPOS) d.compradas[k] = Math.max(0, (d.compradas?.[k] ?? 0) - ajudas.n);
+    return { valor };
+  }
   const ficam = d.compras.filter((x) => x.devolvida === undefined).map((x) => conteudoDoPack(x.pack)).filter(Boolean);
   for (const id of c?.itens ?? []) {
     if (ficam.some((o) => o.itens.includes(id)) || d.resgatados?.includes(id)) continue;
@@ -171,8 +176,16 @@ export function retirarPack(d, { sessao, pack }, agora = Date.now()) {
 // pagamento confirmado pela Stripe; a mesma sessão só conta uma vez
 export function entregarPack(d, { sessao, pack, valor }, agora = Date.now()) {
   estado(d, agora);
+  if (d.compras.some((x) => x.sessao === sessao)) return false;
+  const ajudas = AJUDAS_PACKS.find((x) => x.id === pack);
+  if (ajudas) {
+    d.compras.push({ sessao, pack, valor, quando: agora, entregue: true });
+    d.compradas ??= {};
+    for (const k of AJUDA_TIPOS) d.compradas[k] = (d.compradas[k] ?? 0) + ajudas.n;
+    return true;
+  }
   const c = conteudoDoPack(pack);
-  if (!c || d.compras.some((x) => x.sessao === sessao)) return false;
+  if (!c) return false;
   d.compras.push({ sessao, pack, valor, quando: agora });
   for (const id of c.itens) fixar(d, id);
   for (const id of c.cats) if (!d.cats.includes(id)) d.cats.push(id);

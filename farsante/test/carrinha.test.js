@@ -54,3 +54,55 @@ test('o progresso junta-se sem perder níveis e a classificação é só entre a
   assert.ok(!('email' in lista[0]));
   assert.equal((await carrinha(chefe)).prog.max, 2, 'o progresso ficou guardado na conta');
 });
+
+test('ajudas compradas: entram uma vez, gastam-se no servidor e saem com o reembolso', async () => {
+  const eco = await import('../economia.js');
+  const d = {};
+  const compra = { sessao: 'cs_teste_1', pack: 'ajudas-5', valor: 199 };
+  assert.ok(eco.entregarPack(d, compra));
+  assert.ok(!eco.entregarPack(d, compra), 'a mesma sessão só conta uma vez');
+  assert.deepEqual(d.compradas, { desfazer: 5, ordenar: 5, heli: 5 });
+  assert.deepEqual(eco.retirarPack(d, compra), { valor: 199 });
+  assert.deepEqual(d.compradas, { desfazer: 0, ordenar: 0, heli: 0 });
+  assert.equal(eco.retirarPack(d, compra), null);
+  const e = {};
+  eco.retirarPack(e, compra);
+  assert.ok(!eco.entregarPack(e, compra) && !e.compradas?.heli, 'reembolso antes da entrega: não entrega');
+
+  const { armazem, chefe, ids, carrinha } = await montar();
+  let r = await carrinha(chefe, { usadas: { heli: 2 }, compradas: { heli: 99 } });
+  assert.equal(r.saldo.usadas.heli, 2);
+  assert.equal(r.saldo.compradas.heli, 0, 'o telemóvel não dá ajudas a si próprio');
+  r = await carrinha(chefe, { usadas: { heli: 1 } });
+  assert.equal(r.saldo.usadas.heli, 2, 'o gasto não volta atrás');
+  assert.ok((await armazem.porId(ids.Chefe)).dados.usadas);
+});
+
+test('comprar ajudas: a Stripe recebe o preço certo e o aviso assinado entrega-as uma vez', async () => {
+  const { createHmac } = await import('node:crypto');
+  const chaves = { JOGATANA_STRIPE_KEY: 'sk_teste', JOGATANA_STRIPE_WEBHOOK: 'whsec_teste', JOGATANA_VENDEDOR: 'V', JOGATANA_CONTACTO: 'v@exemplo.pt' };
+  Object.assign(process.env, chaves);
+  const original = globalThis.fetch;
+  let enviado;
+  globalThis.fetch = async (_url, o) => { enviado = new URLSearchParams(o.body); return new Response(JSON.stringify({ url: 'https://checkout.stripe.test/x' })); };
+  try {
+    const { armazem, contas, chefe, rui, ids, carrinha } = await montar();
+    const comprar = (sessao, pack = 'ajudas-15', aceito = true) => contas.executar('checkout', { sessao, pack, aceito, lingua: 'pt' }, '1');
+    assert.ok((await comprar(rui)).erro, 'quem não pode jogar não compra');
+    assert.ok((await comprar(chefe, 'ajudas-15', false)).erro, 'tem de aceitar as condições');
+    assert.ok((await comprar(chefe)).url);
+    assert.equal(enviado.get('line_items[0][price_data][unit_amount]'), '449');
+    assert.match(enviado.get('success_url'), /\/carrinha\/\?compra=\{CHECKOUT_SESSION_ID\}$/);
+    const corpo = JSON.stringify({ type: 'checkout.session.completed', data: { object: { id: 'cs_teste_abcdefgh', mode: 'payment', payment_status: 'paid', client_reference_id: ids.Chefe, amount_total: 449, metadata: { app: 'jogatana', pack: 'ajudas-15' } } } });
+    const t = Math.floor(Date.now() / 1000), assinatura = `t=${t},v1=${createHmac('sha256', 'whsec_teste').update(`${t}.${corpo}`).digest('hex')}`;
+    assert.equal(await contas.aviso(corpo, assinatura), 200);
+    assert.equal(await contas.aviso(corpo, assinatura), 200);
+    const r = await carrinha(chefe);
+    assert.deepEqual(r.saldo.compradas, { desfazer: 15, ordenar: 15, heli: 15 });
+    assert.deepEqual(r.venda.packs.map((p) => p.preco), [199, 449]);
+    assert.ok((await armazem.porId(ids.Chefe)).dados.compras.length === 1);
+  } finally {
+    globalThis.fetch = original;
+    for (const k of Object.keys(chaves)) delete process.env[k];
+  }
+});

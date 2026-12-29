@@ -113,3 +113,10 @@ export const MISSOES = [
   { id: 'ganhar1', nome: 'Ganha uma ronda', meta: 1, conta: 'vitorias', moedas: 10 },
   { id: 'caixa1', nome: 'Abre uma caixa', meta: 1, conta: 'caixas', moedas: 5 },
 ];
+
+// Ajudas da Carrinha Cheia à venda (preço em cêntimos). Sem sorte: recebe-se exatamente isto.
+export const AJUDAS_PACKS = [
+  { id: 'ajudas-5', nome: 'Pack de ajudas pequeno', n: 5, preco: 199 },
+  { id: 'ajudas-15', nome: 'Pack de ajudas grande', n: 15, preco: 449 },
+];
+export const AJUDA_TIPOS = ['desfazer', 'ordenar', 'heli'];

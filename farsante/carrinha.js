@@ -1,8 +1,11 @@
 // Carrinha Cheia (puzzle para uma pessoa): quem o pode jogar, o progresso guardado na conta
 // e a classificação entre amigos. Não dá moedas nem prémios, por isso fazer batota não rende nada.
+// As ajudas compradas ficam contadas aqui: o telemóvel só pode dizer quantas gastou.
 import { codigoDe } from './mercado.js';
 import { haBloqueio } from './moderacao.js';
 import { anotar } from './atividade.js';
+import * as pag from './pagamentos.js';
+import { AJUDAS_PACKS, AJUDA_TIPOS } from './public/catalogo.js';
 
 export const MODOS = ['off', 'admin', 'alguns', 'todos'];
 const MAX_NIVEL = 1000;
@@ -34,6 +37,7 @@ export function juntar(a, b) {
   const e = Array.from({ length: Math.max(x.e.length, y.e.length) }, (_, i) => Math.max(+(x.e[i] ?? 0), +(y.e[i] ?? 0))).join('');
   return { ...novo, e, max: Math.max(x.max, y.max), diario: y.diario.dia >= x.diario.dia ? y.diario : x.diario, vistos: [...new Set([...x.vistos, ...y.vistos])] };
 }
+const porTipo = (o) => Object.fromEntries(AJUDA_TIPOS.map((k) => [k, int(o?.[k], 0, 100_000, 0)]));
 const estrelas = (e = '') => [...e].reduce((t, n) => t + +n, 0);
 
 export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, demais }) {
@@ -46,16 +50,26 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
     })).sort((a, b) => b.nivel - a.nivel || b.estrelas - a.estrelas || a.nome.localeCompare(b.nome, 'pt'));
   }
   return {
-    async carrinha({ sessao, prog, ganhou, abriu }) {
+    async carrinha({ sessao, prog, ganhou, abriu, usadas }) {
       const c = await utilizador(sessao);
       if (!c) return { erro: 'Volta a entrar na tua conta.' };
-      if (!podeJogar(await gestao.ler(), c, eAdmin(c))) return { erro: 'Ainda não está disponível.', fechado: true };
+      const cfg = await gestao.ler();
+      if (!podeJogar(cfg, c, eAdmin(c))) return { erro: 'Ainda não está disponível.', fechado: true };
       if (await demais('carr|' + c.id, 400, 60 * 60_000)) return { erro: 'Muitas tentativas. Espera um pouco.' };
       let eu = c;
       if (prog && typeof prog === 'object') eu = (await mutar(c.id, (d) => (d.carrinha = juntar(d.carrinha, prog)))).c;
+      // o total gasto só pode subir, por isso repetir um pedido não gasta duas vezes
+      if (usadas && typeof usadas === 'object') {
+        const u = porTipo(usadas);
+        eu = (await mutar(c.id, (d) => (d.usadas = Object.fromEntries(AJUDA_TIPOS.map((k) => [k, Math.max(u[k], d.usadas?.[k] ?? 0)]))))).c;
+      }
       if (ganhou === true) gestao.contar('ronda_carrinha');
       if (abriu === true || ganhou === true) await mutar(c.id, (d) => anotar(d, 'carrinha', ganhou === true ? 'acabou' : 'abriu'));
-      return { prog: eu.dados?.carrinha ?? null, classificacao: await classificacao(eu) };
+      return {
+        prog: eu.dados?.carrinha ?? null, classificacao: await classificacao(eu),
+        saldo: { compradas: porTipo(eu.dados?.compradas), usadas: porTipo(eu.dados?.usadas) },
+        venda: pag.ligados() && cfg.loja ? { packs: AJUDAS_PACKS, vendedor: pag.vendedor() } : null,
+      };
     },
   };
 }

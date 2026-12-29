@@ -1,18 +1,20 @@
 // Liga a Carrinha Cheia à conta da Jogatana: confirma quem pode jogar, traz e guarda o progresso.
 import { API, CABECALHOS } from '../config.js';
 import { semSom, mudarSom } from '../sons.js';
-import { iniciar } from '../i18n.js';
+import { iniciar, lingua } from '../i18n.js';
+import { NA_LOJA } from '../lojas.js';
 
 await iniciar().catch(() => {});
 
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const escrever = (k, v) => { try { localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* sem espaço */ } };
-const sessao = ler('sessao'), quem = ler('conta')?.codigo ?? 'eu', CHAVE = `carrinha.${quem}`;
+const sessao = ler('sessao'), quem = ler('conta')?.codigo ?? 'eu', CHAVE = `carrinha.${quem}`, SALDO = `${CHAVE}.saldo`;
+const TIPOS = ['desfazer', 'ordenar', 'heli'];
 const AJUDAS = { desfazer: 3, ordenar: 3, heli: 3 };
 
-async function api(corpo, extra) {
+async function api(corpo, extra, op = 'carrinha') {
   try {
-    const r = await fetch(`${API}/carrinha`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: JSON.stringify({ sessao, ...corpo }), ...extra });
+    const r = await fetch(`${API}/${op}`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: JSON.stringify({ sessao, ...corpo }), ...extra });
     return await r.json();
   } catch { return null; }
 }
@@ -36,20 +38,38 @@ function daConta(d, p) {
 
 let dados = { max: 1, nivel: 1, estrelas: {}, tempos: {}, ajudas: { ...AJUDAS }, diario: { dia: 0, serie: 0 }, feitios: [0, 1], vistos: {}, t: 0, ...ler(CHAVE) };
 let porEnviar = null, vitoria = false, relogio = 0;
+// ajudas compradas: o que se comprou vem do servidor, o que se gastou junta-se aqui e lá
+let saldo = { compradas: {}, usadas: {}, ...ler(SALDO) }, venda = null, recado = '';
+function receber(r) {
+  if (!r?.saldo) return;
+  saldo = { compradas: r.saldo.compradas, usadas: Object.fromEntries(TIPOS.map((k) => [k, Math.max(r.saldo.usadas[k] ?? 0, saldo.usadas[k] ?? 0)])) };
+  escrever(SALDO, saldo);
+  venda = NA_LOJA ? null : r.venda;
+}
 async function enviar(extra) {
   clearTimeout(relogio);
   if (!porEnviar) return null;
   const prog = porEnviar, ganhou = vitoria;
   porEnviar = null; vitoria = false;
-  const r = await api({ prog, ganhou }, extra);
+  const r = await api({ prog, ganhou, usadas: saldo.usadas }, extra);
   if (!r) { porEnviar ??= prog; vitoria ||= ganhou; }
+  receber(r);
   return r;
 }
 function fora(para) { location.replace(new URL(para, new URL('../', location.href))); }
 
 async function arrancar() {
   if (!sessao) return fora('./?jogo=carrinha');
-  const r = await api({ prog: paraConta(dados), abriu: true });
+  const compra = new URLSearchParams(location.search).get('compra');
+  if (compra) {
+    history.replaceState(null, '', location.pathname);
+    if (compra === 'cancelada') recado = 'Compra cancelada.';
+    else {
+      const c = await api({ compra }, undefined, 'confirmar');
+      recado = c && !c.erro ? 'Obrigado! As ajudas já são tuas.' : 'O pagamento ainda não está confirmado. Volta a abrir o jogo daqui a pouco.';
+    }
+  }
+  const r = await api({ prog: paraConta(dados), abriu: true, usadas: saldo.usadas });
   if (r?.erro) {
     // fechado pelo administrador, ou a sessão acabou: volta à página principal
     escrever('carrinha-ok', null);
@@ -62,8 +82,22 @@ async function arrancar() {
     return;
   }
   if (r) { escrever('carrinha-ok', quem); dados = daConta(dados, r.prog); escrever(CHAVE, dados); }
+  receber(r);
   window.CARRINHA = {
-    dados, mudo: semSom(), mudarSom,
+    dados, mudo: semSom(), mudarSom, recado, lingua,
+    loja: () => venda,
+    pagas: (q) => Math.max(0, (saldo.compradas[q] ?? 0) - (saldo.usadas[q] ?? 0)),
+    usar(q) {
+      saldo.usadas[q] = (saldo.usadas[q] ?? 0) + 1; escrever(SALDO, saldo);
+      porEnviar ??= paraConta(ler(CHAVE) ?? dados);
+      clearTimeout(relogio); relogio = setTimeout(enviar, 1500);
+    },
+    async comprar(pack) {
+      await enviar();
+      const c = await api({ pack, aceito: true, lingua }, undefined, 'checkout');
+      if (c?.url) location.href = c.url;
+      return c?.erro ?? (c ? '' : 'Sem ligação à internet.');
+    },
     guardar(d, ganhou) {
       escrever(CHAVE, d);
       porEnviar = paraConta(d); vitoria ||= ganhou;
