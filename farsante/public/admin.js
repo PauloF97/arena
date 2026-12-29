@@ -343,7 +343,13 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     const cartao = (k, nome, origem, emoji) => carta(k, nome, capas[k] || origem ? img(capas[k] ?? origem, 'am-larga') : `<span class="am-emoji">${esc(emoji ?? '—')}</span>`);
     const modos = { classico: 'Clássico', desenho: 'Desenho', perguntas: 'Perguntas' };
     const cats = [...CATEGORIAS, ...CATS_PREMIUM.filter((p) => !CATEGORIAS.some((c) => c.id === p.id))];
-    return grupo('Logótipo', 'Ao largo, com fundo transparente.', cartao('logo', 'Logótipo', 'img/logo.webp'))
+    // imagens com palavras escritas: cada língua pode ter a sua
+    const comTexto = [['farsante', 'Impostor'], ['testa', 'Na Testa'], ['nunca', 'Eu Nunca'], ['provavel', 'Quem é mais provável'], ['numero', 'Adivinha o Número'], ['stop', 'Stop'], ['noite', 'Noite de Jogos'], ['carrinha', 'Carrinha Cheia'],
+      ...Object.entries(CAIXAS).map(([id, c]) => [`caixa-${id}`, `Caixa ${c.nome}`])];
+    const outrasComFoto = Object.keys(capas).filter((k) => !k.includes('@') && !k.startsWith('som-') && !comTexto.some(([id]) => id === k)).map((k) => [k, k]);
+    const linguas = [...comTexto, ...outrasComFoto].map(([k, n]) => ['en', 'es'].map((l) => cartao(`${k}@${l}`, `${n} · ${l === 'en' ? 'Inglês' : 'Espanhol'}`, capas[k] ?? null, l.toUpperCase())).join('')).join('');
+    return grupo('Capas em inglês e espanhol', 'Para as imagens com palavras. Enquanto não trocares, aparece a portuguesa.', linguas)
+      + grupo('Logótipo', 'Ao largo, com fundo transparente.', cartao('logo', 'Logótipo', 'img/logo.webp'))
       + grupo('Introdução do Farsante', 'Os três primeiros ecrãs.', [1, 2, 3].map((n) => cartao(`intro-${n}`, `Introdução ${n}`, `img/intro${n}.webp`)).join(''))
       + grupo('Modos do Farsante', 'Com fundo transparente.', Object.entries(modos).map(([id, n]) => cartao(`modo-${id}`, n, `img/modo-${id}.webp`)).join(''))
       + grupo('Categorias', 'Com fundo transparente.', cats.map((c) => cartao(`cat-${c.id}`, c.nome, IMG.categorias[c.id], '🖼️')).join(''))
@@ -423,7 +429,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       if (!ficheiro) return;
       aviso(campo.dataset.capa.startsWith('som-') ? 'A enviar o som…' : 'A enviar a foto…');
       let imagem;
-      const ajustar = AJUSTES[campo.dataset.capa.split('-')[0]] ?? ajustarFoto;
+      const ajustar = AJUSTES[campo.dataset.capa.split('@')[0].split('-')[0]] ?? ajustarFoto;
       try { imagem = await ajustar(ficheiro); }
       catch (e) { return aviso({ grande: 'Esse ficheiro passa dos 300 KB. Corta-o para poucos segundos.', fundo: 'Essa imagem tem fundo. Pede ao ChatGPT fundo transparente (PNG).', meio: 'O meio da moldura tem de ser transparente.' }[e.message] ?? 'Não consegui abrir essa foto.'); }
       await mandarCapa(campo.dataset.capa, imagem);

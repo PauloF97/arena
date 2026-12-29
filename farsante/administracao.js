@@ -238,9 +238,11 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
     // capa de um jogo, imagem de uma caixa ou boneco; sem imagem volta à de origem
     async capa({ jogo, imagem }) {
       const deBaralho = async () => gestao.baralhos(await gestao.ler()).some((b) => `baralho-${b.id}` === jogo);
+      // «farsante@en» é a mesma imagem, mas só para quem usa a aplicação em inglês
+      const [, base = '', lingua] = String(jogo).match(/^(.*?)(?:@(en|es))?$/) ?? [];
       const som = IDS_SONS.includes(jogo);
       const deProduto = async () => fisicaDe(await gestao.ler()).produtos.some((p) => `produto-${p.id}` === jogo);
-      if (!som && !IDS_FOTOS.includes(jogo) && !(await deBaralho()) && !(await deProduto())) return erro('Isso não existe.');
+      if (!som && !IDS_FOTOS.includes(lingua ? base : jogo) && !(await deBaralho()) && !(await deProduto())) return erro('Isso não existe.');
       const foto = imagem ? (som ? lerSom : lerFoto)(imagem) : null;
       if (imagem && !foto) return erro(som ? 'Esse som não serve. Usa MP3, M4A, OGG ou WAV até 300 KB.' : 'Essa foto não serve. Tenta outra.');
       const nova = foto ? await armazem.capaGravar(`${jogo}-${Date.now()}.${foto.ext}`, foto.bytes, foto.tipo) : null;

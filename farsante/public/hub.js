@@ -36,7 +36,9 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     const r = await api('loja');
     if (r.vendedor) { vendedor = r.vendedor; if (E.ecra === nomeEcra) ECRAS[nomeEcra](); }
   }
-  let cfg = ler('cfg') ?? { v: 0, jogos: {}, packs: {}, baralhos: [], escondidos: [], categorias: [], aviso: '' };
+  // numa língua que não o português, as imagens dessa língua passam à frente
+  const localizar = (c) => (lingua === 'pt' || !c.capas ? c : { ...c, capas: { ...c.capas, ...Object.fromEntries(Object.entries(c.capas).filter(([k]) => k.endsWith(`@${lingua}`)).map(([k, v]) => [k.split('@')[0], v])) } });
+  let cfg = localizar(ler('cfg') ?? { v: 0, jogos: {}, packs: {}, baralhos: [], escondidos: [], categorias: [], aviso: '' });
   let painel = null;
   const aplicarPacks = () => { PACKS.forEach((p) => Object.assign(p, cfg.packs?.[p.id])); aplicarProprios(cfg); };
   aplicarPacks();
@@ -91,7 +93,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (r.erro) return;
     estado.aplicar(r.manutencao);
     if (r.v === cfg.v) return;
-    cfg = r; guardar('cfg', cfg); aplicarPacks();
+    cfg = localizar(r); guardar('cfg', r); aplicarPacks();
     if (conta && ler('chave') !== chaveDe(conta)) carregarPalavras();
     refrescar();
     verCarrinha();
