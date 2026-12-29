@@ -1,0 +1,1190 @@
+0|seen {0} min ago|visto hace {0} min
+1|seen {0} h ago|visto hace {0} h
+2|seen {0} days ago|visto hace {0} días
+4|Friends|Amigos
+6|Turn on notifications|Activar notificaciones
+7|🔔 Notifications|🔔 Notificaciones
+8|Know right away when a friend invites you to play or offers a trade.|Entérate al momento cuando un amigo te invite a jugar o te proponga un intercambio.
+10|Share my link|Compartir mi enlace
+11|· you've brought {0}|· ya has traído a {0}
+13|Add|Añadir
+14|Report {4}|Denunciar {4}
+15|Accept|Aceptar
+16|No|No
+17|Requests|Solicitudes
+18|Loading…|Cargando…
+19|No friends here yet. Share your link or ask someone for their code.|Todavía no tienes amigos aquí. Comparte tu enlace o pide el código a alguien.
+20|⚙️ Privacy and notifications|⚙️ Privacidad y notificaciones
+21|Friend's code|Código del amigo
+22|🎁 Bring a friend|🎁 Trae a un amigo
+23|When they create an account through your link and play for the first time, you get a|Cuando cree una cuenta con tu enlace y juegue por primera vez, ganas una
+24|silver box|caja de plata
+25|and they get a bronze one. You become friends right away.|y tu amigo una de bronce. Quedáis como amigos al instante.
+26|Your code:|Tu código:
+27|Your friends{7}|Tus amigos{7}
+28|To invite them, create a room (in any game) and tap “Invite a friend”.|Para invitarlos, crea una sala (en cualquier juego) y toca «Invitar a un amigo».
+29|Sent ✓|Enviado ✓
+30|Invite|Invitar
+31|The invite shows up on their app's home screen for 15 minutes.|La invitación aparece en la pantalla principal de su app durante 15 minutos.
+32|No friends yet. Add them in your profile, under “Friends”, or share the room code.|Aún no tienes amigos. Añádelos en tu perfil, en «Amigos», o comparte el código de la sala.
+34|Close|Cerrar
+35|Invite a friend|Invitar a un amigo
+36|Nothing to trade with these filters.|No hay nada para intercambiar con estos filtros.
+37|Rest of the collection ({0})|Resto de la colección ({0})
+38|Up for trade ({0})|Para intercambiar ({0})
+39|Friend|Amigo
+40|· Level {0}|· Nivel {0}
+42|⇄ Offer a trade|⇄ Proponer un intercambio
+43|🔒 {0}'s inventory is private. You can still offer a trade.|🔒 {0} tiene el inventario privado. Aun así puedes proponer un intercambio.
+44|Showcase|Vitrina
+45|{1} of {2} items · tap an item to ask for it|{1} de {2} objetos · toca uno para pedirlo en un intercambio
+46|Remove friend|Dejar de ser amigos
+47|🚩 Report or block|🚩 Denunciar o bloquear
+50|Notifications on this phone|Notificaciones en este móvil
+51|On|Activadas
+53|Send a test one|Enviar una de prueba
+54|Off. Tap to turn on.|Desactivadas. Toca para activarlas.
+55|Notifications are blocked. Open your phone's settings (or the site settings in your browser) and allow them.|Las notificaciones están bloqueadas. Abre los ajustes del móvil (o del sitio en el navegador) y permítelas.
+56|On iPhone, first add Jogatana to your home screen (Share → “Add to Home Screen”) and open it from there.|En iPhone, primero añade Jogatana a la pantalla de inicio (Compartir → «Añadir a pantalla de inicio») y ábrela desde ahí.
+57|This browser can't receive notifications.|Este navegador no permite recibir notificaciones.
+58|Checking…|Comprobando…
+59|Privacy|Privacidad
+60|Visible inventory|Inventario visible
+61|Friends can see your items and your showcase.|Tus amigos ven tus objetos y tu vitrina.
+62|Show when I'm online|Mostrar cuando estoy en línea
+63|Friends can see if you're in the app.|Tus amigos ven si estás en la app.
+65|Trades from friends only|Intercambios solo de amigos
+66|People who only have your code can't offer you trades.|Quien solo tiene tu código no puede proponerte intercambios.
+67|Accept friend requests|Aceptar solicitudes de amistad
+68|When off, nobody can send you one.|Si está desactivado, nadie puede enviarte una.
+69|Game invites|Invitaciones para jugar
+70|When a friend invites you to a room.|Cuando un amigo te invita a una sala.
+71|Friend requests and new friends.|Solicitudes de amistad y nuevos amigos.
+72|Trades and market|Intercambios y mercado
+73|Offers, completed trades and sales.|Propuestas, intercambios hechos y ventas.
+74|Jogatana news and gifts|Avisos y regalos de Jogatana
+75|News and presents sent by the team.|Novedades y regalos enviados por el equipo.
+76|Who sees what|Quién ve qué
+77|Notifications|Notificaciones
+78|Blocked people|Personas bloqueadas
+79|Unblock|Desbloquear
+80|You haven't blocked anyone.|No has bloqueado a nadie.
+81|Decline|Rechazar
+82|invites you to room|te invita a la sala
+83|Join|Entrar
+85|Come play with me on Jogatana! Games to play with friends, on your phone:|¡Ven a jugar conmigo en Jogatana! Juegos para jugar con amigos, en el móvil:
+86|Link copied.|Enlace copiado.
+88|Sent. It should show up in a few seconds.|Enviada. Debería aparecer en unos segundos.
+89|The code has 8 letters and numbers.|El código tiene 8 letras y números.
+90|Remove {0} from your friends?|¿Dejar de ser amigo de {0}?
+91|You and {0} are now friends!|¡Tú y {0} ya sois amigos!
+92|Friend request sent to {0}.|Solicitud de amistad enviada a {0}.
+93|Player {0}|Jugador {0}
+94|Yes|Sí
+96|Leave the game? You'll lose this round.|¿Salir del juego? Se pierde la ronda.
+97|Back|Volver
+98|Fun|Diversión en
+99|anywhere!|¡cualquier sitio!
+100|Game night, road trip or a quiet dinner: Impostor breaks the ice and gets everyone laughing.|Noche de juegos, viaje en coche o una cena sin conversación: El Impostor rompe el hielo y hace reír a todos.
+101|Let's go!|¡Vamos!
+102|Who's the|Quién es el
+103|There's an impostor among you. The others know the word. Can you catch them before it's too late?|Hay un impostor entre vosotros. Los demás saben la palabra. ¿Podéis pillarlo antes de que sea tarde?
+104|Got it|Entendido
+105|Talk it through|Habla con maña
+106|Guess better|Adivina mejor
+107|Give clues about the secret word without saying it. Careful: the impostor is listening and trying to blend in.|Da pistas sobre la palabra secreta sin decirla. Cuidado: el impostor está escuchando e intenta disimular.
+108|Let's play!|¡A jugar!
+109|Remove|Quitar
+110|Name of player {3}|Nombre del jugador {3}
+111|Add player|Añadir jugador
+113|Continue|Continuar
+114|At least {4} players to start|Mínimo {4} jugadores para empezar
+115|Create a room|Crear una sala
+116|Be the host and invite friends|Sé el anfitrión e invita a tus amigos
+117|Join a room|Entrar en una sala
+118|Type a code or scan the QR|Escribe un código o escanea el QR
+119|Players|Jugadores
+120|{2} One device|{2} Un dispositivo
+121|{4} Multiple devices|{4} Varios dispositivos
+122|New|Nuevo
+124|How to play|Cómo se juega
+125|Impostor|El Impostor
+126|Categories|Categorías
+127|Selected{5}|Seleccionado{5}
+128|Reveal your|Descubre tu
+129|Swipe up.|Desliza hacia arriba.
+130|Secret word or impostor?|¿Palabra secreta o impostor?
+131|Give a|Da una
+132|In Classic, say your clue.|En Clásico, di tu pista.
+133|In Drawing, draw it.|En Dibujo, dibújala.
+134|Secret word:|Palabra secreta:
+135|Banana|Plátano
+136|CLASSIC|CLÁSICO
+137|Find the|Encuentra al
+138|Who's faking it?|¿Quién está fingiendo?
+139|Vote to win!|¡Vota para ganar!
+140|Ben|Beto
+141|The players|Los jugadores
+142|Got it!|¡Entendido!
+143|Next|Siguiente
+144|Less|Menos
+145|More|Más
+146|Impostors|Impostores
+147|Time|Duración
+148|Play to|Jugar hasta
+149|No limit|Sin límite
+150|Normal|Normal
+151|Hard|Difícil
+152|Hint|Pista
+153|Hints for impostors|Pistas para impostores
+154|Surprise twist|Giro sorpresa
+155|Category: {0}|Categoría: {0}
+156|{0}Hint:|{0}Pista:
+157|No hints. Listen closely and blend in!|Sin pistas. ¡Escucha bien y disimula!
+158|You're the impostor|Eres el impostor
+159|to reveal the secret word|para descubrir la palabra secreta
+160|to see your question|para ver tu pregunta
+161|Swipe up|Desliza hacia arriba
+163|Answer|Responder
+164|Start|Empezar
+165|Now answer in secret|Ahora responde en secreto
+166|Everyone ready!|¡Todos listos!
+167|Pass the phone to {0}|Pasa el móvil a {0}
+169|Your answer|Tu respuesta
+170|Type an answer.|Escribe una respuesta.
+171|Ready|Listo
+172|Ready, pass to {0}|Listo, pasa a {0}
+173|Shared canvas|Lienzo compartido
+174|Done|Hecho
+175|Done, pass to {0}|Hecho, pasa a {0}
+177|I'm the impostor and I know the word|Soy el impostor y sé la palabra
+178|Add your clue to the drawing|Añade tu pista al dibujo
+179|Erase mine|Borrar lo mío
+180|Guess it|Arriesgar
+181|Type the word|Escribe la palabra
+182|What's the secret word?|¿Cuál es la palabra secreta?
+183|Only one try: if you miss, the players win.|Solo hay un intento: si fallas, ganan los jugadores.
+184|Impostor|Impostor
+185|Each person gives one clue, in turns. Then discuss who's faking.|Cada uno dice una pista por turnos. Después discutid quién está fingiendo.
+186|Look at the drawing. Whose stroke belongs to someone who doesn't know the word?|Mirad el dibujo. ¿Qué trazo es de alguien que no sabe la palabra?
+187|This was the group's question. Who answered something else?|Esta era la pregunta del grupo. ¿Quién respondió a otra cosa?
+188|{1} starts|Empieza {1}
+189|Vote now|Votar ya
+190|Pick the {0} impostors|Elige a los {0} impostores
+191|Who's the impostor?|¿Quién es el impostor?
+192|Vote {0} of {1}|Voto {0} de {1}
+193|Voting|Votación
+195|I'm {0}, vote|Soy {0}, votar
+196|, it's your turn to vote|, te toca votar
+197|No peeking, everyone else.|Los demás no miran.
+199|Confirm vote|Confirmar voto
+200|I don't know|No lo sé
+201|Last chance: what's the secret word?|Última oportunidad: ¿cuál es la palabra secreta?
+202|Get it right and you still win 1 point.|Si aciertas, todavía ganas 1 punto.
+203|Caught!|¡Pillado!
+206|{0} {1} the game!|¡{0} {1} la partida!
+207|Up to {0} points|Hasta {0} puntos
+208|Scoreboard|Marcador
+209|Twist!|¡Giro!
+210|The impostor|El impostor
+211|Nobody caught|Nadie los
+212|Nobody caught|Nadie lo
+213|Caught, but|Pillado, pero
+214|One is missing|Falta uno
+215|{0} of {1} got it right|{0} de {1} acertaron
+216|✓ right|✓ correcto
+217|✗ wrong|✗ incorrecto
+218|Impostor's guess:|Respuesta del impostor:
+219|The impostor's question was:|La pregunta del impostor era:
+220|didn't vote|no votó
+221|Who voted for whom|Quién votó a quién
+223|See the night's scoreboard|Ver el marcador de la noche
+224|New game|Partida nueva
+225|Next round|Siguiente ronda
+227|📸 Share the scoreboard|📸 Compartir el marcador
+228|Home|Inicio
+229|Reset scoreboard|Reiniciar marcador
+230|The scoreboard|El marcador
+232|You left the room.|Saliste de la sala.
+233|Stop|Stop
+234|Play apart|A distancia
+235|Each on their own phone,|Cada uno en su móvil,
+236|The room has chat and reactions, and the host can switch games without anyone leaving.|En la sala hay chat y reacciones, y el anfitrión cambia de juego sin que nadie salga.
+237|Your name|Tu nombre
+239|Create|Crear
+242|Scan QR code|Escanear código QR
+243|Or point your phone's camera at the host's QR.|O apunta la cámara del móvil al QR del anfitrión.
+245|Room code|Código de la sala
+246|Couldn't open the camera.|No se pudo abrir la cámara.
+247|Written clues, in turns.|Pistas escritas, por turnos.
+248|🗣️ Together, out loud|🗣️ Juntos, en voz alta
+249|🏠 Written clues|🏠 Pistas escritas
+250|None selected = all categories|Sin elegir = todas las categorías
+251|Leave|Salir
+252|Room|Sala
+253|The round has already started.|La ronda ya ha empezado.
+254|You're in for the next one!|¡Entras en la siguiente!
+255|Go on without waiting|Avanzar sin esperar
+256|Waiting for the others…|Esperando a los demás…
+260|I'm ready|Estoy listo
+261|You've seen your secret|Ya has visto tu secreto
+263|Guess the word|Adivinar la palabra
+265|It's your turn!|¡Te toca!
+266|is drawing|está dibujando
+268|Skip my turn|Saltar turno
+269|See my secret|Ver mi secreto
+270|{0}'s turn|Turno de {0}
+271|No clues yet.|Todavía no hay pistas.
+272|Your clue|Tu pista
+273|Write a short clue|Escribe una pista corta
+274|{0} is typing…|{0} está escribiendo…
+276|Send clue|Enviar pista
+277|Discuss in the chat 💬 (or on a call). Who's faking it?|Discutid en el chat 💬 (o por llamada). ¿Quién está fingiendo?
+278|Go to the vote now|Ir ya a la votación
+280|Vote|Votar
+281|Close the vote|Cerrar la votación
+282|Vote sent!|¡Voto enviado!
+285|Show the result|Mostrar el resultado
+286|Last chance to guess the word…|Última oportunidad de adivinar la palabra…
+290|Back to the room|Volver a la sala
+292|Waiting for the host…|Esperando al anfitrión…
+293|That category is in the Words Pack. See it in the shop?|Esa categoría es del Pack Palabras. ¿Verla en la tienda?
+294|Some names are repeated.|Hay nombres repetidos.
+295|Reset the scoreboard?|¿Reiniciar el marcador?
+296|Type the word.|Escribe la palabra.
+297|Write a clue.|Escribe una pista.
+298|Join my game!|¡Entra en mi partida!
+299|· hint: {0}|· pista: {0}
+300|You're the impostor{0}|Eres el impostor{0}
+301|The word is: {0}|La palabra es: {0}
+303|Type your name.|Escribe tu nombre.
+304|The code has 4 numbers.|El código tiene 4 números.
+305|Stop this challenge and go back to the night's scoreboard?|¿Parar este reto y volver al marcador de la noche?
+306|Leave the room?|¿Salir de la sala?
+307|Abandon this round?|¿Abandonar esta ronda?
+309|Leave this game and join room {0}?|¿Salir de esta partida y entrar en la sala {0}?
+310|Leave the game to see the notification?|¿Salir de la partida para ver la notificación?
+311|You were in room {0}. Go back?|Estabas en la sala {0}. ¿Quieres volver?
+313|Common|Común
+314|Rare|Raro
+315|Epic|Épico
+316|Legendary|Legendario
+317|Characters|Muñecos
+318|Frames|Marcos
+319|Curtains|Cortinas
+320|Titles|Títulos
+321|Celebrations|Festejos
+322|Chef|Cocinero
+323|Santa|Papá Noel
+324|Pirate|Pirata
+325|Witch|Bruja
+326|Astronaut|Astronauta
+327|Golden King|Rey Dorado
+328|Clown|Payaso
+329|Ninja|Ninja
+330|Vampire|Vampiro
+331|Robot|Robot
+332|Mint|Menta
+333|Coral|Coral
+334|Gold|Oro
+335|Neon|Neón
+336|Rainbow|Arcoíris
+337|Flames|Llamas
+338|Ice|Hielo
+339|Toxic|Tóxico
+340|Polka dots|Lunares
+341|Stripes|Rayas
+342|Ocean|Océano
+343|Jungle|Selva
+344|Galaxy|Galaxia
+345|Lava|Lava
+346|Cotton candy|Algodón de azúcar
+347|Midnight|Medianoche
+348|Rookie|Novato
+349|Detective|Detective
+350|Born liar|Mentiroso nato
+351|Sly fox|Zorro
+352|Bluff master|Maestro del farol
+353|Legend|Leyenda
+354|Host with the most|Anfitrión de lujo
+355|Ghost|Fantasma
+356|Hearts|Corazones
+357|Stars|Estrellas
+358|Bananas|Plátanos
+359|Money rain|Lluvia de billetes
+360|Crowns|Coronas
+361|Pumpkins|Calabazas
+362|Veteran|Veterano
+363|Captain of the seas|Capitán de los mares
+364|Magic soul|Alma mágica
+365|Your Majesty|Majestad
+366|No borders|Sin fronteras
+367|Life of the party|Alma de la fiesta
+368|Collector|Coleccionista
+369|First steps|Primeros pasos
+370|High seas|Alta mar
+371|Magic night|Noche mágica
+372|Royalty|Realeza
+373|Adventure|Aventura
+374|House party|Fiesta en casa
+375|Great collector|Gran coleccionista
+376|Music|Música
+377|Travel|Viajes
+378|The 90s|Los 90
+379|Technology|Tecnología
+380|Fantasy|Fantasía
+381|Portugal|Portugal
+382|Celebrities|Famosos
+383|Brands|Marcas
+384|Athletes|Deportistas
+385|Halloween|Halloween
+386|Dating|Citas
+387|Christmas|Navidad
+388|Starter Pack|Pack Inicial
+389|2 exclusive characters, frame, curtain and title|2 muñecos, marco, cortina y título exclusivos
+390|Night Pack|Pack Noche
+391|2 characters, frame, curtain, title and celebration|2 muñecos, marco, cortina, título y festejo
+392|Words Pack|Pack Palabras
+393|12 categories in Impostor and 24 decks in the other games|12 categorías en El Impostor y 24 mazos en los demás juegos
+394|Everything Pack|Pack Todo
+395|Everything in the game today|Todo lo que hay hoy en el juego
+396|Bronze box|Caja de bronce
+397|Silver box|Caja de plata
+398|Gold box|Caja de oro
+399|Debut|Estreno
+400|Play your first round|Juega tu primera ronda
+401|Regular|Habitual
+402|Play 100 rounds|Juega 100 rondas
+403|Winner|Ganador
+404|Win 25 rounds|Gana 25 rondas
+405|Master impostor|Gran impostor
+406|Be the impostor 10 times|Sé el impostor 10 veces
+407|Explorer|Explorador
+408|Play Impostor, Forehead, Never Have I Ever and Most Likely To|Juega a El Impostor, En la Frente, Yo Nunca y Más Probable
+409|Box hunter|Cazacajas
+410|Open 25 boxes|Abre 25 cajas
+411|Collect 20 items|Junta 20 objetos
+412|Full collection|Colección completa
+413|Collect every item|Junta todos los objetos
+414|Trader|Comerciante
+415|Make 5 sales or trades|Haz 5 ventas o intercambios
+416|Play 3 rounds|Juega 3 rondas
+417|Win a round|Gana una ronda
+418|Open a box|Abre una caja
+421|Computer|Ordenador
+427|We're making Jogatana even better.|Estamos haciendo mejoras en Jogatana.
+428|Expected: {0}|Previsión: {0}
+429|Back soon!|¡Volvemos enseguida!
+430|I'm the administrator|Soy el administrador
+431|🔧 Maintenance on: only you can use the site.|🔧 Mantenimiento activado: solo tú puedes usar el sitio.
+432|🔧 Maintenance on {0}{1}|🔧 Mantenimiento el {0}{1}
+433|Comes with a code that unlocks|Viene con un código que desbloquea
+434|· coming soon|· muy pronto
+435|+ {8} shipping (Portugal)|+ {8} de envío (Portugal)
+436|Shop|Tienda
+437|👀 Only you can see this. Turn it on for everyone in Panel → Products.|👀 Solo tú ves esto. Actívalo para todos en Panel → Productos.
+438|🎟️ I have a code|🎟️ Tengo un código
+439|Opening…|Abriendo…
+440|No products yet.|Todavía no hay productos.
+441|Your orders|Tus pedidos
+442|Code|Código
+443|Type the code that came with your Jogatana product.|Escribe el código que venía con tu producto Jogatana.
+444|{0}: {1} plus {2} shipping, VAT included. Next you enter your address and pay. If you're under 18, ask your parents first. Continue?|{0}: {1} más {2} de envío, con IVA. A continuación indicas la dirección y pagas. Si eres menor de 18 años, pide permiso antes a tus padres. ¿Continuar?
+445|Unlocked: {0}!|¡Desbloqueado: {0}!
+446|Classic|Clásico
+447|Classic impostor|Impostor clásico
+448|Bluff with words|Fárol con palabras
+449|Drawing|Dibujo
+450|Drawing impostor|Impostor dibujante
+451|Draw your clues|Dibuja tus pistas
+452|Questions|Preguntas
+453|Question impostor|Impostor de las preguntas
+454|Spot the odd answer|Descubre la respuesta rara
+455|They were all impostors!|¡Todos eran impostores!
+456|Everyone had a different word!|¡Cada uno tenía una palabra distinta!
+457|There was no impostor at all!|¡No había ningún impostor!
+458|Never Have I Ever|Yo Nunca
+459|Never have I ever…|Yo nunca…
+460|Who's Most Likely To|¿Quién es más probable?
+461|Who's most likely to…|Quién es más probable que…
+462|Star of the group|Estrella del grupo
+463|Totally low-key|Discreción total
+464|Always the talk|Siempre en boca de todos
+465|In the shadows|En la sombra
+466|Your own cards|Vuestras cartas
+467|Who's playing?|¿Quién juega?
+469|At least {4} players|Mínimo {4} jugadores
+470|🌍 Each on their own phone|🌍 Cada uno en su móvil
+471|Edit {2}|Editar {2}
+473|Continue ({0})|Continuar ({0})
+474|Pick a deck|Elige un mazo
+475|Pick one or more decks|Elegid uno o varios mazos
+476|Create deck|Crear mazo
+477|With your own cards|Con vuestras cartas
+478|Set up|Preparar
+480|Lives each|Vidas de cada uno
+482|In secret|En secreto
+483|All at once|A la vez
+485|Pass the phone around; nobody sees the other votes.|Os pasáis el móvil y nadie ve los votos de los demás.
+486|Count to three, all point at once and tap whoever got the most fingers.|Contad hasta tres, señalad todos a la vez y tocad a quien se llevó más dedos.
+488|Play|Jugar
+489|Statement {0}|Frase {0}
+490|💀 Out|💀 Fuera
+492|See who won|Ver quién ganó
+493|Next statement|Siguiente frase
+495|Swap statement|Cambiar frase
+497|Finish|Terminar
+498|Done it? Tap your name.|¿Lo has hecho? Toca tu nombre.
+499|Question {0} of {1}|Pregunta {0} de {1}
+501|That's me, I want to vote|Soy yo, quiero votar
+502|Swap question|Cambiar pregunta
+503|Pass the phone to|Pasa el móvil a
+504|One, two, three… point! Tap whoever got the most fingers.|Uno, dos, tres… ¡señalad! Tocad a quien se llevó más dedos.
+505|The group has decided|El grupo ha decidido
+506|See the awards|Ver los premios
+507|Next question|Siguiente pregunta
+508|Finish now|Terminar ya
+509|A tie between saints: {0}|Empate de santos: {0}
+510|{0} has the cleanest soul!|¡{0} tiene el alma más limpia!
+511|😈 Has seen it all:|😈 Ha vivido de todo:
+512|Most likely to {0}|Más probable: {0}
+513|and {0} more…|y {0} más…
+514|Game over|Fin de la partida
+516|📸 Share the result|📸 Compartir el resultado
+517|Play again|Jugar otra vez
+519|Change decks|Cambiar mazos
+520|Edit|Editar
+521|New deck|Nuevo mazo
+523|Save|Guardar
+525|Delete deck|Borrar mazo
+526|Name (e.g. The family)|Nombre (p. ej.: La familia)
+527|Write only what comes after “{2}”, one per line.|Escribid solo lo que va después de «{2}», una por línea.
+528|Example: {3}|Ejemplo: {3}
+529|At least {6}. They're saved on this phone.|Al menos {6}. Se guardan en este móvil.
+530|Who has the cleanest soul|Quién tiene el alma más limpia
+535|You need at least {0} names.|Se necesitan al menos {0} nombres.
+540|Give the deck a name.|Ponle un nombre al mazo.
+541|Not enough cards: at least {0}.|Faltan cartas: al menos {0}.
+542|Delete this deck?|¿Borrar este mazo?
+543|Stop this game?|¿Parar este juego?
+544|Find the impostor|Descubre al impostor
+545|3 to 20 players|De 3 a 20 jugadores
+546|Forehead|En la Frente
+547|Guess the word only your friends can see|Adivina la palabra que solo ven los demás
+548|acting and clues|mímica y pistas
+549|Own up… or lose a life|Confiesa… o pierde una vida
+550|confessions|confesiones
+551|The group votes, nobody escapes|El grupo vota y nadie se libra
+552|voting|votación
+553|Guess the Number|Adivina el Número
+554|Ask questions, find your number|Pregunta y descubre tu número
+555|One letter, lots of words, beat the clock|Una letra y muchas palabras, contrarreloj
+556|one phone each|un móvil cada uno
+557|Please sign in again.|Vuelve a entrar en tu cuenta.
+558|Confirm your email to use this.|Confirma tu email para usar esto.
+559|No internet connection.|Sin conexión a internet.
+560|Games|Juegos
+561|Boxes|Cajas
+562|Profile|Perfil
+563|Sign up and play|Crear cuenta y jugar
+564|Full Van|Furgo Llena
+565|Empty the parking lot and relax|Vacía el aparcamiento y relájate
+566|Today's gift|Regalo de hoy
+567|Open|Abrir
+568|Install on your phone|Instalar en el móvil
+569|To go full screen: Share → "Add to Home Screen".|Para verlo a pantalla completa: Compartir → "Añadir a pantalla de inicio".
+570|My account|Mi cuenta
+571|Game Night|Noche de Juegos
+572|Several games, one champion|Varios juegos, un campeón
+573|Party games to play with friends|Juegos para jugar con amigos
+574|More games on the way|Más juegos en camino
+575|Coming soon|Muy pronto
+576|How to play:|Cómo se juega:
+577|Most Likely To|Más Probable
+578|Privacy and terms|Privacidad y condiciones
+579|Sign up|Crear cuenta
+580|You need an account to play. It's free.|Para jugar necesitas una cuenta. Es gratis.
+581|Player name|Nombre de jugador
+582|Date of birth|Fecha de nacimiento
+583|I'm 13 or older and I accept the|Tengo 13 años o más y acepto las
+584|terms and rules|condiciones y reglas
+585|privacy policy|política de privacidad
+586|Earn coins and boxes by playing, plus a gift every day.|Ganas monedas y cajas jugando, y un regalo cada día.
+587|Forgot my password|He olvidado mi contraseña
+588|Email|Email
+589|Password{6}|Contraseña{6}
+590|I already have an account|Ya tengo cuenta
+591|One moment…|Un momento…
+592|Code from the email|Código del email
+593|We've sent a code to your email.|Te hemos enviado un código al email.
+594|Recover|Recuperar
+595|If there's an account with|Si existe una cuenta con
+596|, we've sent a 6-digit code. Check your spam folder too.|, te hemos enviado un código de 6 cifras. Mira también el correo no deseado.
+597|Type your account email and we'll send a code.|Escribe el email de tu cuenta y te enviamos un código.
+598|New password (8 or more)|Nueva contraseña (8 o más)
+599|Change password|Cambiar contraseña
+600|Send code|Enviar código
+601|Ask for another code|Pedir otro código
+602|Password changed.|Contraseña cambiada.
+604|✉️ Confirm your email|✉️ Confirmar el email
+605|Date of birth (asked only once)|Fecha de nacimiento (solo se indica una vez)
+606|Save date|Guardar fecha
+607|Inventory|Inventario
+608|Messages|Mensajes
+609|My showcase|Mi vitrina
+611|Stats|Estadísticas
+613|Achievements|Logros
+614|Collections|Colecciones
+615|I have a code|Tengo un código
+616|Share Jogatana|Compartir Jogatana
+618|Settings|Ajustes
+619|Admin panel|Panel de administração
+620|Change character and name ›|Cambiar muñeco y nombre ›
+621|Customize|Personalizar
+622|Frames, titles and other characters are chosen in your Inventory.|Los marcos, títulos y otros muñecos se eligen en el Inventario.
+623|Achievements {0}|Logros {0}
+624|Privacy and notifications|Privacidad y notificaciones
+626|Sounds off|Sonidos desactivados
+627|Sounds on|Sonidos activados
+628|Send a suggestion|Enviar sugerencia
+630|Sign out|Cerrar sesión
+631|Delete my account|Borrar mi cuenta
+632|💡 Idea|💡 Idea
+633|🐞 Problem|🐞 Problema
+634|What happened? In which game?|¿Qué pasó? ¿En qué juego?
+635|What would you like to see?|¿Qué te gustaría que hubiera?
+637|Send|Enviar
+638|Your suggestion|Tu sugerencia
+639|An idea for Jogatana or something not working? Write it here.|¿Una idea para Jogatana o algo que no funciona? Escríbelo aquí.
+640|Delete account|Borrar cuenta
+642|Delete for good|Borrar para siempre
+643|Password|Contraseña
+644|Your account, coins, items and purchases are deleted for good. Type your password to confirm.|La cuenta, las monedas, los objetos y las compras se borran para siempre. Escribe tu contraseña para confirmar.
+645|Terms and rules|Condiciones y reglas
+646|Terms|Condiciones
+647|Administration|Administración
+648|Confirm email|Confirmar email
+649|We've sent a 6-digit code. Check your spam folder too.|Te hemos enviado un código de 6 cifras. Mira también el correo no deseado.
+650|Confirm|Confirmar
+651|Send another code|Enviar otro código
+652|To use the market, friends, gifts and purchases, confirm that|Para usar el mercado, los amigos, los regalos y las compras, confirma que
+653|is yours. You can play all you like without it.|es tuyo. Puedes jugar todo lo que quieras sin eso.
+654|Sign out of this account|Cerrar esta sesión
+655|Email confirmed!|¡Email confirmado!
+656|We've sent a code.|Te hemos enviado un código.
+659|Name saved.|Nombre guardado.
+660|Date saved.|Fecha guardada.
+661|Sign out?|¿Cerrar sesión?
+662|Sounds off.|Sonidos desactivados.
+663|Sounds on.|Sonidos activados.
+664|Received. Thank you!|Recibida. ¡Gracias!
+666|Account deleted.|Cuenta borrada.
+667|and a {0} box|y una caja de {0}
+668|Purchase cancelled.|Compra cancelada.
+669|Order received! We'll ship it to your address.|¡Pedido recibido! Lo enviaremos a tu dirección.
+670|Thank you! The pack is yours.|¡Gracias! El pack ya es tuyo.
+671|Open in Safari|Ábrelo en Safari
+672|You can't install from inside this app.|Dentro de esta aplicación no se puede instalar.
+673|Tap the|Toca los
+674|three dots|tres puntos
+675|in the top corner|de la esquina de arriba
+676|Choose|Elige
+677|Open in browser|Abrir en el navegador
+678|In Safari, we'll show you how to install|En Safari te enseñamos cómo instalar
+680|Copy the link|Copiar el enlace
+681|Put Jogatana on your iPhone|Pon Jogatana en tu iPhone
+682|It gets its own icon and goes full screen.|Tendrá icono propio y pantalla completa.
+683|Tap|Toca
+684|Share|Compartir
+685|(or inside the ··· button)|(o dentro del botón ···)
+686|Add to Home Screen|Añadir a pantalla de inicio
+688|Not now|Ahora no
+689|Link copied. Paste it in Safari.|Enlace copiado. Pégalo en Safari.
+690|Open Safari and type {0}|Abre Safari y escribe {0}
+691|, {0} copies|, {0} copias
+692|Types|Tipos
+693|Rarities|Rarezas
+694|Rarest first|Más raros
+695|By name|Por nombre
+696|Most copies|Más copias
+697|Search item|Buscar objeto
+698|Type|Tipo
+699|Rarity|Rareza
+700|Sort|Ordenar
+701|Can't connect to the room. Try again.|Sin conexión con la sala. Inténtalo otra vez.
+702|Connection restored.|Conexión recuperada.
+703|No connection. Trying again…|Sin conexión. Intentándolo de nuevo…
+704|You left this room.|Saliste de esta sala.
+705|Couldn't join.|No se pudo entrar.
+706|You're no longer in that room.|Ya no estás en esa sala.
+707|Box:|Caja de
+708|Next bronze box|Próxima caja de bronce
+709|Each round is worth 1 point and each win 2. Three wins in a row give silver, seven give gold.|Cada ronda vale 1 punto y cada victoria 2. Tres victorias seguidas dan plata, siete dan oro.
+710|Today's missions|Misiones de hoy
+711|What can drop|Qué puede salir
+712|Boxes are won by playing and are never for sale. Box items only come from boxes. Duplicates stay in your inventory, to sell or trade.|Las cajas se ganan jugando y nunca se compran. Los objetos de las cajas solo salen en cajas. Los repetidos se quedan en el inventario, para vender o intercambiar.
+713|Already yours ✓|Ya lo tienes ✓
+714|{0} · coming soon|{0} · muy pronto
+715|Yours|Los vuestros
+716|create as many decks as you like|cread los mazos que queráis
+717|Rewards|Premios
+718|coins, boxes and missions|monedas, cajas y misiones
+719|everything available today (future expansions separate, half price for owners)|todo lo que hay hoy (las expansiones futuras aparte, a mitad de precio para quien lo tenga)
+720|Look|Aspecto
+721|exclusive characters, frames, curtains and titles|muñecos, marcos, cortinas y títulos exclusivos
+722|What's free and what's paid|Qué es gratis y qué es de pago
+723|Free forever|Gratis para siempre
+724|Paid (one time, no subscription)|De pago (una vez, sin cuotas)
+725|Trade and sell your items in the Market and in Trades, coins only.|Intercambia y vende tus objetos en el Mercado y en Intercambios, solo con monedas.
+726|More game|Más juego
+727|Your look|Tu aspecto
+728|Terms of purchase|Condiciones de compra
+729|Duplicate: saved in your inventory, to sell or trade.|Repetido: guardado en el inventario, para vender o intercambiar.
+730|New in your inventory!|¡Nuevo en tu inventario!
+732|Use now|Usar ya
+734|Gift: +{0} coins and a {1} box|Regalo: +{0} monedas y una caja de {1}
+735|{0}, {1} (VAT included). You ask for immediate delivery and give up the 14-day right of withdrawal. If you're under 18, ask your parents first. Continue to payment?|{0}, {1} (IVA incluido). Pides la entrega inmediata y pierdes el derecho de desistimiento de 14 días. Si eres menor de 18 años, pide permiso antes a tus padres. ¿Continuar al pago?
+736|Insults or harassment|Insultos o acoso
+737|Sexual content|Contenido sexual
+738|Inappropriate name|Nombre inapropiado
+739|Another reason|Otro motivo
+740|There's nobody else.|No hay nadie más.
+741|Report or block whom?|¿A quién denunciar o bloquear?
+742|A report goes to the person in charge, who replies within 24 hours.|La denuncia avisa al responsable, que responde en menos de 24 horas.
+743|Blocking keeps you apart: no requests, trades, rooms or messages.|Al bloquear dejáis de coincidir: ni solicitudes, ni intercambios, ni salas, ni mensajes.
+744|🚫 Block|🚫 Bloquear
+745|You blocked {0}.|Has bloqueado a {0}.
+746|Report sent. Thank you.|Denuncia enviada. Gracias.
+747|🪙 {0} coins|🪙 {0} monedas
+749|📬 New message from Jogatana: “{0}”. Read it?|📬 Nuevo mensaje de Jogatana: «{0}». ¿Quieres leerlo?
+750|Gift received ✓|Regalo recibido ✓
+751|Claim|Recibir
+752|Until {1}.|Hasta {1}.
+753|You have no messages.|No tienes mensajes.
+754|Received!|¡Recibido!
+755|Packs|Packs
+756|Products|Productos
+757|Market|Mercado
+758|Trades|Intercambios
+760|{0} collection reward|Premio de la colección {0}
+761|From boxes or the market|En las cajas o en el mercado
+762|{4} · you don't have it yet|{4} · todavía no lo tienes
+763|· {0} to sell or trade|· {0} para vender o intercambiar
+764|Unequip|Quitar
+765|Use|Usar
+766|★ Remove from showcase|★ Quitar de la vitrina
+767|☆ Add to showcase|☆ Poner en la vitrina
+769|Trade with a friend|Intercambiar con un amigo
+770|Sell to the shop for 🪙 {0}|Vender a la tienda por 🪙 {0}
+771|Price ({2} to {3})|Precio ({2} a {3})
+772|Price|Precio
+773|List for sale|Poner a la venta
+774|In the market you get the price minus a {5}% fee.|En el mercado recibes el precio menos un {5}% de comisión.
+775|Collection rewards can't be sold or traded.|Los premios de colección no se venden ni se intercambian.
+776|Pack items can't be sold or traded.|Los objetos de los packs no se venden ni se intercambian.
+777|This copy can't be sold or traded. The next ones you get can.|Esta copia no se puede vender ni intercambiar. Las próximas que te salgan sí.
+778|✓ in use|✓ en uso
+779|Nothing is missing with these filters.|No te falta nada con estos filtros.
+780|Nothing here. Open boxes to win items.|Aquí no hay nada. Abre cajas para ganar objetos.
+781|You have nothing to trade. Only duplicates and box drops count.|No tienes objetos para intercambiar. Solo los repetidos y los salidos en cajas.
+782|Your friend|Tu amigo
+783|{0} has nothing to trade with these filters.|{0} no tiene objetos para intercambiar con estos filtros.
+784|Add item|Añadir objeto
+786|Offer a trade|Proponer un intercambio
+787|Level {1} · {2} of {3} items|Nivel {1} · {2} de {3} objetos
+788|Mine|Los míos
+789|To trade ⇄|Para intercambiar ⇄
+790|Missing|Que me faltan
+791|Received ✓|Recibido ✓
+792|{0} to go|Faltan {0}
+793|{3} of {4}|{3} de {4}
+794|Reward|Premio
+795|Complete a collection to get the reward. Items drop from boxes or can be found in the market and trades. The reward is yours forever.|Completa una colección para recibir el premio. Los objetos salen en las cajas o se consiguen en el mercado y los intercambios. El premio es tuyo para siempre.
+796|Counter-offer|Contraoferta
+797|Trade|Intercambio
+798|The inventory is private: choose what you'd like to get.|El inventario es privado: elige lo que te gustaría recibir.
+799|Trade with|Intercambiar con
+800|Or the player code|O el código de jugador
+801|You give|Das
+802|You get|Recibes
+803|Your inventory|Tu inventario
+804|{0}'s inventory|Inventario de {0}
+805|All items|Todos los objetos
+807|Send counter-offer|Enviar contraoferta
+808|Send offer|Enviar propuesta
+809|All|Todo
+810|Your listing|Tu anuncio
+811|Withdraw|Retirar
+812|Opening the market…|Abriendo el mercado…
+813|Nothing for sale yet. List one of your items from the inventory.|Todavía no hay nada a la venta. Pon un objeto tuyo desde el inventario.
+814|My inventory|Mi inventario
+815|Coins only. Coins can't be bought and aren't worth money.|Solo con monedas. Las monedas no se compran ni valen dinero.
+816|code {0}|el código {0}
+817|To {0}|Para {0}
+818|Cancel offer|Cancelar propuesta
+819|You don't have it to give|No lo tienes para dar
+820|New trade|Nuevo intercambio
+821|Received ({0})|Recibidas ({0})
+822|Sent ({0})|Enviadas ({0})
+823|No trades waiting.|No hay intercambios pendientes.
+824|Your player code|Tu código de jugador
+825|Copy|Copiar
+826|Reward received! It's in your inventory.|¡Premio recibido! Está en tu inventario.
+827|Sell “{0}” to the shop for {1} coins? This can't be undone.|¿Vender «{0}» a la tienda por {1} monedas? No se puede deshacer.
+828|The price must be between {0} and {1}.|El precio tiene que estar entre {0} y {1}.
+829|It's for sale.|Está a la venta.
+830|It's back in your inventory.|Ha vuelto a tu inventario.
+831|Buy “{0}” for {1} coins?|¿Comprar «{0}» por {1} monedas?
+832|It's yours!|¡Es tuyo!
+833|At most {0} items on each side.|Como máximo {0} objetos por cada lado.
+834|You give: {0}. You get: {1}. Send?|Das: {0}. Recibes: {1}. ¿Enviar?
+835|Offer sent.|Propuesta enviada.
+836|Accept this trade?|¿Aceptar este intercambio?
+837|Trade done!|¡Intercambio hecho!
+838|Code copied.|Código copiado.
+839|🧩 Collections · {0} of {1}|🧩 Colecciones · {0} de {1}
+840|Favorite game|Juego favorito
+841|Wins as impostor|Victorias como impostor
+842|Best winning streak|Mejor racha de victorias
+843|Boxes opened|Cajas abiertas
+844|Sales and trades|Ventas e intercambios
+845|On Jogatana since|En Jogatana desde
+846|Level {0}|Nivel {0}
+847|Your games|Tus juegos
+848|wins|victorias
+849|One round: find the impostor.|Una ronda: descubrid al impostor.
+850|Each plays 30 seconds with the phone on their forehead.|Cada uno juega 30 segundos con el móvil en la frente.
+851|6 statements. Whoever keeps the most lives wins.|6 frases. Gana quien conserve más vidas.
+852|5 questions. Most votes wins.|5 preguntas. Gana quien se lleve más votos.
+853|Same letter for everyone: each writes in turn, in secret.|La misma letra para todos: cada uno escribe por turnos, a escondidas.
+854|🌍 All at home? Create a room|🌍 ¿Cada uno en casa? Cread una sala
+857|Start the night|Empezar la noche
+858|Several games in a row and|Varios juegos seguidos y
+859|one overall score|una puntuación general
+860|. At the end there's a champion.|. Al final hay un campeón.
+861|Tonight's games|Juegos de la noche
+862|How many challenges|Cuántos retos
+863|Each challenge: 3 points for the best, 2 for second and 1 for third. Each game uses the decks and categories you already chose in it.|Cada reto: 3 puntos al mejor, 2 al segundo y 1 al tercero. Cada juego usa los mazos y categorías que ya elegiste en él.
+864|For {7} to {8} players|De {7} a {8} jugadores
+865|End of the night|Fin de la noche
+866|Tie: {0}|Empate: {0}
+867|{0} won the night!|¡{0} ganó la noche!
+869|New night with the same players|Nueva noche con los mismos
+870|New night with the same players|Nueva noche con los mismos
+874|I'm {0}, start|Soy {0}, empezar
+875|You have {3} seconds to write a word in each category. No peeking, everyone else.|Tienes {3} segundos para escribir una palabra en cada categoría. Los demás no miran.
+876|Player {5} of {6}|Jugador {5} de {6}
+877|Starts with {2}|Empieza por {2}
+879|Enter|Enter
+880|· Doesn't start with {0}|· No empieza por {0}
+881|· Rejected|· Rechazada
+882|No good|No vale
+884|Give the points|Dar los puntos
+885|Check the answers|Revisad las respuestas
+886|Tap 👎 on what doesn't count. Unique is 10, repeated is 5.|Tocad 👎 en lo que no vale. Única vale 10, repetida 5.
+887|Challenge {0} of {1}|Reto {0} de {1}
+888|Challenge skipped.|Reto saltado.
+889|points awarded!|¡puntos entregados!
+890|nobody scored.|nadie puntuó.
+892|Play {0}|Jugar a {0}
+894|Skip this game|Saltar este juego
+896|End the night now|Terminar la noche ya
+897|Delete and start over|Borrar y empezar de nuevo
+898|Night scoreboard|Marcador de la noche
+899|Pick at least one game.|Elige al menos un juego.
+900|End the night now and see who won?|¿Terminar la noche ya y ver quién ganó?
+901|Delete this night?|¿Borrar esta noche?
+904|No permission. You can change that in your phone's settings.|Sin permiso. Puedes cambiarlo en los ajustes del móvil.
+905|Couldn't turn on notifications on this phone.|No pude activar las notificaciones en este móvil.
+907|The number of|El número de
+908|Player {3}|Jugador {3}
+910|Numbers from 1 to|Números del 1 al
+911|For 2 players|Para 2 jugadores
+912|Memorize it. {1} mustn't see.|Memorízalo. {1} no puede verlo.
+913|Take the phone, {0}.|Coge el móvil, {0}.
+914|no peeking!|¡no mires!
+916|Got it memorized|Ya lo memoricé
+918|See {0}'s number|Ver el número de {0}
+919|It's no longer: {0}|Ya no es: {0}
+922|🎯 I think I know my number|🎯 Creo que sé mi número
+924|{0}: check the number again|{0}: volver a ver el número
+925|Ask a question out loud.|Haz una pregunta en voz alta.
+926|“Is it over 50?”, “Is it even?”, “Could I be that age?”|«¿Es mayor que 50?», «¿Es par?», «¿Puedo tener esa edad?»
+927|Only for {0}.|Solo para {0}.
+929|Hide|Esconder
+930|Show|Mostrar
+931|Cancel|Cancelar
+933|That's it!|¡Es este!
+934|Your number|Tu número
+935|What's your number?|¿Cuál es tu número?
+936|Done|Fin
+937|{0}: the number was|{0}: el número era
+940|Another round|Otra ronda
+942|Change names or numbers|Cambiar nombres o números
+943|{1} got it!|¡{1} acertó!
+945|Use different names.|Usad nombres distintos.
+948|Type a number from 1 to {0}.|Escribe un número del 1 al {0}.
+950|It isn't {0}. Next turn.|No es el {0}. Pasa el turno.
+951|The duel|El duelo
+952|win|victoria
+953|There's an impostor among you|Hay un impostor entre vosotros
+954|Everyone confesses on their own phone|Cada uno confiesa en su móvil
+955|Secret vote, all at once|Voto secreto, todos a la vez
+956|The others see the word and give clues|Los demás ven la palabra y dan pistas
+957|A duel for 2 while the others watch|Duelo de 2, los demás miran
+958|One letter, several categories. First to finish shouts STOP!|Una letra, varias categorías. ¡El primero en acabar dice STOP!
+960|End the game|Terminar el juego
+962|Delete {2}|Borrar {2}
+963|Your categories|Tus categorías
+964|Create a category (e.g. City)|Crear categoría (p. ej.: Ciudad)
+965|New category|Nueva categoría
+966|Add|Añadir
+967|Categories ({0} of {1}, at least {2})|Categorías ({0} de {1}, mínimo {2})
+968|Type the category name.|Escribe el nombre de la categoría.
+969|You already have {0}. Remove one to pick this.|Ya tienes {0}. Quita una para elegir esta.
+970|Decks|Mazos
+971|Statements|Frases
+972|Time per turn|Tiempo por turno
+973|Laps|Vueltas
+974|Rounds|Rondas
+975|Time limit|Tiempo máximo
+976|Remove {1}|Quitar a {1}
+977|Share invite|Compartir invitación
+979|👥 Invite a friend|👥 Invitar a un amigo
+980|At least {0} players|Mínimo {0} jugadores
+981|Waiting for the host to start…|Esperando a que el anfitrión empiece…
+982|Far apart? Talk in the chat 💬 or start a group call.|¿Lejos unos de otros? Hablad por el chat 💬 o haced una llamada de grupo.
+983|Statement|Frase
+984|Question|Pregunta
+985|{0} {1} of {2}|{0} {1} de {2}
+986|You're in for the next game.|Entras en el siguiente juego.
+987|You're out of lives. Now you just watch.|Te quedaste sin vidas. Ahora solo miras.
+988|🙋 I have|🙋 Yo sí
+989|😇 Never|😇 Nunca
+990|You can change it until everyone has voted.|Puedes cambiarlo hasta que todos voten.
+991|Tap who you think.|Toca a quien creas.
+992|Reveal now|Revelar ya
+994|Swap|Cambiar
+995|{5} of {6} answered|{5} de {6} respondieron
+996|has done it|lo ha hecho
+997|have done it|lo han hecho
+998|Nobody! What saints 😇|¡Nadie! Qué santos 😇
+999|Nobody voted 🤷|Nadie votó 🤷
+1000|Turn {0} of {1}|Turno {0} de {1}
+1001|You're guessing!|¡Te toca adivinar!
+1002|Now guessing:|Va a adivinar:
+1003|The others see the word and you don't. Listen to the clues and type or say what you think it is.|Los demás ven la palabra y tú no. Escucha las pistas y escribe o di lo que creas que es.
+1004|You'll see the word. Give clues without saying it, by voice or text.|Vas a ver la palabra. Da pistas sin decirla, con la voz o escribiendo.
+1006|Start my turn|Empezar mi turno
+1007|Skip this turn|Saltar este turno
+1008|Next|Siguiente
+1010|Pass|Pasar
+1012|✓ Got it!|✓ ¡Acertó!
+1013|Your guess|Tu respuesta
+1014|Give a clue|Da una pista
+1015|Write|Escribir
+1016|You're watching. {0}'s turn.|Estás mirando. Turno de {0}.
+1018|Is it even?|¿Es par?
+1019|Is it greater than {0}?|¿Es mayor que {0}?
+1020|Does it end in 5 or 0?|¿Termina en 5 o 0?
+1022|I already asked out loud|Ya pregunté en voz alta
+1024|Another yes-or-no question|Otra pregunta de sí o no
+1025|Ask|Preguntar
+1026|It's your turn. Ask about your number.|Te toca. Pregunta sobre tu número.
+1028|{2}'s number is {3}.|El número de {2} es {3}.
+1029|Waiting for {0} to answer…|Esperando a que {0} responda…
+1030|{0} is thinking…|{0} está pensando…
+1031|Room scoreboard|Marcador de la sala
+1032|Total across all games in this room|Suma de todos los juegos de esta sala
+1034|Change game|Cambiar de juego
+1035|Chat|Chat
+1036|Write to the others|Escribe a los demás
+1037|Message|Mensaje
+1038|🚩 Report|🚩 Denunciar
+1039|Nobody has written yet.|Todavía nadie ha escrito.
+1040|That player is no longer in the room.|Ese jugador ya no está en la sala.
+1041|You need at least {0} categories.|Se necesitan al menos {0} categorías.
+1042|At most {0} categories.|Como máximo {0} categorías.
+1043|Remove {0} from the room?|¿Quitar a {0} de la sala?
+1044|End this game?|¿Terminar este juego?
+1047|Play free at jogatana.com|Juega gratis en jogatana.com
+1048|Preparing the image…|Preparando la imagen…
+1049|Couldn't make the image.|No pude crear la imagen.
+1050|Play with me on Jogatana: https://jogatana.com|Juega conmigo en Jogatana: https://jogatana.com
+1051|Image saved to your downloads.|Imagen guardada en las descargas.
+1052|Clock|Reloj
+1053|in the last 5 seconds|en los últimos 5 segundos
+1054|Time's up|Tiempo agotado
+1055|when the clock hits zero|cuando el reloj llega a cero
+1056|Correct|Acierto
+1057|Reveal|Revelación
+1058|when answers appear or a turn starts|cuando aparecen las respuestas o empieza un turno
+1059|Victory|Victoria
+1060|at the end of a game|al final de un juego
+1061|when someone writes in the room chat|cuando alguien escribe en el chat de la sala
+1062|Open box|Abrir caja
+1063|Name|Nombre
+1064|Animal|Animal
+1065|Country or city|País o ciudad
+1066|Food|Comida
+1067|Object|Objeto
+1068|Job|Profesión
+1069|Colour|Color
+1070|Brand|Marca
+1071|Movie or series|Película o serie
+1072|Sport|Deporte
+1073|Body part|Parte del cuerpo
+1074|Famous person|Famoso
+1075|Round {0} of {1}|Ronda {0} de {1}
+1076|The letter is…|La letra es…
+1077|Drawing…|Sorteando…
+1078|Get ready!|¡Prepárate!
+1079|Fill in everything to be able to press|Rellénalo todo para poder pulsar
+1080|You said|Dijiste
+1081|⏰ Time!|⏰ ¡Tiempo!
+1082|You have 5 seconds to finish|Tienes 5 segundos para terminar
+1083|Saving the answers…|Guardando las respuestas…
+1084|You can now!|¡Ya puedes!
+1085|No answer|Sin respuesta
+1086|Doesn't start with {0}|No empieza por {0}
+1087|Rejected|Rechazada
+1089|Looks good|Visto
+1090|{2} of {3} categories|{2} de {3} categorías
+1091|Tap 👎 if it doesn't count. If most reject it, it scores zero.|Toca 👎 si no vale. Si la mayoría la rechaza, se queda en cero.
+1092|Repeated is 5, unique is 10, empty is 0.|Repetida vale 5, única vale 10, vacía vale 0.
+1093|{6} of {7} have checked|{6} de {7} ya han visto
+1094|Next letter|Siguiente letra
+1095|Oranges|Naranjas
+1096|Blues|Azules
+1097|Pinks|Rosas
+1098|Purples|Morados
+1099|Your words|Vuestras palabras
+1100|Sound|Sonido
+1102|With your own words|Con vuestras palabras
+1103|No|Sin
+1104|Take turns. Whoever gets the most after as many laps as you like wins.|Jugáis por turnos. Gana quien acierte más tras las vueltas que queráis.
+1105|Each plays their own round and tries to beat the record.|Cada uno juega su ronda e intenta batir el récord.
+1107|Time per round|Tiempo por ronda
+1108|Teams|Equipos
+1109|Record:|Récord:
+1110|{0}' turn|Turno de los {0}
+1111|Ready?|¿Listos?
+1113|Finish|Terminar
+1114|End game|Terminar juego
+1115|Hold the phone sideways on your forehead, screen facing the others.|Ponte el móvil en la frente, en horizontal, con la pantalla hacia los demás.
+1116|⬆ to the ceiling: got it|⬆ hacia el techo: acerté
+1117|⬇ to the floor: pass|⬇ hacia el suelo: paso
+1118|How do you play?|¿Cómo se juega?
+1119|Got it|Acertó
+1120|Result|Resultado
+1121|Tap a word to fix it.|Toca una palabra para corregir.
+1123|Next team|Siguiente equipo
+1125|📸 Share|📸 Compartir
+1127|The {0} win!|¡Ganan los {0}!
+1129|Rematch|Revancha
+1132|One word per line, or separated by commas|Una palabra por línea, o separadas por comas
+1133|At least {3} words. They're saved on this phone.|Al menos {3} palabras. Se guardan en este móvil.
+1135|On your forehead!|¡En la frente!
+1136|Got it!|¡Acierto!
+1137|Pass|Paso
+1140|Team results|Resultado de los equipos
+1141|Can you do better?|¿Puedes hacerlo mejor?
+1144|Not enough words: at least {0}.|Faltan palabras: al menos {0}.
+1145|Stop this round?|¿Parar esta ronda?
+1146|Village|Pueblo
+1147|Beach|Playa
+1148|Snow|Nieve
+1149|STATION|ESTACIÓN
+1150|EXIT ➜|SALIDA ➜
+1151|🔒 It's locked: get the van with the key 🔑 out first|🔒 Está cerrada: saca primero la furgo de la llave 🔑
+1152|🔗 They move together: you need 2 free stops|🔗 Van juntas: necesitas 2 paradas libres
+1153|The stops are full|Las paradas están llenas
+1154|{0} waiting|{0} esperando
+1155|Daily challenge|Reto del día
+1156|💀 Level {0} · Hard|💀 Nivel {0} · Difícil
+1157|Level {0} · {1}|Nivel {0} · {1}
+1158|You're out. Earn more with 3 stars or in the daily challenge ⭐|No te quedan. Gana más con 3 estrellas o en el reto del día ⭐
+1159|No move to undo yet|Todavía no hay jugada para deshacer
+1160|First take a van to a stop|Primero lleva una furgo a una parada
+1161|You need a free stop|Necesitas una parada libre
+1162|🚁 Tap the van you want to take, even if it's blocked|🚁 Toca la furgo que quieres llevarte, aunque esté tapada
+1163|＋1 stop|＋1 parada
+1164|⇅ Sort the queue ({0})|⇅ Ordenar la fila ({0})
+1165|↶ Undo ({0})|↶ Deshacer ({0})
+1166|Try again|Intentar otra vez
+1167|Traffic jam!|¡Atasco!
+1168|The stops filled up and nobody in front has a seat.|Las paradas se llenaron y nadie de delante tiene sitio.
+1169|Modern|Moderna
+1170|Classic camper|Furgo hippie
+1171|Tram|Tranvía
+1172|Taxi|Taxi
+1173|Ice cream|Helados
+1175|{2} seconds · {3}{4}|{2} segundos · {3}{4}
+1176|Reward: +1 of each helper · {0} day{1} in a row 🔥|Premio: +1 de cada ayuda · {0} día{1} seguidos 🔥
+1177|Challenge complete!|¡Reto cumplido!
+1178|See levels|Ver niveles
+1179|↶ undo|↶ deshacer
+1180|⇅ sort|⇅ ordenar
+1181|🚁 helicopter|🚁 helicóptero
+1182|Reward: +1 {0}|Premio: +1 {0}
+1183|⏱ New record! Before: {0} s|⏱ ¡Nuevo récord! Antes: {0} s
+1184|⏱ Best time: {0} s|⏱ Mejor tiempo: {0} s
+1185|💀 Hard level: +1 of each helper|💀 Nivel difícil: +1 de cada ayuda
+1186|🎉 New van: {0}!|🎉 Nueva furgo: {0}!
+1187|Bon voyage!|¡Buen viaje!
+1188|Next level|Siguiente nivel
+1189|Replay|Repetir
+1190|Level map|Mapa de niveles
+1191|Mystery van ❓|Furgo sorpresa ❓
+1192|It only shows its colour when the way is clear.|Solo enseña el color cuando el camino queda libre.
+1193|Garage 🏠|Garaje 🏠
+1194|Sends out another van when you move the one at the door.|Saca otra furgo cuando quitas la que está en la puerta.
+1195|Hidden riders|Muñecos escondidos
+1196|The grey ones only show their colour when they reach the front of the queue.|Los grises solo enseñan el color cuando llegan al principio de la fila.
+1197|Padlock 🔒|Candado 🔒
+1198|The locked van only leaves after you move the one with the key 🔑.|La furgo cerrada solo sale después de sacar la que tiene la llave 🔑.
+1199|Linked vans 🔗|Furgos unidas 🔗
+1200|Both leave at once: they need a clear way and 2 stops.|Salen las dos a la vez: necesitan camino libre y 2 paradas.
+1201|✓ Daily challenge done|✓ Reto del día hecho
+1202|🔥 Daily challenge|🔥 Reto del día
+1203|reward: +1 of each helper|premio: +1 de cada ayuda
+1204|Back to the game|Volver al juego
+1205|🚐 My vans|🚐 Mis furgos
+1206|🏆 Friends ranking|🏆 Clasificación de amigos
+1207|🔒 {0} ⭐ to go|🔒 faltan {0} ⭐
+1208|Back to levels|Volver a los niveles
+1209|Choose which shapes appear in the parking lot.|Elige qué modelos aparecen en el aparcamiento.
+1210|🏆 Friends|🏆 Amigos
+1211|You|Tú
+1212|Level {3}|Nivel {3}
+1213|None of your friends are playing yet. Invite them!|Ningún amigo tuyo está jugando todavía. ¡Invítalos!
+1214|Who got furthest.|Quién llegó más lejos.
+1215|👥 My friends|👥 Mis amigos
+1216|Tap a van to get it out of the parking lot. It only leaves if the arrow's path is clear.|Toca una furgo para sacarla del aparcamiento. Solo sale si el camino de la flecha está libre.
+1217|Whoever is first in line gets into the van of their|Quien está primero en la fila sube a la furgo de su
+1218|. There are few stops, so think about the order!|. Hay pocas paradas, así que ¡piensa en el orden!
+1219|Couldn't load the game.|No pude cargar el juego.
+1220|Too many attempts. Wait a bit.|Demasiados intentos. Espera un poco.
+1221|There's nobody with that code.|No hay nadie con ese código.
+1222|That's your own code.|Ese es tu propio código.
+1223|You're already friends.|Ya sois amigos.
+1224|You can only have {0} friends.|Solo puedes tener {0} amigos.
+1225|That person isn't accepting friend requests.|Esa persona no acepta solicitudes de amistad.
+1226|Friend request|Solicitud de amistad
+1227|New friend|Nuevo amigo
+1228|You and {0} are already friends.|Tú y {0} ya sois amigos.
+1229|You're friends now!|¡Ya sois amigos!
+1230|Request sent.|Solicitud enviada.
+1231|That request no longer exists.|Esa solicitud ya no existe.
+1232|You can only invite friends.|Solo puedes invitar a amigos.
+1233|That room no longer exists.|Esa sala ya no existe.
+1234|{0} is calling you|{0} te está llamando
+1235|Join room {0} to play.|Entra en la sala {0} para jugar.
+1236|You're no longer friends.|Ya no sois amigos.
+1237|Your friend is playing now!|¡Tu amigo ya juega!
+1238|{0} joined through your link.|{0} entró con tu enlace.
+1239|Not available yet.|Todavía no está disponible.
+1243|The market is very busy. Try again.|El mercado está muy concurrido. Inténtalo otra vez.
+1244|You can't trade with that person.|No puedes intercambiar con esa persona.
+1245|That person only accepts trades from friends.|Esa persona solo acepta intercambios de amigos.
+1246|Trade offer|Propuesta de intercambio
+1247|You got: {0}.|Recibiste: {0}.
+1248|You sold an item!|¡Vendiste un objeto!
+1249|Your item|Tu objeto
+1250|Email recovery isn't set up yet.|La recuperación por email aún no está activada.
+1251|That email doesn't look valid.|Ese email no parece válido.
+1252|The password must have 8 to 72 characters.|La contraseña debe tener entre 8 y 72 caracteres.
+1253|Wrong or expired code. Ask for a new one.|Código incorrecto o caducado. Pide uno nuevo.
+1254|This account is blocked.|Esta cuenta está bloqueada.
+1255|You already got today's gift.|Ya recibiste el regalo de hoy.
+1256|That mission isn't done yet.|Esa misión todavía no está hecha.
+1257|You have no boxes of that kind.|No tienes cajas de ese tipo.
+1258|You haven't completed that collection yet.|Todavía no has completado esa colección.
+1259|You have no copy you can sell.|No tienes ninguna copia que puedas vender.
+1260|You can only have {0} favourites.|Solo puedes tener {0} favoritos.
+1261|You don't have that item yet.|Todavía no tienes ese objeto.
+1262|Round too quick to earn a reward.|Ronda demasiado rápida para dar premio.
+1263|That date isn't valid.|Esa fecha no es válida.
+1264|No access.|Sin acceso.
+1265|It doesn't exist.|No existe.
+1266|The shop is closed.|La tienda está cerrada.
+1267|That pack isn't for sale.|Ese pack no está a la venta.
+1268|Confirm that you accept the terms of purchase.|Confirma que aceptas las condiciones de compra.
+1269|You already have this pack.|Ya tienes este pack.
+1270|The payment isn't confirmed yet.|El pago todavía no está confirmado.
+1271|Choose another name.|Elige otro nombre.
+1272|You need to accept the terms and the privacy policy.|Tienes que aceptar las condiciones y la política de privacidad.
+1273|Enter your date of birth.|Indica tu fecha de nacimiento.
+1274|You need to be 13 or older to create an account.|Para crear una cuenta hay que tener 13 años o más.
+1275|Sign-ups are closed for now.|Los registros están cerrados por ahora.
+1276|There's already an account with that email.|Ya existe una cuenta con ese email.
+1277|Wrong email or password.|Email o contraseña incorrectos.
+1278|Wrong or expired code. Sign in again to get another.|Código incorrecto o caducado. Vuelve a entrar para recibir otro.
+1279|Wrong password.|Contraseña incorrecta.
+1280|Jogatana is under maintenance. Come back soon.|Jogatana está en mantenimiento. Vuelve en un rato.
+1283|Choose the game.|Elige el juego.
+1284|At least 5 words are needed.|Se necesitan al menos 5 palabras.
+1285|Choose who can see the deck.|Elige quién puede ver el mazo.
+1286|That offer is no longer available.|Esa oferta ya no está disponible.
+1287|You already got this offer.|Ya recibiste esta oferta.
+1288|Write the title and the message.|Escribe el título y el mensaje.
+1290|That box doesn't exist.|Esa caja no existe.
+1295|Play {0} rounds to use the market and trades ({1} to go).|Juega {0} rondas para usar el mercado y los intercambios (faltan {1}).
+1296|That item can't be sold.|Ese objeto no se puede vender.
+1297|The price must be between {0} and {1} coins.|El precio tiene que estar entre {0} y {1} monedas.
+1298|You can only have {0} listings at a time.|Solo puedes tener {0} anuncios a la vez.
+1299|The market is full. Try later.|El mercado está lleno. Inténtalo más tarde.
+1300|That listing no longer exists.|Ese anuncio ya no existe.
+1301|Someone bought it first.|Alguien lo compró antes.
+1302|That listing is yours.|Ese anuncio es tuyo.
+1303|You've reached today's purchase limit.|Has llegado al límite de compras de hoy.
+1304|You don't have enough coins.|No tienes suficientes monedas.
+1305|That listing is no longer available.|Ese anuncio ya no está disponible.
+1306|The friend code has 8 letters and numbers.|El código del amigo tiene 8 letras y números.
+1307|Choose between 1 and {0} items on each side.|Elige entre 1 y {0} objetos por cada lado.
+1308|Choose box items, different on each side.|Elige objetos de cajas, distintos en cada lado.
+1309|That offer no longer exists.|Esa propuesta ya no existe.
+1310|You can only have {0} trades waiting.|Solo puedes tener {0} intercambios pendientes.
+1311|There are too many trades waiting. Try later.|Hay demasiados intercambios pendientes. Inténtalo más tarde.
+1312|You have no copies of {0} to trade.|No tienes copias de {0} para intercambiar.
+1313|That offer is no longer available.|Esa propuesta ya no está disponible.
+1314|You don't have {0} to give.|No tienes {0} para dar.
+1315|Couldn't report.|No se pudo denunciar.
+1316|You've made many reports. Wait a bit.|Has hecho muchas denuncias. Espera un poco.
+1317|That account no longer exists.|Esa cuenta ya no existe.
+1320|Couldn't block.|No se pudo bloquear.
+1325|This phone can't receive notifications.|Este móvil no puede recibir notificaciones.
+1326|Notifications are working!|¡Las notificaciones funcionan!
+1327|Couldn't send. Turn notifications off and on again.|No pude enviar. Desactiva y vuelve a activar las notificaciones.
+1328|Invalid request.|Petición no válida.
+1329|Request too large.|Petición demasiado grande.
+1330|Accounts are unavailable. Try again soon.|Las cuentas no están disponibles. Inténtalo en un rato.
+1332|By paying you ask for immediate delivery of the digital content and give up the 14-day right of withdrawal.|Al pagar pides la entrega inmediata del contenido digital y pierdes el derecho de desistimiento de 14 días.
+1333|Shipping (Portugal)|Envío (Portugal)
+1334|That product isn't for sale.|Ese producto no está a la venta.
+1335|That code doesn't exist. Check the letters.|Ese código no existe. Comprueba las letras.
+1336|That code has already been used.|Ese código ya se ha usado.
+1337|You already have “{0}”. The code is still unused.|Ya tienes «{0}». El código sigue sin usar.
+1338|didn't get it|no acertó
+1339|Asked out loud|Preguntó en voz alta
+1340|Guessed {0}|Arriesgó {0}
+1341|You can't join this room.|No puedes entrar en esta sala.
+1342|You were removed from this room.|Te han sacado de esta sala.
+1343|This game is 18+ only.|Esta partida es solo para mayores de 18.
+1344|The room is full.|La sala está llena.
+1345|Someone already has that name.|Ya hay alguien con ese nombre.
+1346|That game isn't available.|Ese juego no está disponible.
+1347|You can't write the secret word.|No puedes escribir la palabra secreta.
+1348|At least {0} players are needed.|Se necesitan al menos {0} jugadores.
+1349|🙊 (tried to write the word)|🙊 (intentó escribir la palabra)
+1350|reward:|premio:
+1351|The room has closed.|La sala se ha cerrado.
+1352|Sign in to your account.|Entra en tu cuenta.
+1353|Name in the room: {0}. {1}|Nombre en la sala: {0}. {1}
+1354|Sign in to your account to play.|Entra en tu cuenta para jugar.
+1355|{0} is under maintenance.|{0} está en mantenimiento.
+1356|No free codes. Try again soon.|No hay códigos libres. Inténtalo en un rato.
+1357|There's no room with that code.|No existe ninguna sala con ese código.
+1358|Too many messages. Wait a bit.|Demasiados mensajes. Espera un poco.
+1359|Write a bit more.|Escribe un poco más.
+1360|You've sent several today. Thank you! Come back tomorrow.|Ya enviaste varias hoy. ¡Gracias! Vuelve mañana.

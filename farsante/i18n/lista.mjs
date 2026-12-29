@@ -1,0 +1,10 @@
+import { textos } from './extrair.mjs';
+import { readdirSync, writeFileSync } from 'node:fs';
+const conteudo = /words|palavras|cartas|adultos|premium|admin|qrcode|testar3d/;
+const R = '/home/user/arena/farsante/';
+const fs = [...readdirSync(R + 'public').filter((f) => f.endsWith('.js')).map((f) => 'public/' + f), 'public/carrinha/jogo.js', 'public/carrinha/ligar.js', ...readdirSync(R).filter((f) => f.endsWith('.js'))].filter((f) => !conteudo.test(f) && !['administracao.js','server.js','sw.js','public/legal.js','public/regras.js','emails.js'].includes(f));
+const vistos = new Set();
+for (const f of fs) textos(f).forEach((x) => vistos.add(x));
+const l = [...vistos];
+writeFileSync('pt.json', JSON.stringify(l));
+console.log(l.length);
