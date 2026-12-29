@@ -46,7 +46,7 @@ function fora(para) { location.replace(new URL(para, new URL('../', location.hre
 
 async function arrancar() {
   if (!sessao) return fora('./?jogo=carrinha');
-  const r = await api({ prog: paraConta(dados) });
+  const r = await api({ prog: paraConta(dados), abriu: true });
   if (r?.erro) {
     // fechado pelo administrador, ou a sessão acabou: volta à página principal
     escrever('carrinha-ok', null);

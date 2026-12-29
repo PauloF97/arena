@@ -104,6 +104,7 @@ function abrirJogo(id) {
   entrarNoJogo();
   ecraInteiro();
   E.jogo = id;
+  hub.abriu(id);
   noite.parar();
   if (id === 'noite') { if (!E.nomes[0]?.trim()) E.nomes[0] = hub.conta().nome; return ir('noite'); }
   if (id === 'testa') return ir('testa');

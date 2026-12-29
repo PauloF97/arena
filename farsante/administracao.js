@@ -4,6 +4,7 @@ import * as eco from './economia.js';
 import { MODOS, fisicaDe, novoCodigo } from './produtos.js';
 import { conteudoDoPack, CAIXAS, ITEM, ITENS, PACKS, CATS_PREMIUM, COLECOES } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
+import { resumoDe } from './atividade.js';
 import { MODOS as MODOS_CARRINHA, carrinhaDe } from './carrinha.js';
 import { acoesMensagens } from './mensagens.js';
 import { CATEGORIAS } from './public/words.js';
@@ -54,7 +55,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
     if (!c) return erro('Essa conta já não existe.');
     const d = eco.estado(structuredClone(c.dados ?? {}));
     return { ficha: {
-      id: c.id, email: c.email, nome: c.nome, jogos: c.jogos, vitorias: c.vitorias, moedas: d.moedas, caixas: d.caixas, itens: d.inv.length, packsPalavras: d.cats.length > 0,
+      id: c.id, email: c.email, nome: c.nome, criado: c.criado, porAtivar: !!d.ativar, atividade: (c.dados?.atividade ?? []).slice(-60).reverse(), porJogo: resumoDe(c).jogos, jogos: resumoDe(c).total, vitorias: c.vitorias, moedas: d.moedas, caixas: d.caixas, itens: d.inv.length, packsPalavras: d.cats.length > 0,
       compras: d.compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })), nascimento: d.nasc ?? '', visto: d.visto ?? '', bloqueado: !!d.bloqueado,
     } };
   }
@@ -153,7 +154,12 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
       return { totais, hoje: somar(dia()), semana: somar(dia(6)), mes: somar(dia(29)), dias, online, salas: await abertas() };
     },
     async jogadores({ q, salto }) {
-      return armazem.listar(String(q ?? '').trim().slice(0, 60), inteiro(salto, 0, 1_000_000) ?? 0);
+      const r = await armazem.listar(String(q ?? '').trim().slice(0, 60), inteiro(salto, 0, 1_000_000) ?? 0);
+      const contas = await Promise.all(r.contas.map(async (x) => {
+        const c = await armazem.porId(x.id), a = resumoDe(c ?? x);
+        return { ...x, jogos: a.total, ultima: a.ultima, quais: Object.keys(a.jogos) };
+      }));
+      return { ...r, contas };
     },
     jogador: ({ id }) => ficha(String(id)),
     // cópia de segurança para guardar fora do Supabase: sem palavras-passe, sessões nem códigos

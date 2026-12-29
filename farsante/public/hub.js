@@ -362,6 +362,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   atualizar();
   return {
     amigos,
+    abriu: (jogo) => { if (sessao) api('atividade', { jogo }); },
     ligado: (j) => cfg.jogos[j] !== false,
     // abriu a ligação de alguém: sem conta, fica guardada para o registo
     ligacaoDeAmigo: (codigo) => { if (conta) return amigos.chegou(codigo); guardar('convidado', codigo); pedirConta(null); },

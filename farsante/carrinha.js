@@ -2,6 +2,7 @@
 // e a classificação entre amigos. Não dá moedas nem prémios, por isso fazer batota não rende nada.
 import { codigoDe } from './mercado.js';
 import { haBloqueio } from './moderacao.js';
+import { anotar } from './atividade.js';
 
 export const MODOS = ['off', 'admin', 'alguns', 'todos'];
 const MAX_NIVEL = 1000;
@@ -45,7 +46,7 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
     })).sort((a, b) => b.nivel - a.nivel || b.estrelas - a.estrelas || a.nome.localeCompare(b.nome, 'pt'));
   }
   return {
-    async carrinha({ sessao, prog, ganhou }) {
+    async carrinha({ sessao, prog, ganhou, abriu }) {
       const c = await utilizador(sessao);
       if (!c) return { erro: 'Volta a entrar na tua conta.' };
       if (!podeJogar(await gestao.ler(), c, eAdmin(c))) return { erro: 'Ainda não está disponível.', fechado: true };
@@ -53,6 +54,7 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
       let eu = c;
       if (prog && typeof prog === 'object') eu = (await mutar(c.id, (d) => (d.carrinha = juntar(d.carrinha, prog)))).c;
       if (ganhou === true) gestao.contar('ronda_carrinha');
+      if (abriu === true || ganhou === true) await mutar(c.id, (d) => anotar(d, 'carrinha', ganhou === true ? 'acabou' : 'abriu'));
       return { prog: eu.dados?.carrinha ?? null, classificacao: await classificacao(eu) };
     },
   };

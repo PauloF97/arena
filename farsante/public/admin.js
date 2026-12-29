@@ -14,7 +14,15 @@ const GRUPOS = [
   ['Jogos', [['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos'], ['sons', 'Sons']]],
   ['Sistema', [['manutencao', 'Manutenção'], ['erros', 'Erros']]],
 ];
-const CHAVES = [['visitante', 'Visitantes'], ['visitante_novo', 'Visitantes pela 1.ª vez'], ['abertura', 'Aberturas do site'], ['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['ronda_stop', 'Jogos de Stop'], ['ronda_carrinha', 'Níveis da Carrinha Cheia'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
+const NOMES_JOGOS = { farsante: 'Farsante', testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Mais Provável', numero: 'Adivinha o Número', stop: 'Stop', noite: 'Noite de Jogos', carrinha: 'Carrinha Cheia' };
+const porJogo = (prefixo, ids) => ids.map((id) => [`${prefixo}_${id}`, NOMES_JOGOS[id]]);
+// o resumo por assuntos, para se ler de uma vez
+const CHAVES = [
+  ['Visitas e contas', [['visitante', 'Visitantes'], ['visitante_novo', 'Visitantes pela 1.ª vez'], ['abertura', 'Aberturas do site'], ['registo', 'Contas novas'], ['convite', 'Pessoas trazidas por convite']]],
+  ['Jogos abertos', porJogo('abriu', Object.keys(NOMES_JOGOS))],
+  ['Jogos acabados', [...porJogo('ronda', ['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'carrinha']), ['sala', 'Salas criadas']]],
+  ['Vendas', [['checkout', 'Idas ao pagamento'], ['compra', 'Compras']]],
+];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
 
@@ -159,7 +167,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           <p class="nota centro">Máximo num dia: ${Math.max(...r.dias.map((d) => d.visitantes))}. *Quem volta em dias diferentes conta uma vez por dia. «Online agora» são só os que têm sessão iniciada. A tua conta não conta.</p>
           <div class="numeros">${caixaNumero(t.contas, 'contas')}${caixaNumero(t.ativasHoje, 'ativas hoje')}${caixaNumero(t.ativas7, 'ativas 7 dias')}</div>
           <div class="numeros">${caixaNumero(euros(t.receita), 'vendido')}${caixaNumero(t.compras, 'compras')}${caixaNumero(r.salas, 'salas abertas')}</div>
-          <table class="odds"><tr><th></th><th>Hoje</th><th>7 dias</th><th>30 dias</th></tr>${CHAVES.map(([k, n]) => `<tr><th>${n}</th><td>${r.hoje[k] ?? 0}</td><td>${r.semana[k] ?? 0}</td><td>${r.mes[k] ?? 0}</td></tr>`).join('')}</table>
+          ${CHAVES.map(([titulo, linhas]) => `<b>${titulo}</b><table class="odds"><tr><th></th><th>Hoje</th><th>7 dias</th><th>30 dias</th></tr>${linhas.map(([k, n]) => `<tr><th>${n}</th><td>${r.hoje[k] ?? 0}</td><td>${r.semana[k] ?? 0}</td><td>${r.mes[k] ?? 0}</td></tr>`).join('')}</table>`).join('')}
           <b>Rondas por dia (14 dias)</b><div class="grafico">${r.dias.map((d) => `<i style="height:${Math.round((100 * d.rondas) / max)}%" title="${d.dia}: ${d.rondas}"></i>`).join('')}</div>
           <p class="nota centro">Máximo num dia: ${Math.max(...r.dias.map((d) => d.rondas))}</p>
           ${botao('adminAtualizar', 'Atualizar')}
@@ -228,7 +236,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       pedir: () => pedir('jogadores', { q: busca, salto }),
       html: (r) => `<form class="linha" id="procurar"><input class="campo" name="q" placeholder="Nome ou email" value="${esc(busca)}">${botao('adminNada', 'Procurar', 'ouro', 'type="submit"')}</form>
         <p class="nota">${r.total} contas</p>
-        ${r.contas.map((c) => `<button class="linha-admin" data-a="adminJogador" data-v="${esc(c.id)}"><b>${esc(c.nome)}${c.bloqueado ? ' 🚫' : ''}</b><small>${esc(c.email)}</small><small>${c.jogos} jogos · visto ${esc(c.visto ?? '—')}</small></button>`).join('')}
+        ${[...r.contas].sort((a, b) => b.ultima - a.ultima || String(b.visto ?? '').localeCompare(String(a.visto ?? ''))).map((c) => `<button class="linha-admin" data-a="adminJogador" data-v="${esc(c.id)}"><b>${esc(c.nome)}${c.bloqueado ? ' 🚫' : ''}</b><small>${esc(c.email)}</small><small>${c.jogos} ${c.jogos === 1 ? 'jogo acabado' : 'jogos acabados'} · visto ${data(c.visto)}</small>${c.quais?.length ? `<small>${c.quais.map((j) => NOMES_JOGOS[j]).join(' · ')}</small>` : ''}</button>`).join('')}
         <div class="linha">${salto ? botao('adminPagina', '‹ Anteriores', '', 'data-v="-20"') : ''}${salto + 20 < r.total ? botao('adminPagina', 'Seguintes ›', '', 'data-v="20"') : ''}</div>`,
     },
     loja: {
@@ -347,18 +355,41 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       + grupo('Mão do gesto', 'A mão que mostra como deslizar. Com fundo transparente.', cartao('mao', 'Mão', 'img/mao.svg'));
   }
 
+  const data = (x) => (x ? new Date(x).toLocaleDateString('pt-PT') : '—');
+  const quando = (x) => new Date(x).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+  // uma linha por jogo e por dia, em vez de uma por cada toque
+  function porDias(lista) {
+    const dias = new Map(), hoje = new Date().toDateString(), ontem = new Date(Date.now() - 86_400_000).toDateString();
+    for (const [q, j, fim] of lista) {
+      const d = new Date(q), chave = d.toDateString();
+      const nome = chave === hoje ? 'Hoje' : chave === ontem ? 'Ontem' : d.toLocaleDateString('pt-PT', { weekday: 'long', day: '2-digit', month: '2-digit' });
+      const dia = dias.get(chave) ?? dias.set(chave, { nome, jogos: new Map() }).get(chave);
+      const x = dia.jogos.get(j) ?? dia.jogos.set(j, { abriu: 0, acabou: 0, de: q, ate: q }).get(j);
+      x[fim ? 'acabou' : 'abriu']++; x.de = Math.min(x.de, q); x.ate = Math.max(x.ate, q);
+    }
+    const horas = (q) => new Date(q).toLocaleTimeString('pt-PT', { hour: '2-digit', minute: '2-digit' });
+    return [...dias.values()].map((d) => `<div class="dia"><b>${d.nome}</b><ul>${[...d.jogos].map(([j, x]) => `<li><span>${NOMES_JOGOS[j]}<small>${[x.abriu && `abriu ${x.abriu}×`, x.acabou && `acabou ${x.acabou}×`].filter(Boolean).join(' · ')}</small></span><i>${horas(x.de)}${x.ate > x.de ? `–${horas(x.ate)}` : ''}</i></li>`).join('')}</ul></div>`).join('');
+  }
+
   function mostrarFicha() {
     const f = ficha;
-    moldura(`<div class="linha-admin"><b>${esc(f.nome)}${f.bloqueado ? ' 🚫 bloqueado' : ''}</b><small>${esc(f.email)}</small>
-        <small>${f.jogos} jogos · ${f.vitorias} vitórias · visto ${esc(f.visto || '—')} · nasceu ${esc(f.nascimento || '—')}</small>
-        <small>🪙 ${f.moedas} · ${f.itens} itens · caixas ${f.caixas.bronze}/${f.caixas.prata}/${f.caixas.ouro}${f.packsPalavras ? ' · Pack Palavras' : ''}</small></div>
-      <div class="linha"><input class="campo curto" id="moedas" inputmode="numeric" placeholder="Moedas">${botao('adminMoedas', 'Dar (ou tirar com −)', 'ouro')}</div>
-      <b>Oferecer caixa</b><div class="linha">${['bronze', 'prata', 'ouro'].map((c) => botao('adminCaixa', c, '', `data-v="${c}"`)).join('')}</div>
-      <b>Desbloqueio completo</b><div class="linha">${botao('adminOferecer', 'Dar o Pack Tudo', 'ouro', 'data-v="tudo"')}</div>
-      <b>Oferecer outro pack</b><div class="linha">${['arranque', 'noite', 'palavras'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>
-      <b>Compras</b>${f.compras.length ? f.compras.map((c) => `<p class="nota">${new Date(c.quando).toLocaleDateString('pt-PT')} · ${esc(c.pack)} · ${c.devolvida !== undefined ? 'devolvida' : c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>'}
-      ${botao('adminEscrever', '📬 Enviar mensagem', 'ouro')}
-      <div class="linha">${botao('adminMudarNome', 'Apagar o nome')}${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`);
+    // o que estava aberto continua aberto depois de uma ação
+    const abertos = new Set([...document.querySelectorAll('.bloco[open]')].map((x) => x.dataset.b));
+    const primeira = !document.querySelector('.bloco');
+    const bloco = (id, titulo, corpo, aberto = false) => `<details class="bloco" data-b="${id}" ${abertos.has(id) || (primeira && aberto) ? 'open' : ''}><summary>${titulo}</summary><div>${corpo}</div></details>`;
+    const jogos = Object.entries(f.porJogo).sort((a, b) => b[1].acabou - a[1].acabou || b[1].abriu - a[1].abriu);
+    moldura(`<div class="linha-admin"><b>${esc(f.nome)}${f.bloqueado ? ' 🚫 bloqueado' : ''}</b><small>${esc(f.email)}${f.porAtivar ? ' · por confirmar' : ' · confirmado'}</small></div>
+      <div class="numeros"><div><b>${f.jogos}</b><small>${f.jogos === 1 ? 'jogo acabado' : 'jogos acabados'}</small></div><div><b>${f.vitorias}</b><small>vitórias em salas</small></div><div><b>🪙 ${f.moedas}</b><small>moedas</small></div></div>
+      <ul class="dados">${[['Registo', data(f.criado)], ['Última visita', data(f.visto)], ['Nascimento', f.nascimento ? data(f.nascimento) : '—'], ['Itens', f.itens], ['Caixas (bronze/prata/ouro)', `${f.caixas.bronze}/${f.caixas.prata}/${f.caixas.ouro}`], ['Pack Palavras', f.packsPalavras ? 'Sim' : 'Não']].map(([n, v]) => `<li><span>${n}</span><b>${esc(String(v))}</b></li>`).join('')}</ul>
+      ${bloco('jogos', '🎮 O que jogou', jogos.length ? `<ul class="dados">${jogos.map(([j, x]) => `<li><span>${NOMES_JOGOS[j]}<small>${x.abriu ? `abriu ${x.abriu}×` : ''}${x.ultima ? ` · última ${quando(x.ultima)}` : ''}</small></span><b>${x.acabou}</b></li>`).join('')}</ul><p class="nota">O número é de jogos acabados.</p>` : '<p class="nota">Ainda não jogou nada.</p>', true)}
+      ${bloco('historico', '🕒 Histórico', porDias(f.atividade) || '<p class="nota">O histórico começa a contar a partir de agora.</p>', true)}
+      ${bloco('oferecer', '🎁 Oferecer', `<div class="linha"><input class="campo curto" id="moedas" inputmode="numeric" placeholder="Moedas">${botao('adminMoedas', 'Dar (ou tirar com −)', 'ouro')}</div>
+        <b>Caixa</b><div class="linha">${['bronze', 'prata', 'ouro'].map((c) => botao('adminCaixa', c, '', `data-v="${c}"`)).join('')}</div>
+        <b>Desbloqueio completo</b><div class="linha">${botao('adminOferecer', 'Dar o Pack Tudo', 'ouro', 'data-v="tudo"')}</div>
+        <b>Outro pack</b><div class="linha">${['arranque', 'noite', 'palavras'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>`)}
+      ${bloco('compras', `🧾 Compras (${f.compras.length})`, f.compras.length ? f.compras.map((c) => `<p class="nota">${data(c.quando)} · ${esc(c.pack)} · ${c.devolvida !== undefined ? 'devolvida' : c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>')}
+      ${bloco('conta', '🛠️ Conta', `${botao('adminEscrever', '📬 Enviar mensagem', 'ouro')}
+        <div class="linha">${botao('adminMudarNome', 'Apagar o nome')}${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`)}`);
   }
 
   function mostrarBaralho() {

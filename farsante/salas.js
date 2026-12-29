@@ -24,6 +24,7 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
       if (e.tipo === 'contar') contas.gestao.contar(e.chave);
       else if (e.tipo === 'ronda') {
         await contas.somar(e.conta, { vitoria: e.vitoria, impostor: e.impostor });
+        await contas.anotar(e.conta, e.jogo ?? 'farsante');
         if (!e.premio) continue;
         try {
           const p = await contas.premiar(e.conta, e.vitoria, { jogo: e.jogo ?? 'farsante', impostor: e.impostor });

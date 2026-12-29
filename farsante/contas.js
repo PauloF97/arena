@@ -21,6 +21,7 @@ import { criarErros } from './erros.js';
 import { criarSugestoes } from './sugestoes.js';
 import { criarProdutos } from './produtos.js';
 import { criarCarrinha } from './carrinha.js';
+import { anotar, JOGOS as COM_REGISTO } from './atividade.js';
 import { idade } from './idade.js';
 import { criarModeracao, temPalavrao, haBloqueio } from './moderacao.js';
 import { PREMIUM } from './premium.js';
@@ -489,7 +490,17 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     favorito: ({ sessao, id }) => jogo(sessao, (d) => eco.favorito(d, id, MAX_FAVORITOS) || null, `Só podes ter ${MAX_FAVORITOS} favoritos.`),
     equipar: ({ sessao, tipo, id }) => jogo(sessao, (d) => eco.equipar(d, tipo, id) || null, 'Ainda não tens esse item.'),
     // ronda jogada num só telemóvel (o servidor não a vê, por isso há intervalo mínimo e limite diário)
+    async atividade({ sessao, jogo: qual }) {
+      const c = await utilizador(sessao);
+      if (!c || !COM_REGISTO.includes(qual)) return { ok: false };
+      if (await demais('ativ|' + c.id, 200, 60 * 60_000)) return { ok: false };
+      await mutar(c.id, (d) => anotar(d, qual, 'abriu'));
+      gestao.contar(`abriu_${qual}`);
+      return { ok: true };
+    },
     ronda: async ({ sessao, vitoria, jogo: qual, impostor }) => {
+      const quem = await utilizador(sessao);
+      if (quem && !(await demais('acab|' + quem.id, 200, 60 * 60_000))) await mutar(quem.id, (d) => anotar(d, COM_REGISTO.includes(qual) ? qual : 'farsante', 'acabou'));
       const r = await jogo(sessao, (d) => {
       if (Date.now() - (d.ultima ?? 0) < eco.INTERVALO_MS) return null;
       d.ultima = Date.now();
@@ -650,6 +661,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       return r && extraCaixa ? { ...r, caixas: [...r.caixas, extraCaixa.caixa] } : r;
     },
     somar: (id, r) => armazem.somar(id, r).catch((e) => console.error('estatísticas:', e.message)),
+    anotar: (id, qual) => mutar(id, (d) => anotar(d, qual, 'acabou')).catch((e) => console.error('atividade:', e.message)),
     // aviso da Stripe: devolve o código HTTP
     async aviso(corpo, assinatura) {
       if (corpo.length > 200_000) return 413;
