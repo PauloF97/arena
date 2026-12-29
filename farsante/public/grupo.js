@@ -1,4 +1,5 @@
 // Eu Nunca e Quem É Mais Provável: um só telemóvel, com os nomes do grupo.
+import { enumerar } from './i18n.js';
 import { tocar } from './sons.js';
 import { botaoRegras, botaoAjuda } from './regras.js';
 import { IMG, desenhoBaralho } from './images.js';
@@ -124,7 +125,7 @@ export function criarGrupo({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         const santos = ordem.filter((x) => x.caiu === ordem[0].caiu && x.v === ordem[0].v);
         const vivido = ordem.at(-1);
         corpo = `<p class="centro trofeu">😇</p>
-          <p class="centro grande">${santos.length > 1 ? `Empate de santos: ${santos.map((x) => esc(x.nome)).join(' e ')}` : `${esc(santos[0].nome)} é quem tem a alma mais limpa!`}</p>
+          <p class="centro grande">${santos.length > 1 ? `Empate de santos: ${enumerar(santos.map((x) => esc(x.nome)))}` : `${esc(santos[0].nome)} é quem tem a alma mais limpa!`}</p>
           ${santos.includes(vivido) ? '' : `<p class="centro">😈 Já viveu de tudo: <b>${esc(vivido.nome)}</b></p>`}
           <ul class="respostas">${ordem.map((x, l) => `<li><b>${l + 1}. ${esc(x.nome)}</b><span>${x.v ? '❤️ ' + x.v : '💀'}</span></li>`).join('')}</ul>`;
       } else {

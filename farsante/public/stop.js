@@ -89,7 +89,7 @@ export function criarStop({ $, esc, botao, enviar, sala, manda, cab, desenho, ac
     const motivo = { vazio: 'Sem resposta', letra: `Não começa por ${m.letra}`, recusada: 'Recusada' };
     const linhas = m.itens.map((x) => {
       const j = m.jogadores[x.j], meu = x.j === m.eu;
-      return `<div class="st-resp"><b>${x.texto ? esc(x.texto) : '—'}<small>${meu ? `${esc(j.nome)} (tu)` : `<button class="quem" data-a="onlineModerar" data-n="${esc(j.nome)}">${esc(j.nome)}</button>`}${x.motivo && x.motivo !== 'vazio' ? ` · ${motivo[x.motivo]}` : ''}</small></b>
+      return `<div class="st-resp"><b>${x.texto ? esc(x.texto) : '—'}<small>${meu ? `${esc(j.nome)} (tu)` : `<button class="quem" data-a="onlineModerar" data-n="${esc(j.nome)}">${esc(j.nome)}</button>`}${x.motivo && x.motivo !== 'vazio' ? ` · <i class="dito">${motivo[x.motivo]}</i>` : ''}</small></b>
         <i class="${x.pts === 10 ? '' : x.pts ? 'meio' : 'zero'}">${x.pts ? `+${x.pts}` : '0'}</i>${meu || !x.podeVetar || m.eu < 0 ? '<span class="st-sem"></span>' : `<button class="${x.vetei ? 'on' : ''}" data-a="stopVeto" data-v="${x.j}" data-sim="${x.vetei ? '' : '1'}" aria-label="Não vale">👎</button>`}</div>`;
     }).join('');
     desenho(null, 'grelha', `${cab(esc(m.cats[m.cat]))}<div class="st-topo">${mini(m.letra)}<span>${m.cat + 1} de ${m.cats.length} categorias</span></div>

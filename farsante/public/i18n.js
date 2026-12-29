@@ -53,6 +53,9 @@ export function criarTradutor(dicionario) {
 // ── no navegador ────────────────────────────────────────────
 export let lingua = 'pt';
 export let t = (x) => x;
+export const LOCAIS = { pt: 'pt-PT', en: 'en-GB', es: 'es-ES' };
+// «A, B e C», na língua de quem vê
+export const enumerar = (nomes) => new Intl.ListFormat(LOCAIS[lingua], { type: 'conjunction' }).format(nomes.map(String));
 const ATRIBUTOS = ['placeholder', 'aria-label', 'title', 'alt'];
 // o painel de administração fica sempre em português (com as suas janelas e avisos)
 const noPainel = (el) => el.closest('#app,#dialogo,#aviso') && document.querySelector('#app.painel-admin');

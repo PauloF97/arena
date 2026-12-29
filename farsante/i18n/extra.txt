@@ -129,3 +129,33 @@ Recomeçar o nível|Restart level|Reiniciar el nivel
 Prata|Silver|Plata
 Ouro|Gold|Oro
 Bronze|Bronze|Bronce
+rondas|rounds|rondas
+ronda|round|ronda
+vezes impostor|times as impostor|veces impostor
+{0} rondas|{0} rounds|{0} rondas
+{0} ronda|{0} round|{0} ronda
+{0} ganha ({1}%)|{0} won ({1}%)|{0} ganada ({1}%)
+{0} ganhas ({1}%)|{0} won ({1}%)|{0} ganadas ({1}%)
+pontos|points|puntos
+ponto|point|punto
+{0} pontos|{0} points|{0} puntos
+{0} ponto|{0} point|{0} punto
+{0} vidas|{0} lives|{0} vidas
+{0} vida|{0} life|{0} vida
+sem vidas|no lives left|sin vidas
+{0} já fez 👀|{0} has done it 👀|{0} lo ha hecho 👀
+{0} já fizeram 👀|{0} have done it 👀|{0} lo han hecho 👀
+{0} ganharam!|{0} win!|¡Ganan {0}!
+{0} ganhou!|{0} wins!|¡Gana {0}!
+{0} ganharam o jogo!|{0} win the game!|¡{0} ganan la partida!
+{0} ganhou o jogo!|{0} wins the game!|¡{0} gana la partida!
+{0} foi descoberto!|{0} has been caught!|¡Han descubierto a {0}!
+{0} foram descobertos!|{0} have been caught!|¡Han descubierto a {0}!
+é|is|es
+{0} (tu)|{0} (you)|{0} (tú)
+{0} pergunta:|{0} asks:|{0} pregunta:
+{0}: pontos entregues!|{0}: points awarded!|{0}: ¡puntos entregados!
+{0}: ninguém pontuou.|{0}: nobody scored.|{0}: nadie puntuó.
+e a|and the|y la
+Sala {0}|Room {0}|Sala {0}
+Não começa por {0}|Doesn't start with {0}|No empieza por {0}

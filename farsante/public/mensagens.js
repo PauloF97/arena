@@ -1,4 +1,5 @@
 // Caixa de mensagens da Jogatana: avisos e ofertas enviados pelo administrador.
+import { lingua, LOCAIS } from './i18n.js';
 import { ITEM, CAIXAS } from './catalogo.js';
 import { IMG } from './images.js';
 
@@ -33,8 +34,8 @@ export function criarMensagensJogador({ E, ecra, ir, aviso, confirmar, api, cabe
     const foto = IMG.mensagem;
     ecra(null, 'hub', `${cabecalho('Mensagens')}${lista.map((m) => `<article class="mensagem">
         ${foto ? `<img src="${esc(foto)}" alt="">` : '<span class="envelope">📬</span>'}
-        <b>${esc(m.titulo)}</b><small>${new Date(m.quando).toLocaleDateString('pt-PT')}</small><p>${esc(m.texto)}</p>
-        ${m.oferta ? `<p class="oferta">${esc(textoOferta(m.oferta))}</p>${m.recebida ? '<p class="nota">Oferta recebida ✓</p>' : `<button class="btn ouro" data-a="msgReceber" data-v="${esc(m.id)}">Receber</button><p class="nota">Até ${new Date(m.expira).toLocaleDateString('pt-PT')}.</p>`}` : ''}
+        <b>${esc(m.titulo)}</b><small>${new Date(m.quando).toLocaleDateString(LOCAIS[lingua])}</small><p>${esc(m.texto)}</p>
+        ${m.oferta ? `<p class="oferta">${esc(textoOferta(m.oferta))}</p>${m.recebida ? '<p class="nota">Oferta recebida ✓</p>' : `<button class="btn ouro" data-a="msgReceber" data-v="${esc(m.id)}">Receber</button><p class="nota">Até ${new Date(m.expira).toLocaleDateString(LOCAIS[lingua])}.</p>`}` : ''}
       </article>`).join('') || `<p class="centro nota">${carregada ? 'Não tens mensagens.' : 'A carregar…'}</p>`}`);
   }
 

@@ -17,7 +17,7 @@ import { figura, nomeTitulo } from './loja.js';
 import { ITEM, CATS_PREMIUM } from './catalogo.js';
 import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, LIMITES, descobertos, temUltima, pontosDaRonda, campeoes, maxImpostores, configurar, distribuir, papel, impostores, acertou } from './game.js';
 import { corpoRegras, botaoAjuda, botaoRegras } from './regras.js';
-import { iniciar as iniciarLingua, lingua } from './i18n.js';
+import { iniciar as iniciarLingua, lingua, enumerar } from './i18n.js';
 
 // antes de desenhar: escolhe a língua do telemóvel
 await iniciarLingua();
@@ -458,7 +458,7 @@ const CONFETIS = `<div class="confetis" aria-hidden="true">${Array.from({ length
 function corpoPlacar(nomesL, totais, ganhos, limite) {
   const ganhou = campeoes(totais, limite);
   const ordem = totais.map((t, i) => ({ t, i })).sort((a, b) => b.t - a.t);
-  return `${ganhou.length ? `<p class="centro trofeu">🏆</p><p class="centro grande">${ganhou.map((i) => esc(nomesL[i])).join(' e ')} ${ganhou.length > 1 ? 'ganharam' : 'ganhou'} o jogo!</p>` : ''}
+  return `${ganhou.length ? `<p class="centro trofeu">🏆</p><p class="centro grande">${enumerar(ganhou.map((i) => esc(nomesL[i])))} ${ganhou.length > 1 ? 'ganharam' : 'ganhou'} o jogo!</p>` : ''}
     <h2 class="centro">Placar</h2><p class="centro nota">${limite ? `Até ${limite} pontos` : 'Sem limite'}</p>
     <ul class="respostas">${ordem.map(({ t, i }) => `<li class="${t && t === ordem[0].t ? 'lider' : ''}"><b>${esc(nomesL[i])}</b><span>${ganhos[i] ? `<small>+${ganhos[i]}</small> ` : ''}${t} ${t === 1 ? 'ponto' : 'pontos'}</span></li>`).join('')}</ul>`;
 }
@@ -672,7 +672,7 @@ function ecraSala() {
   if (s.fase === 'ultima') {
     const meu = s.descobertos.includes(s.eu);
     ecra(`ult${s.ronda}-${s.anfitriao}`, 'grelha', meu ? `${cab('Apanhado!')}${formUltima(n, s.descobertos, 'salaUltima', 'salaDesistir')}`
-      : `${cab('Apanhado!')}<p class="centro grande">${s.descobertos.map((i) => esc(n[i])).join(' e ')} ${s.descobertos.length > 1 ? 'foram descobertos' : 'foi descoberto'}!</p><p class="centro">Última hipótese de adivinhar a palavra…</p><footer>${forcar('Mostrar o resultado')}</footer>`);
+      : `${cab('Apanhado!')}<p class="centro grande">${enumerar(s.descobertos.map((i) => esc(n[i])))} ${s.descobertos.length > 1 ? 'foram descobertos' : 'foi descoberto'}!</p><p class="centro">Última hipótese de adivinhar a palavra…</p><footer>${forcar('Mostrar o resultado')}</footer>`);
     return;
   }
   const r = s.resultado, totais = s.jogadores.map((j) => j.pontos), ganhou = campeoes(totais, s.cfg.pontos).length;

@@ -1,6 +1,7 @@
 // Salas à distância: cada um no seu telemóvel. A sala de espera é a mesma para todos os jogos
 // (o anfitrião escolhe qual jogar e pode mudar sem sair), há conversa e reações, e aqui estão
 // os ecrãs do Eu Nunca, Quem É Mais Provável, Na Testa e Adivinha o Número (o Stop está em stop.js).
+import { enumerar } from './i18n.js';
 import { criarStop, nomeCat, STOP_CATS, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT } from './stop.js';
 import { tocar } from './sons.js';
 import { botaoAjuda } from './regras.js';
@@ -170,15 +171,15 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   function numero() {
     const m = sala().m, eu = m.eu, nome = (i) => esc(m.jogadores[i].nome), minha = eu === m.vez;
     const cartoes = `<div class="duelo">${[0, 1].map((i) => `<div class="${i === m.vez ? 'on' : ''}"><img src="${boneco(m.jogadores[i], i)}" alt=""><b>${nome(i)}${i === eu ? ' (tu)' : ''}</b><span>${m.numeros[i] ?? '?'}</span></div>`).join('')}</div>`;
-    const historia = m.hist.length ? `<ul class="respostas">${m.hist.slice().reverse().map((h) => `<li class="${h.sim ? 'certo' : ''}"><b>${nome(h.de)}: ${esc(h.texto)}</b><span>${h.sim ? 'Sim' : 'Não'}</span></li>`).join('')}</ul>` : '';
+    const historia = m.hist.length ? `<ul class="respostas">${m.hist.slice().reverse().map((h) => `<li class="${h.sim ? 'certo' : ''}"><b>${nome(h.de)}: <i class="dito">${esc(h.texto)}</i></b><span>${h.sim ? 'Sim' : 'Não'}</span></li>`).join('')}</ul>` : '';
     let acao, classe = 'grelha';
-    if (eu < 0) acao = `<p class="centro grande">Estás a assistir. Vez de ${nome(m.vez)}.</p>${m.pergunta ? `<p class="centro">«${esc(m.pergunta.texto)}»</p>` : ''}`;
+    if (eu < 0) acao = `<p class="centro grande">Estás a assistir. Vez de ${nome(m.vez)}.</p>${m.pergunta ? `<p class="centro">«<i class="dito">${esc(m.pergunta.texto)}</i>»</p>` : ''}`;
     else if (m.fase === 'perguntar' && minha && E.aArriscar === m.hist.length) acao = `<p class="centro grande">Qual é o teu número?</p><form class="enviar" data-envio="arriscar"><input class="campo codigo" inputmode="numeric" maxlength="4" placeholder="?" aria-label="O teu número"><button class="btn claro">É este!</button></form>${botao('onlineCancelar', 'Cancelar', 'fantasma')}`;
     else if (m.fase === 'perguntar' && minha) acao = `<p class="centro grande">É a tua vez. Pergunta sobre o teu número.</p>
       <div class="chips">${['É par?', `É maior que ${m.max / 2}?`, 'Acaba em 5 ou 0?'].map((q) => `<button class="chip" data-a="onlinePergunta" data-v="${q}">${q}</button>`).join('')}</div>
       <form class="enviar" data-envio="pergunta"><input class="campo" maxlength="80" autocomplete="off" placeholder="Outra pergunta de sim ou não" aria-label="Pergunta"><button class="btn claro" aria-label="Perguntar">➤</button></form>
       ${botao('onlinePergunta', 'Já perguntei em voz alta', 'fantasma', 'data-v=""')}${botao('onlineArriscar', '🎯 Acho que sei o meu número', 'preto')}`;
-    else if (m.fase === 'responder' && !minha) acao = `<p class="centro grande">${nome(m.vez)} pergunta:</p><p class="centro grande">«${esc(m.pergunta.texto)}»</p><p class="centro nota">O número de ${nome(m.vez)} é ${m.numeros[m.vez]}.</p>
+    else if (m.fase === 'responder' && !minha) acao = `<p class="centro grande">${nome(m.vez)} pergunta:</p><p class="centro grande">«<i class="dito">${esc(m.pergunta.texto)}</i>»</p><p class="centro nota">O número de ${nome(m.vez)} é ${m.numeros[m.vez]}.</p>
       <div class="linha duas resposta">${botao('onlineSim', 'Sim', 'ouro', 'data-v="1"')}${botao('onlineSim', 'Não', 'preto', 'data-v="0"')}</div>`;
     else acao = `<p class="centro grande">${minha ? `À espera que ${nome(1 - eu)} responda…` : `${nome(m.vez)} está a pensar…`}</p>`;
     const chave = `num${sala().ronda ?? ''}-${m.hist.length}-${m.vez}-${m.fase}-${E.aArriscar === m.hist.length}-${m.jogadores.map((j) => +j.ligado).join('')}`;
@@ -191,7 +192,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     const noite = s.jogadores.map((j, i) => ({ j, i })).filter((x) => x.j.noite > 0).sort((a, b) => b.j.noite - a.j.noite);
     const top = r.linhas.filter((l) => l.noite === 3);
     const novo = desenho(`fim-${s.anfitriao}-${r.linhas.map((l) => l.bruto).join('.')}-${s.jogadores.map((j) => j.noite).join('.')}`, 'grelha ganhou', `${cab(jogo.nome)}<p class="centro trofeu">🏆</p>
-      <p class="centro grande">${top.length ? `${top.map((l) => esc(l.nome)).join(' e ')} ${top.length > 1 ? 'ganharam' : 'ganhou'}!` : 'Fim do jogo'}</p>
+      <p class="centro grande">${top.length ? `${enumerar(top.map((l) => esc(l.nome)))} ${top.length > 1 ? 'ganharam' : 'ganhou'}!` : 'Fim do jogo'}</p>
       <ul class="respostas">${r.linhas.map((l) => `<li class="${l.noite === 3 ? 'lider' : ''}"><b>${esc(l.nome)}</b><span>${l.noite ? `<small>+${l.noite}⭐</small> ` : ''}${l.valor}</span></li>`).join('')}</ul>
       ${r.jogo === 'numero' ? r.linhas.map((l) => `<p class="centro">${esc(l.nome)}: o número era <b>${l.numero}</b></p>`).join('') : ''}
       ${noite.length ? `<h2 class="centro">Placar da sala</h2><p class="centro nota">Soma de todos os jogos desta sala</p><ul class="respostas">${noite.map((x, l) => `<li class="${x.j.noite === noite[0].j.noite ? 'lider' : ''}"><b>${l + 1}. ${esc(x.j.nome)}</b><span>${x.j.noite} ⭐</span></li>`).join('')}</ul>` : ''}

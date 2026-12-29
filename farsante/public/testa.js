@@ -1,3 +1,4 @@
+import { enumerar } from './i18n.js';
 import { tocar, semSom, mudarSom } from './sons.js';
 import { botaoRegras } from './regras.js';
 import { IMG, desenhoBaralho } from './images.js';
@@ -103,7 +104,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       const vencedores = partida.equipas.flatMap((p, i) => (p === max ? [EQUIPAS[i]] : []));
       ecra(null, 'grelha ganhou', `${cabecalho('Fim do jogo')}
         <p class="centro trofeu">🏆</p>
-        <p class="centro grande">${vencedores.length > 1 ? `Empate: ${vencedores.join(' e ')}` : `Ganham os ${vencedores[0]}!`}</p>
+        <p class="centro grande">${vencedores.length > 1 ? `Empate: ${enumerar(vencedores)}` : `Ganham os ${vencedores[0]}!`}</p>
         <ul class="marcador">${partida.equipas.map((p, i) => `<li class="${p === max ? 'on' : ''}"><span>${EQUIPAS[i]}</span><b>${p}</b></li>`).join('')}</ul>
         <footer>${botao('testaPartilhar', '📸 Partilhar o resultado', 'ouro')}${botao('testaPartida', 'Desforra', 'claro')}${botao('testaBaralhos', 'Mudar baralhos', 'fantasma')}</footer>`);
     },

@@ -1,5 +1,6 @@
 // Noite de Jogos: o grupo escreve os nomes uma vez, a aplicação alterna entre jogos
 // e há uma pontuação geral. Cada desafio dá 3, 2 e 1 pontos aos três melhores.
+import { enumerar } from './i18n.js';
 import { tocar } from './sons.js';
 import { IMG } from './images.js';
 import { LETRAS, STOP_DEFEITO, nomeCat, respostaServe } from './stop.js';
@@ -63,7 +64,7 @@ export function criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     const podio = [ordem[1], ordem[0], ordem[2]].filter(Boolean), max = ordem[0].pontos || 1;
     ecra(null, 'grelha ganhou', `${cabecalho('Fim da noite')}
       <p class="centro trofeu">🏆</p>
-      <p class="centro grande">${campeoes.length > 1 ? `Empate: ${campeoes.map((p) => esc(p.nome)).join(' e ')}` : `${esc(campeoes[0].nome)} ganhou a noite!`}</p>
+      <p class="centro grande">${campeoes.length > 1 ? `Empate: ${enumerar(campeoes.map((p) => esc(p.nome)))}` : `${esc(campeoes[0].nome)} ganhou a noite!`}</p>
       <div class="podio">${podio.map((p) => `<figure class="l${Math.min(p.lugar, 3)}">${p.lugar === 1 ? '<i>👑</i>' : ''}${retrato(p.i)}<figcaption><b>${esc(p.nome)}</b><span style="height:${Math.round(40 + (80 * p.pontos) / max)}px">${p.pontos}</span></figcaption></figure>`).join('')}</div>
       ${tabela()}
       <footer>${botao('noitePartilhar', '📸 Partilhar o resultado', 'ouro')}${botao('noiteOutra', 'Nova noite com os mesmos', 'claro')}${botao('noiteNova', 'Terminar', 'fantasma')}</footer>`);
@@ -129,7 +130,7 @@ export function criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     const pts = pontosStop(st.respostas, st.letra, st.fora);
     const linha = (c, j) => {
       const texto = st.respostas[j][c], k = `${j}:${c}`, veta = respostaServe(texto, st.letra);
-      return `<div class="st-resp"><b>${texto ? esc(texto) : '—'}<small>${esc(st.nomes[j])}${texto && !veta ? ` · Não começa por ${st.letra}` : st.fora.has(k) ? ' · Recusada' : ''}</small></b>
+      return `<div class="st-resp"><b>${texto ? esc(texto) : '—'}<small>${esc(st.nomes[j])}${texto && !veta ? ` · <i class="dito">Não começa por ${st.letra}</i>` : st.fora.has(k) ? ' · <i class="dito">Recusada</i>' : ''}</small></b>
         <i class="${pts[j][c] === 10 ? '' : pts[j][c] ? 'meio' : 'zero'}">${pts[j][c] ? `+${pts[j][c]}` : '0'}</i>${veta ? `<button class="${st.fora.has(k) ? 'on' : ''}" data-a="stnVeto" data-v="${k}" aria-label="Não vale">👎</button>` : '<span class="st-sem"></span>'}</div>`;
     };
     ecra(null, 'grelha', `${cabecalho('Stop')}<div class="st-topo">${letraMini()}<span>Vejam as respostas</span></div>

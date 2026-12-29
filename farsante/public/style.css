@@ -666,7 +666,7 @@ button.jogo.com-foto:active { box-shadow: none; }
 .casa .pv-cortina { width: 38px; height: 54px; }
 .casa .pv-titulo { font-size: 10px; padding: 3px 5px; overflow-wrap: anywhere; }
 .casa .pv-festa { font-size: 32px; }
-.casa small { font-size: 11px; line-height: 1.1; width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.casa small { font-size: 11px; line-height: 1.1; width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .casa .qtd { position: absolute; top: 3px; right: 3px; font-size: 11px; font-weight: 700; background: #fff; color: var(--tinta); border-radius: 10px; padding: 0 5px; }
 .casa em { position: absolute; top: 3px; left: 3px; font-style: normal; font-size: 9px; font-weight: 700; background: var(--ouro); color: #241b3a; border-radius: 8px; padding: 1px 4px; }
 .casa.falta .pv { opacity: .4; filter: grayscale(.8); }
@@ -818,6 +818,12 @@ textarea.caixa-texto{width:100%;resize:vertical;border-radius:20px;line-height:1
 .cartao-eu .quem > b { font-size: 26px; overflow-wrap: anywhere; }
 .cartao-eu em { font-style: normal; color: var(--ouro); font-size: 15px; }
 .cartao-eu small { font-size: 13px; opacity: .7; }
+/* a moldura em cima e o nome por baixo, para o nome nunca ficar espremido */
+.hub .cartao-eu { flex-direction: column; gap: 6px; text-align: center; padding: 16px 16px 14px; }
+.hub .cartao-eu .retrato.moldura { width: min(210px, 56vw); height: auto; aspect-ratio: 1; margin: 0; align-self: center; }
+.cartao-eu .quem { align-items: center; width: 100%; flex: none; }
+.cartao-eu .nivel { width: 240px; max-width: 100%; align-items: center; }
+.cartao-eu .nivel .barra { width: 100%; }
 .nivel { display: flex; flex-direction: column; gap: 4px; width: 100%; font-size: 15px; }
 .nivel .barra { display: block; height: 9px; border-radius: 6px; background: #ffffff22; overflow: hidden; }
 .nivel .barra i { display: block; height: 100%; background: var(--ouro); }
@@ -911,3 +917,6 @@ textarea.caixa-texto{width:100%;resize:vertical;border-radius:20px;line-height:1
 /* as tabelas do resumo com as colunas alinhadas umas com as outras */
 .painel-admin table.odds { table-layout: fixed; width: 100%; }
 .painel-admin table.odds tr > :first-child { width: 52%; text-align: left; }
+.st-resp small .dito, .dito { font: inherit; min-width: 0; padding: 0; background: none; color: inherit; }
+/* no ecrã de revelar o segredo a conversa não pode tapar a frase */
+body:has(#app .cortina) #conversa .bola { display: none; }

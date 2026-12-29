@@ -1,4 +1,5 @@
 // Inventário, mercado, trocas e o perfil completo. Tudo em moedas; o servidor é que decide.
+import { lingua, LOCAIS } from './i18n.js';
 import { ITENS, ITEM, TIPOS, RARIDADES, VENDA, PRECOS, TAXA, PACKS, CONQUISTAS, COLECOES, MAX_FAVORITOS, nivel, xpDoNivel } from './catalogo.js';
 import { IMG } from './images.js';
 import { filtroNovo, filtrar, grelha, barra, ligarBarra, casa } from './inventario.js';
@@ -227,10 +228,10 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
     const preferido = Object.entries(c.stats).filter(([id]) => NOMES_JOGOS[id]).sort((a, b) => b[1].rondas - a[1].rondas)[0];
     const linhas = [['Jogo preferido', preferido ? NOMES_JOGOS[preferido[0]] : '–'], ['Vitórias como impostor', c.tot.escapou ?? 0], ['Melhor série de vitórias', c.tot.melhor ?? 0],
       ['Caixas abertas', c.tot.caixas], ['Vendas e trocas', c.tot.vendas + c.tot.trocas],
-      ...(c.desde ? [['Na Jogatana desde', new Date(c.desde).toLocaleDateString('pt-PT', { month: 'long', year: 'numeric' })]] : [])];
+      ...(c.desde ? [['Na Jogatana desde', new Date(c.desde).toLocaleDateString(LOCAIS[lingua], { month: 'long', year: 'numeric' })]] : [])];
     return `<ul class="respostas">${linhas.map(([n, v]) => `<li><b>${n}</b><span>${v}</span></li>`).join('')}</ul>`;
   }
-  const porJogo = (id, s) => `${s.rondas} ${s.rondas === 1 ? 'ronda' : 'rondas'}${COM_VITORIAS.includes(id) ? ` · ${s.vitorias} ${s.vitorias === 1 ? 'ganha' : 'ganhas'} (${Math.round((100 * s.vitorias) / s.rondas)}%)` : ''}`;
+  const porJogo = (id, s) => `<i class="dito">${s.rondas} ${s.rondas === 1 ? 'ronda' : 'rondas'}</i>${COM_VITORIAS.includes(id) ? ` · <i class="dito">${s.vitorias} ${s.vitorias === 1 ? 'ganha' : 'ganhas'} (${Math.round((100 * s.vitorias) / s.rondas)}%)</i>` : ''}`;
 
   function partes(c) {
     const n = nivel(c.xp), de = xpDoNivel(n), ate = xpDoNivel(n + 1);
