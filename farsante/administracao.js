@@ -4,6 +4,7 @@ import * as eco from './economia.js';
 import { MODOS, fisicaDe, novoCodigo } from './produtos.js';
 import { conteudoDoPack, CAIXAS, ITEM, ITENS, PACKS, CATS_PREMIUM, COLECOES } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
+import { MODOS as MODOS_CARRINHA, carrinhaDe } from './carrinha.js';
 import { acoesMensagens } from './mensagens.js';
 import { CATEGORIAS } from './public/words.js';
 import { SONS } from './public/sons.js';
@@ -11,7 +12,7 @@ import { SONS } from './public/sons.js';
 const erro = (msg) => ({ erro: msg });
 const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'noite'];
 // o que pode ter uma imagem escolhida no painel
-const IDS_FOTOS = [...IDS_JOGOS, ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
+const IDS_FOTOS = [...IDS_JOGOS, 'carrinha', ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
   // os 8 bonecos de origem e os que saem em caixas e packs
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `boneco-${n}`),
   // itens das caixas e packs com imagem (os títulos são texto)
@@ -81,6 +82,11 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
 
   const ACOES = {
     ...acoesMensagens({ armazem, gestao, avisarTodos }),
+    async guardarcarrinha({ modo, emails }) {
+      const lista = typeof emails === 'string' ? [...new Set(emails.toLowerCase().split(/[\s,;]+/).filter((x) => /^[^@<>"']+@[^@<>"']+\.[^@<>"']+$/.test(x)))].slice(0, 200) : null;
+      await gestao.gravar((c) => { c.carrinha = { ...carrinhaDe(c), ...(MODOS_CARRINHA.includes(modo) && { modo }), ...(lista && { emails: lista }) }; });
+      return ACOES.definicoes();
+    },
     fisica,
     async guardarfisica({ modo, portes }) {
       if (portes !== undefined && inteiro(portes, 0, 5000) === null) return erro('Os portes têm de ser entre 0 e 50 €.');
@@ -185,7 +191,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
     async definicoes() {
       const c = await gestao.ler();
       return {
-        loja: c.loja, disposicao: c.disposicao, capas: c.capas, titulos: c.titulos, registos: c.registos, adultos: c.adultos, semFiltros: c.semFiltros, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
+        carrinha: carrinhaDe(c), loja: c.loja, disposicao: c.disposicao, capas: c.capas, titulos: c.titulos, registos: c.registos, adultos: c.adultos, semFiltros: c.semFiltros, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
         baralhos: gestao.baralhos(c).map((b) => ({ id: b.id, jogo: b.jogo ?? 'testa', nome: b.nome, emoji: b.emoji, acesso: b.acesso, palavras: b.palavras.length, escondido: c.escondidos.includes(b.id), criado: c.baralhos.some((x) => x.id === b.id) })),
         categorias: todasCategorias().map((x) => ({ id: x.id, nome: x.nome, ativa: !c.categorias.includes(x.id) })),
       };

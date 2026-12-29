@@ -98,6 +98,8 @@ function entrarNoJogo() {
   $('#fechar').hidden = false;
 }
 function abrirJogo(id) {
+  // tem página própria, para só se descarregar quando alguém a abre
+  if (id === 'carrinha') return location.assign('carrinha/');
   if (!['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'noite'].includes(id)) return;
   entrarNoJogo();
   ecraInteiro();
@@ -926,7 +928,7 @@ if (/^\d{4}$/.test(convite ?? '')) {
   if (compra) hub.retornoDaCompra(compra);
   if (abrir) abrirAviso(abrir, busca.get('codigo'));
   if (/^[0-9a-f]{8}$/i.test(amigo ?? '')) hub.ligacaoDeAmigo(amigo.toUpperCase());
-  if (['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop'].includes(pedido)) {
+  if (['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'carrinha'].includes(pedido)) {
     if (!hub.conta()) hub.pedirConta(pedido);
     else { history.pushState(null, ''); pedirEcra = true; abrirJogo(pedido); }
   }

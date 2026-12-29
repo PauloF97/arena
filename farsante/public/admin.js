@@ -14,7 +14,7 @@ const GRUPOS = [
   ['Jogos', [['jogos', 'Jogos'], ['itens', 'Itens'], ['baralhos', 'Baralhos'], ['sons', 'Sons']]],
   ['Sistema', [['manutencao', 'Manutenção'], ['erros', 'Erros']]],
 ];
-const CHAVES = [['visitante', 'Visitantes'], ['visitante_novo', 'Visitantes pela 1.ª vez'], ['abertura', 'Aberturas do site'], ['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['ronda_stop', 'Jogos de Stop'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
+const CHAVES = [['visitante', 'Visitantes'], ['visitante_novo', 'Visitantes pela 1.ª vez'], ['abertura', 'Aberturas do site'], ['registo', 'Contas novas'], ['ronda_farsante', 'Rondas de Farsante'], ['ronda_testa', 'Rondas de Na Testa'], ['ronda_nunca', 'Jogos de Eu Nunca'], ['ronda_provavel', 'Jogos de Mais Provável'], ['ronda_numero', 'Duelos do Número'], ['ronda_stop', 'Jogos de Stop'], ['ronda_carrinha', 'Níveis da Carrinha Cheia'], ['sala', 'Salas criadas'], ['convite', 'Pessoas trazidas por convite'], ['checkout', 'Idas ao pagamento'], ['compra', 'Compras']];
 const JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável' };
 const ACESSO = { gratis: 'Grátis', pago: 'Pack Palavras', adultos: '+18' };
 
@@ -279,6 +279,11 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         ${[['farsante', 'Farsante'], ...Object.entries(JOGO), ['numero', 'Adivinha o Número'], ['stop', 'Stop'], ['noite', 'Noite de Jogos']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>
           ${r.capas?.[id] || IMG.jogos[id] ? `<img class="capa-admin" src="${esc(r.capas?.[id] ?? IMG.jogos[id])}" alt="">` : ''}
           <div class="linha"><label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="${id}" hidden></label>${r.capas?.[id] ? botao('adminCapaOriginal', 'Foto original', '', `data-v="${id}"`) : ''}${botao('adminJogo', r.jogos[id] === false ? 'Ligar' : 'Desligar', '', `data-v="${id}" data-on="${r.jogos[id] === false ? '1' : ''}"`)}</div></div>`).join('')}
+        <div class="linha-admin"><b>🚐 Carrinha Cheia</b><small>Quem vê o jogo na página principal e o pode jogar.</small>
+          <div class="linha">${[['off', 'Desligado'], ['admin', 'Só eu'], ['alguns', 'Escolhidos'], ['todos', 'Todos']].map(([v, n]) => botao('adminCarrinha', n, r.carrinha.modo === v ? 'ouro' : '', `data-v="${v}"`)).join('')}</div>
+          <textarea class="campo caixa-texto" id="carrinha-emails" rows="3" placeholder="Para «Escolhidos»: os emails das contas, um por linha" aria-label="Emails de quem pode experimentar">${esc(r.carrinha.emails.join('\n'))}</textarea>
+          <img class="capa-admin" src="${esc(r.capas?.carrinha ?? 'img/jogo-carrinha.webp')}" alt="">
+          <div class="linha">${botao('adminCarrinhaEmails', 'Guardar emails', 'ouro')}<label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="carrinha" hidden></label>${r.capas?.carrinha ? botao('adminCapaOriginal', 'Foto original', '', 'data-v="carrinha"') : ''}</div></div>
         ${[['adultos', '🔞 Só para adultos', 'Picante, mas sem exageros'], ['semFiltros', '🔥 +18 Sem filtros', 'Muito mais atrevido']].map(([id, n, t]) => `<div class="linha-admin"><b>${n}</b><small>${r[id] ? 'Ligado' : 'Desligado'} · ${t}. Grátis, só para maiores de 18.</small>${botao('adminAdulto', r[id] ? 'Desligar' : 'Ligar', '', `data-v="${id}" data-on="${r[id] ? '' : '1'}"`)}</div>`).join('')}
         <b>Categorias do Farsante</b><div class="chips">${r.categorias.map((c) => `<button class="chip ${c.ativa ? 'on' : ''}" data-a="adminCategoria" data-v="${c.id}" data-on="${c.ativa ? '' : '1'}">${esc(c.nome)}</button>`).join('')}</div>`,
     },
@@ -462,6 +467,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminPack: (d) => guardar({ pack: d.v, nome: $(`#nome-${d.v}`).value, preco: Math.round(Number($(`#preco-${d.v}`).value.replace(',', '.')) * 100) }),
     adminPackAtivo: (d) => guardar({ pack: d.v, ativo: !!d.on }),
     adminAvisoGeral: () => guardar({ aviso: $('#aviso-geral').value }),
+    adminCarrinha: async (d) => { if (d.v === 'todos' && !(await confirmar('Mostrar a Carrinha Cheia a toda a gente?'))) return; comDados('guardarcarrinha', { modo: d.v, emails: $('#carrinha-emails').value }, 'Guardado.'); },
+    adminCarrinhaEmails: () => comDados('guardarcarrinha', { emails: $('#carrinha-emails').value }, 'Emails guardados.'),
     adminAdulto: async (d) => {
       if (d.on && !(await confirmar('Ligar conteúdo para adultos? A Stripe não gosta deste conteúdo e pode limitar a tua conta.'))) return;
       guardar({ [d.v]: !!d.on });

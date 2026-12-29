@@ -20,6 +20,7 @@ import { criarAdministracao } from './administracao.js';
 import { criarErros } from './erros.js';
 import { criarSugestoes } from './sugestoes.js';
 import { criarProdutos } from './produtos.js';
+import { criarCarrinha } from './carrinha.js';
 import { idade } from './idade.js';
 import { criarModeracao, temPalavrao, haBloqueio } from './moderacao.js';
 import { PREMIUM } from './premium.js';
@@ -193,8 +194,8 @@ export function noSupabase({ url, chave, segredo }) {
   };
 }
 
-export function armazemDoAmbiente(env = env) {
-  const { JOGATANA_SUPABASE_URL: url, JOGATANA_SUPABASE_KEY: chave, JOGATANA_DB_SECRET: segredo } = env;
+export function armazemDoAmbiente(ambiente = env) {
+  const { JOGATANA_SUPABASE_URL: url, JOGATANA_SUPABASE_KEY: chave, JOGATANA_DB_SECRET: segredo } = ambiente;
   if (url && chave && segredo) return noSupabase({ url, chave, segredo });
   return emMemoria(new URL('./data/contas.json', import.meta.url).pathname);
 }
@@ -403,6 +404,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     ...erros.OPS,
     ...sugestoes.OPS,
     ...criarProdutos({ armazem, gestao, pag, utilizador, eAdmin, mutar, demais, publico }),
+    ...criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, demais }),
     ...amigos.OPS,
     ...moderacao.OPS,
     ...notificacoes.OPS,

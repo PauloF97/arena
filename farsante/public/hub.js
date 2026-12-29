@@ -75,6 +75,16 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     E.suave = true; ir(E.ecra); E.suave = false;
     scrollTo(0, y);
   }
+  const modoCarrinha = () => cfg.carrinha ?? 'admin';
+  const podeCarrinha = () => modoCarrinha() !== 'off' && (modoCarrinha() === 'todos' || !!conta?.admin || (modoCarrinha() === 'alguns' && !!conta && ler('carrinha-ok') === conta.codigo));
+  // com «jogadores escolhidos», só o servidor sabe se esta conta está na lista
+  async function verCarrinha() {
+    if (modoCarrinha() !== 'alguns' || !conta || conta.admin) return;
+    const r = await api('carrinha'), antes = ler('carrinha-ok');
+    if (r.erro && !r.fechado) return;
+    guardar('carrinha-ok', r.fechado ? null : conta.codigo);
+    if (antes !== ler('carrinha-ok')) refrescar();
+  }
   async function lerConfig() {
     const r = await api('config');
     if (r.erro) return;
@@ -83,6 +93,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     cfg = r; guardar('cfg', cfg); aplicarPacks();
     if (conta && ler('chave') !== chaveDe(conta)) carregarPalavras();
     refrescar();
+    verCarrinha();
   }
   async function atualizar() {
     lerConfig();
@@ -91,6 +102,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     if (r.erro) return;
     definir(r.conta);
     refrescar();
+    verCarrinha();
     caixaCorreio.atualizar();
   }
   addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); instalar = e; if (E.ecra === 'hub') ir('hub'); });
@@ -123,6 +135,9 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         const texto = foto ? '' : `<b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span>`;
         return `<button class="jogo ${foto ? 'com-foto' : ''}" data-a="jogar" data-id="${j.id}"><span class="palco"><img src="${esc(foto ?? j.capa)}" alt="${j.nome}"></span>${texto}<span class="jogar">${conta || grelha ? 'Jogar' : 'Criar conta e jogar'}</span></button>`;
       }).join('');
+      // a Carrinha Cheia tem página própria e o administrador escolhe quem a vê
+      const foto = cfg.capas?.carrinha;
+      const carrinha = podeCarrinha() ? `<button class="jogo ${foto ? 'com-foto' : ''}" data-a="jogar" data-id="carrinha"><span class="palco"><img src="${esc(foto ?? 'img/jogo-carrinha.webp')}" alt="Carrinha Cheia"></span>${foto ? '' : '<b>Carrinha Cheia</b><small>Esvazia o parque e relaxa</small><span class="etiquetas"><i>1 jogador</i><i>para descontrair</i></span>'}<span class="jogar">${conta || grelha ? 'Jogar' : 'Criar conta e jogar'}</span></button>` : '';
       const hoje = new Date().toISOString().slice(0, 10);
       const prenda = conta && conta.prenda.dia !== hoje ? '<button class="prenda" data-a="prenda">🎁 <b>Prenda de hoje</b><span>Abrir</span></button>' : '';
       const ios = /iphone|ipad/i.test(navigator.userAgent);
@@ -130,7 +145,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       const recado = cfg.aviso ? `<p class="recado">📣 ${esc(cfg.aviso)}</p>` : '';
       ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo"><img src="${IMG.logo}" alt="Jogatana"></h1>
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
-        <p class="lema">Jogos para jogar com amigos</p>${amigos.faixa()}${recado}${prenda}${cfg.jogos.noite === false ? '' : `<button class="noite-cartao ${cfg.capas?.noite ? 'com-foto' : ''}" data-a="jogar" data-id="noite">${cfg.capas?.noite ? `<img src="${esc(cfg.capas.noite)}" alt="Noite de Jogos">` : '<span>🌙</span><div><b>Noite de Jogos</b><small>Vários jogos, um campeão</small></div><i>Jogar</i>'}</button>`}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}
+        <p class="lema">Jogos para jogar com amigos</p>${amigos.faixa()}${recado}${prenda}${cfg.jogos.noite === false ? '' : `<button class="noite-cartao ${cfg.capas?.noite ? 'com-foto' : ''}" data-a="jogar" data-id="noite">${cfg.capas?.noite ? `<img src="${esc(cfg.capas.noite)}" alt="Noite de Jogos">` : '<span>🌙</span><div><b>Noite de Jogos</b><small>Vários jogos, um campeão</small></div><i>Jogar</i>'}</button>`}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}${carrinha}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div></div>
         <footer>${dica}<p class="centro nota saber">Como se joga: <a href="/jogos/farsante/">Farsante</a> · <a href="/jogos/na-testa/">Na Testa</a> · <a href="/jogos/eu-nunca/">Eu Nunca</a> · <a href="/jogos/quem-e-mais-provavel/">Mais Provável</a> · <a href="/jogos/adivinha-o-numero/">Adivinha o Número</a> · <a href="/jogos/stop/">Stop</a></p><button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
     },

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2a3170">
+<meta name="robots" content="noindex">
+<title>Carrinha Cheia · Jogatana</title>
+<link rel="icon" href="../img/icon-192.png">
+<style>
+:root{--noite:#1c2147;--creme:#fff6e3;--ouro:#ffc531}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#8fd0ff;font-family:ui-rounded,"SF Pro Rounded",Nunito,system-ui,sans-serif;touch-action:manipulation}
+#jogo{position:relative;margin:0 auto;height:100%;max-width:520px;overflow:hidden;color:var(--creme)}
+canvas{display:block;width:100%;height:100%;touch-action:manipulation;position:relative}
+#fundoC{position:absolute;left:0;top:0}
+header.topo{position:absolute;inset:0 0 auto 0;display:flex;align-items:center;justify-content:space-between;padding:10px 12px;z-index:5;pointer-events:none}
+header .par{display:flex;gap:6px;pointer-events:auto}header .dir{justify-content:flex-end}
+header.topo div{text-align:center;text-shadow:0 2px 4px #0006}
+header.topo b{display:block;font-size:15px;white-space:nowrap;background:#1c2147e6;padding:6px 11px;border-radius:20px;text-shadow:none}
+header small{display:inline-block;margin-top:5px;padding:2px 10px;border-radius:12px;background:#1c2147e6;font-size:13px;font-weight:800;white-space:nowrap}
+header button{font-family:inherit;width:42px;height:42px;border:0;border-radius:50%;background:var(--creme);color:var(--noite);font-size:20px;box-shadow:0 4px 0 #0004}
+#barra{position:absolute;left:0;right:0;bottom:10px;display:flex;justify-content:center;gap:9px;z-index:5;pointer-events:none}
+#barra button{pointer-events:auto;position:relative;width:74px;height:56px;border:0;border-radius:18px;font:inherit;font-size:11px;font-weight:800;background:var(--creme);color:var(--noite);box-shadow:0 5px 0 #0005}
+#barra button b{display:block;font-size:20px;line-height:1.15}
+#barra i{position:absolute;right:-5px;top:-7px;min-width:21px;padding:2px 5px;border-radius:11px;background:#e8283c;color:#fff;font-style:normal;font-size:12px}
+#barra .sem{opacity:.55}
+#barra .on{background:var(--ouro);transform:translateY(-4px)}
+#barra button:disabled{opacity:.4}
+#etiquetas span{position:absolute;transform:translate(-50%,-50%);font-size:12px;font-weight:800;color:var(--noite);background:var(--creme);border-radius:10px;padding:1px 7px;pointer-events:none;box-shadow:0 2px 0 #0004;z-index:4}
+#aviso{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:#000c;border-radius:18px;padding:10px 18px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:8;text-align:center;width:max-content;max-width:85%}
+#aviso.on{opacity:1}
+#painel{position:absolute;inset:0;display:none;place-items:center;background:#101333aa;z-index:9;padding:22px}
+#painel.on{display:grid}
+#painel div{background:var(--creme);color:var(--noite);border-radius:30px;padding:26px 22px;text-align:center;width:100%;max-width:340px;box-shadow:0 20px 50px #0007}
+#painel h2{font-size:30px;margin-bottom:8px}
+#painel p{font-size:16px;line-height:1.45;margin-bottom:18px}
+#painel button{margin-top:10px;width:100%;border:0;border-radius:30px;padding:15px;font-family:inherit;font-size:19px;font-weight:800;background:var(--ouro);color:var(--noite);box-shadow:0 5px 0 #c58c00}
+.confete{position:absolute;width:9px;height:14px;top:-20px;z-index:10;pointer-events:none;animation:cai 2s linear forwards}
+@keyframes cai{to{transform:translateY(110vh) rotate(720deg)}}
+#vel{font-size:16px!important;font-weight:800}
+#vel.on{background:#2fc56d;color:#fff}
+#painel button.fraco{background:#0000000f;box-shadow:none;font-size:16px}
+.estrelas{font-size:44px;color:#f5b301;line-height:1}.estrelas s{text-decoration:none;color:#0002}
+#mapa{position:absolute;inset:0;display:none;overflow-y:auto;background:linear-gradient(#2a3170,#4a3a86);z-index:12;padding:10px 14px 30px;text-align:center}
+#mapa.on{display:block}
+#mapa header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+#mapa header b{font-size:20px;background:#0005;padding:6px 16px;border-radius:20px}
+#mapa header span{width:42px}
+#mapa p{margin-bottom:12px;font-weight:700}
+#mapa button{border:0;font-family:inherit;font-weight:800;color:var(--noite);background:var(--creme);box-shadow:0 5px 0 #0005;border-radius:20px}
+#mapa button:disabled{opacity:.5}
+#mapa .voltar{width:42px;height:42px;border-radius:50%;font-size:20px}
+#mapa .grande{display:block;width:100%;padding:13px;font-size:18px;margin-bottom:12px}
+#mapa .diario{background:var(--ouro)}
+#mapa small{display:block;font-size:12px;min-height:15px}
+.grelha{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:6px}
+.grelha button{padding:13px 0 8px;font-size:21px}
+.grelha button small{color:#d99500}
+.grelha .t1{background:#ffe9ad!important}.grelha .t2{background:#d9ecff!important}
+.feitios{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.feitios button{padding:8px;font-size:15px}
+.feitios img{display:block;width:100%}
+.feitios .on{outline:4px solid #2fc56d}
+.grelha .dificil{background:#ffc4c4!important}
+#mao{position:absolute;z-index:6;font-size:44px;pointer-events:none;transform:translate(-30%,0);animation:dedo .9s ease-in-out infinite}
+@keyframes dedo{50%{transform:translate(-30%,14px) scale(.9)}}
+#mapa .somb{font-size:18px}
+.podium{list-style:none;padding:0;display:grid;gap:9px;margin-bottom:14px}
+.podium li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:#241b3d;text-align:left}
+.podium li.eu{outline:3px solid var(--ouro)}
+.podium i{font-style:normal;font-size:22px;width:32px;text-align:center}
+.podium b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.podium span{text-align:right;font-weight:800}
+#carregar{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#2a3170;color:#fff;font-weight:800;z-index:20}
+#carregar a{color:var(--ouro)}
+</style>
+</head>
+<body>
+<div id="jogo">
+  <header class="topo"><span class="par"><button id="sair" aria-label="Fechar o jogo">✕</button><button id="menu" aria-label="Mapa de níveis">☰</button></span><div><b id="nivel">Nível 1</b><small id="espera"></small></div><span class="par dir"><button id="vel" aria-label="Velocidade">x1</button><button id="repetir" aria-label="Recomeçar o nível">↻</button></span></header>
+  <div id="etiquetas"></div>
+  <nav id="barra"><button id="desfazer"><b>↶</b>Desfazer<i></i></button><button id="ordenar"><b>⇅</b>Ordenar<i></i></button><button id="heli"><b>🚁</b>Levar<i></i></button><button id="mais"><b>＋1</b>Paragem</button></nav>
+  <div id="aviso" role="status"></div>
+  <div id="painel"></div>
+  <section id="mapa"></section>
+</div>
+<div id="carregar"><span>🚐</span><span id="recado">A abrir o parque…</span></div>
+<script src="three.min.js"></script>
+<script type="module" src="ligar.js"></script>
+</body>
+</html>
