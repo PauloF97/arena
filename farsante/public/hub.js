@@ -28,6 +28,9 @@ export const JOGOS = [
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const guardar = (k, v) => { try { v == null ? localStorage.removeItem('jogatana.' + k) : localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* modo privado */ } };
 
+// «Entrar» numa sala é «Join»; na conta é «Sign in»
+const INICIAR_SESSAO = () => ({ en: 'Sign in', es: 'Iniciar sesión' }[lingua] ?? 'Entrar');
+
 export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, entrarPorConvite, juntar }) {
   let vendedor = null; // quem vende, para as condições e a privacidade
   const quemVende = () => [vendedor?.nome, vendedor?.contacto].filter(Boolean).join(' · ');
@@ -147,7 +150,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       const dica = instalada() ? '' : instalar ? botao('instalar', 'Instalar no telemóvel', 'fantasma') : ios ? '<p class="centro nota">Para ficar em ecrã inteiro: Partilhar → "Adicionar ao ecrã principal".</p>' : '';
       const recado = cfg.aviso ? `<p class="recado">📣 ${esc(cfg.aviso)}</p>` : '';
       ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo"><img src="${IMG.logo}" alt="Jogatana"></h1>
-          ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">Entrar</button>'}</header>
+          ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : '<button class="eu" data-a="entrarConta">${INICIAR_SESSAO()}</button>'}</header>
         <p class="lema">Jogos para jogar com amigos</p>${amigos.faixa()}${recado}${prenda}${cfg.jogos.noite === false ? '' : `<button class="noite-cartao ${cfg.capas?.noite ? 'com-foto' : ''}" data-a="jogar" data-id="noite">${cfg.capas?.noite ? `<img src="${esc(cfg.capas.noite)}" alt="Noite de Jogos">` : '<span>🌙</span><div><b>Noite de Jogos</b><small>Vários jogos, um campeão</small></div><i>Jogar</i>'}</button>`}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}${carrinha}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div></div>
         <footer>${dica}<p class="centro nota saber">Como se joga: <a href="/jogos/farsante/">Farsante</a> · <a href="/jogos/na-testa/">Na Testa</a> · <a href="/jogos/eu-nunca/">Eu Nunca</a> · <a href="/jogos/quem-e-mais-provavel/">Mais Provável</a> · <a href="/jogos/adivinha-o-numero/">Adivinha o Número</a> · <a href="/jogos/stop/">Stop</a></p><button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
@@ -155,7 +158,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     conta() {
       if (conta) return ECRAS.perfil();
       const novo = aba === 'criar';
-      ecra(null, 'hub', `${cabecalho(novo ? 'Criar conta' : 'Entrar')}
+      ecra(null, 'hub', `${cabecalho(novo ? 'Criar conta' : INICIAR_SESSAO())}
         <div class="abas"><button class="${novo ? 'on' : ''}" data-a="abaConta" data-v="criar">Criar conta</button><button class="${novo ? '' : 'on'}" data-a="abaConta" data-v="entrar">Já tenho conta</button></div>
         ${destino ? '<p class="centro">Para jogar precisas de uma conta. É grátis.</p>' : ''}
         <form class="lista" id="form">
@@ -164,7 +167,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
           <input class="campo" name="pass" type="password" maxlength="72" autocomplete="${novo ? 'new-password' : 'current-password'}" placeholder="Palavra-passe${novo ? ' (8 ou mais)' : ''}">
           ${novo ? '<label class="data">Data de nascimento<input class="campo" name="nasc" type="date" min="1900-01-01" autocomplete="bday" required></label>' : ''}
           ${novo ? '<label class="aceito"><input type="checkbox" name="consentimento"><span>Tenho 13 anos ou mais e aceito as <button type="button" class="ligacao" data-a="termos">condições e regras</button> e a <button type="button" class="ligacao" data-a="privacidade">política de privacidade</button></span></label>' : ''}
-          <button class="btn claro" type="submit">${novo ? 'Criar conta' : 'Entrar'}</button>
+          <button class="btn claro" type="submit">${novo ? 'Criar conta' : INICIAR_SESSAO()}</button>
         </form>
         ${novo ? '<p class="centro nota">Ganhas moedas e caixas a jogar, e uma prenda todos os dias.</p>' : '<button class="ligacao" data-a="esqueci">Esqueci-me da palavra-passe</button>'}`);
       $('#form').addEventListener('submit', async (e) => {
@@ -172,7 +175,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         const f = e.target, b = f.querySelector('[type=submit]');
         b.disabled = true; b.textContent = 'Um momento…';
         const r = await api(novo ? 'registar' : 'entrar', { nome: f.nome?.value, email: f.email.value, pass: f.pass.value, codigo: f.codigo?.value, consentimento: f.consentimento?.checked, nasc: f.nasc?.value, convite: ler('convidado') });
-        b.disabled = false; b.textContent = novo ? 'Criar conta' : 'Entrar';
+        b.disabled = false; b.textContent = novo ? 'Criar conta' : INICIAR_SESSAO();
         if (r.erro) return aviso(r.erro);
         // administrador: falta o código que foi para o email
         if (r.pedirCodigo) {
