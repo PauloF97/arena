@@ -1,0 +1,72 @@
+@personagens Characters
+Dragon:fire:cave,Princess:tower:waiting,Pinocchio:nose:conscience,Superman:cape:identity,Witch:broom:night,Vampire:garlic:invitation,Mermaid:tail:choice,Pirate:parrot:code,Robin Hood:bow:taxes,Little Red Riding Hood:basket:shortcut,Frankenstein:bolts:rejection,Fairy:wand:midnight,Zorro:letter:justice,Sherlock Holmes:magnifier:detail,Mummy:bandages:cloth,Giant:beanstalk:view,Knight:armour:honour,Werewolf:moon:calendar,Genie:lamp:three,Ninja:shadow:silence,Snow White:apple:hospitality,Peter Pan:shadow:birthdays,Batman:bat:inheritance,Cinderella:shoe:timetable,Santa Claus:sleigh:shifts,Mickey Mouse:ears:park,Robinson Crusoe:island:calendar,Spider-Man:webs:photographs,Shrek:swamp:peace,Aladdin:lamp:market
+What superpower would you like?|Which flaw would you like to get rid of?
+Who's your favourite villain?|Which hero do you think is overrated?
+How many wishes would you ask the genie for?|How many lives do you think a cat has?
+Which character did you dress up as as a child?|Which character scared you as a child?
+Which cartoon represents you?|Which cartoon annoyed you?
+Which character would you take to a party?|Which character would you take to a job interview?
+Which fantasy world would you live in?|Which period of history would you live in?
+Which weapon or magic object would you pick?|Which object in your house would you save first?
+Which character do you imitate best?|Which famous person do you imitate best?
+How old is Santa Claus?|How old would you like to live to be?
+What would your superhero name be?|What would you name your boat?
+What would your weakness be as a hero?|What's your biggest fear?
+Which princess or prince had the best life?|Which famous person has the best life?
+Which villain would you chat with?|Which politician would you chat with?
+What colour would your hero suit be?|What colour would you paint your room?
+Which film monster would you adopt?|Which wild animal would you adopt?
+@profissoes Jobs
+Firefighter:hose:heat,Doctor:stethoscope:privacy,Baker:dawn:early,Pilot:clouds:jet lag,Hairdresser:scissors:chat,Police officer:fine:radio,Farmer:tractor:season,Postman:doorbell:routine,Mechanic:oil:estimate,Astronaut:gravity:training,Dentist:drill:six months,Lawyer:court:deadline,Gardener:shears:seasons,Fisherman:boat:forecast,Carpenter:sawdust:measure,Judge:gavel:silence,Vet:paws:appointment,Electrician:wires:fuse box,Clown:nose:shoes,Architect:blueprint:light,Chef:apron:burns,Teacher:lessons:patience,Taxi driver:fare:opinions,Nurse:syringe:nights,Photographer:flash:waiting,Plumber:pipes:weekend,Pastry chef:flour:dawn,Journalist:news:deadline,Barber:razor:secrets,Lifeguard:whistle:watchfulness
+What was your dream job as a child?|Which job would you never accept?
+How much should a firefighter earn?|How much do you spend a month at the supermarket?
+What time does a good working day start?|What time do you get hungry?
+Which job would be handiest to have in the family?|Which job will disappear first?
+What work would you do for free?|What work would you only do for lots of money?
+What's a good monthly salary?|How much do you spend in a normal month?
+How many hours a day should we work?|How many hours a day should we sleep?
+Which job has the coolest uniform?|Which job has the worst hours?
+Who here would make a good police officer?|Who here would make a good cook?
+Which professional do you call round most often?|Which professional do you avoid visiting?
+What would you do if you didn't need money?|What volunteering would you do?
+What's the ideal age to be a boss?|What's the ideal age to get married?
+What would you say to your first boss?|What would you say to your first teacher?
+How many days of holiday should there be a year?|How many weekends away do you take a year?
+Which tool do you use best?|Which appliance do you use most?
+Which TV show would you host?|Which TV show would you watch all day?
+@animais Animals
+Elephant:trunk:circus,Giraffe:neck:blood pressure,Cat:whiskers:box,Dog:lead:postman,Penguin:ice:tailcoat,Lion:mane:laziness,Horse:saddle:power,Monkey:banana:curiosity,Kangaroo:pouch:punch,Tortoise:shell:age,Parrot:repeat:company,Octopus:ink:disguise,Crocodile:swamp:patience,Cow:milk:bell,Hen:eggs:backyard,Bat:cave:fruit,Camel:humps:crossing,Hedgehog:spikes:garden,Zebra:stripes:herd,Crab:claws:rock,Rabbit:ears:carrot,Bear:honey:hibernate,Fox:cunning:henhouse,Donkey:stubborn:load,Fish:tank:memory,Mouse:cheese:fright,Snake:venom:shedding,Pig:mud:piggy bank,Frog:pond:kiss,Wolf:pack:reputation
+Which animal would you keep at home?|Which animal would you never let in?
+How many pets have you had?|How many phones have you had?
+Which animal is the funniest?|Which animal is the laziest?
+Which animal is like you in the morning?|Which animal is like you on Friday night?
+Which animal would beat you in a race?|Which animal would beat you in a fight?
+How many years does a dog live?|How many years do your shoes last?
+What would you name a cat?|What nickname did you have as a child?
+Which animal would you like to see up close?|Which animal would you like to pet?
+Which animal is the smartest?|Which animal is the prettiest?
+Which animal sound do you do best?|Which animal do you mime best?
+Which animal would make a good boss?|Which animal would make a good flatmate?
+How much would you pay for a dog?|How much would you pay for a bicycle?
+Which animal represents you on Sunday?|Which animal represents you when you're hungry?
+How many hours does a cat sleep a day?|How many hours do you work or study a week?
+Which sea animal do you like best?|Which animal do you most like seeing at the zoo?
+Which animal would you turn into for a day?|Which animal would you get tattooed?
+@cinema Movies
+Oscar:statuette:speech,Red carpet:dresses:flashes,Popcorn:bucket:sharing,Director:action:decision,Stuntman:danger:anonymity,Villain:plan:motive,Soundtrack:music:mood,Subtitles:reading:attention,Trailer:preview:expectation,Midnight screening:sleep:taxi,Special effects:computer:budget,Make-up:brushes:chair,Box office:queue:waiting,Sequel:again:profit,Script:lines:rehearsal,Camera:lens:angle,Premiere:first:invitation,Cartoon:voices:childhood,Horror film:screams:cushion,Happy ending:kiss:relief,Cinema seat:armrest:dispute,Actor:role:pretend,Extra:crowd:anonymity,Clapperboard:snap:retake,Poster:wall:promise,Comedy:laughs:relief,Hero:rescue:sacrifice,Thriller:mystery:nails,Credits:names:standing up,3D glasses:depth:return
+Which film would you watch again today?|Which film did you not finish?
+How many times a year do you go to the cinema?|How many times a year do you go to the dentist?
+Which actor would play you?|Which actor do you think overacts?
+What was the last film you saw?|What was the last film you recommended?
+Which film do you know almost by heart?|Which song do you know by heart?
+What do you eat at the cinema?|What do you eat in front of the computer?
+Where do you sit in the cinema?|Where do you sit at a group dinner?
+How long is an ideal film, in minutes?|How long is an ideal nap, in minutes?
+Which film made you laugh the most?|What made you laugh the most this year?
+Which film would you like to be in?|Which series would you like to live in?
+Which actor would you invite for coffee?|Which singer would you invite for coffee?
+How many films do you watch a month?|How many times a month do you go out at night?
+Which film ending would you change?|Which decision of yours would you change?
+Which film genre do you pick on a date night?|Which film genre do you pick on your own?
+What title would you give the film of your life?|What title would you give your week?
+How old were you when you first went to the cinema?|How old were you when you first flew?

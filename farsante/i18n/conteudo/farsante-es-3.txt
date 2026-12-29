@@ -1,0 +1,72 @@
+@personagens Personajes
+Dragón:fuego:cueva,Princesa:torre:espera,Pinocho:nariz:conciencia,Superman:capa:identidad,Bruja:escoba:noche,Vampiro:ajo:invitación,Sirena:cola:elección,Pirata:loro:código,Robin Hood:arco:impuestos,Caperucita Roja:cesta:atajo,Frankenstein:tornillos:rechazo,Hada:varita:medianoche,El Zorro:letra:justicia,Sherlock Holmes:lupa:detalle,Momia:vendas:tela,Gigante:habichuelas:vista,Caballero:armadura:honor,Hombre lobo:luna:calendario,Genio:lámpara:tres,Ninja:sombra:silencio,Blancanieves:manzana:hospitalidad,Peter Pan:sombra:cumpleaños,Batman:murciélago:herencia,Cenicienta:zapato:horario,Papá Noel:trineo:turnos,Mickey:orejas:parque,Don Quijote:molinos:lectura,Spider-Man:telarañas:fotos,Shrek:pantano:tranquilidad,Aladdín:lámpara:mercado
+¿Qué superpoder te gustaría tener?|¿Qué defecto te gustaría eliminar?
+¿Cuál es tu villano favorito?|¿Qué héroe te parece sobrevalorado?
+¿Cuántos deseos le pedirías al genio?|¿Cuántas vidas crees que tiene un gato?
+¿De qué personaje te disfrazabas de pequeño?|¿Qué personaje te asustaba de pequeño?
+¿Qué dibujo animado te representa?|¿Qué dibujo animado te irritaba?
+¿Qué personaje llevarías a una fiesta?|¿Qué personaje llevarías a una entrevista de trabajo?
+¿En qué mundo de fantasía vivirías?|¿En qué época de la historia vivirías?
+¿Qué arma u objeto mágico elegirías?|¿Qué objeto de tu casa salvarías primero?
+¿Qué personaje imitas mejor?|¿A qué famoso imitas mejor?
+¿Cuántos años tiene Papá Noel?|¿Cuántos años te gustaría vivir?
+¿Qué nombre de superhéroe tendrías?|¿Qué nombre le pondrías a un barco tuyo?
+¿Cuál sería tu punto débil como héroe?|¿Cuál es tu mayor miedo?
+¿Qué princesa o príncipe tenía la mejor vida?|¿Qué famoso tiene la mejor vida?
+¿Con qué villano charlarías?|¿Con qué político charlarías?
+¿De qué color sería tu traje de héroe?|¿De qué color pintarías tu cuarto?
+¿Qué monstruo del cine adoptarías?|¿Qué animal salvaje adoptarías?
+@profissoes Profesiones
+Bombero:manguera:calor,Médico:estetoscopio:privacidad,Panadero:madrugada:temprano,Piloto:nubes:desfase,Peluquero:tijeras:charla,Policía:multa:radio,Agricultor:tractor:temporada,Cartero:timbre:rutina,Mecánico:aceite:presupuesto,Astronauta:gravedad:entrenamiento,Dentista:torno:semestre,Abogado:juzgado:plazo,Jardinero:podadora:estaciones,Pescador:barca:pronóstico,Carpintero:serrín:medida,Juez:mazo:silencio,Veterinario:patas:consulta,Electricista:cables:cuadro,Payaso:nariz:zapatos,Arquitecto:plano:luz,Cocinero:delantal:quemaduras,Profesor:clases:paciencia,Taxista:taxímetro:opiniones,Enfermero:jeringa:noches,Fotógrafo:flash:espera,Fontanero:tuberías:fin de semana,Pastelero:harina:madrugada,Periodista:noticia:plazo,Barbero:navaja:confidencias,Socorrista:silbato:vigilancia
+¿Cuál era el trabajo de tus sueños de pequeño?|¿Qué trabajo no aceptarías nunca?
+¿Cuánto debería ganar un bombero?|¿Cuánto gastas al mes en el supermercado?
+¿A qué hora empieza un buen día de trabajo?|¿A qué hora te entra el hambre?
+¿Qué profesión vendría mejor tener en la familia?|¿Qué profesión desaparecerá primero?
+¿Qué trabajo harías gratis?|¿Qué trabajo solo harías por mucho dinero?
+¿Cuánto es un buen sueldo mensual?|¿Cuánto gastas en un mes normal?
+¿Cuántas horas al día deberíamos trabajar?|¿Cuántas horas al día deberíamos dormir?
+¿Qué profesión tiene el uniforme más chulo?|¿Qué profesión tiene el peor horario?
+¿Quién de aquí sería un buen policía?|¿Quién de aquí sería un buen cocinero?
+¿A qué profesional llamas más a casa?|¿A qué profesional evitas visitar?
+¿En qué trabajarías si no necesitaras dinero?|¿En qué voluntariado te meterías?
+¿Cuál es la edad ideal para ser jefe?|¿Cuál es la edad ideal para casarse?
+¿Qué le dirías a tu primer jefe?|¿Qué le dirías a tu primer profesor?
+¿Cuántos días de vacaciones debería haber al año?|¿Cuántos fines de semana fuera haces al año?
+¿Qué herramienta usas mejor?|¿Qué electrodoméstico usas más?
+¿Qué programa de televisión presentarías?|¿Qué programa de televisión verías todo el día?
+@animais Animales
+Elefante:trompa:circo,Jirafa:cuello:tensión,Gato:bigotes:caja,Perro:correa:cartero,Pingüino:hielo:frac,León:melena:pereza,Caballo:silla:potencia,Mono:plátano:curiosidad,Canguro:bolsa:puñetazo,Tortuga:caparazón:edad,Loro:repetir:compañía,Pulpo:tinta:camuflaje,Cocodrilo:pantano:paciencia,Vaca:leche:cencerro,Gallina:huevos:corral,Murciélago:cueva:fruta,Camello:jorobas:travesía,Erizo:púas:jardín,Cebra:rayas:manada,Cangrejo:pinzas:roca,Conejo:orejas:zanahoria,Oso:miel:hibernar,Zorro:astuto:gallinero,Burro:terco:carga,Pez:pecera:memoria,Ratón:queso:susto,Serpiente:veneno:muda,Cerdo:barro:hucha,Rana:charca:beso,Lobo:manada:fama
+¿Qué animal tendrías en casa?|¿Qué animal no dejarías entrar nunca en casa?
+¿Cuántas mascotas has tenido?|¿Cuántos móviles has tenido?
+¿Qué animal es el más gracioso?|¿Qué animal es el más perezoso?
+¿Qué animal se parece a ti por la mañana?|¿Qué animal se parece a ti el viernes por la noche?
+¿Qué animal te ganaría una carrera?|¿Qué animal te ganaría una pelea?
+¿Cuántos años vive un perro?|¿Cuántos años duran tus zapatos?
+¿Qué nombre le pondrías a un gato?|¿Qué mote te ponían de pequeño?
+¿Qué animal te gustaría ver de cerca?|¿A qué animal te gustaría acariciar?
+¿Qué animal es el más inteligente?|¿Qué animal es el más bonito?
+¿Qué sonido de animal haces mejor?|¿Qué animal haces mejor con mímica?
+¿Qué animal sería un buen jefe?|¿Qué animal sería un buen compañero de piso?
+¿Cuánto pagarías por un perro?|¿Cuánto pagarías por una bicicleta?
+¿Qué animal te representa el domingo?|¿Qué animal te representa cuando tienes hambre?
+¿Cuántas horas duerme un gato al día?|¿Cuántas horas trabajas o estudias a la semana?
+¿Qué animal marino prefieres?|¿Qué animal prefieres ver en el zoo?
+¿En qué animal te convertirías por un día?|¿Qué animal te tatuarías?
+@cinema Cine
+Óscar:estatuilla:discurso,Alfombra roja:vestidos:flashes,Palomitas:cubo:compartir,Director:acción:decisión,Especialista:peligro:anonimato,Villano:plan:motivo,Banda sonora:música:ambiente,Subtítulos:leer:atención,Tráiler:avance:expectativa,Sesión de medianoche:sueño:taxi,Efectos especiales:ordenador:presupuesto,Maquillaje:brochas:silla,Taquilla:cola:espera,Secuela:otra vez:beneficio,Guion:diálogos:ensayo,Cámara:lente:ángulo,Estreno:primera:invitación,Dibujos animados:voces:infancia,Película de terror:gritos:cojín,Final feliz:beso:alivio,Butaca:reposabrazos:disputa,Actor:papel:fingir,Figurante:multitud:anonimato,Claqueta:golpe:repetición,Cartel:póster:promesa,Comedia:risas:alivio,Héroe:salvar:sacrificio,Suspense:misterio:uñas,Créditos:nombres:levantarse,Gafas 3D:relieve:devolver
+¿Qué película volverías a ver hoy?|¿Qué película no terminaste de ver?
+¿Cuántas veces al año vas al cine?|¿Cuántas veces al año vas al dentista?
+¿Qué actor haría de ti?|¿Qué actor te parece exagerado?
+¿Cuál fue la última película que viste?|¿Cuál fue la última película que recomendaste?
+¿Qué película te sabes casi de memoria?|¿Qué canción te sabes de memoria?
+¿Qué comes en el cine?|¿Qué comes delante del ordenador?
+¿Dónde te sientas en el cine?|¿Dónde te sientas en una cena de grupo?
+¿Cuántos minutos dura la película ideal?|¿Cuántos minutos dura la siesta ideal?
+¿Qué película te hizo reír más?|¿Qué situación te hizo reír más este año?
+¿En qué película te gustaría salir?|¿En qué serie te gustaría vivir?
+¿A qué actor invitarías a un café?|¿A qué cantante invitarías a un café?
+¿Cuántas películas ves al mes?|¿Cuántas veces al mes sales de noche?
+¿Qué final de película cambiarías?|¿Qué decisión tuya cambiarías?
+¿Qué género eliges en una noche en pareja?|¿Qué género eliges a solas?
+¿Qué título le pondrías a la película de tu vida?|¿Qué título le pondrías a tu semana?
+¿Cuántos años tenías la primera vez que fuiste al cine?|¿Cuántos años tenías la primera vez que viajaste en avión?

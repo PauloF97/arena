@@ -1,0 +1,72 @@
+@familia Familia
+Abuela:regazo:historias,Boda:anillo:sitios,Bebé:pañal:noches,Suegra:comida:formalidad,Hermano mayor:mandar:ejemplo,Primo:verano:complicidad,Bautizo:agua:invitados,Álbum de fotos:recuerdos:trastero,Mascota:pelo:gasto,Paga semanal:monedas:responsabilidad,Comida del domingo:mesa:costumbre,Padrino:regalo:promesa,Gemelos:iguales:confusión,Cuna:dormir:balanceo,Herencia:testamento:silencio,Mudanza:cajas:agotamiento,Castigo:cuarto:reflexión,Vacaciones en familia:coche:atasco,Mando de la tele:sofá:disputa,Lavadora:calcetines:sábado,Abuelo:jubilación:historias,Sobrino:mimos:cansancio,Cuñado:barbacoa:opinión,Guardería:siestas:despedida,Retrato familiar:pared:sonrisa,Pañal:cambiar:valentía,Llaves de casa:puerta:independencia,Sofá:cojines:territorio,Lista de la compra:nevera:olvido,Visita sorpresa:timbre:pijama
+¿Quién manda más en tu casa?|¿Quién cocina mejor en tu familia?
+¿Cuántos primos tienes?|¿A cuántos vecinos conoces por su nombre?
+¿A qué hora se cena en tu casa?|¿A qué hora te levantas los domingos?
+¿Qué frase repetía más tu madre?|¿Qué frase repetía más tu profesor?
+¿Quién hace el mejor bizcocho de tu familia?|¿Quién cuenta los peores chistes de tu familia?
+¿Cuánta gente va a tu cena de Navidad?|¿Cuánta gente hay en el grupo familiar del móvil?
+¿Qué edad tenían tus padres cuando naciste?|¿Qué edad te gustaría tener cuando seas abuelo o abuela?
+¿Qué tarea de casa odias?|¿Qué tarea de casa no te importa hacer?
+¿Cuántas veces a la semana llamas a tu familia?|¿Cuántas veces a la semana vas a la compra?
+¿Qué heredaste de tus padres?|¿Qué te habría gustado heredar de tus padres?
+¿Quién llega siempre tarde a las comidas?|¿Quién llega siempre el primero?
+¿Qué nombre le pondrías a un hijo?|¿Qué nombre le pondrías a un perro?
+¿Cuál era la norma más pesada en tu casa?|¿Cuál era la norma más pesada en tu colegio?
+¿Dónde pasabas las vacaciones de pequeño?|¿Dónde pasabas los fines de semana de pequeño?
+¿Qué le regalarías a tu madre?|¿Qué le regalarías a un compañero?
+¿Cuántos hermanos te habría gustado tener?|¿Cuántos hijos te gustaría tener?
+@educacao Escuela
+Pizarra:tiza:frente,Mochila:espalda:peso,Examen:nervios:silencio,Profesor:clase:paciencia,Recreo:timbre:rodillas,Universidad:carrera:independencia,Calculadora:teclas:atajo,Goma de borrar:errores:arrepentimiento,Autobús escolar:amarillo:mañana,Comedor:bandeja:cola,Diploma:título:marco,Trabajo en grupo:uno lo hace todo:escaqueo,Copiar:chuleta:disimulo,Excursión:bocadillo:autorización,Matemáticas:cuentas:miedo,Dictado:ortografía:lentitud,Estuche:cremallera:orden,Selectividad:época:calor,Cuaderno:líneas:portada,Director:despacho:llamada,Tiza:polvo:uñas,Regla:centímetros:medida,Timbre:sonido:alivio,Deberes:cuaderno:excusa,Reunión de padres:notas:nervios,Gimnasio del cole:colchoneta:equipo,Mapamundi:países:pared,Microscopio:lentes:detalle,Flauta:música:tortura,Vacaciones de verano:playa:añoranza
+¿Cuál era tu mejor nota?|¿Cuál era tu número de la suerte?
+¿Qué asignatura quitarías del colegio?|¿Qué asignatura añadirías al colegio?
+¿Cuántas horas estudiabas para un examen?|¿Cuántas horas pasas con el móvil?
+¿Qué edad tenías en tu mejor curso?|¿Con qué edad empezaste a salir de noche?
+¿Qué asignatura te daba sueño?|¿Qué asignatura te daba dolor de cabeza?
+¿Cuántos exámenes has suspendido?|¿Cuántas veces faltaste sin avisar?
+¿Qué comías en el recreo?|¿Qué comes a media tarde?
+¿Qué carrera elegirías ahora?|¿Qué carrera no harías nunca?
+¿A qué hora te levantabas para ir a clase?|¿A qué hora te levantas los sábados?
+¿Cuántos alumnos había en tu clase?|¿Cuántos compañeros tienes hoy?
+¿Qué dibujabas en los cuadernos?|¿Qué te tatuarías si te obligaran?
+¿A qué profesor no olvidarás nunca?|¿A qué vecino no olvidarás nunca?
+¿Cuál era tu sitio favorito en clase?|¿Cuál es tu sitio favorito en el autobús?
+¿Qué idioma te gustaría hablar?|¿Qué país te gustaría conocer?
+¿Cuánto pesaba tu mochila, en kilos?|¿Cuánto pesa tu maleta de viaje, en kilos?
+¿Qué mote tenías en el colegio?|¿Qué mote te dicen en casa?
+@futebol Fútbol
+Penalti:once metros:presión,Portero:guantes:soledad,Árbitro:silbato:polémica,Fuera de juego:línea:paso,Tarjeta roja:expulsión:vestuario,Córner:banderín:rosca,Portería:red:fondo,Afición:cánticos:domingo,Entrenador:banquillo:rueda de prensa,Copa:levantar:vitrina,Botas:tacos:número,Gol:celebración:abrazo,Falta directa:barrera:distancia,Mundial:cuatro años:banderas,VAR:pantalla:espera,Derbi:rivales:vecinos,Capitán:brazalete:moneda,Calentamiento:petos:antes,Fichaje:millones:contrato,Futbolín:bar:muñeca,Balón:cuero:discusión,Pitido final:fin:alivio,Lesión:camilla:paciencia,Cromos:álbum:repetidos,Himno:mano en el pecho:escalofrío,Estadio:césped:entrada,Gol en propia:propia:vergüenza,Cambio:cartelón:descanso,Comentarista:micrófono:certezas,Grada:asiento:lluvia
+¿Cuántos goles tiene un buen partido?|¿Cuántos cafés tomas en un mal día?
+¿Quién es el mejor jugador de la historia?|¿Quién es el deportista más simpático?
+¿En qué posición jugarías?|¿Qué trabajo en un estadio te gustaría tener?
+¿Cuánto pagarías por una entrada para una final?|¿Cuánto pagarías por un concierto?
+¿Cuántos partidos ves al mes?|¿Cuántas veces al mes haces ejercicio?
+¿Qué club tiene las mejores camisetas?|¿Qué selección tiene las mejores camisetas?
+¿Dónde te gusta ver un gran partido?|¿Dónde te gusta escuchar música?
+¿A qué edad debería retirarse un jugador?|¿A qué edad quieres jubilarte?
+¿A qué jugador invitarías a cenar?|¿A qué entrenador invitarías a cenar?
+¿Cuántos minutos aguantas corriendo?|¿Cuántos minutos de un partido aguantas sin mirar el móvil?
+¿Quién de aquí sería el mejor entrenador?|¿Quién de aquí sería el peor árbitro?
+¿Qué número llevarías en la camiseta?|¿Qué número elegirías en la lotería?
+¿Qué gritas cuando hay gol?|¿Qué gritas cuando te asustas?
+¿Cuánto vale el mejor jugador del mundo, en millones?|¿Cuánto te gustaría ganar en la lotería, en millones?
+¿Qué picoteo va con un partido?|¿Qué picoteo va con una película?
+¿Qué gol o jugada no olvidarás nunca?|¿Qué día de tu vida no olvidarás nunca?
+@natureza Naturaleza
+Seta:sombrero:otoño,Volcán:lava:isla,Arcoíris:colores:después,Cascada:caída:ruido,Bosque:sombra:fresco,Tormenta:destello:susto,Desierto:camello:extremos,Girasol:sol:aceite,Río:orillas:recorrido,Montaña:cima:paciencia,Abeja:miel:alergia,Búho:noche:granero,Delfín:saltos:sonrisa,Cactus:pinchos:resistencia,Marea:luna:horario,Nieve:copos:silencio,Cueva:eco:humedad,Mariposa:capullo:fragilidad,Tiburón:aleta:miedo,Roble:bellota:sombra,Lago:patos:reflejo,Arena:reloj:zapatos,Niebla:faros:incógnita,Hormiga:fila:disciplina,Pino:piñas:resina,Relámpago:trueno:foto,Rocío:gotas:madrugada,Cabra:monte:terquedad,Isla:náufrago:distancia,Musgo:humedad:norte
+¿Qué animal te gustaría ser?|¿Qué animal te da miedo?
+¿Cuál es la temperatura perfecta?|¿Qué edad te gustaría tener para siempre?
+¿Cuál es tu estación del año?|¿Qué estación te estropea el humor?
+¿Cuánto sobrevivirías en un bosque?|¿Cuánto aguantas sin móvil?
+¿Qué flor regalarías?|¿Qué flor plantarías en el balcón?
+¿Qué paisaje prefieres en vacaciones?|¿Qué paisaje pones de fondo en el móvil?
+¿Qué fenómeno de la naturaleza te gustaría ver en directo?|¿Qué fenómeno de la naturaleza te asusta?
+¿Cuántos grados hacen un día perfecto?|¿A cuántos grados pones la calefacción o el aire?
+¿Qué árbol conoces mejor?|¿Qué fruta cogerías de un árbol?
+¿Qué sonido de la naturaleza te ayuda a dormir?|¿Qué sonido te despierta de mal humor?
+¿Qué bicho no te importa encontrar en casa?|¿Qué bicho te hace gritar?
+¿Cuántas plantas tienes en casa?|¿Cuántas tazas tienes en casa?
+¿Qué te llevarías a una caminata?|¿Qué te llevarías a una isla desierta?
+¿A qué hora está el cielo más bonito?|¿A qué hora tienes más energía?
+¿Qué color representa el otoño?|¿Qué color representa tu humor de hoy?
+¿Cuántos kilómetros caminarías para ver una cascada?|¿Cuántos kilómetros harías para comer en un buen restaurante?

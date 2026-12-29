@@ -1,0 +1,72 @@
+@festa Fiesta
+Globo:aire:ligereza,Tarta de cumpleaños:velas:contar,DJ:música:cascos,Karaoke:micrófono:valentía,Confeti:suelo:limpieza,Bola de discoteca:brillo:techo,Champán:brindis:presión,Invitación:fecha:compromiso,Máscara:cara:identidad,Fuegos artificiales:cielo:perros,Piñata:palo:puntería,Pista de baile:pies:centro,Velas:soplar:romance,Regalo:lazo:ticket,Discoteca:noche:volumen,Brindis:copas:chocar,Serpentinas:papel:lanzamiento,Despedida de soltero:novios:último,Nochevieja:medianoche:balance,Verbena:farolillos:barrio,Globos de agua:verano:puntería,Fotógrafo:poses:recuerdo,Tarta:porción:reparto,La conga:fila:hombros,Resaca:pastilla:arrepentimiento,Portero:lista:criterio,Fiesta del pueblo:orquesta:vecinos,Regalo repetido:cambio:sonrisa,Hielo:cubitos:urgencia,Recuerdo de boda:bolsita:cajón
+¿Cuántas horas suele durar una buena fiesta?|¿Cuántas horas duermes por noche?
+¿Qué canción no puede faltar en una fiesta?|¿Qué canción te hace cambiar de emisora?
+¿Cuánto gastarías en un regalo de cumpleaños?|¿Cuánto gastarías en cenar fuera?
+¿A qué hora sueles llegar a una fiesta?|¿A qué hora sueles acostarte?
+¿A cuánta gente invitarías a tu cumpleaños?|¿Cuánta gente cabe en tu salón?
+¿Qué es lo primero que pides para beber en una fiesta?|¿Qué bebes en el desayuno?
+¿Qué canción te levanta a bailar?|¿Qué canción pones cuando estás triste?
+¿Cuánto tardas en arreglarte para una fiesta?|¿Cuánto tardas en la ducha?
+¿Qué llevas siempre a una cena con amigos?|¿Qué llevas siempre a la playa?
+¿Cuál es la fiesta más lejos de casa a la que has ido?|¿Cuál es el sitio más lejos donde has dormido?
+Del 0 al 10, ¿cuánto te gusta bailar?|Del 0 al 10, ¿cuánto te gusta madrugar?
+¿Qué picoteo desaparece primero de la mesa?|¿Qué picoteo sobra siempre?
+¿A quién invitarías para animar la fiesta?|¿A quién invitarías para ayudarte en una mudanza?
+¿Cuál es el mejor mes para hacer una fiesta?|¿Cuál es el mejor mes para irse de vacaciones?
+¿Qué tema elegirías para una fiesta de disfraces?|¿Qué tema elegirías para una película sobre ti?
+¿Cuántas fotos haces en una fiesta?|¿Cuántas fotos haces en un viaje?
+@lugares Lugares
+Playa:arena:horizonte,Hospital:batas:espera,Aeropuerto:maletas:despedida,Colegio:recreo:horario,Museo:silencio:vigilante,Supermercado:carrito:lista,Cine:palomitas:descanso,Biblioteca:estanterías:multa,Farmacia:receta:mostrador,Estadio:gradas:puertas,Restaurante:carta:reserva,Iglesia:campana:eco,Cárcel:rejas:rutina,Circo:carpa:aplausos,Zoológico:jaulas:familias,Gimnasio:pesas:cuota,Panadería:horno:madrugada,Banco:caja fuerte:clave,Camping:tienda:vecinos,Metro:túnel:prisa,Faro:luz:soledad,Cementerio:flores:visita,Hotel:recepción:llave,Taller:aceite:presupuesto,Peluquería:espejo:charla,Lavandería:tambor:monedas,Acuario:cristal:lentitud,Castillo:murallas:subida,Feria:casetas:regatear,Ascensor:botones:silencio
+¿Adónde te irías de vacaciones mañana?|¿Qué ciudad no querrías visitar nunca?
+¿Cuánto aguantas en un centro comercial?|¿Cuánto aguantas en la playa?
+¿Qué sitio de tu pueblo o ciudad enseñarías a un turista?|¿Qué sitio de tu pueblo o ciudad evitas?
+¿Cuál es tu rincón favorito de casa?|¿Dónde sueles perder las llaves?
+¿Dónde te gustaría vivir dentro de diez años?|¿Dónde te gustaría pasar un fin de semana?
+¿Qué tienda visitas más?|¿Qué tienda te parece más cara?
+¿Cuánto tardas de casa al trabajo o a clase?|¿Cuánto tardas en ir al supermercado?
+¿Qué sitio te relaja?|¿Qué sitio te pone de los nervios?
+¿Dónde conocerías gente nueva fácilmente?|¿Dónde nunca empezarías una conversación?
+¿En qué país vivirías un año?|¿Qué país elegirías para una semana de nieve?
+¿Cuál es el mejor sitio para una primera cita?|¿Cuál es el mejor sitio para estudiar?
+¿Qué edificio de tu ciudad es el más bonito?|¿Qué edificio de tu ciudad derribarías?
+¿Cuántas veces al mes comes fuera?|¿Cuántas veces al mes vas al cajero?
+¿Dónde pasarías una noche entera sin quejarte?|¿Dónde no aguantarías ni cinco minutos?
+¿Qué habitación ordenas primero?|¿Qué habitación está siempre desordenada?
+¿A qué playa volverías siempre?|¿A qué ciudad volverías siempre?
+@comida Comida
+Pizza:porción:compartir,Sushi:palillos:precisión,Burrito:envuelto:peso,Helado:frío:prisa,Plátano:cáscara:merienda,Churros:azúcar:madrugada,Hamburguesa:pan:altura,Sopa:cuchara:resfriado,Chocolate:cacao:consuelo,Huevo frito:yema:puntilla,Paella:sartén:domingo,Sandía:pepitas:picnic,Queso:leche:curación,Aceituna:hueso:aperitivo,Palomitas:maíz:oscuridad,Tortitas:sirope:vuelta,Yogur:tarrina:caducidad,Lasaña:capas:fuente,Café:taza:charla,Piña:corona:digestión,Perrito caliente:salchicha:noche,Arroz con leche:canela:paciencia,Filete:cuchillo:punto,Manzana:huerto:mochila,Pan:migas:cola,Tostada:mantequilla:humo,Cebolla:lágrimas:capas,Flan:caramelo:equilibrio,Sardinas:parrilla:olor,Pimiento:relleno:repetir
+¿Qué comerías todos los días sin cansarte?|¿Qué te obligaban a comer de pequeño?
+¿Cuántos cafés tomas al día?|¿Cuántas piezas de fruta comes al día?
+¿Cuál es tu plato de domingo?|¿Cuál es tu cena de emergencia?
+¿Qué ingrediente va bien en la pizza?|¿Qué ingrediente nunca falta en tu nevera?
+¿Qué sabor de helado eliges?|¿Qué sabor de yogur eliges?
+¿Cuántas porciones de pizza comes de una vez?|¿Cuántas galletas comes de una vez?
+¿Qué pides cuando no quieres cocinar?|¿Qué es lo que mejor cocinas?
+¿Qué comida te recuerda a tu abuela?|¿Qué comida te recuerda al verano?
+¿Cuánto pagas por una buena comida?|¿Cuánto gastas en una merienda?
+¿Qué fruta llevas a todas partes?|¿Qué fruta no compras nunca?
+¿Qué lleva un sándwich perfecto?|¿Qué le pones a una ensalada?
+¿Qué comida no podrías dejar durante un mes?|¿Qué comida podría desaparecer del mundo?
+¿A qué hora te apetece picar?|¿A qué hora sueles comer?
+¿Qué salsa va con todo?|¿Qué salsa no soportas?
+¿Qué pediste la última vez que cenaste fuera?|¿Qué pedirías para impresionar a alguien?
+¿Cuántos minutos tardas en comer?|¿Cuántos minutos tardas en desayunar?
+@passatempos Aficiones
+Pesca:paciencia:silencio,Ajedrez:rey:anticipar,Fotografía:luz:recuerdo,Jardinería:tierra:estaciones,Ballet:puntas:disciplina,Surf:olas:equilibrio,Punto:agujas:contar,Senderismo:sendero:domingo,Videojuegos:mando:horas,Pintura:lienzo:manchas,Cocinar:delantal:olor,Ciclismo:pedales:subida,Filatelia:cartas:lupa,Puzle:piezas:mesa,Acampada:hoguera:mosquitos,Yoga:esterilla:descalzo,Baile:ritmo:contar,Lectura:páginas:gafas,Escalada:cuerda:confianza,Coro:voces:respiración,Bolos:bolera:zapatos,Malabares:pelotas:caída,Cerámica:barro:delantal,Astronomía:telescopio:frío,Karting:pista:curvas,Damas:tablero:comer,Buceo:botella:presión,Ganchillo:hilo:ovillo,Aeromodelismo:alas:pegamento,Cartas:baraja:trampa
+¿Cuántas horas a la semana dedicas a tu afición?|¿Cuántas horas a la semana ves la tele?
+¿Qué afición te gustaría probar?|¿Qué afición te parece aburrida?
+¿Cuánto cuesta empezar una buena afición?|¿Cuánto costó tu última compra por impulso?
+¿Qué haces un domingo de lluvia?|¿Qué haces cuando no puedes dormir?
+¿Qué afición tenías de pequeño?|¿Qué afición quieres tener al jubilarte?
+¿Cuánto tiempo pasas al día en el sofá?|¿Cuánto tiempo caminas al día?
+¿Qué serie recomiendas a todo el mundo?|¿Qué serie dejaste a medias?
+¿Qué instrumento te gustaría tocar?|¿Qué instrumento te parece irritante?
+¿Cuántos libros lees al año?|¿Cuántas películas ves al mes?
+¿Qué deporte ves en la tele?|¿Qué deporte has probado?
+¿Qué coleccionabas?|¿Qué guardas sin saber por qué?
+¿Qué juego de mesa eliges?|¿Qué juego de mesa acaba siempre en discusión?
+¿Con quién te gusta pasar un domingo?|¿Con quién te gustaría aprender a cocinar?
+¿Qué harías todo el día sin cansarte?|¿Qué dejas siempre para después?
+¿Cuánto gastas al mes en tus aficiones?|¿Cuánto gastas al mes en suscripciones?
+¿Qué talento oculto tienes?|¿Qué talento envidias de otra persona?

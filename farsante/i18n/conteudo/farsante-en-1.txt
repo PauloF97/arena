@@ -1,0 +1,72 @@
+@festa Party
+Balloon:air:lightness,Birthday cake:candles:counting,DJ:music:headphones,Karaoke:microphone:courage,Confetti:floor:cleaning,Disco ball:sparkle:ceiling,Champagne:toast:pressure,Invitation:date:commitment,Mask:face:identity,Fireworks:sky:dogs,Piñata:stick:aim,Dance floor:feet:centre,Candles:blow:romance,Present:ribbon:receipt,Nightclub:night:volume,Toast:glasses:clink,Streamers:paper:throw,Bachelor party:wedding:last,New Year's Eve:midnight:review,Summer barbecue:smoke:neighbours,Water balloons:summer:aim,Photographer:poses:memory,Cake:slice:sharing,Conga line:queue:shoulders,Hangover:pill:regret,Bouncer:list:judgement,Street party:stage:neighbourhood,Duplicate present:swap:smile,Ice:cubes:urgency,Party favour:bag:drawer
+How many hours does a good party usually last?|How many hours do you sleep a night?
+What song can never be missing at a party?|What song makes you change the station?
+How much would you spend on a birthday present?|How much would you spend on a dinner out?
+What time do you usually get to a party?|What time do you usually go to bed?
+How many people would you invite to your birthday?|How many people fit in your living room?
+What's the first drink you ask for at a party?|What do you drink at breakfast?
+Which song gets you up to dance?|Which song do you play when you're sad?
+How long do you take to get ready for a party?|How long do you spend in the shower?
+What do you always bring to a dinner with friends?|What do you always take to the beach?
+What's the farthest from home you've been to a party?|What's the farthest from home you've ever slept?
+From 0 to 10, how much do you like dancing?|From 0 to 10, how much do you like getting up early?
+Which snack disappears first from the table?|Which snack is always left over?
+Who would you invite to liven up a party?|Who would you invite to help you move house?
+What's the best month to throw a party?|What's the best month for a holiday?
+What theme would you pick for a costume party?|What theme would you pick for a movie about you?
+How many photos do you take at a party?|How many photos do you take on a trip?
+@lugares Places
+Beach:sand:horizon,Hospital:scrubs:waiting,Airport:suitcases:goodbye,School:break:timetable,Museum:silence:guard,Supermarket:trolley:list,Cinema:popcorn:interval,Library:shelves:fine,Pharmacy:prescription:counter,Stadium:stands:gates,Restaurant:menu:booking,Church:bell:echo,Prison:bars:routine,Circus:tent:applause,Zoo:cages:families,Gym:weights:subscription,Bakery:oven:dawn,Bank:vault:password,Campsite:tent:neighbours,Underground:tunnel:rush,Lighthouse:light:loneliness,Cemetery:flowers:visit,Hotel:reception:key,Garage:oil:estimate,Hairdresser's:mirror:chat,Laundrette:drum:coins,Aquarium:glass:slowness,Castle:walls:climb,Funfair:stalls:queue,Lift:buttons:silence
+Where would you go on holiday tomorrow?|Which city would you never want to visit?
+How long can you last in a shopping centre?|How long can you last on the beach?
+Which spot in your town would you show a tourist?|Which spot in your town do you avoid?
+What's your favourite spot at home?|Where do you usually lose your keys?
+Where would you like to live in ten years?|Where would you like to spend a weekend?
+Which shop do you visit most often?|Which shop do you find the most expensive?
+How long is your trip to work or school?|How long does it take you to get to the supermarket?
+Which place calms you down?|Which place makes you nervous?
+Where would you easily meet new people?|Where would you never start a conversation?
+Which country would you live in for a year?|Which country would you pick for a week in the snow?
+What's the best place for a first date?|What's the best place to study?
+Which building in your town is the prettiest?|Which building in your town would you knock down?
+How many times a month do you eat out?|How many times a month do you go to a cash machine?
+Where could you spend a whole night without complaining?|Where couldn't you last five minutes?
+Which room do you tidy first?|Which room is always messy?
+Which beach would you always go back to?|Which city would you always go back to?
+@comida Food
+Pizza:slice:sharing,Sushi:chopsticks:precision,Burrito:wrap:weight,Ice cream:cold:hurry,Banana:peel:snack,Apple pie:cinnamon:grandmother,Burger:bun:height,Soup:spoon:flu,Chocolate:cocoa:comfort,Fried egg:yolk:timing,Roast chicken:oven:Sunday,Watermelon:seeds:picnic,Cheese:milk:ageing,Olive:stone:starter,Popcorn:corn:darkness,Pancakes:syrup:flip,Yoghurt:pot:expiry,Lasagne:layers:tray,Coffee:mug:chat,Pineapple:crown:digestion,Hot dog:sausage:midnight,Rice pudding:cinnamon:patience,Steak:knife:doneness,Apple:orchard:lunchbox,Bread:crumbs:queue,Toast:butter:smoke,Onion:tears:layers,Custard:vanilla:lumps,Fish and chips:paper:smell,Pepper:stuffing:repeating
+What could you eat every day without getting tired of it?|What were you forced to eat as a child?
+How many coffees do you drink a day?|How many pieces of fruit do you eat a day?
+What's your Sunday dish?|What's your emergency dinner?
+Which topping works on pizza?|What's always in your fridge?
+Which ice cream flavour do you pick?|Which yoghurt flavour do you pick?
+How many pizza slices do you eat in one go?|How many biscuits do you eat in one go?
+What do you order when you don't want to cook?|What do you cook best?
+Which food reminds you of your grandmother?|Which food reminds you of summer?
+How much do you pay for a good lunch?|How much do you spend on a snack?
+Which fruit do you take everywhere?|Which fruit do you never buy?
+What goes in a perfect toasted sandwich?|What goes in a salad?
+Which food couldn't you give up for a month?|Which food could vanish from the world?
+What time do you fancy a snack?|What time do you usually have lunch?
+Which sauce goes with everything?|Which sauce can't you stand?
+What did you order the last time you ate out?|What would you order to impress someone?
+How many minutes do you take for lunch?|How many minutes do you take for breakfast?
+@passatempos Hobbies
+Fishing:patience:silence,Chess:king:anticipate,Photography:light:memory,Gardening:soil:seasons,Ballet:tiptoes:discipline,Surfing:waves:balance,Knitting:needles:counting,Hiking:trail:Sunday,Video games:controller:hours,Painting:canvas:stains,Cooking:apron:smell,Cycling:pedals:climb,Stamp collecting:letters:magnifier,Jigsaw:pieces:table,Camping:campfire:mosquitoes,Yoga:mat:barefoot,Dancing:rhythm:counting,Reading:pages:glasses,Climbing:rope:trust,Choir:voices:breathing,Bowling:pins:shoes,Juggling:balls:dropping,Pottery:clay:apron,Astronomy:telescope:cold,Go-karting:track:bends,Draughts:board:capture,Diving:tank:pressure,Crochet:yarn:ball,Model planes:wings:glue,Cards:deck:cheating
+How many hours a week do you give your hobby?|How many hours a week do you watch TV?
+Which hobby would you like to try?|Which hobby do you find boring?
+How much does it cost to start a good hobby?|How much did your last impulse buy cost?
+What do you do on a rainy Sunday?|What do you do when you can't sleep?
+What hobby did you have as a child?|What hobby do you want when you retire?
+How long do you spend on the sofa a day?|How long do you walk a day?
+Which series do you recommend to everyone?|Which series did you give up halfway?
+Which instrument would you like to play?|Which instrument do you find annoying?
+How many books do you read a year?|How many films do you watch a month?
+Which sport do you watch on TV?|Which sport have you tried?
+What did you collect?|What do you keep without knowing why?
+Which board game do you pick?|Which board game always ends in an argument?
+Who do you like spending a Sunday with?|Who would you like to learn cooking from?
+What could you do all day without tiring?|What do you always put off?
+How much do you spend a month on hobbies?|How much do you spend a month on subscriptions?
+What hidden talent do you have?|Which talent do you envy in someone else?
