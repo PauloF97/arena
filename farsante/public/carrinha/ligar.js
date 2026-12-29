@@ -10,7 +10,7 @@ const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + 
 const escrever = (k, v) => { try { localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* sem espaço */ } };
 const sessao = ler('sessao'), quem = ler('conta')?.codigo ?? 'eu', CHAVE = `carrinha.${quem}`, SALDO = `${CHAVE}.saldo`;
 const TIPOS = ['desfazer', 'ordenar', 'heli'];
-const AJUDAS = { desfazer: 3, ordenar: 3, heli: 3 };
+const AJUDAS = { desfazer: 3, ordenar: 3, heli: 3, remix: 3 };
 
 async function api(corpo, extra, op = 'carrinha') {
   try {
@@ -37,6 +37,7 @@ function daConta(d, p) {
 }
 
 let dados = { max: 1, nivel: 1, estrelas: {}, tempos: {}, ajudas: { ...AJUDAS }, diario: { dia: 0, serie: 0 }, feitios: [0, 1], vistos: {}, t: 0, ...ler(CHAVE) };
+dados.ajudas = { ...AJUDAS, ...dados.ajudas };
 let porEnviar = null, vitoria = false, relogio = 0;
 // ajudas compradas: o que se comprou vem do servidor, o que se gastou junta-se aqui e lá
 let saldo = { compradas: {}, usadas: {}, ...ler(SALDO) }, venda = null, recado = '';

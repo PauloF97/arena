@@ -2,7 +2,7 @@
 'use strict';
 const CORES = ['#e8283c', '#1673e6', '#17a34a', '#f5b301', '#8b3fe0', '#f26a0f', '#ec4899', '#0fb5ae'];
 const COLS = 9, LINS = 11, LUGARES = 4, CEL = .66; // CEL = tamanho de cada casa do parque
-const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
+const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0], Q: [-1, -1], E: [1, -1], Z: [-1, 1], C: [1, 1] }; // Q E Z C = diagonais
 const $ = (s) => document.querySelector(s);
 let nivel = 1, S = null, som = !window.CARRINHA.mudo, audio = null, rapidez = 2;
 try { rapidez = localStorage.getItem('jogatana.carrinha-vel') === '1' ? 1 : 2; } catch {}
@@ -10,8 +10,11 @@ nivel = window.CARRINHA.dados.nivel || window.CARRINHA.dados.max || 1;
 
 // ---------- gerar um nível (sempre com solução) ----------
 function sorte(semente) { let a = semente * 2654435761 >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t ^= t + Math.imul(t ^ (t >>> 7), 61 | t); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const celulas = (v) => { const [dx, dy] = DIRS[v.dir]; return Array.from({ length: v.len }, (_, i) => [v.x - dx * i, v.y - dy * i]); }; // x,y = cabeça
-const caminho = (v) => { const [dx, dy] = DIRS[v.dir], c = []; for (let x = v.x + dx, y = v.y + dy; x >= 0 && x < COLS && y >= 0 && y < LINS; x += dx, y += dy) c.push([x, y]); return c; };
+// na diagonal, o veículo ocupa o quadrado de 2×2; x,y = cabeça, a primeira casa; a cauda é a última
+const celulas = (v) => { const [dx, dy] = DIRS[v.dir]; return dx && dy ? [[v.x, v.y], [v.x - dx, v.y], [v.x, v.y - dy], [v.x - dx, v.y - dy]] : Array.from({ length: v.len }, (_, i) => [v.x - dx * i, v.y - dy * i]); };
+const caminho = (v) => { const [dx, dy] = DIRS[v.dir], c = [], dentro = (x, y) => x >= 0 && y >= 0 && x < COLS && y < LINS;
+  for (let x = v.x, y = v.y; dentro(x + dx, y) || dentro(x, y + dy); x += dx, y += dy) { if (dx && dy) { if (dentro(x + dx, y)) c.push([x + dx, y]); if (dentro(x, y + dy)) c.push([x, y + dy]); } if (!dentro(x + dx, y + dy)) break; c.push([x + dx, y + dy]); }
+  return c; };
 const FORMAS = [
   ['#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########'], // cheio,
   ['....#....', '...###...', '..#####..', '.#######.', '.#######.', '#########', '#########', '.#######.', '..#####..', '....#....', '...###...'], // árvore,
@@ -79,11 +82,14 @@ function tentar(n, r, f = 0) {
   const meio = (COLS - 1) / 2, centroY = (LINS - 1) / 2;
   const rodaveis = forma.every((l, y) => l === [...forma[LINS - 1 - y]].reverse().join(''));
   const estilo = rodaveis && n % 3 === 0 ? 'roda' : n % 3 === 1 ? 'linhas' : 'fora';
-  const OPOSTO = { U: 'D', D: 'U', L: 'R', R: 'L' };
-  const gemeo = (v) => (estilo === 'roda' ? { ...v, x: COLS - 1 - v.x, y: LINS - 1 - v.y, dir: OPOSTO[v.dir] } : { ...v, x: COLS - 1 - v.x, dir: v.dir === 'L' ? 'R' : v.dir === 'R' ? 'L' : v.dir });
+  const OPOSTO = { U: 'D', D: 'U', L: 'R', R: 'L', Q: 'C', C: 'Q', E: 'Z', Z: 'E' };
+  const ESPELHO = { U: 'U', D: 'D', L: 'R', R: 'L', Q: 'E', E: 'Q', Z: 'C', C: 'Z' };
+  const gemeo = (v) => (estilo === 'roda' ? { ...v, x: COLS - 1 - v.x, y: LINS - 1 - v.y, dir: OPOSTO[v.dir] } : { ...v, x: COLS - 1 - v.x, dir: ESPELHO[v.dir] });
   const lado = (x, y) => (Math.abs(x - meio) * 1.2 >= Math.abs(y - centroY) ? (x < meio ? 'L' : x > meio ? 'R' : y < centroY ? 'U' : 'D') : y < centroY ? 'U' : 'D');
   const preferida = (x, y) => (estilo === 'linhas' ? (x < meio ? 'L' : x > meio ? 'R' : y < centroY ? 'U' : 'D') : estilo === 'roda' ? { L: 'U', U: 'R', R: 'D', D: 'L' }[lado(x, y)] : lado(x, y));
-  const cabe = (c) => c.every((p) => dentro(p) && forma[p[1]][p[0]] === '#' && !ocup.has(k(p)));
+  // (na diagonal só a cabeça e a cauda têm de estar dentro da figura)
+  const cabe = (c) => c.every((p, i) => dentro(p) && (forma[p[1]][p[0]] === '#' || (c.length === 4 && (i === 1 || i === 2))) && !ocup.has(k(p)));
+  const fora = (x, y) => forma[y]?.[x] !== '#';
   const cruza = (a, b) => { const c = new Set(celulas(b).map(k)); return caminho(a).some((p) => c.has(k(p))); };
   const juntos = (a, b) => { const c = new Set(celulas(b).map(k)); return celulas(a).some((p) => c.has(k(p))); };
   // garagens: uma na coluna do meio, ou duas em espelho; não se sabe o que lá está
@@ -120,9 +126,12 @@ function tentar(n, r, f = 0) {
     if (veiculos.length >= quantos) continue;
     const x = Math.floor(r() * (estilo === 'roda' ? COLS : meio + 1)), y = Math.floor(r() * LINS);
     const dir = t < 6000 && r() < .9 ? preferida(x, y) : um(['U', 'R', 'D', 'L']);
-    const v = { x, y, dir, len: n > 2 && r() < .3 ? 3 : 2 };
+    let v = { x, y, dir, len: n > 2 && r() < .3 ? 3 : 2 };
+    // nos cantos da figura o veículo fica na diagonal, a apontar para fora
+    const sx = x < meio ? -1 : 1, sy = y < centroY ? -1 : 1;
+    if (n >= 3 && estilo !== 'linhas' && x !== meio && fora(x + sx, y) && fora(x, y + sy) && r() < .9) v = { x, y, len: 2, dir: sx < 0 ? (sy < 0 ? 'Q' : 'Z') : sy < 0 ? 'E' : 'C' };
     if (!livreNovo(v)) continue;
-    const m = gemeo(v), sozinho = estilo !== 'roda' && x === meio && (dir === 'U' || dir === 'D');
+    const m = gemeo(v), sozinho = estilo !== 'roda' && x === meio && (v.dir === 'U' || v.dir === 'D');
     if (!sozinho && (juntos(v, m) || cruza(v, m) || !livreNovo(m))) continue;
     ocupar(v); junta(v);
     if (!sozinho && !caminho(m).some((p) => ocup.has(k(p)))) { ocupar(m); junta(m); const w = veiculos[veiculos.length - 1]; if (LOT[v.tipo] !== LOT[w.tipo] && ['carro', 'carrinha', 'autocarro'].includes(v.tipo)) { w.tipo = v.tipo; w.lot = v.lot; } }
@@ -241,7 +250,7 @@ const granulado = (base, claro, n) => (g, w, h) => { g.fillStyle = base; g.fillR
 
 // posições no mundo (1 unidade = 1 casa)
 const gx = (c) => (c - (COLS - 1) / 2) * CEL, gz = (l) => (l - (LINS - 1) / 2) * CEL;
-const RUA_X = 3.55, RUA_CIMA = -4.45, RUA_BAIXO = 4.45, Z_LUGAR = -6.25, Z_SAIDA = -7.85, LX = (i) => (i - 2) * 1.22;
+const RUA_X = 3.55, RUA_CIMA = -4.45, RUA_BAIXO = 4.45, Z_LUGAR = -6.25, Z_SAIDA = -7.85, LX = (i) => (i - 3) * .96, MAX_LUGARES = 7;
 
 // ---------- formas orgânicas ----------
 function arredondada(w, h, raio, x = 0, y = 0, f = new THREE.Shape()) {
@@ -271,7 +280,8 @@ function bolha(raio, rugas, semente) {
 const tubo = (pts, r, m, fechado = false, seg = 120) => malha(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)), fechado, 'centripetal'), Math.ceil(seg * .5), r, 6, fechado), m);
 
 // caminho sinuoso da fila: a frente está junto à estrada
-const FILA_PTS = [[3.15, -8.75], [1.4, -8.75], [-1.4, -8.75], [-2.6, -8.8], [-3.15, -9.35], [-2.6, -9.93], [-1.4, -9.95], [-.55, -9.98], [-.05, -10.35], [0, -10.95]];
+// uma fila só, que se lê: à frente está quem entra a seguir
+const FILA_PTS = [[3.3, -8.75], [1.4, -8.75], [-1.2, -8.75], [-2.15, -8.85], [-2.5, -9.4], [-2.1, -9.92], [-1.1, -10], [-.5, -10.05], [-.05, -10.35], [0, -10.95]];
 const FILA = new THREE.CatmullRomCurve3(FILA_PTS.map(([x, z]) => new THREE.Vector3(x, 0, z)), false, 'centripetal');
 const FILA_C = FILA.getLength();
 
@@ -448,7 +458,7 @@ function cenario(tema) {
   const lados = [[], []], meio = [];
   for (let i = 0; i <= 160; i++) {
     const u = i / 160, p = FILA.getPointAt(u), t = FILA.getTangentAt(u), n = new THREE.Vector3(t.z, 0, -t.x);
-    lados.forEach((l, k) => l.push([p.x + n.x * (k ? .52 : -.52), .045, p.z + n.z * (k ? .52 : -.52)]));
+    lados.forEach((l, k) => l.push([p.x + n.x * (k ? .3 : -.3), .045, p.z + n.z * (k ? .3 : -.3)]));
     meio.push(p);
   }
   const pos = []; for (let i = 0; i < 160; i++) { const [a, b, c, d] = [lados[0][i], lados[1][i], lados[0][i + 1], lados[1][i + 1]]; pos.push(...a, ...c, ...b, ...b, ...c, ...d); }
@@ -489,7 +499,7 @@ function cenario(tema) {
   }
   // paragens: marcas arredondadas
   const marca = new THREE.MeshBasicMaterial({ color: cor('#ffffff'), transparent: true, opacity: .85 });
-  for (let i = 0; i < 5; i++) { const fm = arredondada(1.12, 2.4, .28); fm.holes.push(arredondada(1.02, 2.3, .24, 0, 0, new THREE.Path())); const o = new THREE.Mesh(new THREE.ShapeGeometry(fm), marca); o.rotation.x = -Math.PI / 2; o.position.set(LX(i), .016, Z_LUGAR); cena.add(o); }
+  for (let i = 0; i < 7; i++) { const fm = arredondada(.9, 2.4, .24); fm.holes.push(arredondada(.82, 2.3, .2, 0, 0, new THREE.Path())); const o = new THREE.Mesh(new THREE.ShapeGeometry(fm), marca); o.rotation.x = -Math.PI / 2; o.position.set(LX(i), .016, Z_LUGAR); cena.add(o); }
 
   // árvores, arbustos e flores
   const verdes = ['#3fa34d', '#63bd4f', '#2c8c52', '#8cc84b'].map((c) => mat(c, { roughness: .75 })), tronco = mat('#8a5a38');
@@ -848,15 +858,15 @@ function articular(p) {
   p.userData.bracos = [-1, 1].map((s) => membro(`b${s}${h}${pele}`, pecaBraco(s, h, pele), s * .11, .3));
 }
 const mexer = (p, passo, bracos) => { p.userData.pernas?.forEach((m, j) => (m.rotation.x = passo * (j ? -1 : 1))); p.userData.bracos?.forEach((m, j) => { m.rotation.x = -passo * (j ? -1 : 1); m.rotation.z = bracos * (j ? 1 : -1); }); };
-const PASSO = .285;
-// lugar na fila: três lado a lado ao longo do caminho
+const PASSO = .34;
+// lugar na fila: um atrás do outro ao longo do caminho
 function lugarFila(i) {
-  const u = Math.min(1, (Math.floor(i / 3) * PASSO + .05) / FILA_C), p = FILA.getPointAt(u), t = FILA.getTangentAt(u), k = (i % 3 - 1) * .29;
+  const u = Math.min(1, (i * PASSO + .05) / FILA_C), p = FILA.getPointAt(u), t = FILA.getTangentAt(u), k = 0;
   p.x += t.z * k; p.z -= t.x * k; p.y = .02;
   p.olhar = Math.atan2(-t.x, -t.z);
   return p;
 }
-const MAX_FILA = Math.floor(FILA_C / PASSO) * 3;
+const MAX_FILA = Math.floor(FILA_C / PASSO);
 
 // liberta a memória gráfica do que sai do parque
 function largar(o) {
@@ -934,9 +944,15 @@ function conduzir(v, pts, { velocidade = 6.5, escala = 1, arranca = true } = {})
 
 // ---------- jogar ----------
 const centro = (v) => { const c = celulas(v); return [gx((c[0][0] + c[c.length - 1][0]) / 2), gz((c[0][1] + c[c.length - 1][1]) / 2)]; };
-const escalaLugar = (v) => Math.min(1.16, 2.6 / (v.len - .1));
+const escalaLugar = (v) => Math.min(1, 2.3 / (v.len - .1));
 function percurso(v, i) {
   const [x, z] = centro(v), lx = LX(i), fim = [[lx, RUA_CIMA], [lx, Z_LUGAR]];
+  const [dx, dz] = DIRS[v.dir];
+  if (dx && dz) { // em diagonal até à rua, e depois pela rua
+    const tx = RUA_X - dx * x, tz = dz < 0 ? z - RUA_CIMA : RUA_BAIXO - z;
+    if (tz <= tx) return dz < 0 ? [[x, z], [x + dx * tz, RUA_CIMA], ...fim] : [[x, z], [x + dx * tz, RUA_BAIXO], [dx * RUA_X, RUA_BAIXO], [dx * RUA_X, RUA_CIMA], ...fim];
+    return [[x, z], [dx * RUA_X, z + dz * tx], [dx * RUA_X, RUA_CIMA], ...fim];
+  }
   if (v.dir === 'U') return [[x, z], [x, RUA_CIMA], ...fim];
   if (v.dir === 'L') return [[x, z], [-RUA_X, z], [-RUA_X, RUA_CIMA], ...fim];
   if (v.dir === 'R') return [[x, z], [RUA_X, z], [RUA_X, RUA_CIMA], ...fim];
@@ -955,7 +971,7 @@ let tAviso;
 function aviso(t, ms = 1500) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), ms); }
 async function nao(v, avanco) {
   if (v.aBater) return; v.aBater = true; buzina();
-  const [dx, dz] = DIRS[v.dir], g = v.obj.g, x = g.position.x, z = g.position.z, d = avanco * CEL + .08;
+  const [dx, dz] = DIRS[v.dir], g = v.obj.g, x = g.position.x, z = g.position.z, d = (dx && dz ? Math.floor(avanco / 3) * 1.41 : avanco) * CEL + .08;
   escape(v, 1.4, false); escape(v, 1.4, false);
   await animar(.34, (k) => { const s = Math.sin(k * Math.PI) * d; g.position.x = x + dx * s; g.position.z = z + dz * s; v.obj.corpo.rotation.z = Math.sin(k * 24) * .04 * (1 - k); });
   v.aBater = false;
@@ -1009,22 +1025,22 @@ function ensinar() {
   const m = jogo.appendChild(document.createElement('div')); m.id = 'mao'; m.textContent = '👆';
   const [x, z] = centro(v); colar(m, x, .7, z);
 }
-function posEtiquetas() { if ($('#mao')) ensinar(); S?.veiculos.forEach(posEtiqueta); S?.casas?.forEach((c, i) => colar(c.tag, gx(S.garagens[i].casa[0]), .95, gz(S.garagens[i].casa[1]))); }
+function posEtiquetas() { if ($('#mao')) ensinar(); S?.veiculos.forEach(posEtiqueta); colar($('#espera'), -3.55, .9, -9.55); S?.casas?.forEach((c, i) => colar(c.tag, gx(S.garagens[i].casa[0]), .95, gz(S.garagens[i].casa[1]))); }
 
 // ---- fila ----
 const CINZA = 8;
 function arrumarFila() {
   while (S.pessoas.length < Math.min(MAX_FILA, S.fila.length)) {
     const i = S.pessoas.length, escondido = S.oculto[i] && i > 8, p = pessoa3d(escondido ? CINZA : S.fila[i], S.total - S.fila.length + i);
-    p.userData.escondido = escondido; p.position.copy(lugarFila(Math.min(MAX_FILA - 1, i + 3))); S.pessoas.push(p);
+    p.userData.escondido = escondido; p.scale.setScalar(1.55); p.position.copy(lugarFila(Math.min(MAX_FILA - 1, i + 3))); S.pessoas.push(p);
   }
   S.pessoas.forEach((p, i) => {
     if (p.userData.escondido && i <= 8) { // aproxima-se e mostra a cor
-      const q = pessoa3d(S.fila[i], i); q.position.copy(p.position); q.rotation.copy(p.rotation); cena.remove(p); S.pessoas[i] = p = q;
+      const q = pessoa3d(S.fila[i], i); q.scale.copy(p.scale); q.position.copy(p.position); q.rotation.copy(p.rotation); cena.remove(p); S.pessoas[i] = p = q;
     }
     p.userData.alvo = lugarFila(i);
   });
-  $('#espera').textContent = `${S.fila.length} à espera`;
+  $('#espera').innerHTML = `<b>${S.fila.length}</b>à espera`;
 }
 function refazerFila() {
   S.pessoas.forEach((p) => cena.remove(p)); S.pessoas = []; arrumarFila();
@@ -1123,8 +1139,8 @@ function montar(modo, foto) {
   desenharParque();
   S.garagens.forEach((_, i) => fazerGaragem(i));
   refazerFila();
-  $('#nivel').textContent = modo.diario ? 'Desafio do dia' : dificil(modo.n) ? `💀 Nível ${modo.n} · Difícil` : `Nível ${modo.n} · ${TEMAS[temaFeito].nome}`;
-  $('#painel').classList.remove('on'); extra.visible = S.lugares.length === LUGARES; sujo = true;
+  $('#nivel').textContent = modo.diario ? 'Desafio do dia' : dificil(modo.n) ? `💀 Nível ${modo.n}` : `Nível ${modo.n}`;
+  $('#painel').classList.remove('on'); mostrarExtras(); sujo = true;
   S.lugares.forEach((v) => v && etiqueta(v)); posEtiquetas(); pintarBarra(); ensinar();
 }
 
@@ -1186,9 +1202,10 @@ const tem = (q) => dados.ajudas[q] + window.CARRINHA.pagas(q);
 function gastar(qual) { if (dados.ajudas[qual] > 0) dados.ajudas[qual]--; else window.CARRINHA.usar(qual); S.ajudas++; guardar(); pintarBarra(); }
 function pintarBarra() {
   if (!S) return;
-  for (const q of ['desfazer', 'ordenar', 'heli']) { const b = $(`#${q}`); b.querySelector('i').textContent = tem(q); b.classList.toggle('sem', !tem(q)); }
+  for (const q of ['desfazer', 'ordenar', 'heli', 'remix']) { const b = $(`#${q}`); b.querySelector('i').textContent = tem(q); b.classList.toggle('sem', !tem(q)); }
   $('#heli').classList.toggle('on', S.heli);
-  $('#mais').disabled = S.lugares.length > LUGARES;
+  $('#mais').disabled = S.lugares.length >= MAX_LUGARES;
+  $('#mais i').textContent = S.lugares.length > LUGARES ? `🚁${tem('heli')}` : ''; $('#mais i').style.display = S.lugares.length > LUGARES && S.lugares.length < MAX_LUGARES ? '' : 'none';
 }
 const semAjuda = () => (window.CARRINHA.loja() ? lojaAjudas() : aviso('Já não tens. Ganhas mais de 5 em 5 níveis e no desafio do dia ⭐', 2200));
 const preco = (c) => (c / 100).toLocaleString({ en: 'en-GB', es: 'es-ES' }[window.CARRINHA.lingua] ?? 'pt-PT', { style: 'currency', currency: 'EUR' });
@@ -1231,6 +1248,27 @@ function ordenar() {
   S.fila = nova.map((x) => x[0]); S.oculto = nova.map((x) => x[1]); S.antes = null;
   gastar('ordenar'); refazerFila(); [523, 659, 784].forEach((f, i) => tom(f, .1, i * .07)); embarcar();
 }
+// troca as cores entre veículos do mesmo tamanho, para os que estão livres servirem a fila
+function remix() {
+  if (S.fim) return;
+  if (!tem('remix')) return semAjuda();
+  const praca = S.veiculos.filter((v) => v.estado === 'praca'), solto = (v) => !trancada(v) && v.par === undefined && livre(v) < 0;
+  const vivos = new Set(praca.filter(solto).map((v) => v.cor)), trocados = new Set(), coresFila = [];
+  for (const c of S.fila) if (!coresFila.includes(c)) coresFila.push(c);
+  let feitas = 0;
+  for (const c of coresFila) {
+    if (feitas >= 3) break;
+    if (vivos.has(c) || S.lugares.some((v) => v && v.cor === c && v.dentro < v.lot)) continue;
+    for (const f of praca.filter((v) => solto(v) && !trocados.has(v))) {
+      const d = praca.find((v) => v !== f && v.cor === c && v.lot === f.lot && !solto(v) && !trocados.has(v));
+      if (!d) continue;
+      d.cor = f.cor; f.cor = c; trocados.add(f).add(d); feitas++; break;
+    }
+  }
+  if (!feitas) return aviso('Agora não há nada para misturar');
+  trocados.forEach((v) => { v.misterio = false; revelar(v); });
+  S.antes = null; gastar('remix'); [392, 523, 659, 784].forEach((f, i) => tom(f, .1, i * .06));
+}
 function pedirHeli() {
   if (S.fim) return;
   if (S.heli) { S.heli = false; return pintarBarra(); }
@@ -1268,7 +1306,13 @@ async function levarDeHeli(v) {
   await abrir(v, s); if (S !== s) return;
   v.estado = 'parado'; etiqueta(v); embarcar();
 }
-function maisUm() { if (S.fim || S.lugares.length > LUGARES) return; S.lugares.push(null); S.ajudas++; extra.visible = false; sujo = true; tom(660, .12); tom(880, .15, .1); pintarBarra(); }
+// a primeira paragem a mais é de graça; as outras duas custam um helicóptero cada
+function maisUm() {
+  if (S.fim || S.lugares.length >= MAX_LUGARES) return;
+  if (S.lugares.length > LUGARES) { if (!tem('heli')) return semAjuda(); gastar('heli'); } else S.ajudas++;
+  S.lugares.push(null); mostrarExtras(); sujo = true; tom(660, .12); tom(880, .15, .1); pintarBarra();
+}
+function mostrarExtras() { extras.forEach((e, i) => (e.visible = LUGARES + i >= S.lugares.length)); }
 
 // ---------- fim do nível ----------
 function avaliar() {
@@ -1287,7 +1331,7 @@ function avaliar() {
     if (S !== s || s.fim) return;
     tom(200, .3, 0, 'sawtooth'); tom(150, .4, .2, 'sawtooth');
     const botoes = [];
-    if (s.lugares.length === LUGARES) botoes.push(['＋1 paragem', maisUm]);
+    if (s.lugares.length < MAX_LUGARES && (s.lugares.length === LUGARES || tem('heli'))) botoes.push([s.lugares.length === LUGARES ? '＋1 paragem' : '＋1 paragem (🚁 1)', maisUm]);
     if (tem('ordenar')) botoes.push([`⇅ Ordenar a fila (${tem('ordenar')})`, ordenar]);
     if (tem('desfazer') && s.antes) botoes.push([`↶ Desfazer (${tem('desfazer')})`, desfazer]);
     if (window.CARRINHA.loja() && !tem('ordenar') && !tem('desfazer')) botoes.push(['🛒 Ajudas', lojaAjudas]);
@@ -1298,7 +1342,7 @@ function avaliar() {
 
 // ---------- progresso, mapa de níveis, desafio do dia e garagem de carrinhas ----------
 const FEITIOS = [['Moderna', 0], ['Pão de forma', 0], ['Elétrico', 9], ['Safari', 18], ['Táxi', 30], ['Gelados', 45]];
-const dados = { max: 1, estrelas: {}, ajudas: { desfazer: 3, ordenar: 3, heli: 3 }, diario: { dia: 0, serie: 0 }, feitios: [0, 1], vistos: {} };
+const dados = { max: 1, estrelas: {}, ajudas: { desfazer: 3, ordenar: 3, heli: 3, remix: 3 }, diario: { dia: 0, serie: 0 }, feitios: [0, 1], vistos: {} };
 try {
   const g = window.CARRINHA.dados;
   Object.assign(dados, g, { ajudas: { ...dados.ajudas, ...g.ajudas }, diario: { ...dados.diario, ...g.diario } });
@@ -1534,6 +1578,7 @@ $('#sair').onclick = () => window.CARRINHA.sair('./');
 $('#menu').onclick = abrirMapa;
 $('#desfazer').onclick = desfazer;
 $('#ordenar').onclick = ordenar;
+$('#remix').onclick = remix;
 $('#heli').onclick = pedirHeli;
 $('#mais').onclick = maisUm;
 
@@ -1562,10 +1607,10 @@ const raio = new THREE.Raycaster();
 render.domElement.addEventListener('pointerdown', (e) => {
   const r = render.domElement.getBoundingClientRect();
   raio.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -(e.clientY - r.top) / r.height * 2 + 1 }, camara);
-  const h = raio.intersectObjects([...S.veiculos.filter((v) => v.estado === 'praca').map((v) => v.obj.g), extra], true)[0];
+  const h = raio.intersectObjects([...S.veiculos.filter((v) => v.estado === 'praca').map((v) => v.obj.g), ...extras.filter((e) => e.visible)], true)[0];
   if (!h) return;
-  let o = h.object; while (o && !o.userData.v && o !== extra) o = o.parent;
-  if (o === extra) return maisUm();
+  let o = h.object; while (o && !o.userData.v && !extras.includes(o)) o = o.parent;
+  if (extras.includes(o)) return maisUm();
   if (o) tocar(o.userData.v);
 });
 let mundo = null, temaFeito = -1;
@@ -1594,8 +1639,9 @@ function pintarFundo() {
   render.setPixelRatio(ratio); render.setSize(W, H, false);
   fundoVelho = false; sujo = true;
 }
-const extra = new THREE.Mesh(new THREE.PlaneGeometry(1.02, 2.3), new THREE.MeshBasicMaterial({ transparent: true, map: textura(128, 224, (g) => { g.fillStyle = 'rgba(20,22,40,.6)'; g.fillRect(0, 0, 128, 224); g.strokeStyle = '#ffc531'; g.lineWidth = 7; g.setLineDash([14, 10]); g.strokeRect(5, 5, 118, 214); g.fillStyle = '#ffc531'; g.font = '800 54px sans-serif'; g.textAlign = 'center'; g.fillText('+1', 64, 128); }) }));
-extra.rotation.x = -Math.PI / 2; extra.position.set(LX(4), .02, Z_LUGAR); cena.add(extra);
+const texExtra = textura(128, 320, (g) => { g.fillStyle = 'rgba(20,22,40,.55)'; g.fillRect(0, 0, 128, 320); g.strokeStyle = '#ffd23f'; g.lineWidth = 8; g.setLineDash([18, 12]); g.strokeRect(8, 8, 112, 304);
+  g.fillStyle = '#45d67e'; g.beginPath(); g.arc(64, 118, 40, 0, 7); g.fill(); g.fillStyle = '#fff'; g.fillRect(40, 110, 48, 16); g.fillRect(56, 94, 16, 48); g.font = '900 54px sans-serif'; g.textAlign = 'center'; g.fillText('🔒', 64, 232); });
+const extras = [4, 5, 6].map((i) => { const e = new THREE.Mesh(new THREE.PlaneGeometry(.82, 2.3), new THREE.MeshBasicMaterial({ transparent: true, map: texExtra })); e.rotation.x = -Math.PI / 2; e.position.set(LX(i), .02, Z_LUGAR); cena.add(e); return e; });
 // ---------- ciclo ----------
 let antes = 0, ralenti = 0;
 // se o telemóvel não aguenta, baixa a nitidez e o tamanho das sombras para continuar fluido

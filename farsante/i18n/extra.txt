@@ -189,3 +189,6 @@ vazia|empty|vacío
 A abrir o parque…|Opening the parking lot…|Abriendo el aparcamiento…
 Vira o telemóvel ao alto para jogar.|Turn your phone upright to play.|Pon el móvil en vertical para jugar.
 Sai outro quando tiras o que está à porta. Só sabes quantos faltam.|Another one comes out when you move the one at the door. You only know how many are left.|Sale otro cuando sacas el que está en la puerta. Solo sabes cuántos quedan.
+Agora não há nada para misturar|There's nothing to remix right now|Ahora no hay nada que mezclar
+＋1 paragem (🚁 1)|＋1 stop (🚁 1)|＋1 parada (🚁 1)
+à espera|waiting|esperando
