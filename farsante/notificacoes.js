@@ -1,6 +1,7 @@
 // Notificações no telemóvel (Web Push), sem bibliotecas: RFC 8291 (cifra) e RFC 8292 (VAPID),
 // com a Web Crypto, que é igual no Node e no Supabase. As chaves são criadas pelo próprio servidor
 // e guardadas na base de dados: nunca passam por mais ninguém.
+import { tradutorServidor } from './lingua-servidor.js';
 import { Buffer } from 'node:buffer';
 import { privacidade } from './privacidade.js';
 
@@ -59,7 +60,8 @@ export function criarNotificacoes({ armazem, utilizador, mutar, demais, gestao, 
     const aparelhos = c?.dados?.push ?? [];
     if (!aparelhos.length || c.dados.bloqueado) return 0;
     const icone = (await gestao.ler()).capas?.notificacao ?? null;
-    const corpo = JSON.stringify({ ...aviso, ...(icone && { icone }) });
+    const t = tradutorServidor(c.dados.lingua);
+    const corpo = JSON.stringify({ ...aviso, titulo: t(aviso.titulo), corpo: t(aviso.corpo), ...(icone && { icone }) });
     const mortos = [];
     let entregues = 0;
     await Promise.all(aparelhos.map(async (a) => {

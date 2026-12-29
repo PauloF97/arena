@@ -28,3 +28,25 @@ test('a sala guarda a língua de quem a criou', () => {
   assert.equal(novaSala('1234', 'a', {}, [], { categorias: [] }, 'farsante', 'en').lingua, 'en');
   assert.equal(novaSala('1234', 'a', {}, [], { categorias: [] }, 'farsante', 'fr').lingua, 'pt');
 });
+
+test('emails e notificações seguem a língua da conta', async () => {
+  const { ativacao, compra } = await import('../emails.js');
+  const en = ativacao({ nome: 'Ann', codigo: '123456', lingua: 'en' });
+  assert.match(en.assunto, /^123456 is your code/);
+  assert.match(en.texto, /Hi Ann,[\s\S]*Code: 123456/);
+  assert.match(ativacao({ nome: 'Ana', codigo: '1', lingua: 'es' }).assunto, /tu código/);
+  assert.match(ativacao({ nome: 'Ana', codigo: '1' }).assunto, /o teu código/);
+  const c = compra({ nome: 'Ann', pack: 'Pack Tudo', valor: 299, quando: 'x', referencia: 'y', lingua: 'en' });
+  for (const linha of c.texto.split('\n')) assert.doesNotMatch(linha, /(Obrigado|pagamento|Referência|ção)/);
+  const { tradutorServidor } = await import('../lingua-servidor.js');
+  assert.equal(tradutorServidor('en')('Rui quer trocar contigo.'), 'Rui wants to trade with you.');
+});
+
+test('os textos legais existem nas três línguas com os mesmos parágrafos', async () => {
+  const { privacidade, termos } = await import('../public/legal.js');
+  const n = (h) => h.split('<p').length;
+  for (const l of ['en', 'es']) {
+    assert.equal(n(privacidade('x', true, l)), n(privacidade('x', true)));
+    assert.equal(n(termos('x', false, true, l)), n(termos('x', false, true)));
+  }
+});

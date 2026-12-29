@@ -28,6 +28,7 @@ import { PREMIUM } from './premium.js';
 import { traduzido } from './public/traduzir.js';
 import TRADUCOES from './traducoes-servidor.js';
 import { traduzirBaralhos } from './gestao.js';
+import { LINGUAS_CONTA } from './lingua-servidor.js';
 
 const scryptP = promisify(scrypt);
 const resumo = (t) => createHash('sha256').update(t).digest('hex');
@@ -258,7 +259,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
   async function mandarAtivacao(c) {
     const codigo = novoCodigo();
     const m = await mutar(c.id, (d) => (d.ativar = { h: resumo(c.id + codigo), ate: Date.now() + ATIVAR_MS, n: 0 }));
-    mandar(c.email, modelos.ativacao, { nome: c.nome, codigo });
+    mandar(c.email, modelos.ativacao, { nome: c.nome, lingua: c.dados?.lingua, codigo });
     return m;
   }
 
@@ -286,7 +287,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     if (m?.r) {
       gestao.contar('compra'); gestao.contar('receita', p.valor);
       const pack = gestao.packs(await gestao.ler()).find((x) => x.id === p.pack);
-      mandar(m.c.email, modelos.compra, { nome: m.c.nome, pack: pack?.nome ?? p.pack, valor: p.valor, referencia: String(p.sessao).slice(-12), quando: new Date().toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon' }) });
+      mandar(m.c.email, modelos.compra, { nome: m.c.nome, lingua: m.c.dados?.lingua, pack: pack?.nome ?? p.pack, valor: p.valor, referencia: String(p.sessao).slice(-12), quando: new Date().toLocaleDateString('pt-PT', { timeZone: 'Europe/Lisbon' }) });
     }
     return m;
   };
@@ -301,7 +302,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     if (m?.r) {
       gestao.contar('encomenda'); gestao.contar('receita', p.valor);
       const dados = { produto: p.nome, valor: p.valor, referencia: String(p.sessao).slice(-12) };
-      mandar(m.c.email, modelos.encomenda, { nome: m.c.nome, ...dados });
+      mandar(m.c.email, modelos.encomenda, { nome: m.c.nome, lingua: m.c.dados?.lingua, ...dados });
       mandar(pag.vendedor().contacto, modelos.encomendaNova, { nome: m.c.nome, ...dados });
     }
     return m;
@@ -423,7 +424,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (c) {
         const codigo = novoCodigo();
         await mutar(c.id, (d) => (d.recup = { h: resumo(c.id + codigo), ate: Date.now() + CODIGO_MS, n: 0 }));
-        mandar(para, modelos.recuperacao, { nome: c.nome, codigo });
+        mandar(para, modelos.recuperacao, { nome: c.nome, lingua: c.dados?.lingua, codigo });
       }
       return { ok: true };
     },
@@ -447,7 +448,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       await armazem.gravarPass(c.id, await cifrar(pass));
       await armazem.limiteApagar(resumo(`${ip}|${para}`));
       if (m.c.dados?.bloqueado) return erro('Esta conta está bloqueada.');
-      mandar(para, modelos.passeMudada, { nome: m.c.nome });
+      mandar(para, modelos.passeMudada, { nome: m.c.nome, lingua: m.c.dados?.lingua });
       return abrirSessao({ ...m.c, sessoes: [] });
     },
     async ativar({ sessao, codigo }, ip) {
@@ -465,7 +466,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
         return { certo };
       });
       if (!m?.r?.certo) return erro('Código errado ou fora de prazo. Pede um novo.');
-      mandar(c.email, modelos.boasVindas, { nome: c.nome });
+      mandar(c.email, modelos.boasVindas, { nome: c.nome, lingua: c.dados?.lingua });
       return { conta: publico(m.c) };
     },
     async reenviar({ sessao }, ip) {
@@ -558,7 +559,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       await entregar(p);
       return { conta: publico(await armazem.porId(c.id)) };
     },
-    async registar({ nome, email, pass, consentimento, nasc, convite }, ip) {
+    async registar({ nome, email, pass, consentimento, nasc, convite, lingua }, ip) {
       nome = limparNome(nome); email = String(email ?? '').trim().toLowerCase();
       if (!nome) return erro('Escreve o teu nome.');
       if (temPalavrao(nome)) return erro('Escolhe outro nome.');
@@ -574,7 +575,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (!c) return erro('Já existe uma conta com esse email.');
       gestao.contar('registo');
       const quem = await amigos.convidante(convite);
-      let m = await mutar(c.id, (d) => { d.nasc = nasc; d.visto = new Date().toISOString().slice(0, 10); if (quem && quem !== c.id) d.convidadoPor = quem; return true; });
+      let m = await mutar(c.id, (d) => { d.nasc = nasc; d.visto = new Date().toISOString().slice(0, 10); if (LINGUAS_CONTA.includes(lingua)) d.lingua = lingua; if (quem && quem !== c.id) d.convidadoPor = quem; return true; });
       if (correioLigado()) m = await mutar(c.id, (d) => (d.ativar = { h: '', ate: 0, n: 0 }));
       return abrirSessao({ ...c, ...m.c });
     },
@@ -606,8 +607,10 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       });
       return m?.r?.certo ? abrirSessao({ ...c, ...m.c }) : erro('Código errado ou fora de prazo. Volta a entrar para receberes outro.');
     },
-    async eu({ sessao }) {
+    async eu({ sessao, lingua }) {
       let c = await utilizador(sessao, true);
+      // a língua em que usa a aplicação: é nela que seguem os emails e as notificações
+      if (c && LINGUAS_CONTA.includes(lingua) && (c.dados?.lingua ?? 'pt') !== lingua) c = (await mutar(c.id, (d) => (d.lingua = lingua))).c;
       const hoje = new Date().toISOString().slice(0, 10);
       if (c && c.dados?.visto !== hoje) c = (await mutar(c.id, (d) => (d.visto = hoje))).c;
       return c ? { conta: publico(c) } : { conta: null };
@@ -635,7 +638,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       await amigos.esquecer(c);
       await armazem.apagar(c.id);
       // só a quem confirmou que o email é seu
-      if (!c.dados?.ativar) mandar(c.email, modelos.contaApagada, { nome: c.nome });
+      if (!c.dados?.ativar) mandar(c.email, modelos.contaApagada, { nome: c.nome, lingua: c.dados?.lingua });
       return { ok: true };
     },
   };

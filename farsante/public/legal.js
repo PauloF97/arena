@@ -1,4 +1,6 @@
 // Os textos legais, usados dentro da aplicação e nas páginas públicas que as lojas pedem.
+import LINGUAS_LEGAIS from './legal-linguas.js';
+
 export const CONTACTO = 'geral@jogatana.com';
 const PRIVACIDADE_TEXTO = [
   `<p>Para jogar precisas de uma conta. Guardamos o teu email, o nome de jogador, o boneco, a data de nascimento (para confirmar que tens 13 anos ou mais e só mostrar conteúdo para adultos a maiores de 18), a palavra-passe cifrada (nunca em texto), moedas, itens, compras, o número de jogos e vitórias, nível e conquistas, os anúncios e propostas de troca, o último dia e a última hora em que usaste a aplicação, as tuas escolhas de privacidade o teu progresso na Carrinha Cheia (nível e estrelas, que os teus amigos veem na classificação) e um registo dos jogos que abres e acabas, com o dia e a hora, para o administrador perceber o que se usa. Contamos também, sem nomes, quantas visitas, rondas e compras há por dia: o teu telemóvel guarda a data da última visita para não contar a mesma pessoa duas vezes, sem nos dizer quem é. Na tua conta fica também que mensagens da Jogatana leste e que ofertas recebeste. O administrador pode ver os dados das contas para dar apoio e travar abusos, e pode bloquear ou apagar contas.</p>`,
@@ -37,9 +39,17 @@ const FISICOS = [
 const MORADA = `<p>Se comprares um produto físico, a Stripe recolhe o teu nome e a morada para o podermos enviar. Guardamos na tua conta o produto, o valor, a data e o estado da encomenda.</p>`;
 
 const quemE = (q) => String(q || `Jogatana · ${CONTACTO}`).replace(/[<>&]/g, '');
-export const privacidade = (quem, fisicos = false) => `<p><b>Responsável pelos dados:</b> ${quemE(quem)}</p>${PRIVACIDADE_TEXTO.join('')}${fisicos ? MORADA : ''}`;
+// sem língua, ou numa que não temos, sai o português
+const textos = (lingua) => LINGUAS_LEGAIS[lingua] ?? { responsavelDados: 'Responsável pelos dados', responsavel: 'Responsável', vendedor: 'Vendedor', privacidade: PRIVACIDADE_TEXTO, morada: MORADA, regras: REGRAS, vendas: VENDAS, gerais: GERAIS, fisicos: FISICOS };
+export const privacidade = (quem, fisicos = false, lingua = 'pt') => {
+  const t = textos(lingua);
+  return `<p><b>${t.responsavelDados}:</b> ${quemE(quem)}</p>${t.privacidade.join('')}${fisicos ? t.morada : ''}`;
+};
 // dentro das aplicações das lojas não se fala de compras
-export const termos = (quem, semVendas = false, fisicos = false) => `<p><b>${semVendas ? 'Responsável' : 'Vendedor'}:</b> ${quemE(quem)}</p>${REGRAS.join('')}${semVendas ? '' : VENDAS.join('')}${fisicos && !semVendas ? FISICOS.join('') : ''}${GERAIS.join('')}`;
+export const termos = (quem, semVendas = false, fisicos = false, lingua = 'pt') => {
+  const t = textos(lingua);
+  return `<p><b>${semVendas ? t.responsavel : t.vendedor}:</b> ${quemE(quem)}</p>${t.regras.join('')}${semVendas ? '' : t.vendas.join('')}${fisicos && !semVendas ? t.fisicos.join('') : ''}${t.gerais.join('')}`;
+};
 export const apagarConta = () => `<p>Podes apagar a tua conta da Jogatana e os dados dela a qualquer momento.</p>
 <h2>Na aplicação ou no site</h2><ol><li>Entra na tua conta em <a href="/">jogatana.com</a> ou na aplicação.</li><li>Vai ao <b>Perfil</b>.</li><li>Toca em <b>Apagar a minha conta</b> e confirma com a palavra-passe.</li></ol>
 <h2>Sem conseguir entrar</h2><p>Envia um email para <a href="mailto:${CONTACTO}?subject=Apagar%20a%20minha%20conta">${CONTACTO}</a> a partir do email da conta, com o assunto «Apagar a minha conta». Respondemos no prazo máximo de 30 dias.</p>

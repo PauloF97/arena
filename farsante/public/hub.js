@@ -246,12 +246,12 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
         <input class="campo" id="passApagar" type="password" autocomplete="current-password" placeholder="Palavra-passe"><footer>${botao('confirmarApagar', 'Apagar de vez', 'claro')}</footer>`);
     },
     privacidade() {
-      ecra(null, 'hub texto', `${cabecalho('Privacidade')}${textoPrivacidade(quemVende(), cfg.fisica === 'todos' && !NA_LOJA)}
+      ecra(null, 'hub texto', `${cabecalho('Privacidade')}${textoPrivacidade(quemVende(), cfg.fisica === 'todos' && !NA_LOJA, lingua)}
         <button class="ligacao" data-a="termos">Condições e regras</button>`);
       lerVendedor('privacidade');
     },
     termos() {
-      ecra(null, 'hub texto', `${cabecalho('Condições')}${textoTermos(quemVende(), NA_LOJA, cfg.fisica === 'todos' && !NA_LOJA)}`);
+      ecra(null, 'hub texto', `${cabecalho('Condições')}${textoTermos(quemVende(), NA_LOJA, cfg.fisica === 'todos' && !NA_LOJA, lingua)}`);
       lerVendedor('termos');
     },
   };
