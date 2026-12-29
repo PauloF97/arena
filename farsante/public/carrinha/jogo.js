@@ -1,7 +1,7 @@
 // Carrinha Cheia: o jogo. A conta e o progresso vêm de ligar.js, em window.CARRINHA.
 'use strict';
 const CORES = ['#e8283c', '#1673e6', '#17a34a', '#f5b301', '#8b3fe0', '#f26a0f', '#ec4899', '#0fb5ae'];
-const COLS = 6, LINS = 7, LUGARES = 4;
+const COLS = 9, LINS = 11, LUGARES = 4, CEL = .66; // CEL = tamanho de cada casa do parque
 const DIRS = { U: [0, -1], R: [1, 0], D: [0, 1], L: [-1, 0] };
 const $ = (s) => document.querySelector(s);
 let nivel = 1, S = null, som = !window.CARRINHA.mudo, audio = null, rapidez = 2;
@@ -13,20 +13,23 @@ function sorte(semente) { let a = semente * 2654435761 >>> 0; return () => { a =
 const celulas = (v) => { const [dx, dy] = DIRS[v.dir]; return Array.from({ length: v.len }, (_, i) => [v.x - dx * i, v.y - dy * i]); }; // x,y = cabeça
 const caminho = (v) => { const [dx, dy] = DIRS[v.dir], c = []; for (let x = v.x + dx, y = v.y + dy; x >= 0 && x < COLS && y >= 0 && y < LINS; x += dx, y += dy) c.push([x, y]); return c; };
 const FORMAS = [
-  ['######', '######', '######', '######', '######', '######', '######'], // cheio
-  ['..##..', '.####.', '######', '######', '######', '.####.', '..##..'], // losango
-  ['.####.', '.####.', '######', '######', '######', '.####.', '.####.'], // cruz
-  ['######', '######', '######', '......', '######', '######', '######'], // dois blocos
-  ['######', '######', '##..##', '##..##', '##..##', '######', '######'], // anel
-  ['##..##', '##..##', '##..##', '######', '######', '######', '.####.'], // ferradura
-  ['.#..#.', '######', '######', '######', '.####.', '.####.', '..##..'], // coração
-  ['##..##', '##..##', '######', '######', '######', '##..##', '##..##'], // letra H
-  ['##....', '###...', '####..', '#####.', '######', '######', '######'], // escada
-  ['######', '######', '.####.', '..##..', '.####.', '######', '######'], // ampulheta
-  ['###...', '####..', '#####.', '.####.', '.#####', '..####', '...###'], // diagonal
-  ['###.##', '###.##', '###...', '######', '...###', '##.###', '##.###'], // quatro cantos
-  ['######', '######', '######', '.####.', '..##..', '..##..', '.####.'], // taça
-  ['##..##', '##..##', '##..##', '##..##', '##..##', '######', '######'], // letra U
+  ['#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########', '#########'], // cheio,
+  ['....#....', '...###...', '..#####..', '.#######.', '.#######.', '#########', '#########', '.#######.', '..#####..', '....#....', '...###...'], // árvore,
+  ['....#....', '...###...', '..#####..', '.#######.', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '....#....'], // losango,
+  ['.##...##.', '####.####', '#########', '#########', '#########', '.#######.', '.#######.', '..#####..', '..#####..', '...###...', '....#....'], // coração,
+  ['..#####..', '..#####..', '..#####..', '#########', '#########', '#########', '#########', '#########', '..#####..', '..#####..', '..#####..'], // cruz,
+  ['###...###', '###...###', '###...###', '###...###', '#########', '#########', '#########', '###...###', '###...###', '###...###', '###...###'], // letra H,
+  ['..#####..', '.#######.', '.#######.', '#########', '#########', '#########', '#########', '#########', '.#######.', '.#######.', '..#####..'], // hexágono,
+  ['#########', '#########', '#########', '###...###', '###...###', '###...###', '###...###', '###...###', '#########', '#########', '#########'], // anel,
+  ['#########', '#########', '#########', '#########', '.#######.', '..#####..', '...###...', '...###...', '..#####..', '.#######.', '.#######.'], // taça,
+  ['....#....', '...###...', '..#####..', '.#######.', '#########', '#########', '..#####..', '..#####..', '..#####..', '..#####..', '..#####..'], // seta,
+  ['##.....##', '###...###', '####.####', '#########', '#########', '..#####..', '#########', '#########', '####.####', '###...###', '##.....##'], // borboleta,
+  ['##..#..##', '##..#..##', '#########', '#########', '#########', '.#######.', '.#######.', '.#######.', '#########', '#########', '###...###'], // castelo,
+  ['#########', '#########', '.#######.', '..#####..', '...###...', '...###...', '...###...', '..#####..', '.#######.', '#########', '#########'], // ampulheta,
+  ['....#....', '....#....', '...###...', '#########', '.#######.', '..#####..', '..#####..', '.#######.', '.#######.', '.##...##.', '##.....##'], // estrela
+  ['...###...', '.#######.', '.#######.', '#########', '#########', '#########', '#########', '#########', '.#######.', '.#######.', '...###...'], // círculo
+  ['..#####..', '.#######.', '#########', '###...###', '##.....##', '##.....##', '##.....##', '###...###', '#########', '.#######.', '..#####..'], // rosca
+  ['####.####', '####.####', '####.####', '##.....##', '...###...', '.#######.', '...###...', '##.....##', '####.####', '####.####', '####.####'], // quatro cantos
 ];
 // confirma que a ordem de saída resolve mesmo o nível, com as regras todas
 function resolve({ veiculos, fila, ordem, garagens }) {
@@ -60,7 +63,7 @@ function gerar(n, semente = n, forma = n < 3 ? 0 : (n - 3) % FORMAS.length) {
 function tentar(n, r, f = 0) {
   const forma = FORMAS[f];
   const um = (l) => l[Math.floor(r() * l.length)], dentro = ([x, y]) => x >= 0 && y >= 0 && x < COLS && y < LINS;
-  const quantos = Math.min(11 + n, 22), ncores = Math.min(3 + Math.floor((n - 1) / 2), CORES.length), abertos = n < 3 ? 2 : n < 8 ? 3 : 4;
+  const quantos = Math.min(10 + 3 * n, 40, Math.floor(forma.join('').split('#').length * .42)), ncores = Math.min(3 + Math.floor((n - 1) / 2), CORES.length), abertos = n < 3 ? 2 : n < 8 ? 3 : 4;
   const ocup = new Set(), reservado = new Set(), veiculos = [], k = (c) => String(c);
   // o tipo decide os lugares: carro 4, carrinha 6, autocarro 10; polícia, ambulância e bombeiros são raros
   const raros = {};
@@ -72,35 +75,57 @@ function tentar(n, r, f = 0) {
   };
   const LOT = { carro: 4, policia: 4, carrinha: 6, ambulancia: 6, autocarro: 10, bombeiros: 10 };
   const junta = (v) => { v.id = veiculos.length; v.cor = v.id < ncores ? v.id : Math.floor(r() * ncores); v.tipo = tipoDe(v.len); v.lot = LOT[v.tipo]; veiculos.push(v); return v; };
-  // garagens: casas que vão largando veículos no mesmo sítio, sem se saber quais lá estão
+  // a figura faz sentido: o lado direito é o espelho do esquerdo, ou a metade de baixo é a de cima a rodar
+  const meio = (COLS - 1) / 2, centroY = (LINS - 1) / 2;
+  const rodaveis = forma.every((l, y) => l === [...forma[LINS - 1 - y]].reverse().join(''));
+  const estilo = rodaveis && n % 3 === 0 ? 'roda' : n % 3 === 1 ? 'linhas' : 'fora';
+  const OPOSTO = { U: 'D', D: 'U', L: 'R', R: 'L' };
+  const gemeo = (v) => (estilo === 'roda' ? { ...v, x: COLS - 1 - v.x, y: LINS - 1 - v.y, dir: OPOSTO[v.dir] } : { ...v, x: COLS - 1 - v.x, dir: v.dir === 'L' ? 'R' : v.dir === 'R' ? 'L' : v.dir });
+  const lado = (x, y) => (Math.abs(x - meio) * 1.2 >= Math.abs(y - centroY) ? (x < meio ? 'L' : x > meio ? 'R' : y < centroY ? 'U' : 'D') : y < centroY ? 'U' : 'D');
+  const preferida = (x, y) => (estilo === 'linhas' ? (x < meio ? 'L' : x > meio ? 'R' : y < centroY ? 'U' : 'D') : estilo === 'roda' ? { L: 'U', U: 'R', R: 'D', D: 'L' }[lado(x, y)] : lado(x, y));
+  const cabe = (c) => c.every((p) => dentro(p) && forma[p[1]][p[0]] === '#' && !ocup.has(k(p)));
+  const cruza = (a, b) => { const c = new Set(celulas(b).map(k)); return caminho(a).some((p) => c.has(k(p))); };
+  const juntos = (a, b) => { const c = new Set(celulas(b).map(k)); return celulas(a).some((p) => c.has(k(p))); };
+  // garagens: uma na coluna do meio, ou duas em espelho; não se sabe o que lá está
   const garagens = [], querG = n >= 4 && n % 3 !== 0 ? (n >= 11 && n % 2 === 1 ? 2 : 1) : 0;
   const reservas = () => { reservado.clear(); garagens.filter((g) => !g.cheia).forEach((g) => g.reserva.forEach((p) => reservado.add(p))); };
-  for (let t = 0; t < 600 && garagens.length < querG; t++) {
-    const v = { x: Math.floor(r() * COLS), y: Math.floor(r() * LINS), dir: um(['U', 'R', 'D', 'L']), len: 2 };
-    const c = celulas(v), [dx, dy] = DIRS[v.dir], casa = [v.x - 2 * dx, v.y - 2 * dy];
-    if (![...c, casa].every((p) => dentro(p) && forma[p[1]][p[0]] === '#' && !ocup.has(k(p)) && !reservado.has(k(p))) || caminho(v).length < 2 || caminho(v).some((p) => ocup.has(k(p)))) continue;
-    [...c, casa].forEach((p) => ocup.add(k(p)));
-    const dentroDela = 2 + Math.floor(r() * (n < 8 ? 2 : 4)); // quantos estão escondidos
-    const g = { casa, dir: v.dir, molde: v, escondidos: dentroDela, reserva: caminho(v).map(k), cheia: false };
+  const casaDe = (v) => { const [dx, dy] = DIRS[v.dir]; return [v.x - 2 * dx, v.y - 2 * dy]; };
+  const serveGaragem = (v) => { const casa = casaDe(v), c = [...celulas(v), casa]; return cabe(c) && !c.some((p) => reservado.has(k(p))) && caminho(v).length >= 2 && !caminho(v).some((p) => ocup.has(k(p))); };
+  const poeGaragem = (v, dentroDela) => {
+    [...celulas(v), casaDe(v)].forEach((p) => ocup.add(k(p)));
+    const g = { casa: casaDe(v), dir: v.dir, molde: v, escondidos: dentroDela, reserva: caminho(v).map(k), cheia: false };
     g.ids = [junta({ ...v, garagem: dentroDela, casa: garagens.length }).id];
     garagens.push(g); reservas();
+  };
+  for (let t = 0; t < 900 && garagens.length < querG; t++) {
+    const x = querG === 1 ? meio : Math.floor(r() * meio), y = Math.floor(r() * LINS);
+    const v = { x, y, dir: querG === 1 ? um(['U', 'D']) : um(['U', 'R', 'D', 'L']), len: 2 };
+    if (!serveGaragem(v)) continue;
+    const dentroDela = 2 + Math.floor(r() * (n < 8 ? 2 : 4));
+    if (querG === 1) { poeGaragem(v, dentroDela); continue; }
+    const m = gemeo(v), cm = [...celulas(m), casaDe(m)], cv = new Set([...celulas(v), casaDe(v)].map(k));
+    if (cm.some((p) => cv.has(k(p))) || caminho(v).some((p) => cm.some((q) => k(q) === k(p)))) continue;
+    poeGaragem(v, dentroDela);
+    if (serveGaragem(m)) poeGaragem(m, dentroDela);
   }
-  // cada veículo novo tem o caminho livre dos anteriores, por isso saem pela ordem inversa
-  for (let t = 0; t < 6000 && (veiculos.length < quantos || garagens.some((g) => !g.cheia)); t++) {
-    const gi = garagens.findIndex((g, i) => !g.cheia && (veiculos.length >= 6 + i * 4 || t > 2500 + i * 500));
+  const livreNovo = (v) => cabe(celulas(v)) && !celulas(v).some((p) => reservado.has(k(p))) && !caminho(v).some((p) => ocup.has(k(p)));
+  const ocupar = (v) => celulas(v).forEach((p) => ocup.add(k(p)));
+  for (let t = 0; t < 9000 && (veiculos.length < quantos || garagens.some((g) => !g.cheia)); t++) {
+    const gi = garagens.findIndex((g, i) => !g.cheia && (veiculos.length >= 8 + i * 4 || t > 4000 + i * 500));
     if (gi >= 0) {
       const g = garagens[gi];
       for (let i = g.escondidos - 1; i >= 0; i--) g.ids.unshift(junta({ ...g.molde, garagem: i, casa: gi }).id);
       g.cheia = true; reservas(); continue;
     }
     if (veiculos.length >= quantos) continue;
-    const v = { x: Math.floor(r() * COLS), y: Math.floor(r() * LINS), dir: um(['U', 'R', 'D', 'L']), len: n > 2 && r() < .2 ? 3 : 2 };
-    const c = celulas(v);
-    if (c.some((p) => !dentro(p) || forma[p[1]][p[0]] !== '#' || ocup.has(k(p)) || reservado.has(k(p)))) continue;
-    if (caminho(v).some((p) => ocup.has(k(p)))) continue;
-    const tapa = veiculos.some((o) => caminho(o).some(([x, y]) => c.some(([a, b]) => a === x && b === y)));
-    if (veiculos.length > 2 && !tapa && r() < .75) continue;
-    c.forEach((p) => ocup.add(k(p))); junta(v);
+    const x = Math.floor(r() * (estilo === 'roda' ? COLS : meio + 1)), y = Math.floor(r() * LINS);
+    const dir = t < 6000 && r() < .9 ? preferida(x, y) : um(['U', 'R', 'D', 'L']);
+    const v = { x, y, dir, len: n > 2 && r() < .3 ? 3 : 2 };
+    if (!livreNovo(v)) continue;
+    const m = gemeo(v), sozinho = estilo !== 'roda' && x === meio && (dir === 'U' || dir === 'D');
+    if (!sozinho && (juntos(v, m) || cruza(v, m) || !livreNovo(m))) continue;
+    ocupar(v); junta(v);
+    if (!sozinho && !caminho(m).some((p) => ocup.has(k(p)))) { ocupar(m); junta(m); const w = veiculos[veiculos.length - 1]; if (LOT[v.tipo] !== LOT[w.tipo] && ['carro', 'carrinha', 'autocarro'].includes(v.tipo)) { w.tipo = v.tipo; w.lot = v.lot; } }
   }
   const ordem = veiculos.map((v) => v.id).reverse(), semGaragem = (v) => v.garagem === undefined;
   // carrinhas ligadas: duas encostadas que saem uma a seguir à outra
@@ -215,7 +240,7 @@ function textura(w, h, pintar, rep) {
 const granulado = (base, claro, n) => (g, w, h) => { g.fillStyle = base; g.fillRect(0, 0, w, h); for (let i = 0; i < n; i++) { g.fillStyle = Math.random() < .5 ? claro : '#00000030'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } };
 
 // posições no mundo (1 unidade = 1 casa)
-const gx = (c) => c - (COLS - 1) / 2, gz = (l) => l - (LINS - 1) / 2;
+const gx = (c) => (c - (COLS - 1) / 2) * CEL, gz = (l) => (l - (LINS - 1) / 2) * CEL;
 const RUA_X = COLS / 2 + .55, RUA_CIMA = -4.45, RUA_BAIXO = 4.45, Z_LUGAR = -6.25, Z_SAIDA = -7.85, LX = (i) => (i - 2) * 1.22;
 
 // ---------- formas orgânicas ----------
@@ -355,14 +380,13 @@ function desenharParque() {
   let k = 17 + S.semente; const r = () => ((k = (k * 16807) % 2147483647) / 2147483647);
   const bloco = (x, z, w, d, m, y, h, raio) => malha(almofada(w, h, d, raio, .012), m, x, y, z, cena, false);
   // primeiro o lancil, um pouco maior, depois o piso por cima: fica o contorno da forma
-  const passos = (tam, m, y, h, raio) => { for (let y0 = 0; y0 < LINS; y0++) for (let x = 0; x < COLS; x++) if (tem(x, y0)) {
-    bloco(gx(x), gz(y0), tam, tam, m, y, h, raio);
-    if (tem(x + 1, y0)) bloco(gx(x) + .5, gz(y0), .5, tam, m, y, h, .01);
-    if (tem(x, y0 + 1)) bloco(gx(x), gz(y0) + .5, tam, .5, m, y, h, .01);
-    if (tem(x + 1, y0) && tem(x, y0 + 1) && tem(x + 1, y0 + 1)) bloco(gx(x) + .5, gz(y0) + .5, .5, .5, m, y, h, .01);
+  const passos = (tam, m, y, h, raio) => { const c = CEL, meio = c / 2; for (let y0 = 0; y0 < LINS; y0++) for (let x = 0; x < COLS; x++) if (tem(x, y0)) {
+    bloco(gx(x), gz(y0), tam * c, tam * c, m, y, h, raio * c);
+    if (tem(x + 1, y0)) bloco(gx(x) + meio, gz(y0), meio, tam * c, m, y, h, .01);
+    if (tem(x, y0 + 1)) bloco(gx(x), gz(y0) + meio, tam * c, meio, m, y, h, .01);
+    if (tem(x + 1, y0) && tem(x, y0 + 1) && tem(x + 1, y0 + 1)) bloco(gx(x) + meio, gz(y0) + meio, meio, meio, m, y, h, .01);
   } };
-  passos(1.14, M.borda, -.02, .045, .2); passos(1.0, M.piso, -.012, .05, .14);
-  for (let y = 0; y < LINS; y++) for (let x = 0; x < COLS; x++) if (tem(x, y)) for (const d of [-.3, .3]) malha(new THREE.BoxGeometry(.16, .008, .025), M.risco, gx(x) + d, .04, gz(y), cena, false);
+  passos(1.16, M.borda, -.02, .045, .2); passos(1.0, M.piso, -.012, .05, .12);
   // espaços vazios: decoração alta só onde nenhuma carrinha passa
   const passam = new Set(); S.nivelDados.veiculos.forEach((v) => caminho(v).forEach((c) => passam.add(String(c))));
   const bola = (m, rr, x, y, z, sy = 1) => { const o = malha(new THREE.SphereGeometry(rr, 12, 9), m, x, y, z); o.scale.y = sy; return o; };
@@ -371,7 +395,7 @@ function desenharParque() {
   const nome = tema.nome;
   for (let y = 0; y < LINS; y++) for (let x = 0; x < COLS; x++) {
     if (tem(x, y)) continue;
-    const X = gx(x), Z = gz(y), alto = !passam.has(String([x, y])), j = () => (r() - .5) * .3;
+    const X = gx(x), Z = gz(y), alto = !passam.has(String([x, y])), j = () => (r() - .5) * .3, antesD = new Set(cena.children);
     if (alto) {
       const qual = (x * 2 + y + S.semente) % 4, cx = X + j(), cz = Z + j(), tam = .85 + r() * .3;
       const pinheiro = (nevado) => { cil(M.tronco, .05, .16, cx, .06, cz); [[.3, .34, .28], [.22, .3, .5], [.14, .26, .7]].forEach(([a, h, yy]) => { cone(M.pinho, a * tam, h, cx, yy, cz); if (nevado) cone(M.neve, a * tam * .55, h * .5, cx, yy + h * .27, cz); }); };
@@ -389,13 +413,14 @@ function desenharParque() {
       ({ Vila: [arvore, arbustos, arvore, rochas], Praia: [guardaSol, palmeira, castelo, bolaPraia], Neve: [() => pinheiro(true), boneco, () => pinheiro(true), monte],
         Noite: [arvore, lanterna, arbustos, lanterna], Deserto: [cacto, rochas, cacto, rochas], Montanha: [() => pinheiro(false), rochas, () => pinheiro(false), arbustos] })[nome][qual]();
     }
-    for (let i = 0; i < (alto ? 3 : 6); i++) {
+    for (let i = 0; i < (alto ? 2 : 3); i++) {
       const a = X + (r() - .5) * .8, b = Z + (r() - .5) * .8;
       if (nome === 'Neve') bola(M.neve, .09, a, .01, b, .45);
       else if (nome === 'Deserto' || nome === 'Montanha') bola(M.pedra, .05 + r() * .04, a, .02, b, .6);
       else if (nome === 'Praia') bola(M.areia, .05, a, .02, b, .6);
       else { const m = M.flores[r() * 4 | 0]; for (let p = 0; p < 4; p++) bola(m, .035, a + Math.cos(p * 1.57) * .05, .03, b + Math.sin(p * 1.57) * .05); }
     }
+    cena.children.filter((o) => !antesD.has(o)).forEach((o) => { o.position.x = X + (o.position.x - X) * CEL; o.position.z = Z + (o.position.z - Z) * CEL; o.position.y *= CEL; o.scale.multiplyScalar(CEL); });
   }
   parque = new THREE.Group(); cena.children.filter((o) => !havia.has(o)).forEach((o) => parque.add(o));
   compactar(parque, true); cenaFundo.add(parque); fundoVelho = true;
@@ -930,7 +955,7 @@ let tAviso;
 function aviso(t, ms = 1500) { const a = $('#aviso'); a.textContent = t; a.classList.add('on'); clearTimeout(tAviso); tAviso = setTimeout(() => a.classList.remove('on'), ms); }
 async function nao(v, avanco) {
   if (v.aBater) return; v.aBater = true; buzina();
-  const [dx, dz] = DIRS[v.dir], g = v.obj.g, x = g.position.x, z = g.position.z, d = avanco + .12;
+  const [dx, dz] = DIRS[v.dir], g = v.obj.g, x = g.position.x, z = g.position.z, d = avanco * CEL + .08;
   escape(v, 1.4, false); escape(v, 1.4, false);
   await animar(.34, (k) => { const s = Math.sin(k * Math.PI) * d; g.position.x = x + dx * s; g.position.z = z + dz * s; v.obj.corpo.rotation.z = Math.sin(k * 24) * .04 * (1 - k); });
   v.aBater = false;
@@ -1062,7 +1087,7 @@ function fazerCarrinha(v) {
   const tipo = dados.feitios[(v.id + S.semente) % dados.feitios.length];
   v.obj = veiculo3d(v.misterio ? '#6d7282' : CORES[v.cor], v.len, v.tipo === 'carrinha' ? tipo : 0, v.misterio ? 'carrinha' : v.tipo);
   const [x, z] = centro(v), [dx, dz] = DIRS[v.dir];
-  v.obj.g.position.set(x, 0, z); v.obj.g.rotation.y = Math.atan2(-dx, -dz);
+  v.obj.g.position.set(x, 0, z); v.obj.g.rotation.y = Math.atan2(-dx, -dz); v.obj.g.scale.setScalar(CEL);
   v.obj.g.userData.v = v; cena.add(v.obj.g);
 }
 function desmontar() {
@@ -1131,7 +1156,7 @@ function revelar(v) {
   v.misterio = false;
   const velho = v.obj; fazerCarrinha(v);
   v.obj.g.position.copy(velho.g.position); v.obj.g.rotation.copy(velho.g.rotation); largar(velho.g); v.marcas = [];
-  if (v.estado === 'praca') { marcar(v); animar(.35, (k) => v.obj.g.scale.setScalar(1 + Math.sin(k * Math.PI) * .18)); }
+  if (v.estado === 'praca') { marcar(v); animar(.35, (k) => v.obj.g.scale.setScalar(CEL * (1 + Math.sin(k * Math.PI) * .18))); }
   tom(880, .1); tom(1320, .16, .08);
 }
 function fazerGaragem(i) {
@@ -1141,7 +1166,7 @@ function fazerGaragem(i) {
   malha(new THREE.ExtrudeGeometry(perfil, { depth: .96, bevelEnabled: false }), mat('#c8502f'), 0, .68, -.48, g, false);
   caixa(.68, .52, .06, mat('#39415c'), 0, .26, -.45, g, false);
   for (let i = 0; i < 4; i++) caixa(.66, .02, .03, mat('#8d96b5'), 0, .1 + i * .11, -.485, g, false);
-  g.position.set(gx(dg.casa[0]), 0, gz(dg.casa[1])); g.rotation.y = Math.atan2(-dx, -dz);
+  g.scale.setScalar(CEL); g.position.set(gx(dg.casa[0]), 0, gz(dg.casa[1])); g.rotation.y = Math.atan2(-dx, -dz);
   cena.add(g); S.casas[i] = { g, tag: $('#etiquetas').appendChild(document.createElement('span')) }; contarGaragem(i);
 }
 function contarGaragem(i) { const n = S.garagens[i].ids.filter((id) => S.veiculos[id].estado === 'garagem').length, t = S.casas[i].tag; t.textContent = n ? `❓ ×${n}` : 'vazia'; t.style.fontSize = '17px'; }
@@ -1150,8 +1175,8 @@ function proximaDaGaragem(i) {
   if (id === undefined) return contarGaragem(i);
   const v = S.veiculos[id]; v.estado = 'praca'; fazerCarrinha(v);
   const g = v.obj.g, [x, z] = centro(v), [ox, oz] = [gx(dg.casa[0]), gz(dg.casa[1])];
-  g.position.set(ox, 0, oz); g.scale.setScalar(.4);
-  animar(.45, (k) => { g.position.x = ox + (x - ox) * suave(k); g.position.z = oz + (z - oz) * suave(k); g.scale.setScalar(.4 + .6 * suave(k)); if (k === 1) marcar(v); });
+  g.position.set(ox, 0, oz); g.scale.setScalar(.4 * CEL);
+  animar(.45, (k) => { g.position.x = ox + (x - ox) * suave(k); g.position.z = oz + (z - oz) * suave(k); g.scale.setScalar(CEL * (.4 + .6 * suave(k))); if (k === 1) marcar(v); });
   contarGaragem(i);
 }
 
@@ -1236,7 +1261,7 @@ async function levarDeHeli(v) {
   barulho();
   await animar(.45, (k, dt) => { gira(dt); h.g.position.set(x, 6 - 4.3 * suave(k), z); }, s);
   await animar(.3, (k, dt) => { gira(dt); h.g.position.y = 1.7 + suave(k) * 1.4; g.position.y = suave(k) * 1.6; }, s);
-  await animar(.65, (k, dt) => { gira(dt); const u = suave(k); g.position.set(x + (LX(i) - x) * u, 1.6, z + (Z_LUGAR - z) * u); g.rotation.y = de + volta * u; g.scale.setScalar(1 + (escalaLugar(v) - 1) * u); h.g.position.set(g.position.x, 3.1, g.position.z); }, s);
+  await animar(.65, (k, dt) => { gira(dt); const u = suave(k); g.position.set(x + (LX(i) - x) * u, 1.6, z + (Z_LUGAR - z) * u); g.rotation.y = de + volta * u; g.scale.setScalar(CEL + (escalaLugar(v) - CEL) * u); h.g.position.set(g.position.x, 3.1, g.position.z); }, s);
   await animar(.3, (k, dt) => { gira(dt); g.position.y = 1.6 * (1 - suave(k)); h.g.position.y = 3.1 - 1.4 * suave(k); }, s);
   if (S !== s) return;
   animar(.5, (k, dt) => { gira(dt); h.g.position.y = 1.7 + k * k * 6; if (k === 1) largar(h.g); }, s);
