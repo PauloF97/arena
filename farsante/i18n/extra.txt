@@ -180,3 +180,11 @@ Obrigado! As ajudas já são tuas.|Thank you! The boosters are yours.|¡Gracias!
 O pagamento ainda não está confirmado. Volta a abrir o jogo daqui a pouco.|The payment isn't confirmed yet. Open the game again in a moment.|El pago aún no está confirmado. Vuelve a abrir el juego en un momento.
 Pack de ajudas pequeno|Small booster pack|Pack de ayudas pequeño
 Pack de ajudas grande|Large booster pack|Pack de ayudas grande
+{0} segundos · sem ajudas|{0} seconds · no boosters|{0} segundos · sin ayudas
+{0} segundos · 1 ajuda|{0} seconds · 1 booster|{0} segundos · 1 ayuda
+{0} segundos · {1} ajudas|{0} seconds · {1} boosters|{0} segundos · {1} ayudas
+Prémio: +1 de cada ajuda · 1 dia seguido 🔥|Reward: +1 of each booster · 1 day in a row 🔥|Premio: +1 de cada ayuda · 1 día seguido 🔥
+Prémio: +1 de cada ajuda · {0} dias seguidos 🔥|Reward: +1 of each booster · {0} days in a row 🔥|Premio: +1 de cada ayuda · {0} días seguidos 🔥
+vazia|empty|vacío
+A abrir o parque…|Opening the parking lot…|Abriendo el aparcamiento…
+Vira o telemóvel ao alto para jogar.|Turn your phone upright to play.|Pon el móvil en vertical para jugar.

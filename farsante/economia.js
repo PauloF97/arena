@@ -145,7 +145,8 @@ export function retirarPack(d, { sessao, pack }, agora = Date.now()) {
   compra.devolvida = valor; compra.valor = 0;
   if (ajudas) {
     // só se tira o que chegou a ser entregue
-    if (compra.entregue) for (const k of AJUDA_TIPOS) d.compradas[k] = Math.max(0, (d.compradas?.[k] ?? 0) - ajudas.n);
+    // e nunca abaixo do que já foi gasto, senão a compra seguinte pagava as que foram gastas
+    if (compra.entregue) for (const k of AJUDA_TIPOS) d.compradas[k] = Math.max(Math.min(d.usadas?.[k] ?? 0, d.compradas?.[k] ?? 0), (d.compradas?.[k] ?? 0) - ajudas.n);
     return { valor };
   }
   const ficam = d.compras.filter((x) => x.devolvida === undefined).map((x) => conteudoDoPack(x.pack)).filter(Boolean);

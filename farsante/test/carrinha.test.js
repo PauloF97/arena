@@ -106,3 +106,14 @@ test('comprar ajudas: a Stripe recebe o preço certo e o aviso assinado entrega-
     for (const k of Object.keys(chaves)) delete process.env[k];
   }
 });
+
+test('reembolso de um pack já gasto não come a compra seguinte', async () => {
+  const { estado, entregarPack, retirarPack } = await import('../economia.js');
+  const d = estado({}), saldo = () => d.compradas.heli - (d.usadas?.heli ?? 0);
+  entregarPack(d, { sessao: 'a', pack: 'ajudas-5', valor: 199 });
+  d.usadas = { desfazer: 0, ordenar: 0, heli: 4 };
+  retirarPack(d, { sessao: 'a', pack: 'ajudas-5' });
+  assert.equal(saldo(), 0);
+  entregarPack(d, { sessao: 'b', pack: 'ajudas-5', valor: 199 });
+  assert.equal(saldo(), 5);
+});

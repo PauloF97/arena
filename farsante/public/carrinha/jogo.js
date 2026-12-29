@@ -131,6 +131,8 @@ function tom(freq, dur = .09, quando = 0, tipo = 'triangle', vol = .08, fim = 0)
     o.connect(g).connect(c.destination); o.start(t); o.stop(t + dur);
   } catch {}
 }
+// os telemóveis só deixam o som começar depois de um toque completo
+addEventListener('pointerup', () => { if (som) try { ctxAudio().resume(); } catch {} });
 const motor = () => { tom(55, .35, 0, 'sawtooth', .09, 130); tom(90, .7, .3, 'sawtooth', .05, 190); };
 const vibrar = (p) => { if (som) try { navigator.vibrate?.(p); } catch {} };
 const buzina = () => { vibrar(60); tom(415, .16, 0, 'square', .05); tom(330, .16, 0, 'square', .05); };
@@ -732,6 +734,13 @@ function lugarFila(i) {
 }
 const MAX_FILA = Math.floor(FILA_C / PASSO) * 3;
 
+// liberta a memória gráfica do que sai do parque
+function largar(o) {
+  if (!o) return;
+  cena.remove(o);
+  o.traverse((x) => { if (x.isMesh) x.geometry.dispose(); else if (x.isSprite) x.material.dispose(); });
+}
+
 // ---------- fumo ----------
 const texFumo = textura(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.55, 'rgba(225,228,232,.55)'); r.addColorStop(1, 'rgba(210,214,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
 const fumos = [];
@@ -861,7 +870,7 @@ async function sair(v, i) {
 // o que muda no parque quando uma carrinha sai: garagem, cadeados e surpresas
 function depoisDeSair(v) {
   if (v.garagem !== undefined) proximaDaGaragem();
-  S.veiculos.filter((o) => o.chave === v.id).forEach((o) => { limparMarcas(o); tom(1200, .1, .1); tom(1500, .14, .18); });
+  S.veiculos.filter((o) => o.chave === v.id).forEach((o) => { if (o.estado === 'praca') marcar(o); tom(1200, .1, .1); tom(1500, .14, .18); });
   S.veiculos.forEach((o) => { if (o.misterio && o.estado === 'praca' && livre(o) < 0) revelar(o); });
 }
 
@@ -917,7 +926,7 @@ async function partir(v, s) {
   await animar(.45, (k) => { v.obj.corpo.position.y = Math.abs(Math.sin(k * Math.PI * 2)) * .1; v.passageiros.forEach((p) => mexer(p, -1.3, Math.sin(k * Math.PI) * 2.6)); }, s);
   v.tag.remove(); v.tag = null; motor();
   const x = v.obj.g.position.x;
-  conduzir(v, [[x, v.obj.g.position.z], [x, Z_SAIDA], [9, Z_SAIDA]], { velocidade: 7.5, escala: v.obj.g.scale.x, arranca: false }).then(() => cena.remove(v.obj.g));
+  conduzir(v, [[x, v.obj.g.position.z], [x, Z_SAIDA], [9, Z_SAIDA]], { velocidade: 7.5, escala: v.obj.g.scale.x, arranca: false }).then(() => largar(v.obj.g));
   await animar(.32, () => {}, s); if (S !== s) return;
   s.lugares[s.lugares.indexOf(v)] = null;
   s.saindo--; embarcar();
@@ -944,7 +953,7 @@ async function embarcar() {
 // ---------- montar o nível (do início ou a partir de uma fotografia, para desfazer) ----------
 function tirarFoto() {
   return {
-    chegou: S.veiculos.map((v) => v.chegou), chegadas: S.chegadas,
+    chegou: S.veiculos.map((v) => v.chegou), chegadas: S.chegadas, inicio: S.inicio,
     estados: S.veiculos.map((v) => (v.estado === 'a-caminho' ? 'parado' : v.estado)), dentro: S.veiculos.map((v) => v.dentro),
     lugares: S.lugares.map((v) => (v && v.estado !== 'foi' ? v.id : null)), fila: S.fila.slice(), oculto: S.oculto.slice(), vistas: S.veiculos.map((v) => !v.misterio), ajudas: S.ajudas,
   };
@@ -958,8 +967,8 @@ function fazerCarrinha(v) {
 }
 function desmontar() {
   if (!S) return;
-  S.veiculos.forEach((v) => { if (v.obj) cena.remove(v.obj.g); v.elo && cena.remove(v.elo); });
-  S.casa && cena.remove(S.casa); S.heliObj && cena.remove(S.heliObj);
+  S.veiculos.forEach((v) => { if (v.obj) largar(v.obj.g); largar(v.elo); });
+  largar(S.casa); S.helis.forEach(largar);
   anims.clear(); $('#etiquetas').innerHTML = '';
   cena.children.filter((o) => o.userData.pessoa).forEach((o) => cena.remove(o));
 }
@@ -971,7 +980,7 @@ function montar(modo, foto) {
     modo, semente, nivelDados: n, garagem: n.garagem,
     veiculos: n.veiculos.map((v) => ({ ...v, estado: v.garagem > 0 ? 'garagem' : 'praca', dentro: 0, sentados: 0, passageiros: [] })),
     fila: (foto?.fila ?? n.fila).slice(), oculto: (foto?.oculto ?? n.oculto).slice(), total: n.fila.length, ordem: n.ordem,
-    lugares: Array(foto ? foto.lugares.length : LUGARES).fill(null), pessoas: [], fim: false, ocupado: false, saindo: 0, ajudas: foto?.ajudas ?? 0, heli: false, chegadas: foto?.chegadas ?? 0, inicio: performance.now(), antes: null,
+    lugares: Array(foto ? foto.lugares.length : LUGARES).fill(null), pessoas: [], fim: false, ocupado: false, saindo: 0, ajudas: foto?.ajudas ?? 0, heli: false, chegadas: foto?.chegadas ?? 0, inicio: foto?.inicio ?? performance.now(), antes: null, helis: [],
   };
   montarMundo((S.modo.diario ? Math.floor(semente) : Math.floor((semente - 1) / 5)) % TEMAS.length);
   for (const v of S.veiculos) {
@@ -995,8 +1004,9 @@ function montar(modo, foto) {
 
 // ---- cadeados, chaves, carrinhas ligadas, surpresas e garagem ----
 const OUROS = ['#ffc531', '#c9d2e0'];
+const placas = new Map();
 function placa(texto, fundo) {
-  const t = textura(96, 96, (g) => { g.fillStyle = fundo; g.beginPath(); g.arc(48, 48, 44, 0, 7); g.fill(); g.strokeStyle = '#1c2147'; g.lineWidth = 7; g.stroke(); g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1c2147'; g.fillText(texto, 48, 52); });
+  const t = placas.get(texto + fundo) ?? placas.set(texto + fundo, textura(96, 96, (g) => { g.fillStyle = fundo; g.beginPath(); g.arc(48, 48, 44, 0, 7); g.fill(); g.strokeStyle = '#1c2147'; g.lineWidth = 7; g.stroke(); g.font = '52px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#1c2147'; g.fillText(texto, 48, 52); })).get(texto + fundo);
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, toneMapped: false })); s.scale.setScalar(.55); s.renderOrder = 6; return s;
 }
 function marcar(v) {
@@ -1008,18 +1018,18 @@ function marcar(v) {
   if (v.par !== undefined && porSair(S.veiculos[v.par])) { poe('🔗', '#ffffff', .35); ligar(v); }
   sujo = true;
 }
-function limparMarcas(v) { v.marcas?.forEach((m) => v.obj.g.remove(m)); v.marcas = []; sujo = true; }
+function limparMarcas(v) { v.marcas?.forEach((m) => { v.obj.g.remove(m); m.material.dispose(); }); v.marcas = []; sujo = true; }
 function ligar(v) {
   const o = S.veiculos[v.par]; if (v.id > o.id || v.elo) return;
   const [ax, az] = centro(v), [bx, bz] = centro(o), a = new THREE.Vector3(ax, .95, az), b = new THREE.Vector3(bx, .95, bz), d = b.clone().sub(a);
   v.elo = new THREE.Mesh(new THREE.CylinderGeometry(.05, .05, d.length(), 8), mat('#3b4154', { metalness: .8, roughness: .3 }));
   v.elo.position.copy(a).add(b).multiplyScalar(.5); v.elo.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); cena.add(v.elo);
 }
-function soltarPar(v) { if (v.par === undefined) return; for (const o of [v, S.veiculos[v.par]]) if (o.elo) { cena.remove(o.elo); o.elo = null; } }
+function soltarPar(v) { if (v.par === undefined) return; for (const o of [v, S.veiculos[v.par]]) if (o.elo) { largar(o.elo); o.elo = null; } }
 function revelar(v) {
   v.misterio = false;
   const velho = v.obj; fazerCarrinha(v);
-  v.obj.g.position.copy(velho.g.position); v.obj.g.rotation.copy(velho.g.rotation); cena.remove(velho.g); v.marcas = [];
+  v.obj.g.position.copy(velho.g.position); v.obj.g.rotation.copy(velho.g.rotation); largar(velho.g); v.marcas = [];
   if (v.estado === 'praca') { marcar(v); animar(.35, (k) => v.obj.g.scale.setScalar(1 + Math.sin(k * Math.PI) * .18)); }
   tom(880, .1); tom(1320, .16, .08);
 }
@@ -1076,7 +1086,7 @@ function lojaAjudas() {
     const erro = await window.CARRINHA.comprar(b.dataset.pack);
     if (erro) { aviso(erro, 2600); packs.forEach((o) => (o.disabled = false)); }
   }));
-  p.querySelector('.fraco').onclick = () => { p.classList.remove('on'); if (S && !S.fim) avaliar(); };
+  p.querySelector('.fraco').onclick = () => { p.classList.remove('on'); if (S?.fim) voltarAoJogo(); else avaliar(); };
 }
 function desfazer() {
   if (S.fim && !$('#painel').classList.contains('on')) return;
@@ -1119,7 +1129,8 @@ async function levarDeHeli(v) {
   s.lugares[i] = v; v.estado = 'a-caminho'; v.dentro = 0; v.chegou = ++s.chegadas;
   if (v.misterio) revelar(v);
   limparMarcas(v); depoisDeSair(v);
-  const h = helicoptero(), g = v.obj.g, [x, z] = centro(v); cena.add(h.g); s.heliObj = h.g;
+  if (v.chave !== undefined && S.veiculos[v.chave].estado === 'praca') marcar(S.veiculos[v.chave]);
+  const h = helicoptero(), g = v.obj.g, [x, z] = centro(v); cena.add(h.g); s.helis.push(h.g);
   const gira = (dt) => (h.helice.rotation.y += dt * 30), de = g.rotation.y, volta = Math.atan2(Math.sin(-de), Math.cos(-de));
   const barulho = () => { for (let n = 0; n < 16; n++) tom(90, .05, n * .09, 'square', .05); };
   barulho();
@@ -1128,7 +1139,7 @@ async function levarDeHeli(v) {
   await animar(.65, (k, dt) => { gira(dt); const u = suave(k); g.position.set(x + (LX(i) - x) * u, 1.6, z + (Z_LUGAR - z) * u); g.rotation.y = de + volta * u; g.scale.setScalar(1 + (escalaLugar(v) - 1) * u); h.g.position.set(g.position.x, 3.1, g.position.z); }, s);
   await animar(.3, (k, dt) => { gira(dt); g.position.y = 1.6 * (1 - suave(k)); h.g.position.y = 3.1 - 1.4 * suave(k); }, s);
   if (S !== s) return;
-  animar(.5, (k, dt) => { gira(dt); h.g.position.y = 1.7 + k * k * 6; if (k === 1) cena.remove(h.g); }, s);
+  animar(.5, (k, dt) => { gira(dt); h.g.position.y = 1.7 + k * k * 6; if (k === 1) largar(h.g); }, s);
   await abrir(v, s); if (S !== s) return;
   v.estado = 'parado'; etiqueta(v); embarcar();
 }
@@ -1143,7 +1154,10 @@ function avaliar() {
     animar(.7, () => {}, s).then(() => { if (S === s) ganhar(); });
     return;
   }
-  const preso = !s.lugares.includes(null) && s.lugares.every((v) => v.estado === 'parado' && v.cor !== s.fila[0]);
+  // preso: ninguém parado serve a frente da fila e não há carrinha no parque que ainda caiba numa paragem
+  const vagas = s.lugares.filter((x) => !x).length;
+  const podeSair = (v) => { const j = v.par === undefined ? [v] : [v, s.veiculos[v.par]]; return j.length <= vagas && j.every((o) => !trancada(o) && livre(o, j) < 0); };
+  const preso = s.lugares.every((v) => !v || (v.estado === 'parado' && v.cor !== s.fila[0])) && !s.veiculos.some((v) => v.estado === 'praca' && podeSair(v));
   if (preso) animar(.6, () => {}, s).then(() => {
     if (S !== s || s.fim) return;
     tom(200, .3, 0, 'sawtooth'); tom(150, .4, .2, 'sawtooth');
@@ -1191,7 +1205,7 @@ function ganhar() {
     if (dados.diario.dia !== dia) {
       dados.diario.serie = dados.diario.dia === dia - 1 ? dados.diario.serie + 1 : 1; dados.diario.dia = dia;
       for (const q in dados.ajudas) dados.ajudas[q]++;
-      premio = `<br><b>Prémio: +1 de cada ajuda · ${dados.diario.serie} dia${dados.diario.serie > 1 ? 's' : ''} seguidos 🔥</b>`;
+      premio = `<br><b>Prémio: +1 de cada ajuda · ${dados.diario.serie} dia${dados.diario.serie > 1 ? 's' : ''} seguido${dados.diario.serie > 1 ? 's' : ''} 🔥</b>`;
     }
     guardar(true); return painel('Desafio cumprido!', texto(), [['Ver níveis', abrirMapa]]);
   }
@@ -1226,6 +1240,8 @@ function jogarDiario() { fecharEcra(); montar({ diario: 1000000 + hoje() }); nov
 const comecar = () => montar(S ? S.modo : { n: nivel });
 
 function fecharEcra() { $('#mapa').classList.remove('on'); }
+// o nível já foi passado: segue para o próximo em vez de ficar num parque vazio
+function voltarAoJogo() { fecharEcra(); if (S?.fim && !$('#painel').classList.contains('on')) jogarNivel(S.modo.diario ? nivel : S.modo.n + 1); }
 // ---------- mapa: uma viagem em 3D, uma fotografia por paisagem ----------
 const PASSO_M = 112, DESVIO = [-.04, .22, .19, -.2, -.23], SOBRA = 52, ELEV = 52 * Math.PI / 180;
 const CHAOS = [['#7cc653', '#98d86c'], ['#f2d28a', '#fbe4ac'], ['#e6f0fb', '#ffffff'], ['#4a5578', '#59658a'], ['#e6a55c', '#f3bd79'], ['#5f9d62', '#79b574']];
@@ -1341,7 +1357,7 @@ function abrirMapa() {
   $('#painel').classList.remove('on');
   desenharViagem(m, feito, ate);
   m.classList.add('on');
-  m.querySelector('.voltar').onclick = fecharEcra;
+  m.querySelector('.voltar').onclick = voltarAoJogo;
   m.querySelector('.somb').onclick = (e) => { som = !window.CARRINHA.mudarSom(); e.currentTarget.textContent = som ? '🔊' : '🔇'; };
   m.querySelector('.musica').onclick = (e) => { musica = !musica; try { localStorage.setItem('jogatana.carrinha-musica', musica); } catch {} e.currentTarget.classList.toggle('off', !musica); };
   m.querySelector('.podio').onclick = abrirClassificacao;
@@ -1431,7 +1447,7 @@ let mundo = null, temaFeito = -1;
 function montarMundo(t) {
   if (t === temaFeito) return;
   temaFeito = t; fundoVelho = true;
-  if (mundo) { cenaFundo.remove(mundo); mundo.traverse((o) => o.geometry?.dispose()); }
+  if (mundo) { cenaFundo.remove(mundo); mundo.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.map?.dispose()); if (o.isInstancedMesh) o.dispose(); }); }
   const havia = new Set(cena.children);
   semeada = 7; folhagem.length = 0;
   const noite = !!TEMAS[t].noite;
