@@ -1,0 +1,108 @@
+@celebridades Celebrities
+Cristiano Ronaldo:goals:discipline,Elvis Presley:king:rumours,Michael Jackson:dance:childhood,Albert Einstein:tongue:absent-minded,Marilyn Monroe:dress:birthday,Lionel Messi:left foot:shyness,Taylor Swift:tour:bracelets,William Shakespeare:quill:theatre,Adele:ballad:heartbreak,Charlie Chaplin:moustache:stumble,Shakira:hips:wolf,Gordon Ramsay:kitchen:temper,Frida Kahlo:eyebrows:flowers,Usain Bolt:speed:celebration,Freddie Mercury:stage:stadium,Cleopatra:Egypt:snake,Napoleon:short:island,Beyoncé:bee:choreography,Mr. Bean:silence:teddy,David Bowie:lightning:reinvention,Pelé:number ten:smile,Neil Armstrong:moon:footprint,Christopher Columbus:sailor:mistake,Leonardo da Vinci:painter:inventions,Marie Curie:laboratory:glow,Walt Disney:mouse:park,Madonna:pop:comeback,David Beckham:free kick:haircuts,Ed Sheeran:ginger:pedal,Queen Elizabeth II:crown:handbags
+Which celebrity would you invite to dinner?|Which celebrity annoys you?
+How many followers does a real celebrity have?|How much does a celebrity earn a month?
+Who would you sing a duet with?|Who would you like to see in a boxing ring?
+Which celebrity would play you in a film?|Which celebrity do you find funniest?
+Which celebrity would you take on holiday?|Which celebrity would you like as a neighbour?
+Which celebrity would lend you money?|Which celebrity would give you good advice?
+How many photos would you ask an idol for?|How many autographs have you asked for in your life?
+Which historical figure would you like to meet?|Which historical figure would you not want as a boss?
+Who would make your documentary?|Who would sing at your birthday?
+Which celebrity would dress up as Santa?|Which celebrity would make a good teacher?
+Why would you like to be famous?|Why would you never want to be famous?
+Which celebrity do you think cooks best?|Which celebrity do you think dances best?
+At what age is it worst to become famous?|At what age is it best to change your life?
+Which social network would Shakespeare use?|What job would Columbus have today?
+Which celebrity would dub a cartoon with you?|Which celebrity would team up with you on a game show?
+How much would you pay to dine with your idol?|How much would you pay for a final ticket?
+@marcas Brands
+Apple:apple:queue,Nike:swoosh:movement,Coca-Cola:red:Christmas,McDonald's:arches:midnight,IKEA:screws:Sunday,Lego:bricks:feet,Netflix:binge:sofa,Google:search:doubt,Ferrari:horse:dream,Adidas:three stripes:changing room,Nespresso:capsule:actor,Heineken:beer:green,Ryanair:wings:hand luggage,Zara:clothes:window,Disney:mouse:childhood,Nutella:bread:spoon,Nintendo:plumber:family,Spotify:playlist:shuffle,Nokia:tough:Finland,Red Bull:wings:late night,Samsung:phone:Korea,Toyota:car:reliability,Guinness:stout:records,Amazon:parcels:one click,Kellogg's:cereal:rooster,Post-it:notes:fridge,Decathlon:sport:camping,Starbucks:coffee:name,Pringles:tube:hand,Rolex:watch:investment
+Which brand do you use every day?|Which brand have you stopped using?
+How much would you pay for trainers?|How much would you pay for a second-hand phone?
+Which shop makes you spend the most?|Which shop makes you lose the most time?
+Which advert is stuck in your head?|Which song is stuck in your head?
+Which car brand would you choose?|Which phone brand would you choose?
+Which shop empties your wallet?|Which shop makes you sleepy?
+How many pairs of trainers do you have?|How many jackets do you have?
+Which biscuit brand do you buy?|Which cereal brand did you have as a child?
+Which brand would you like to work for?|Which brand would you like freebies from?
+Which product do you always buy own-brand?|Which product do you only buy branded?
+How much would you pay for a designer bag?|How much would you pay for headphones?
+Which old advert do you still know by heart?|Which nursery rhyme do you still know by heart?
+Which logo can you draw?|Which animal can you draw?
+In which supermarket do you spend most?|In which café do you spend most?
+Which brand from your country is most famous abroad?|Which foreign brand do you miss the most here?
+How many online orders do you make a month?|How many times a month do you order food in?
+@atletas Athletes
+Mo Farah:distance:endurance,Carl Lewis:gold:Los Angeles,Jesse Owens:sprint:Berlin,Andy Murray:racket:Scotland,Tom Daley:diving:knitting,Jessica Ennis:heptathlon:Sheffield,Michael Jordan:six rings:tongue,Serena Williams:serve:power,Michael Phelps:pool:appetite,Muhammad Ali:gloves:butterfly,Tiger Woods:club:Sunday,Simone Biles:flips:balance,Roger Federer:elegance:gentleman,Lewis Hamilton:steering wheel:fashion,Eddy Merckx:pedals:cannibal,LeBron James:hoop:longevity,Mike Tyson:boxing:pigeons,Valentino Rossi:motorbike:yellow,Nadia Comaneci:ten:teenager,Ayrton Senna:helmet:rain,Pelé:goals:king,Cristiano Ronaldo:winger:routine,Tadej Pogačar:bicycle:mountain,Teddy Riner:judo:giant,Mondo Duplantis:pole:record,Shot-putter Ryan Crouser:throw:hat,Paula Radcliffe:marathon:persistence,Kelly Slater:board:waves,Falcão:futsal:tricks,Kobe Bryant:jersey:dawn
+Which sport would you like to master?|Which sport do you find boring?
+How many kilometres can you run?|How many flights of stairs can you climb without stopping?
+Which athlete do you admire?|Which athlete do you think is big-headed?
+How many hours a day does a champion train?|How many hours a day do you work?
+Which sport would you add to the Olympics?|Which sport would you take out of the Olympics?
+How many lengths of a pool can you swim?|How many push-ups can you do?
+What would you win a joke gold medal in?|What are you really good at?
+Which athlete would you like as a personal trainer?|Which athlete would you like as a friend?
+What time would you train if you were a pro?|What time do you prefer to go shopping?
+What age is too old to compete?|What age is too young to have a phone?
+How many kilometres does a marathon runner run a day?|How many thousands of steps do you walk a day?
+Which sports gear do you have gathering dust?|Which appliance do you have gathering dust?
+What sport did your grandparents watch?|What show did your grandparents watch?
+Who here would last longest in a race?|Who here would last longest without talking?
+How many years does someone train before the Olympics?|How many years does a degree with a specialisation take?
+Which sport would you try without fear?|Which food would you try without fear?
+@halloween Halloween
+Pumpkin:candle:carving,Witch:cauldron:mixture,Ghost:sheet:see-through,Vampire:teeth:neck,Skeleton:bones:lesson,Spider web:threads:corner,Graveyard:headstones:silence,Trick or treat:doors:neighbourhood,Zombie:brain:slowness,Black cat:bad luck:superstition,Haunted house:creaks:rumour,Costume:outfit:character,Full moon:howl:tide,Fake blood:ketchup:kitchen,Coffin:lid:wood,Bat:wings:fruit,Potion:bottle:boil,Mummy:bandages:museum,Broomstick:fly:cupboard,Scream:fright:neighbours,Werewolf:fur:calendar,Frankenstein:bolts:electricity,Candle:wax:blow,Owl:hoot:night watch,Spider:legs:slipper,Mask:elastic:anonymity,Sweets:bag:dentist,Scarecrow:straw:wind,Curse:spell:inheritance,Fog:thick:headlights
+What was your best costume?|Which outfit would you never wear again?
+What scares you most?|What disgusts you most?
+How many nights would you last in a haunted house?|How many nights in a row have you been out?
+Which sweet would you pick first?|Which sweet would you leave till last?
+Which costume would you choose this year?|Which costume did you choose as a child?
+Which horror film wouldn't you watch again?|Which sad film wouldn't you watch again?
+Which noise at night scares you?|Which noise in the daytime annoys you?
+Who would you be locked in a graveyard with?|Who would you be stuck in a lift with?
+How many sweets do you eat in one night?|How many coffees do you drink in a week?
+Where would you hide in a horror film?|Where did you hide playing hide-and-seek?
+Which superstition do you respect?|What ritual do you do before something important?
+Which monster did you have under your bed?|What object do you have under your bed?
+What time do strange things happen?|What time do you turn off the light?
+Which animal gives you the creeps?|Which food gives you the creeps?
+What would you call your haunted house?|What would you call your own bar?
+How much would you pay not to sleep in a haunted house?|How much would you pay not to wash up for a year?
+@namoro Dating
+First date:nerves:bill,Flowers:vase:gesture,Kiss:lips:goodbye,Candlelit dinner:flame:wax,Good morning text:phone:habit,Jealousy:suspicion:questions,Wedding ring:finger:sink,Love letter:paper:drawer,Valentine's Day:February:booking,Chat-up line:compliment:cheek,Dating app:swipe:catalogue,Proposal:knee:rehearsal,In-laws:introductions:nerves,Pet name:nickname:closeness,Honeymoon:trip:afterwards,Cupid:arrow:aim,Butterflies:stomach:anxiety,Ex:past:block,Serenade:balcony:neighbours,Anniversary:date:forgetting,Chocolates:box:diet,First kiss:nose:calculation,Movie date:popcorn:arm,Couple selfie:smile:attempts,Argument:door:being right,Surprise:eyes closed:suspicion,Ring:little box:knee,Unanswered message:seen:patience,Perfume:bottle:memory,Holding hands:fingers:sweat
+Where would you take someone on a first date?|Where would you take your parents for a day out?
+How long do you take to reply to a message?|How long do you take to get ready?
+Which romantic present would you like to get?|Which useless present have you had?
+Which song is romantic?|Which song is good for cleaning the house?
+What would you cook to impress?|What do you order when you're alone?
+How many months of dating before moving in together?|How many months do you keep clothes without wearing them?
+What quality do you look for in a person?|What quality do you look for in a flatmate?
+Which film do you watch as a couple?|Which film do you watch with your parents?
+How much do you spend on a present for a partner?|How much do you spend on a present for a friend?
+Where would you propose?|Where would you throw a surprise party?
+Which song would you dedicate to someone?|Which song would you dedicate to Monday?
+What's a good age to get married?|What's a good age to buy a house?
+What makes you lose interest straight away?|What makes you lose patience straight away?
+How many messages a day are normal in a relationship?|How many coffees a day are normal in an office?
+Which flower or present never fails?|Which Christmas present never fails?
+What pet name do you use or have you used?|What nickname do you give your friends?
+@natal Christmas
+Santa Claus:beard:queue,Christmas tree:baubles:boxes,Reindeer:antlers:pulling,Nativity scene:figures:moss,Turkey:oven:thawing,Mince pie:pastry:plate,Christmas pudding:flames:coin,Chimney:soot:cleaning,Sleigh:snow:flight,Stocking:fireplace:anticipation,Holly:leaves:prickle,Elf:helper:shifts,Midnight mass:midnight:sleepy,Snowman:carrot:temporary,Star:top:stepladder,Wrapping:ribbon:scissors,Christmas Eve:family:table,Fairy lights:blink:fuse,Bell:sound:announcement,Gingerbread:icing:shape,Advent calendar:little doors:impatience,Cracker:pull:paper hat,Letter to Santa:wishes:post,Santa hat:pompom:warmth,Fireplace:logs:doze,Christmas jumper:reindeer:itchy,Hidden present:wardrobe:curiosity,Wrapping paper:sticky tape:corner,Carol singers:voices:door,Christmas dinner:tablecloth:seating
+What's the best Christmas treat?|What's the worst sweet you've ever tried?
+How many presents do you get at Christmas?|How many people live with you?
+What day do you put the tree up?|What day do you do your big shop?
+Which film do you watch at Christmas?|Which film made you cry?
+Which Christmas treat do you eat first?|Which Christmas treat is always left over?
+Who in your family used to dress up as Santa?|Who in your family falls asleep first on Christmas Eve?
+How much do you spend on presents in total?|How much do you spend on your summer holidays?
+What time do you open presents at your place?|What time is Christmas dinner at your place?
+Which present did you ask for and never get?|Which present did you get and never use?
+Which Christmas song can't you stand any more?|Which summer song can't you stand any more?
+When do you start thinking about presents?|What day do you usually get paid?
+How many days does Christmas last at your place?|How many days do the leftovers last?
+Which game do you play after Christmas dinner?|What's on TV on Christmas Eve?
+Which decoration is never missing at your place?|Which food is never missing at your place?
+What message do you send on Christmas Eve?|What message do you send on New Year's Eve?
+How many mince pies do you eat?|How many roast potatoes do you eat?

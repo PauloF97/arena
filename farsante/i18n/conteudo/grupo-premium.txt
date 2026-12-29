@@ -1,0 +1,312 @@
+@n-escola|School|Tests, cheat notes and detention|Colegio|Exámenes, chuletas y castigos
+copied in a test|he copiado en un examen
+skipped a class to go to the café|he faltado a clase para irme a la cafetería
+been sent out of class|me han echado de clase
+claimed the dog ate my homework|he dicho que el perro se comió los deberes
+fallen asleep in class|me he dormido en clase
+passed a secret note|he pasado una nota a escondidas
+had a crush on a teacher|me ha gustado un profesor o una profesora
+forged a signature|he falsificado una firma
+studied everything the night before|he estudiado todo el temario la víspera
+called the teacher "mum"|he llamado «mamá» a la profesora
+failed a test and hidden it|he suspendido y escondido el examen
+done a group project all by myself|he hecho solo un trabajo en grupo
+done nothing on a group project and got a good grade|no he hecho nada en un trabajo en grupo y he sacado buena nota
+eaten secretly in class|he comido a escondidas en clase
+lied about my grade|he mentido sobre mi nota
+written on a desk|he escrito en el pupitre
+jumped over the school wall|he saltado la valla del colegio
+gone to the nurse just to dodge a test|he ido a la enfermería para escaquearme de un examen
+swapped seats with someone to fool the teacher|me he cambiado de sitio para engañar al profesor
+laughed so much I was kicked out of the library|me he reído tanto que me echaron de la biblioteca
+@n-trabalho|Work|Office secrets|Trabajo|Secretos de oficina
+fallen asleep in a meeting|me he dormido en una reunión
+bad-mouthed the boss without knowing they were behind me|he criticado al jefe sin saber que estaba detrás
+emailed the whole company by mistake|he enviado sin querer un correo a toda la empresa
+arrived late and blamed the traffic|he llegado tarde y culpado al tráfico
+pretended to be working when someone walked past|he fingido trabajar cuando pasaba alguien
+called in sick without being sick|he llamado diciendo que estaba enfermo sin estarlo
+eaten a colleague's lunch|me he comido el almuerzo de un compañero
+done a video call in pyjama bottoms|he hecho una videollamada con pantalón de pijama
+left my mic on while talking about something else|me he dejado el micro abierto hablando de otra cosa
+put something on my CV I couldn't actually do|he puesto en el currículum algo que no sabía hacer
+cried in the work toilets|he llorado en el baño del trabajo
+taken office supplies home|me he llevado material de oficina a casa
+left early without anyone noticing|me he ido antes sin que nadie se diera cuenta
+job-hunted during working hours|he buscado otro trabajo en horario laboral
+said "almost done" without having started|he dicho «ya casi está» sin haber empezado
+had a workplace romance|he tenido un romance en el trabajo
+taken credit for someone else's work|me he llevado el mérito de otra persona
+quit in my head during a meeting|he dimitido mentalmente en una reunión
+written "see attached" and attached nothing|he escrito «adjunto» sin adjuntar nada
+forgotten the name of a colleague I've worked with for months|he olvidado el nombre de un compañero de hace meses
+@n-festas|Parties|Nights people still talk about|Fiestas|Noches que dan que hablar
+gone to a party uninvited|me he colado en una fiesta
+danced on a chair|he bailado encima de una silla
+lost a shoe on a night out|he perdido un zapato de fiesta
+got home in the morning|he llegado a casa por la mañana
+sung karaoke very badly and proudly|he cantado fatal en un karaoke y con orgullo
+left a party without saying goodbye|me he ido de una fiesta sin despedirme
+been the last to leave a wedding|he sido el último en irme de una boda
+fallen asleep on a sofa that wasn't mine|me he dormido en un sofá que no era mío
+called someone in the middle of the night|he llamado a alguien de madrugada
+pretended to have another job to a stranger|me he inventado otra profesión ante un desconocido
+cried at a party for no reason|he llorado en una fiesta sin motivo
+lost the group and gone home alone|he perdido al grupo y he vuelto solo
+turned up in the same outfit as someone else|he aparecido con la misma ropa que otra persona
+eaten a quarter of a birthday cake|me he comido un cuarto de la tarta de cumpleaños
+shared a taxi with a stranger|he compartido taxi con un desconocido
+thrown a house party behind my parents' backs|he montado una fiesta en casa sin que mis padres lo supieran
+had the neighbours call the police on me|los vecinos han llamado a la policía por mi culpa
+made a speech nobody asked for|he dado un discurso que nadie pidió
+fallen over on the dance floor|me he caído en la pista de baile
+promised plans I never kept|he prometido planes que nunca cumplí
+@p-casais|Couples|Who's the romantic one?|Parejas|¿Quién es el romántico?
+forget the anniversary|se olvide del aniversario
+plan a romantic surprise|prepare una sorpresa romántica
+get jealous over a "like"|se ponga celoso por un «me gusta»
+propose in a stadium|pida matrimonio en un estadio
+steal the covers in the middle of the night|robe las mantas de madrugada
+win every argument|gane todas las discusiones
+apologise first|pida perdón primero
+say "I love you" after one week|diga «te quiero» a la semana
+get back with an ex|vuelva con un ex
+stay single forever by choice|se quede soltero para siempre porque quiere
+take an hour to choose a restaurant|tarde una hora en elegir restaurante
+say "whatever" and then complain|diga «me da igual» y luego se queje
+cry at a romantic film|llore con una peli romántica
+write a love letter|escriba una carta de amor
+leave the dishes for the other person|deje los platos para el otro
+fall in love on holiday|se enamore en vacaciones
+have a huge wedding|haga una boda enorme
+get married in secret|se case en secreto
+fall asleep halfway through the film|se duerma a mitad de la película
+play Cupid for friends|haga de celestino con los amigos
+@p-trabalho|Work|Colleagues with no filter|Trabajo|Compañeros sin filtro
+get to the office cake first|llegue primero a la tarta de la oficina
+get promoted|consiga un ascenso
+quit with an epic speech|se despida con un discurso épico
+answer emails at three in the morning|conteste correos a las tres de la madrugada
+bring their dog to work|lleve el perro al trabajo
+hold a meeting that could have been an email|convoque una reunión que podía ser un correo
+forget an important deadline|se olvide de una entrega importante
+know all the gossip|se sepa todos los cotilleos
+end up everyone's boss|acabe siendo el jefe de todos
+sleep through the lunch break|duerma en la pausa de comer
+break the printer|rompa la impresora
+save a project at the last minute|salve un proyecto a última hora
+shamelessly ask for a raise|pida un aumento sin vergüenza
+vanish on Friday afternoon|desaparezca el viernes por la tarde
+drink the most coffees in a day|tome más cafés en un día
+decorate their desk like a bedroom|decore su mesa como si fuera su cuarto
+talk loudest on the phone|hable más alto por teléfono
+organise the Christmas dinner|organice la cena de Navidad
+win the team contest|gane el concurso del equipo
+start their own company and take the colleagues|monte su empresa y se lleve a los compañeros
+@p-viagens|Travel|The group on holiday|Viajes|El grupo de vacaciones
+miss the plane|pierda el avión
+take three suitcases for a weekend|lleve tres maletas para un fin de semana
+lose their passport|pierda el pasaporte
+make friends with the locals|haga amigos entre la gente de allí
+get the worst sunburn|se queme más
+plan every minute of the trip|planee cada minuto del viaje
+get up to watch the sunrise|madrugue para ver el amanecer
+stay on the sun lounger all day|se pase el día en la tumbona
+spend everything on souvenirs|se lo gaste todo en recuerdos
+get the group into trouble|meta al grupo en un lío
+try the weirdest food|pruebe la comida más rara
+get lost and love it|se pierda y le encante
+complain about the hotel|se queje del hotel
+photograph everything|haga fotos a todo
+not want to go home|no quiera volver
+snore in the shared room|ronque en la habitación compartida
+rent a moped without knowing how to ride|alquile una moto sin saber llevarla
+get bitten by every mosquito|se lleve todas las picaduras
+forget the charger|se olvide el cargador
+solve every problem with a smile|resuelva cualquier problema con una sonrisa
+@n-namoro|Romance|Matters of the heart|Amores|Historias del corazón
+had a crush on a friend|me ha gustado un amigo
+rehearsed what I'd say before a date|he ensayado lo que iba a decir antes de una cita
+been on a blind date|he ido a una cita a ciegas
+pretended to like something to impress someone|he fingido que me gustaba algo para impresionar
+forgotten an important date|he olvidado una fecha importante
+sent a romantic message to the wrong person|he enviado un mensaje romántico a quien no era
+ended a relationship by text|he cortado una relación por mensaje
+been rejected|me han dado calabazas
+written someone a poem|le he escrito un poema a alguien
+cried over a break-up|he llorado por una ruptura
+gone back to someone I swore I'd forget|he vuelto con alguien que juré olvidar
+fallen in love at first sight|me he enamorado a primera vista
+had a long-distance relationship|he tenido una relación a distancia
+lied about liking a romantic present|he mentido diciendo que me gustó un regalo romántico
+been jealous of an actor or singer|he tenido celos de un actor o una cantante
+played Cupid and it went wrong|he hecho de celestino y ha salido mal
+said the wrong name at a serious moment|he dicho otro nombre en un momento serio
+stared at the screen waiting for a reply|me he quedado mirando la pantalla esperando respuesta
+cancelled a date at the last minute|he cancelado una cita en el último momento
+met the parents and messed up|me han presentado a los padres y he metido la pata
+kept a cinema ticket as a memento|he guardado una entrada de cine de recuerdo
+made the first move|he dado el primer paso
+hidden a relationship from my friends|he ocultado una relación a mis amigos
+liked two people at once|me han gustado dos personas a la vez
+serenaded or sung for someone|le he cantado a alguien
+left a date with an excuse|me he ido de una cita con una excusa
+looked up everything about someone before meeting them|lo he buscado todo sobre alguien antes de conocerlo
+used a terrible chat-up line|he usado una frase de ligar horrible
+slow danced and stepped on the other person|he bailado una lenta y he pisado a la otra persona
+believed it was forever at fifteen|a los quince creí que era para siempre
+@n-familia|Family|What the family doesn't know|Familia|Lo que la familia no sabe
+hidden something I did from my parents for years|he ocultado una trastada a mis padres durante años
+pretended to be asleep to skip a family lunch|me he hecho el dormido para no ir a una comida
+regifted a present to a relative|le he regalado a un familiar algo repetido
+forgotten my mum's or dad's birthday|se me ha olvidado el cumpleaños de mi madre o mi padre
+argued on Christmas Eve|he discutido en Nochebuena
+said "coming" and didn't come|he dicho «ya voy» y no he ido
+secretly asked a grandparent for money|le he pedido dinero a un abuelo a escondidas
+read a sibling's diary or messages|he leído el diario o los mensajes de un hermano
+blamed the dog for something I did|le he echado la culpa al perro de algo mío
+forgotten to pick someone up|me he olvidado de ir a recoger a alguien
+pretended to remember a distant cousin|he fingido acordarme de un primo lejano
+borrowed a sibling's clothes without asking|he usado ropa de un hermano sin pedirla
+eaten what was being saved for guests|me he comido lo que estaba guardado para las visitas
+called a relative by the wrong name|he llamado a un familiar por otro nombre
+lied about where I was|he mentido sobre dónde estaba
+had a party while my parents were out|he hecho una fiesta cuando mis padres no estaban
+cried from homesickness|he llorado de añoranza de casa
+taught a relative to use a phone and lost my patience|he enseñado a un familiar a usar el móvil y he perdido la paciencia
+left a family gathering early|me he ido antes de una reunión familiar
+imitated a relative behind their back|he imitado a un familiar a sus espaldas
+broken a family heirloom|he roto una reliquia familiar
+slept at my grandparents' just for the food|he dormido en casa de mis abuelos solo por la comida
+said I'd call back and didn't|he dicho que llamaría luego y no he llamado
+caught my parents being Santa|he pillado a mis padres haciendo de Papá Noel
+got a pet without permission|he traído una mascota sin permiso
+stayed out of a photo on purpose|me he quedado fuera de una foto a propósito
+let a secret slip at dinner|se me ha escapado un secreto en la cena
+realised I've turned into my parents|me he dado cuenta de que soy igual que mis padres
+claimed I had loads of studying to do|me he inventado que tenía mucho que estudiar
+been the favourite and known it|he sido el favorito y lo sabía
+@n-aventura|Adventures|For the fearless|Aventuras|Para los valientes
+jumped into water from a height|he saltado al agua desde muy alto
+screamed through an entire roller coaster ride|he gritado durante toda una montaña rusa
+chickened out at the door of a haunted house|me he rajado en la puerta de una casa encantada
+gone hiking and lost the trail|he ido de caminata y he perdido el sendero
+slept under the stars|he dormido al raso
+ridden a horse|he montado a caballo
+got a tattoo or piercing on impulse|me he hecho un tatuaje o un piercing sin pensarlo
+sung in front of strangers|he cantado delante de desconocidos
+held a snake or a strange animal|he cogido una serpiente o un animal raro
+driven through the night|he conducido toda la noche
+gone in the sea in winter|me he bañado en el mar en invierno
+done a zip line|me he tirado en tirolina
+tried surfing and swallowed half the sea|he probado el surf y me he tragado medio mar
+lit a fire on my own|he encendido una hoguera yo solo
+climbed a tree and couldn't get down|me he subido a un árbol y no podía bajar
+dyed my hair a crazy colour|me he teñido el pelo de un color loco
+eaten something because of a bet|he comido algo por una apuesta
+shaved my head or seriously thought about it|me he rapado o lo he pensado en serio
+run through a downpour on purpose|he corrido bajo un chaparrón a propósito
+gone to a festival and got lost|he ido a un festival y me he perdido
+got a lift on a tractor|me han llevado en tractor
+travelled without a return ticket|he viajado sin billete de vuelta
+run a race without training|he corrido una carrera sin entrenar
+faced my biggest fear|me he enfrentado a mi mayor miedo
+entered a competition|me he presentado a un concurso
+jumped a fence|he saltado una valla
+stayed up all night to watch the sunrise|he pasado la noche en vela para ver amanecer
+run out of battery in the middle of nowhere|me he quedado sin batería en medio de la nada
+said yes to a dare without knowing what it was|he aceptado un reto sin saber qué era
+told an adventure with lots of exaggeration|he contado una aventura exagerando un montón
+@p-festas|Parties|Nights to remember|Fiestas|Noches para el recuerdo
+be first on the dance floor|salga primero a la pista
+leave without saying goodbye|se vaya sin despedirse
+stay until the lights go off|se quede hasta que apaguen las luces
+lose their coat|pierda el abrigo
+make an emotional toast|haga un brindis emocionado
+sing karaoke without being asked|cante en el karaoke sin que se lo pidan
+fall asleep on a chair|se duerma en una silla
+take photos of everyone sleeping|haga fotos a todos los que duermen
+walk into the wrong party|se meta en la fiesta equivocada
+know everyone within ten minutes|conozca a todo el mundo en diez minutos
+spend the night in a corner with the host's dog|pase la noche en un rincón con el perro de la casa
+be the DJ without anyone asking|haga de DJ sin que nadie se lo pida
+break a glass|rompa un vaso
+eat the cake before Happy Birthday|se coma la tarta antes del cumpleaños feliz
+forget the present|se olvide del regalo
+give the best present|haga el mejor regalo
+arrive when it's nearly over|llegue cuando ya está acabando
+invent a dance routine|se invente una coreografía
+cry with emotion at a song|llore de emoción con una canción
+miss their ride|pierda el coche de vuelta
+stay behind to tidy up|se quede a recoger al final
+plan the next party before this one ends|organice otra fiesta antes de que acabe esta
+show up in costume when there was no need|aparezca disfrazado sin que hiciera falta
+tell the same story three times|cuente la misma historia tres veces
+catch the bouquet at a wedding|coja el ramo en una boda
+dance with the grandparents|baile con los abuelos
+bring the best food|lleve la mejor comida
+stay chatting in the kitchen|se quede de charla en la cocina
+complain about their feet|se queje de los pies
+want to leave after half an hour|quiera irse a la media hora
+@p-familia|Family|Who takes after whom|Familia|Quién sale a quién
+have five children|tenga cinco hijos
+be the fun uncle or aunt|sea el tío o la tía divertida
+forget a child at school|se olvide a un niño en el colegio
+sneak sweets to the nieces and nephews|dé chuches a los sobrinos a escondidas
+repeat their parents' sayings|repita las frases de sus padres
+organise Sunday lunch|organice la comida del domingo
+send good-morning pictures to the group chat|mande los buenos días con imágenes al grupo
+be the grandparent who knows everything|sea el abuelo o la abuela que lo sabe todo
+live next door to their parents|se quede a vivir al lado de sus padres
+move to the other side of the world|se vaya a vivir a la otra punta del mundo
+make everyone cry with a speech|haga llorar a todos con un discurso
+fall asleep reading a child a story|se duerma leyendo un cuento a un niño
+do their kids' homework for them|haga los deberes de sus hijos
+be overprotective|sea demasiado protector
+let the kids do anything|deje a los hijos hacer de todo
+inherit the secret recipe|herede la receta secreta
+lose the secret recipe|pierda la receta secreta
+treat the dog like a child|trate al perro como a un hijo
+retake the family photo twenty times|repita la foto de familia veinte veces
+start an argument at the table|empiece una discusión en la mesa
+end an argument with a joke|acabe una discusión con un chiste
+tell visitors embarrassing stories|cuente historias vergonzosas a las visitas
+cry on their child's first day of school|llore el primer día de colegio de un hijo
+keep every single drawing|guarde todos los dibujos
+call three times a day|llame tres veces al día
+know how to fix everything|sepa arreglarlo todo
+take home boxes full of leftovers|se lleve táperes llenos a casa
+get the best spot on the sofa|se quede con el mejor sitio del sofá
+forget who's who in old photos|se olvide de quién es quién en las fotos antiguas
+bring the whole family together|reúna a toda la familia
+@p-escola|School|Who were you in class?|Colegio|¿Quién eras en clase?
+be class rep|sea el delegado de clase
+be top of the class|sea el mejor alumno
+pass at the last minute|apruebe en el último momento
+get caught cheating|sea pillado copiando
+have the best excuse for homework|tenga la mejor excusa para los deberes
+fall asleep in first period|se duerma en la primera hora
+be teacher's pet|sea el favorito del profesor
+get sent out of class|sea expulsado de clase
+know all the answers and not say|se lo sepa todo y no diga nada
+borrow paper every single day|pida una hoja prestada todos los días
+lose their pencil case every week|pierda el estuche cada semana
+have the prettiest notes|tenga los apuntes más bonitos
+sell their notes|venda los apuntes
+be late despite living next door|llegue tarde viviendo al lado
+make the whole class laugh|haga reír a toda la clase
+go back to school as a teacher|vuelva al colegio como profesor
+get a PhD|haga un doctorado
+drop out and get rich|deje la carrera y se haga rico
+remind the teacher about the homework|le recuerde los deberes al profesor
+skip PE|se escaquee de educación física
+win the cross-country race|gane el campo a través
+be in the school band|toque en la banda del colegio
+cry over a grade|llore por una nota
+study the night before and ace it|estudie la víspera y saque buena nota
+organise the end-of-year trip|organice el viaje de fin de curso
+get kicked out of the library|sea expulsado de la biblioteca
+still know their times tables by heart|todavía se sepa las tablas de memoria
+still dream about exams|todavía sueñe con exámenes
+make up answers with total confidence|se invente las respuestas con toda la seguridad
+organise the reunion twenty years later|reúna a la clase veinte años después
