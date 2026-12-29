@@ -9,8 +9,8 @@ Jogos para jogar com amigos no telemóvel. Primeiro jogo: **Farsante** (descobri
 - **Na Testa:** `public/testa.js`; baralhos grátis em `public/testa-palavras.js`, pagos em `testa-premium.js`.
 - **Página principal:** `public/hub.js`. Para acrescentar um jogo, junta-o a `JOGOS` e trata o seu id em `abrirJogo` (`public/app.js`).
 - **Ecrã inteiro:** o jogo pede ecrã inteiro ao abrir e fecha no X. No iPhone só fica em ecrã inteiro se for adicionado ao ecrã principal.
-- **Contas (obrigatórias no site):** `contas.js`. Sem variáveis de ambiente guardam-se em `data/contas.json`; no Render usam o Supabase
-  (`JOGATANA_SUPABASE_URL`, `JOGATANA_SUPABASE_KEY`, `JOGATANA_DB_SECRET`).
+- **Contas (obrigatórias no site):** `contas.js`. Sem variáveis de ambiente guardam-se em `data/contas.json`; no site usam o Supabase,
+  só através da função `supabase/funcao.ts`, com a chave de serviço (ver `supabase/fechar.sql`).
 - **Moedas, caixas e missões:** regras em `economia.js`; itens, preços, probabilidades e packs em `public/catalogo.js`; palavras pagas em `premium.js`.
 - **Um dispositivo:** passam o telemóvel. **Multidispositivo:** código de 4 números ou QR (salas em memória).
 - **Imagens 3D:** ver `public/img/LEIAME.md`. **Palavras e perguntas:** `public/words.js`.

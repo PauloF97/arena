@@ -165,7 +165,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
     // cópia de segurança para guardar fora do Supabase: sem palavras-passe, sessões nem códigos
     async copia() {
       const tudo = await armazem.exportar();
-      const contas = tudo.contas.map(({ pass, sessoes, dados, ...c }) => { const { recup, ativar, adm, ...resto } = dados ?? {}; return { ...c, dados: resto }; });
+      const contas = tudo.contas.map(({ pass, sessoes, dados, ...c }) => { const { recup, ativar, adm, admEm, ...resto } = dados ?? {}; return { ...c, dados: resto }; });
       return { copia: { quando: new Date().toISOString(), contas, config: tudo.config, mercado: tudo.mercado } };
     },
     async dar({ id, moedas, caixa, pack }) {

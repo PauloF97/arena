@@ -12,7 +12,7 @@ async function montar() {
   const entrar = async (nome, email) => {
     const c = await armazem.criar({ email, nome, pass: 'x' }), sessao = sha(nome);
     await armazem.gravar(c.id, { nome, avatar: 0, sessoes: [sha(sessao)] });
-    await armazem.gravarDados(c.id, { emailOk: true }, 0);
+    await armazem.gravarDados(c.id, { emailOk: true, admEm: { [sha(sessao)]: Date.now() } }, 0);
     ids[nome] = c.id;
     return sessao;
   };

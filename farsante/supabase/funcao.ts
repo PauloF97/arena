@@ -35,7 +35,7 @@ async function preparar() {
   return nucleo;
 }
 
-const origemBoa = (o: string) => /^https:\/\/(www\.)?jogatana\.com$|^https:\/\/[a-z0-9-]+\.hostingersite\.com$/.test(o);
+const origemBoa = (o: string) => /^https:\/\/(www\.)?jogatana\.com$/.test(o);
 
 Deno.serve(async (req: Request) => {
   const origem = req.headers.get('origin') ?? '';

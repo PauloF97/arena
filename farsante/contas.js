@@ -230,6 +230,9 @@ const erro = (msg) => ({ erro: msg });
 
 const CODIGO_MS = 15 * 60_000;
 const ATIVAR_MS = 30 * 60_000;
+const DIA_MS = 24 * 60 * 60_000;
+// a sessão do administrador não dura para sempre: ao fim deste tempo volta a entrar, com código
+const SESSAO_ADMIN_MS = 30 * DIA_MS;
 const novoCodigo = () => String(randomInt(0, 1_000_000)).padStart(6, '0');
 
 // email: { ligado(), enviar({ para, assunto, texto, html }) }
@@ -239,15 +242,25 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
   const demais = async (chave, max, janela = 15 * 60_000) => (await armazem.limite(resumo(chave), janela)) > max;
   const MUITAS = erro('Muitas tentativas. Espera um pouco.');
 
+  // o plano de email só envia 100 por dia: os pedidos de códigos ficam em 80, o resto é para compras e para o administrador
+  const codigosDemais = async (ip, quem) => (await demais('mail|' + ip, 15, DIA_MS)) || demais('mail|' + quem, 5, DIA_MS);
+  const semCorreio = () => demais('mail', 80, DIA_MS);
+  const sessaoNoPrazo = (c, sessao) => !admins().includes(c.email) || Date.now() - (c.dados?.admEm?.[resumo(sessao)] ?? 0) < SESSAO_ADMIN_MS;
+
   async function abrirSessao(c) {
     const sessao = randomBytes(32).toString('hex');
+    if (admins().includes(c.email)) await mutar(c.id, (d) => {
+      const agora = Date.now(), vivas = Object.entries(d.admEm ?? {}).filter(([, quando]) => agora - quando < SESSAO_ADMIN_MS).slice(-4);
+      d.admEm = { ...Object.fromEntries(vivas), [resumo(sessao)]: agora };
+      return true;
+    });
     await armazem.gravar(c.id, { nome: c.nome, avatar: c.avatar, sessoes: [...c.sessoes, resumo(sessao)].slice(-5) });
     return { sessao, conta: publico(c) };
   }
   // uma conta por ativar pode jogar (`jogador`); o mercado, os amigos, as prendas e as compras pedem o email confirmado
   const utilizador = async (sessao, mesmoPorAtivar = false) => {
     const c = typeof sessao === 'string' && /^[0-9a-f]{64}$/.test(sessao) ? await armazem.porSessao(resumo(sessao)) : null;
-    return !c || c.dados?.bloqueado || (c.dados?.ativar && !mesmoPorAtivar) ? null : c;
+    return !c || c.dados?.bloqueado || (c.dados?.ativar && !mesmoPorAtivar) || !sessaoNoPrazo(c, sessao) ? null : c;
   };
   const jogador = (sessao) => utilizador(sessao, true);
   const correioLigado = () => email.ligado();
@@ -419,9 +432,9 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
       if (!email.ligado()) return erro('A recuperação por email ainda não está ligada.');
       para = String(para ?? '').trim().toLowerCase().slice(0, 120);
       if (!EMAIL.test(para)) return erro('Esse email não parece válido.');
-      if (await demais('rec|' + ip, 10, 60 * 60_000) || await demais('rec|' + para, 3, 60 * 60_000) || await demais('rec', 200, 24 * 60 * 60_000)) return MUITAS;
+      if (await demais('rec|' + ip, 10, 60 * 60_000) || await demais('rec|' + para, 3, 60 * 60_000) || await codigosDemais(ip, para)) return MUITAS;
       const c = await armazem.porEmail(para);
-      if (c) {
+      if (c && !(await semCorreio())) {
         const codigo = novoCodigo();
         await mutar(c.id, (d) => (d.recup = { h: resumo(c.id + codigo), ate: Date.now() + CODIGO_MS, n: 0 }));
         mandar(para, modelos.recuperacao, { nome: c.nome, lingua: c.dados?.lingua, codigo });
@@ -472,7 +485,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     async reenviar({ sessao }, ip) {
       const c = await utilizador(sessao, true);
       if (!c?.dados?.ativar) return erro('Volta a entrar na tua conta.');
-      if (await demais('ree|' + ip, 20, 60 * 60_000) || await demais('ree|' + c.id, 3, 60 * 60_000) || await demais('ree', 200, 24 * 60 * 60_000)) return MUITAS;
+      if (await demais('ree|' + ip, 20, 60 * 60_000) || await demais('ree|' + c.id, 3, 60 * 60_000) || await codigosDemais(ip, c.id) || await semCorreio()) return MUITAS;
       await mandarAtivacao(c);
       return { ok: true };
     },
