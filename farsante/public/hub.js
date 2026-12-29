@@ -7,6 +7,7 @@ import { API, CABECALHOS } from './config.js';
 import { IMG, desenhoBaralho } from './images.js';
 import { aplicarProprios } from './proprios.js';
 import { CATEGORIAS } from './words.js';
+import { LINGUAS, lingua, mudarLingua } from './i18n.js';
 import { criarLoja, figura, nomeTitulo } from './loja.js';
 import { PACKS } from './catalogo.js';
 import { criarAmigos } from './amigos.js';
@@ -231,6 +232,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     pDefinicoes() {
       const linha = (a, ic, nome) => `<li><button data-a="${a}"><span>${ic}</span><b>${nome}</b><em></em><s>›</s></button></li>`;
       ecra(null, 'hub', `${cabecalho('Definições')}<ul class="menu">${linha('definicoes', '🔒', 'Privacidade e notificações')}${linha('somMudar', semSom() ? '🔇' : '🔊', semSom() ? 'Sons desligados' : 'Sons ligados')}${linha('sugerir', '💡', 'Enviar sugestão')}</ul>
+        <p class="centro nota">🌍 Idioma · Language</p><div class="linha" translate="no">${Object.entries(LINGUAS).map(([id, nome]) => botao('mudarIdioma', nome, id === lingua ? 'ouro' : 'claro', `data-v="${id}"`)).join('')}</div>
         <p class="centro nota">${esc(conta.email)}</p>${botao('terminarSessao', 'Terminar sessão', 'fantasma')}<button class="ligacao" data-a="apagarConta">Apagar a minha conta</button>`);
     },
     sugestao() {
@@ -314,6 +316,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     terminarSessao: async () => { if (!(await confirmar('Terminar a sessão?'))) return; await amigos.desligarAparelho(); await api('sair'); definir(null); ir('hub'); },
     apagarConta: () => ir('apagar'),
     sugerir: () => ir('sugestao'),
+    mudarIdioma: (d) => mudarLingua(d.v),
     somMudar: (d, b) => { const mudo = mudarSom(); const y = scrollY; ir('pDefinicoes'); scrollTo(0, y); aviso(mudo ? 'Sons desligados.' : 'Sons ligados.'); },
     tipoSugestao: (d) => { const escrito = $('#sugestao').value; tipoSugestao = d.v; ir('sugestao'); $('#sugestao').value = escrito; },
     enviarSugestao: async (d) => {

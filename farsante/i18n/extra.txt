@@ -1,0 +1,100 @@
+O objetivo|The goal|El objetivo
+Há um impostor entre vocês que não sabe a palavra secreta. Os outros têm de o descobrir; ele tem de disfarçar.|There's an impostor among you who doesn't know the secret word. The others have to find them; the impostor has to blend in.|Hay un impostor entre vosotros que no sabe la palabra secreta. Los demás tienen que descubrirlo; él tiene que disimular.
+Quem joga|Who plays|Quién juega
+3 a 20 pessoas. Num só telemóvel (passam de mão em mão) ou cada um no seu, numa sala com código.|3 to 20 people. On one phone (passing it around) or each on their own, in a room with a code.|De 3 a 20 personas. Con un solo móvil (pasándolo de mano en mano) o cada uno con el suyo, en una sala con código.
+Escrevam os nomes ou criem uma sala.|Type your names or create a room.|Escribid los nombres o cread una sala.
+Escolham o modo e uma ou mais categorias.|Choose the mode and one or more categories.|Elegid el modo y una o más categorías.
+Escolham quantos impostores, o tempo, se há dicas e até quantos pontos se joga.|Choose how many impostors, the time, whether there are hints and how many points to play to.|Elegid cuántos impostores, el tiempo, si hay pistas y a cuántos puntos se juega.
+Ver o segredo|See your secret|Ver el secreto
+Cada um desliza o ecrã para cima, vê o seu segredo sem mostrar a ninguém, e passa o telemóvel. Quase todos veem a mesma palavra; o impostor só fica a saber que é o impostor (e a dica, se estiver ligada).|Each player swipes up, sees their secret without showing anyone, and passes the phone on. Almost everyone sees the same word; the impostor only learns they're the impostor (plus the hint, if on).|Cada uno desliza la pantalla hacia arriba, ve su secreto sin enseñarlo y pasa el móvil. Casi todos ven la misma palabra; el impostor solo se entera de que es el impostor (y la pista, si está activada).
+Modo Clássico|Classic mode|Modo Clásico
+À vez, cada um diz uma palavra ou frase curta ligada ao segredo. Nem óbvia demais (o impostor aprende), nem vaga demais (vão desconfiar de ti).|Taking turns, each says a word or short phrase linked to the secret. Not too obvious (the impostor learns), not too vague (people will suspect you).|Por turnos, cada uno dice una palabra o frase corta relacionada con el secreto. Ni demasiado obvia (el impostor aprende) ni demasiado vaga (sospecharán de ti).
+Longe uns dos outros|Far apart|Lejos unos de otros
+Na sala, escolham «Pistas escritas»: cada um escreve a sua pista à vez e discutem na conversa. Os modos Desenho e Perguntas já funcionam à distância.|In a room, choose “Written clues”: each writes their clue in turn and you discuss in the chat. Drawing and Questions modes already work remotely.|En la sala, elegid «Pistas escritas»: cada uno escribe su pista por turnos y discutís en el chat. Los modos Dibujo y Preguntas ya funcionan a distancia.
+Modo Desenho|Drawing mode|Modo Dibujo
+À vez, cada um acrescenta um traço ao mesmo desenho. O impostor tem de desenhar sem saber o quê.|Taking turns, each adds one stroke to the same drawing. The impostor has to draw without knowing what.|Por turnos, cada uno añade un trazo al mismo dibujo. El impostor tiene que dibujar sin saber qué.
+Modo Perguntas|Questions mode|Modo Preguntas
+Todos respondem a uma pergunta, mas o impostor recebe uma pergunta diferente, sem saber. Descubram quem respondeu a outra coisa.|Everyone answers a question, but the impostor gets a different one without knowing. Find out who answered something else.|Todos responden a una pregunta, pero el impostor recibe otra distinta sin saberlo. Descubrid quién respondió a otra cosa.
+Dica difícil|Hard hint|Pista difícil
+Com as dicas ligadas, podem escolher «Difícil»: o impostor não vê a categoria e a dica é muito mais indireta.|With hints on, you can choose “Hard”: the impostor doesn't see the category and the hint is much less direct.|Con las pistas activadas, podéis elegir «Difícil»: el impostor no ve la categoría y la pista es mucho más indirecta.
+Quando o tempo acaba (ou quando quiserem), cada um vota em segredo, um de cada vez, incluindo o impostor. No fim aparece quem votou em quem.|When time runs out (or whenever you like), each votes in secret, one at a time, impostor included. At the end you see who voted for whom.|Cuando se acaba el tiempo (o cuando queráis), cada uno vota en secreto, de uno en uno, incluido el impostor. Al final se ve quién votó a quién.
+Pontos|Points|Puntos
+Votaste no impostor: 1 ponto.|You voted for the impostor: 1 point.|Votaste al impostor: 1 punto.
+Falhaste: 0 pontos.|You missed: 0 points.|Fallaste: 0 puntos.
+Impostor que ninguém descobriu: 1 ponto.|Impostor nobody found: 1 point.|Impostor que nadie descubrió: 1 punto.
+Impostor descoberto tem uma última hipótese: se disser a palavra secreta, 1 ponto.|A caught impostor gets one last chance: say the secret word for 1 point.|El impostor descubierto tiene una última oportunidad: si dice la palabra secreta, 1 punto.
+O voto do impostor não lhe dá pontos; serve para disfarçar.|The impostor's vote earns no points; it's there to blend in.|El voto del impostor no le da puntos; sirve para disimular.
+Com vários impostores, cada um que acertares vale 1 ponto.|With several impostors, each one you get right is worth 1 point.|Con varios impostores, cada uno que aciertes vale 1 punto.
+Arriscar antes|Guessing early|Arriesgar antes
+Durante a conversa, o impostor que ache que sabe a palavra pode arriscar. Se acertar, ganha 1 ponto; se falhar, todos os outros ganham 1 ponto. A ronda acaba aí.|During the discussion, an impostor who thinks they know the word can guess. Right: 1 point; wrong: everyone else gets 1 point. The round ends there.|Durante la conversación, el impostor que crea saber la palabra puede arriesgarse. Si acierta, gana 1 punto; si falla, todos los demás ganan 1 punto. La ronda acaba ahí.
+Opcional. Algumas rondas são diferentes (todos impostores, nenhum, ou palavras diferentes) e ninguém ganha pontos.|Optional. Some rounds are different (all impostors, none, or different words) and nobody scores.|Opcional. Algunas rondas son diferentes (todos impostores, ninguno, o palabras distintas) y nadie gana puntos.
+Quem ganha|Who wins|Quién gana
+O primeiro a chegar ao limite de pontos que escolheram. Sem limite, jogam até quererem e ganha quem tiver mais.|The first to reach the points limit you chose. With no limit, play as long as you like and the highest score wins.|El primero que llegue al límite de puntos que elegisteis. Sin límite, jugáis lo que queráis y gana quien tenga más.
+Exemplo|Example|Ejemplo
+A palavra é «Praia». A Ana diz «areia», o Rui diz «verão», o impostor arrisca «calor». Na votação, quem apontar para o impostor ganha 1 ponto.|The word is “Beach”. Anna says “sand”, Rob says “summer”, the impostor risks “heat”. In the vote, whoever points at the impostor gets 1 point.|La palabra es «Playa». Ana dice «arena», Raúl dice «verano», el impostor arriesga «calor». En la votación, quien señale al impostor gana 1 punto.
+Adivinhar o máximo de palavras que tens na testa, só com a ajuda dos teus amigos.|Guess as many words on your forehead as you can, helped only by your friends.|Adivina todas las palabras que puedas de tu frente, solo con la ayuda de tus amigos.
+2 ou mais pessoas, num só telemóvel. Sozinhos, à procura do recorde, ou em 2 a 4 equipas.|2 or more people, on one phone. Solo, chasing the record, or in 2 to 4 teams.|2 o más personas, con un solo móvil. En solitario, a por el récord, o en 2 a 4 equipos.
+Numa sala, quem adivinha não vê a palavra: os outros veem-na e dão pistas por chamada ou pela conversa. Acertas a escrever, ou alguém toca em «Acertou». Os baralhos que o anfitrião criou também aparecem.|In a room, the guesser doesn't see the word: the others do and give clues on a call or in the chat. You get it by typing, or someone taps “Got it”. Decks the host created show up too.|En una sala, quien adivina no ve la palabra: los demás la ven y dan pistas por llamada o por el chat. Aciertas escribiendo, o alguien toca «Acertó». También aparecen los mazos que creó el anfitrión.
+Escolham um ou vários baralhos.|Pick one or more decks.|Elegid uno o varios mazos.
+Escolham o tempo por ronda e as equipas.|Choose the time per round and the teams.|Elegid el tiempo por ronda y los equipos.
+Quem adivinha põe o telemóvel deitado na testa, com o ecrã virado para os outros.|The guesser holds the phone sideways on their forehead, screen facing the others.|Quien adivina se pone el móvil en horizontal en la frente, con la pantalla hacia los demás.
+Os outros dão pistas, fazem mímica ou imitam, sem dizer a palavra nem partes dela.|The others give clues, mime or imitate, without saying the word or any part of it.|Los demás dan pistas, hacen mímica o imitan, sin decir la palabra ni parte de ella.
+Acertaste: inclina o ecrã para o teto.|Got it: tilt the screen to the ceiling.|Acertaste: inclina la pantalla hacia el techo.
+Não sabes: inclina o ecrã para o chão para passar.|Don't know: tilt the screen to the floor to pass.|No la sabes: inclina la pantalla hacia el suelo para pasar.
+Volta à testa e aparece a palavra seguinte.|Back to your forehead and the next word appears.|Vuelve a la frente y aparece la siguiente palabra.
+Fim da ronda|End of the round|Fin de la ronda
+Quando o tempo acaba, veem a lista. Se o telemóvel contou mal, toquem na palavra para corrigir.|When time runs out you see the list. If the phone miscounted, tap the word to fix it.|Cuando se acaba el tiempo veis la lista. Si el móvil contó mal, tocad la palabra para corregir.
+Com equipas, ganha a que somar mais palavras certas. Sem equipas, tentem bater o recorde.|With teams, the one with most correct words wins. Without teams, try to beat the record.|Con equipos, gana el que sume más aciertos. Sin equipos, intentad batir el récord.
+Sem sensores?|No motion sensors?|¿Sin sensores?
+Aparecem os botões «Passar» e «Acertou» no ecrã.|“Pass” and “Got it” buttons appear on screen.|Aparecen en pantalla los botones «Pasar» y «Acertó».
+Ficar com vidas até ao fim. Quanto mais coisas já fizeste, mais depressa as perdes.|Keep your lives to the end. The more you've done, the faster you lose them.|Conserva vidas hasta el final. Cuantas más cosas hayas hecho, antes las pierdes.
+2 ou mais pessoas. Num só telemóvel ou cada um no seu, numa sala com código.|2 or more people. On one phone or each on their own, in a room with a code.|2 o más personas. Con un solo móvil o cada uno con el suyo, en una sala con código.
+Na sala, cada um carrega em «Já fiz» ou «Nunca» no seu telemóvel. Só se vê quem fez quando todos tiverem respondido. Os baralhos que o anfitrião criou também aparecem.|In a room, each taps “I have” or “Never” on their own phone. You only see who did it once everyone has answered. Decks the host created show up too.|En la sala, cada uno pulsa «Yo sí» o «Nunca» en su móvil. Solo se ve quién lo ha hecho cuando todos han respondido. También aparecen los mazos que creó el anfitrión.
+Escolham um ou vários baralhos e escrevam os nomes.|Pick one or more decks and type the names.|Elegid uno o varios mazos y escribid los nombres.
+Escolham as vidas de cada um: 3, 5 ou 10.|Choose each player's lives: 3, 5 or 10.|Elegid las vidas de cada uno: 3, 5 o 10.
+Alguém lê a frase em voz alta: «Eu nunca…».|Someone reads the statement aloud: “Never have I ever…”.|Alguien lee la frase en voz alta: «Yo nunca…».
+Quem já fez aquilo toca no seu nome e perde uma vida.|Whoever has done it taps their name and loses a life.|Quien lo haya hecho toca su nombre y pierde una vida.
+Enganaste-te? Toca outra vez e a vida volta.|Tapped by mistake? Tap again and the life comes back.|¿Te equivocaste? Toca otra vez y la vida vuelve.
+Toquem em «Próxima frase». Se a frase não serve, «Trocar frase».|Tap “Next statement”. If one doesn't fit, “Swap statement”.|Tocad «Siguiente frase». Si una no sirve, «Cambiar frase».
+O último com vidas, ou quem tiver mais quando terminarem. É o mais santo do grupo.|The last one with lives, or whoever has the most when you stop. The saint of the group.|El último con vidas, o quien más tenga al terminar. Es el santo del grupo.
+Peçam as histórias, mas ninguém é obrigado a contar.|Ask for the stories, but nobody has to tell.|Pedid las historias, pero nadie está obligado a contarlas.
+O grupo decide quem é mais provável fazer cada coisa.|The group decides who's most likely to do each thing.|El grupo decide quién es más probable que haga cada cosa.
+3 ou mais pessoas. Num só telemóvel ou cada um no seu, numa sala com código.|3 or more people. On one phone or each on their own, in a room with a code.|3 o más personas. Con un solo móvil o cada uno con el suyo, en una sala con código.
+Na sala, todos votam ao mesmo tempo, em segredo. Só se vê o total de votos, nunca quem votou em quem. Os baralhos que o anfitrião criou também aparecem.|In a room, everyone votes at once, in secret. Only the vote totals show, never who voted for whom. Decks the host created show up too.|En la sala, todos votan a la vez, en secreto. Solo se ven los totales, nunca quién votó a quién. También aparecen los mazos que creó el anfitrión.
+Escolham quantas perguntas e como votam.|Choose how many questions and how to vote.|Elegid cuántas preguntas y cómo se vota.
+Voto em segredo|Secret vote|Voto en secreto
+Passam o telemóvel e cada um vota sem os outros verem.|Pass the phone and each votes without the others seeing.|Os pasáis el móvil y cada uno vota sin que los demás lo vean.
+Voto ao mesmo tempo|Vote all at once|Voto a la vez
+Contam até três, apontam todos para uma pessoa e tocam em quem levou mais dedos.|Count to three, all point at someone and tap whoever got the most fingers.|Contad hasta tres, señalad todos a alguien y tocad a quien se llevó más dedos.
+Depois de cada pergunta|After each question|Después de cada pregunta
+Aparece o pódio com quem levou mais votos.|A podium shows who got the most votes.|Aparece el podio con quien se llevó más votos.
+No fim|At the end|Al final
+Cada um recebe o seu prémio, conforme as perguntas que ganhou.|Each player gets an award based on the questions they won.|Cada uno recibe su premio según las preguntas que ganó.
+Descobrir o teu número antes do adversário.|Find your number before your opponent.|Descubre tu número antes que tu rival.
+2 pessoas. Num só telemóvel ou cada um no seu.|2 people. On one phone or each on their own.|2 personas. Con un solo móvil o cada uno con el suyo.
+Na sala, perguntas por escrito e o outro responde «Sim» ou «Não». Se houver mais gente, assiste e joga no duelo seguinte.|In a room, you ask in writing and the other answers “Yes” or “No”. Anyone extra watches and plays the next duel.|En la sala, preguntas por escrito y el otro responde «Sí» o «No». Si hay más gente, mira y juega el siguiente duelo.
+Escrevam os dois nomes.|Type both names.|Escribid los dos nombres.
+Escolham até que número: 50, 100 ou 1000.|Choose the top number: 50, 100 or 1000.|Elegid hasta qué número: 50, 100 o 1000.
+Cada um vê, à vez, o número do outro. O teu nunca o vês.|Each sees, in turn, the other's number. You never see yours.|Cada uno ve, por turnos, el número del otro. El tuyo nunca lo ves.
+À vez, fazes uma pergunta em voz alta: «É maior que 50?», «É par?», «Posso ter essa idade?».|Taking turns, ask a question aloud: “Is it over 50?”, “Is it even?”, “Could I be that age?”.|Por turnos, haces una pregunta en voz alta: «¿Es mayor que 50?», «¿Es par?», «¿Puedo tener esa edad?».
+O outro responde a verdade.|The other answers truthfully.|El otro responde la verdad.
+Depois passa a vez.|Then it's the other's turn.|Después pasa el turno.
+Na tua vez, quando achares que sabes, escreve o número. Se errares, perdes a vez.|On your turn, when you think you know, type the number. Wrong means you lose the turn.|En tu turno, cuando creas saberlo, escribe el número. Si fallas, pierdes el turno.
+O primeiro a acertar no seu número.|The first to guess their own number.|El primero que acierte su número.
+Fazer mais pontos, escrevendo palavras que começam pela letra sorteada.|Score the most points by writing words that start with the drawn letter.|Haz más puntos escribiendo palabras que empiecen por la letra sorteada.
+2 a 20 pessoas, cada uma no seu telemóvel. Juntas ou em casas diferentes.|2 to 20 people, each on their own phone. Together or in different homes.|De 2 a 20 personas, cada una con su móvil. Juntas o en casas distintas.
+Um cria a sala e os outros entram com o código ou o QR.|One creates the room and the others join with the code or QR.|Uno crea la sala y los demás entran con el código o el QR.
+O anfitrião escolhe as categorias (de 3 a 8), as rondas e o tempo máximo.|The host chooses the categories (3 to 8), the rounds and the time limit.|El anfitrión elige las categorías (de 3 a 8), las rondas y el tiempo máximo.
+Pode criar categorias próprias (Cidade, Clube, Coisas que há no frigorífico…): ficam guardadas no telemóvel.|You can create your own categories (City, Club, Things in the fridge…): they're saved on the phone.|Puedes crear tus propias categorías (Ciudad, Club, Cosas que hay en la nevera…): quedan guardadas en el móvil.
+Sai uma letra, igual para todos.|A letter comes up, the same for everyone.|Sale una letra, igual para todos.
+Cada um preenche as categorias com palavras que começam por essa letra.|Each fills the categories with words starting with that letter.|Cada uno rellena las categorías con palabras que empiecen por esa letra.
+Quem tiver tudo preenchido carrega em STOP!, e os outros ficam com 5 segundos para acabar.|Whoever fills everything hits STOP!, and the others get 5 seconds to finish.|Quien lo tenga todo relleno pulsa STOP!, y los demás tienen 5 segundos para terminar.
+Se ninguém carregar, acaba quando o tempo chegar ao fim.|If nobody does, it ends when time runs out.|Si nadie lo pulsa, acaba cuando se agota el tiempo.
+Validar|Checking|Validar
+Vê-se uma categoria de cada vez.|One category at a time.|Se ve una categoría cada vez.
+Toca em 👎 numa resposta que não vale. Se a maioria dos outros recusar, fica com zero.|Tap 👎 on an answer that doesn't count. If most others reject it, it scores zero.|Toca 👎 en una respuesta que no vale. Si la mayoría de los demás la rechaza, se queda en cero.
+Resposta única: 10 pontos.|Unique answer: 10 points.|Respuesta única: 10 puntos.
+Resposta repetida: 5 pontos.|Repeated answer: 5 points.|Respuesta repetida: 5 puntos.
+Vazia, recusada ou com a letra errada: 0.|Empty, rejected or wrong letter: 0.|Vacía, rechazada o con la letra equivocada: 0.
+Quem tiver mais pontos no fim das rondas.|Whoever has the most points after all rounds.|Quien tenga más puntos al final de las rondas.
+❓ Como se joga?|❓ How do you play?|❓ ¿Cómo se juega?

@@ -17,6 +17,10 @@ import { figura, nomeTitulo } from './loja.js';
 import { ITEM, CATS_PREMIUM } from './catalogo.js';
 import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, LIMITES, descobertos, temUltima, pontosDaRonda, campeoes, maxImpostores, configurar, distribuir, papel, impostores, acertou } from './game.js';
 import { corpoRegras, botaoAjuda, botaoRegras } from './regras.js';
+import { iniciar as iniciarLingua } from './i18n.js';
+
+// antes de desenhar: escolhe a língua do telemóvel
+await iniciarLingua();
 
 const $ = (s, el = document) => el.querySelector(s);
 const app = $('#app');

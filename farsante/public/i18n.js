@@ -37,6 +37,8 @@ export function criarTradutor(dicionario) {
           break;
         }
       }
+      // listas como «Corações, Comum»
+      if (r === null && fundo < 2 && limpo.includes(', ')) { const p = limpo.split(', '), q = p.map((x) => t(x, 2)); if (q.every((x, i) => x !== p[i])) r = q.join(', '); }
       if (feitos.size > 4000) feitos.clear();
       feitos.set(limpo, r);
     }
