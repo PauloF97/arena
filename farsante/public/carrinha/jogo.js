@@ -241,7 +241,7 @@ const granulado = (base, claro, n) => (g, w, h) => { g.fillStyle = base; g.fillR
 
 // posições no mundo (1 unidade = 1 casa)
 const gx = (c) => (c - (COLS - 1) / 2) * CEL, gz = (l) => (l - (LINS - 1) / 2) * CEL;
-const RUA_X = COLS / 2 + .55, RUA_CIMA = -4.45, RUA_BAIXO = 4.45, Z_LUGAR = -6.25, Z_SAIDA = -7.85, LX = (i) => (i - 2) * 1.22;
+const RUA_X = 3.55, RUA_CIMA = -4.45, RUA_BAIXO = 4.45, Z_LUGAR = -6.25, Z_SAIDA = -7.85, LX = (i) => (i - 2) * 1.22;
 
 // ---------- formas orgânicas ----------
 function arredondada(w, h, raio, x = 0, y = 0, f = new THREE.Shape()) {
