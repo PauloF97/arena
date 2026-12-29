@@ -52,6 +52,8 @@ const ESTILO = `body{margin:0;font-family:Fredoka,system-ui,sans-serif;backgroun
 main{max-width:680px;margin:0 auto;padding:20px}a{color:#ffc21c}img{max-width:100%;height:auto;border-radius:18px;display:block;margin:0 auto}
 h1{font-size:30px;line-height:1.2}.jogar{display:block;text-align:center;background:#ffc21c;color:#241b3a;font-weight:700;font-size:22px;padding:14px;border-radius:40px;text-decoration:none;margin:20px 0}
 nav a,footer a{margin-right:12px;display:inline-block}`;
+// perguntas e respostas também em formato que os motores de pesquisa leem
+const perguntas = (l) => ({ '@context': 'https://schema.org', '@type': 'FAQPage', mainEntity: l.map(([p, r]) => ({ '@type': 'Question', name: p, acceptedAnswer: { '@type': 'Answer', text: r } })) });
 const ligacoes = (menos) => JOGOS.filter((j) => j.id !== menos).map((j) => `<a href="/jogos/${j.url}/">${esc(REGRAS[j.id].nome)}</a>`).join(' ');
 
 function pagina(j, capa) {
@@ -61,6 +63,7 @@ function pagina(j, capa) {
   const dados = [
     { '@context': 'https://schema.org', '@type': 'WebApplication', name: `${nome} — Jogatana`, url: endereco, description: j.resumo, applicationCategory: 'GameApplication', operatingSystem: 'Android, iOS', inLanguage: 'pt-PT', offers: { '@type': 'Offer', price: '0', priceCurrency: 'EUR' } },
     { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [{ '@type': 'ListItem', position: 1, name: 'Jogatana', item: `${SITE}/` }, { '@type': 'ListItem', position: 2, name: nome, item: endereco }] },
+    perguntas(j.faq),
   ];
   const regras = REGRAS[j.id].seccoes.map(([t, x]) => `<h3>${esc(t)}</h3>${Array.isArray(x) ? lista(x) : `<p>${esc(x)}</p>`}`).join('');
   return `<!doctype html>
@@ -96,6 +99,30 @@ ${j.extra}
 </main></body></html>
 `;
 }
+
+// uma página com os factos todos num sítio: é o que um assistente precisa para recomendar
+const FACTOS = [['O que é', 'Jogos para jogar com amigos no telemóvel'], ['Preço', 'Grátis para jogar, com packs pagos opcionais'], ['Instalação', 'Não é preciso: abre no navegador em jogatana.com'], ['Telemóveis', 'Android e iPhone'], ['Língua', 'Português de Portugal'], ['Idade', '13 anos ou mais'], ['Conta', 'É preciso criar conta'], ['Pessoas', 'De 2 a 20, conforme o jogo'], ['Como jogar', 'Num só telemóvel ou cada um no seu, numa sala com código']];
+const RESUMO_SOBRE = 'A Jogatana é um site português com jogos para jogar com amigos no telemóvel: Farsante (o impostor), Na Testa, Eu Nunca, Quem É Mais Provável, Adivinha o Número e Stop.';
+const SOBRE_FAQ = [['A Jogatana é grátis?', 'Sim. Há conteúdo grátis em todos os jogos e packs pagos opcionais.'], ['É preciso instalar uma aplicação?', 'Não. Abre no navegador e pode juntar-se ao ecrã principal.'], ['Dá para jogar à distância?', 'Sim, cada um no seu telemóvel, numa sala com código.']];
+const paginaSobre = () => simples('O que é a Jogatana', `<p>${esc(RESUMO_SOBRE)}</p>${lista(FACTOS.map(([a, b]) => `${a}: ${b}`))}
+<h2>Os jogos</h2>${listaJogos()}<h2>Perguntas frequentes</h2>${SOBRE_FAQ.map(([p, r]) => `<h3>${esc(p)}</h3><p>${esc(r)}</p>`).join('')}
+<a class="jogar" href="/">Jogar agora</a>`, `<meta name="description" content="${esc(RESUMO_SOBRE)}">
+<link rel="canonical" href="${SITE}/o-que-e/">
+<meta property="og:type" content="website"><meta property="og:title" content="O que é a Jogatana"><meta property="og:url" content="${SITE}/o-que-e/"><meta property="og:image" content="${SITE}/img/partilha.png">
+<script type="application/ld+json">${JSON.stringify(perguntas(SOBRE_FAQ))}</script>`);
+// o mesmo resumo em texto simples, para os assistentes que o procuram
+const llms = () => `# Jogatana
+
+> ${RESUMO_SOBRE}
+
+${FACTOS.map(([a, b]) => `- ${a}: ${b}`).join('\n')}
+
+## Jogos
+${JOGOS.map((j) => `- [${REGRAS[j.id].nome}](${SITE}/jogos/${j.url}/): ${j.resumo}`).join('\n')}
+
+## Ideias por ocasião
+${IDEIAS.map((p) => `- [${p.titulo}](${SITE}/ideias/${p.url}/): ${p.resumo}`).join('\n')}
+`;
 
 // as páginas públicas que a Play Store e a App Store pedem
 export const LEGAIS = [['privacidade', 'Política de privacidade', privacidade], ['termos', 'Condições e regras', termos], ['apagar-conta', 'Apagar a conta', apagarConta]];
@@ -157,7 +184,7 @@ function paginaIdeia(p) {
 <meta property="og:title" content="${esc(p.titulo)}"><meta property="og:description" content="${esc(p.resumo)}">
 <meta property="og:url" content="${endereco}"><meta property="og:image" content="${SITE}/img/partilha.png">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">${JSON.stringify(dados)}</script>`);
+<script type="application/ld+json">${JSON.stringify([dados, perguntas(p.faq)]).replace(/</g, '\\u003c')}</script>`);
 }
 
 async function vendedor(chave) {
@@ -197,12 +224,15 @@ export async function gerar(saida, chave, hoje = new Date().toISOString().slice(
     mkdirSync(join(saida, 'ideias', p.url), { recursive: true });
     writeFileSync(join(saida, 'ideias', p.url, 'index.html'), paginaIdeia(p));
   }
+  mkdirSync(join(saida, 'o-que-e'), { recursive: true });
+  writeFileSync(join(saida, 'o-que-e', 'index.html'), paginaSobre());
+  writeFileSync(join(saida, 'llms.txt'), llms());
   const quem = await vendedor(chave);
   for (const [url, titulo, texto] of LEGAIS) {
     mkdirSync(join(saida, url), { recursive: true });
     writeFileSync(join(saida, url, 'index.html'), paginaLegal(url, titulo, texto(quem)));
   }
   writeFileSync(join(saida, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /testar3d.html\n\nSitemap: ${SITE}/sitemap.xml\n`);
-  const enderecos = ['/', '/jogos/', ...JOGOS.map((j) => `/jogos/${j.url}/`), ...IDEIAS.map((p) => `/ideias/${p.url}/`), ...LEGAIS.map(([u]) => `/${u}/`)];
+  const enderecos = ['/', '/o-que-e/', '/jogos/', ...JOGOS.map((j) => `/jogos/${j.url}/`), ...IDEIAS.map((p) => `/ideias/${p.url}/`), ...LEGAIS.map(([u]) => `/${u}/`)];
   writeFileSync(join(saida, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${enderecos.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 }
