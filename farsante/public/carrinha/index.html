@@ -330,6 +330,16 @@ header.topo{padding-top:calc(10px + var(--cima))}
 @keyframes b-chama{to{scale:1.1}}
 @keyframes b-onda{from{scale:1;opacity:.9}to{scale:1.9;opacity:0}}
 @media (prefers-reduced-motion:reduce){#estrada *{animation:none!important}#estrada .voador{display:none}}
+/* combos */
+#combo{position:absolute;left:0;right:0;top:36%;z-index:8;text-align:center;pointer-events:none;animation:combo 1.3s cubic-bezier(.2,1.5,.4,1) both}
+#combo b{display:block;font-size:46px;font-weight:900;color:#ffe27a;-webkit-text-stroke:8px #1c2147;paint-order:stroke fill;text-shadow:0 7px 0 #0006;rotate:-5deg}
+#combo i{display:inline-block;margin-top:2px;font-style:normal;font-size:22px;font-weight:900;color:#fff;background:linear-gradient(#ff7a5c,#d93636);border:3px solid #fff;border-radius:16px;padding:2px 14px;box-shadow:0 4px 0 #8c1f24}
+#combo.c1 b{color:#7df0a8;font-size:50px}#combo.c2 b{color:#7fd6ff;font-size:50px}#combo.c3 b{color:#ff9ad0;font-size:56px}
+@keyframes combo{0%{scale:.2;opacity:0}25%{scale:1.15;opacity:1}40%,75%{scale:1}100%{translate:0 -50px;opacity:0}}
+#mao.novo{font-size:52px}
+#mao.novo::before{content:'';position:absolute;left:50%;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:5px solid var(--ouro);box-shadow:0 0 0 3px #1c2147;animation:b-onda 1.2s ease-out infinite}
+.abas-c button{font-size:12px!important}
+#mapa p.sobre{font-size:13px;opacity:.85}
 </style>
 <script src="../camara.js"></script>
 </head>

@@ -345,3 +345,21 @@ tens 1|you have 1|tienes 1
 bronze|bronze|bronce
 prata|silver|plata
 ouro|gold|oro
+Semana|Week|Semana
+Quem passa mais níveis esta semana. Recomeça à segunda-feira.|Who clears the most levels this week. Starts again on Monday.|Quién supera más niveles esta semana. Vuelve a empezar el lunes.
+Boa!|Nice!|¡Bien!
+Incrível!|Amazing!|¡Increíble!
+Espetacular!|Spectacular!|¡Espectacular!
+Lendário!|Legendary!|¡Legendario!
+Motorista|Driver|Conductor
+Enche 100 carrinhas|Fill 100 vans|Llena 100 furgos
+Frota cheia|Full fleet|Flota llena
+Enche 1000 carrinhas|Fill 1000 vans|Llena 1000 furgos
+Viajante|Traveller|Viajero
+Passa 25 níveis|Clear 25 levels|Supera 25 niveles
+Sem ajudas|No help|Sin ayudas
+Passa 10 níveis sem ajudas|Clear 10 levels with no help|Supera 10 niveles sin ayudas
+Em cadeia|Chain reaction|En cadena
+Faz um combo de 4 carrinhas|Get a 4-van combo|Haz un combo de 4 furgos
+Semana seguida|A week in a row|Una semana seguida
+Faz o desafio do dia 7 dias seguidos|Do the daily challenge 7 days in a row|Haz el reto del día 7 días seguidos

@@ -24,7 +24,7 @@ async function api(corpo, extra, op = 'carrinha') {
 // do telemóvel para a conta: as estrelas vão numa só linha, uma por nível
 function paraConta(d) {
   const e = Array.from({ length: Math.max(0, d.max - 1) }, (_, i) => d.estrelas?.[i + 1] ?? 0).join('');
-  return { max: d.max, e, t: d.t ?? 0, ajudas: d.ajudas, diario: d.diario, feitios: d.feitios, cenario: d.cenario ?? -1, vistos: Object.keys(d.vistos ?? {}) };
+  return { max: d.max, e, t: d.t ?? 0, ajudas: d.ajudas, diario: d.diario, feitios: d.feitios, cenario: d.cenario ?? -1, vistos: Object.keys(d.vistos ?? {}), cheias: d.cheias ?? 0, combo: d.combo ?? 0, falhas: d.falhas ?? {} };
 }
 function daConta(d, p) {
   if (!p) return d;
@@ -35,6 +35,8 @@ function daConta(d, p) {
     ...d, estrelas, max: Math.max(d.max, p.max), nivel: p.max > d.max ? p.max : d.nivel,
     ...(novo && { ajudas: p.ajudas, feitios: p.feitios, cenario: p.cenario ?? -1, t: p.t }),
     diario: p.diario.dia > d.diario.dia ? p.diario : d.diario,
+    cheias: Math.max(d.cheias ?? 0, p.cheias ?? 0), combo: Math.max(d.combo ?? 0, p.combo ?? 0),
+    falhas: Object.fromEntries([...new Set([...Object.keys(d.falhas ?? {}), ...Object.keys(p.falhas ?? {})])].map((n) => [n, Math.max(d.falhas?.[n] ?? 0, p.falhas?.[n] ?? 0)])),
     vistos: { ...d.vistos, ...Object.fromEntries(p.vistos.map((k) => [k, true])) },
   };
 }

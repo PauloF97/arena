@@ -108,6 +108,16 @@ export const CONQUISTAS = [
   ['negociante', '🤝', 'Negociante', 'Faz 5 vendas ou trocas', 5, (c) => c.tot.vendas + c.tot.trocas],
 ].map(([id, emoji, nome, texto, meta, conta]) => ({ id, emoji, nome, texto, meta, conta }));
 
+// só aparecem a quem já jogou a Carrinha Cheia; não dão moedas
+export const CONQUISTAS_CARRINHA = [
+  ['motorista', '🚐', 'Motorista', 'Enche 100 carrinhas', 100, (c) => c.carrinha.cheias],
+  ['frota', '🚛', 'Frota cheia', 'Enche 1000 carrinhas', 1000, (c) => c.carrinha.cheias],
+  ['viajante', '🗺️', 'Viajante', 'Passa 25 níveis', 25, (c) => c.carrinha.niveis],
+  ['cabeca', '🧠', 'Sem ajudas', 'Passa 10 níveis sem ajudas', 10, (c) => c.carrinha.limpos],
+  ['cadeia', '⚡', 'Em cadeia', 'Faz um combo de 4 carrinhas', 4, (c) => c.carrinha.combo],
+  ['semana', '📅', 'Semana seguida', 'Faz o desafio do dia 7 dias seguidos', 7, (c) => c.carrinha.serie],
+].map(([id, emoji, nome, texto, meta, conta]) => ({ id, emoji, nome, texto, meta, conta }));
+
 export const MISSOES = [
   { id: 'jogar3', nome: 'Joga 3 rondas', meta: 3, conta: 'rondas', moedas: 15 },
   { id: 'ganhar1', nome: 'Ganha uma ronda', meta: 1, conta: 'vitorias', moedas: 10 },

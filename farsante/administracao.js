@@ -5,7 +5,7 @@ import { MODOS, fisicaDe, novoCodigo } from './produtos.js';
 import { conteudoDoPack, CAIXAS, ITEM, ITENS, PACKS, CATS_PREMIUM, COLECOES } from './public/catalogo.js';
 import { todasCategorias } from './gestao.js';
 import { resumoDe } from './atividade.js';
-import { MODOS as MODOS_CARRINHA, carrinhaDe } from './carrinha.js';
+import { MODOS as MODOS_CARRINHA, carrinhaDe, funilDe } from './carrinha.js';
 import { acoesMensagens } from './mensagens.js';
 import { CATEGORIAS } from './public/words.js';
 import { SONS } from './public/sons.js';
@@ -83,6 +83,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
 
   const ACOES = {
     ...acoesMensagens({ armazem, gestao, avisarTodos }),
+    async funilcarrinha() { return funilDe(await armazem.carrinhaFunil()); },
     async guardarcarrinha({ modo, emails }) {
       const lista = typeof emails === 'string' ? [...new Set(emails.toLowerCase().split(/[\s,;]+/).filter((x) => /^[^@<>"']+@[^@<>"']+\.[^@<>"']+$/.test(x)))].slice(0, 200) : null;
       await gestao.gravar((c) => { c.carrinha = { ...carrinhaDe(c), ...(MODOS_CARRINHA.includes(modo) && { modo }), ...(lista && { emails: lista }) }; });

@@ -296,6 +296,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           <small>A carrinha que passa quando se abre o mapa (fundo transparente, virada para a direita).</small>
           <img class="capa-admin" style="object-fit:contain" src="${esc(r.capas?.passagem ?? 'carrinha/passagem.webp')}" alt="">
           <div class="linha"><label class="mini ouro">📷 Escolher imagem<input type="file" accept="image/*" data-capa="passagem" hidden></label>${r.capas?.passagem ? botao('adminCapaOriginal', 'Imagem original', '', 'data-v="passagem"') : ''}</div></div>
+          <div class="linha">${botao('adminFunil', '📉 Onde desistem')}</div><div id="funil"></div>
         ${[['adultos', '🔞 Só para adultos', 'Picante, mas sem exageros'], ['semFiltros', '🔥 +18 Sem filtros', 'Muito mais atrevido']].map(([id, n, t]) => `<div class="linha-admin"><b>${n}</b><small>${r[id] ? 'Ligado' : 'Desligado'} · ${t}. Grátis, só para maiores de 18.</small>${botao('adminAdulto', r[id] ? 'Desligar' : 'Ligar', '', `data-v="${id}" data-on="${r[id] ? '' : '1'}"`)}</div>`).join('')}
         <b>Categorias do Farsante</b><div class="chips">${r.categorias.map((c) => `<button class="chip ${c.ativa ? 'on' : ''}" data-a="adminCategoria" data-v="${c.id}" data-on="${c.ativa ? '' : '1'}">${esc(c.nome)}</button>`).join('')}</div>`,
     },
@@ -510,6 +511,13 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminPackAtivo: (d) => guardar({ pack: d.v, ativo: !!d.on }),
     adminAvisoGeral: () => guardar({ aviso: $('#aviso-geral').value }),
     adminCarrinha: async (d) => { if (d.v === 'todos' && !(await confirmar('Mostrar a Carrinha Cheia a toda a gente?'))) return; comDados('guardarcarrinha', { modo: d.v, emails: $('#carrinha-emails').value }, 'Guardado.'); },
+    adminFunil: async () => {
+      const r = await pedir('funilcarrinha');
+      if (!r) return;
+      // primeiro os níveis onde mais gente parou; no empate, onde mais se encrava
+      const piores = [...r.niveis].sort((a, b) => b.pararam - a.pararam || b.falhas - a.falhas).slice(0, 15);
+      $('#funil').innerHTML = `<p class="nota">${r.jogadores} ${r.jogadores === 1 ? 'jogador' : 'jogadores'}. «Pararam» são os que ficaram nesse nível e não voltam há mais de 7 dias.</p>${piores.length ? `<ul class="dados">${piores.map((l) => `<li style="display:block"><b>Nível ${l.n}</b><small style="display:block">chegaram ${l.chegaram} · ${l.pararam === 1 ? '1 parou' : `${l.pararam} pararam`} · ${l.falhas === 1 ? '1 engarrafamento' : `${l.falhas} engarrafamentos`}</small></li>`).join('')}</ul>` : '<p class="nota">Ainda não há nada para mostrar.</p>'}`;
+    },
     adminCarrinhaEmails: () => comDados('guardarcarrinha', { emails: $('#carrinha-emails').value }, 'Emails guardados.'),
     adminAdulto: async (d) => {
       if (d.on && !(await confirmar('Ligar conteúdo para adultos? A Stripe não gosta deste conteúdo e pode limitar a tua conta.'))) return;

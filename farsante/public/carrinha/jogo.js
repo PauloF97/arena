@@ -1141,7 +1141,7 @@ async function tocar(v) {
   for (const o of juntos) { const b = livre(o, juntos); if (b >= 0) return nao(o, b); }
   const vagas = S.lugares.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0);
   if (vagas.length < juntos.length) { juntos.forEach((o) => nao(o, 0)); return aviso(juntos.length > 1 ? '🔗 Vão juntas: precisas de 2 paragens livres' : 'As paragens estão cheias'); }
-  S.antes = tirarFoto(); vibrar(15); $('#mao')?.remove();
+  S.antes = tirarFoto(); vibrar(15); S.aponta = null; S.porApontar = []; $('#mao')?.remove();
   juntos.forEach((o, i) => sair(o, vagas[i]));
 }
 // a carrinha sai do parque e vai até à paragem
@@ -1169,8 +1169,27 @@ function etiqueta(v) { v.tag ??= $('#etiquetas').appendChild(document.createElem
 function ecra(x, y, z) { const p = new THREE.Vector3(x, y, z).project(camara); return [(p.x + 1) / 2 * jogo.clientWidth, (1 - p.y) / 2 * jogo.clientHeight]; }
 function colar(el, x, y, z) { const [a, b] = ecra(x, y, z); el.style.left = `${a}px`; el.style.top = `${b}px`; }
 function posEtiqueta(v) { if (v.tag) colar(v.tag, LX(S.lugares.indexOf(v)), 0, Z_LUGAR + 1.38); }
+// onde o dedo aponta quando aparece uma coisa nova
+const APONTA = {
+  misterio: () => ondeEsta(S.veiculos.find((v) => v.misterio && v.estado === 'praca')),
+  garagem: () => S.garagens.length && [gx(S.garagens[0].casa[0]), 1, gz(S.garagens[0].casa[1])],
+  ocultos: () => [-3.55, .5, -9.55],
+  chave: () => ondeEsta(S.veiculos[S.veiculos.find((v) => v.chave !== undefined && v.estado === 'praca')?.chave]),
+  par: () => ondeEsta(S.veiculos.find((v) => v.par !== undefined && v.estado === 'praca')),
+};
+function ondeEsta(v) { if (!v) return null; const [x, z] = centro(v); return [x, .7, z]; }
+// uma coisa de cada vez: quando o dedo sai de uma, passa à seguinte
+function apontar() {
+  const k = S.porApontar?.shift();
+  if (!k) return;
+  const onde = APONTA[k]?.();
+  if (!onde) return apontar();
+  S.aponta = onde; ensinar();
+  const s = S; setTimeout(() => { if (S === s && s.aponta === onde) { s.aponta = null; $('#mao')?.remove(); apontar(); } }, 4000);
+}
 function ensinar() {
   $('#mao')?.remove();
+  if (S.aponta) { const m = jogo.appendChild(document.createElement('div')); m.id = 'mao'; m.className = 'novo'; m.textContent = '👆'; return colar(m, ...S.aponta); }
   if (S.modo.n !== 1 || S.antes || S.lugares.some(Boolean)) return;
   const v = S.ordem.map((i) => S.veiculos[i]).find((o) => o.estado === 'praca' && o.cor === S.fila[0] && livre(o) < 0) ?? S.veiculos[S.ordem[0]];
   const m = jogo.appendChild(document.createElement('div')); m.id = 'mao'; m.textContent = '👆';
@@ -1215,13 +1234,30 @@ async function sentar(p, v, banco, s) {
 async function partir(v, s) {
   await animar(.35, () => {}, s); if (S !== s) return;
   await animar(.45, (k) => { v.obj.corpo.position.y = Math.abs(Math.sin(k * Math.PI * 2)) * .1; v.passageiros.forEach((p) => mexer(p, -1.3, Math.sin(k * Math.PI) * 2.6)); }, s);
-  v.tag.remove(); v.tag = null; motor();
+  v.tag.remove(); v.tag = null; motor(); combo();
   if (v.tipo === 'policia' || v.tipo === 'ambulancia' || v.tipo === 'bombeiros') for (let i = 0; i < 4; i++) tom(i % 2 ? 660 : 880, .18, i * .2, 'square', .025);
   const x = v.obj.g.position.x;
   conduzir(v, [[x, v.obj.g.position.z], [x, Z_SAIDA], [9, Z_SAIDA]], { velocidade: 7.5, escala: v.obj.g.scale.x, arranca: false }).then(() => largar(v.obj.g));
   await animar(.32, () => {}, s); if (S !== s) return;
   s.lugares[s.lugares.indexOf(v)] = null;
   s.saindo--; embarcar();
+}
+// várias carrinhas cheias de seguida: festeja-se cada vez mais alto
+const COMBOS = ['Boa!', 'Incrível!', 'Espetacular!', 'Lendário!'];
+function combo() {
+  const agora = performance.now();
+  S.combo = agora - (S.ultimaCheia ?? -1e9) < 3000 ? S.combo + 1 : 1; S.ultimaCheia = agora;
+  dados.cheias = (dados.cheias ?? 0) + 1; dados.combo = Math.max(dados.combo ?? 0, S.combo);
+  // vai para o servidor no fim do nível, junto com o resto do progresso
+  if (S.combo < 2) return;
+  const forca = Math.min(S.combo - 2, 3);
+  $('#combo')?.remove();
+  const c = jogo.appendChild(document.createElement('div')); c.id = 'combo'; c.className = `c${forca}`;
+  c.innerHTML = `<b>${COMBOS[forca]}</b><i translate="no">x${S.combo}</i>`;
+  setTimeout(() => c.remove(), 1300);
+  for (let i = 0; i <= forca + 1; i++) tom(523 * 2 ** ((forca * 2 + i * 4) / 12), .14, i * .08, 'triangle', .06);
+  vibrar(20 + forca * 15);
+  if (forca >= 2) confetes();
 }
 async function embarcar() {
   if (S.ocupado) return;
@@ -1507,6 +1543,7 @@ function avaliar() {
     if (tem('desfazer') && s.antes) botoes.push([`↶ Desfazer (${tem('desfazer')})`, desfazer]);
     if (window.CARRINHA.loja() && !tem('ordenar') && !tem('desfazer')) botoes.push(['🛒 Ajudas', lojaAjudas]);
     botoes.push(['Tentar outra vez', () => montar(s.modo), botoes.length > 0]);
+    if (s.modo.n && !s.falhou) { s.falhou = true; (dados.falhas ??= {})[s.modo.n] = Math.min(999, (dados.falhas[s.modo.n] ?? 0) + 1); guardar(); }
     painel('Engarrafamento!', 'As paragens encheram e ninguém da frente tem lugar.', botoes, 'mal');
   });
 }
@@ -1605,7 +1642,7 @@ function novidades() {
   const k = Object.keys(NOVIDADES).find((q) => !dados.vistos[q] && NOVIDADES[q][2]());
   if (!k) return;
   dados.vistos[k] = true; guardar();
-  painel(NOVIDADES[k][0], NOVIDADES[k][1], [['Percebi!', novidades]]);
+  painel(NOVIDADES[k][0], NOVIDADES[k][1], [['Percebi!', () => { (S.porApontar ??= []).push(k); novidades(); if (!$('#painel').classList.contains('on')) apontar(); }]]);
 }
 function jogarNivel(n) { nivel = n; dados.max = Math.max(dados.max, n); guardar(); fecharEcra(); montar({ n }); novidades(); }
 function jogarDiario() { fecharEcra(); montar({ diario: 1000000 + hoje() }); novidades(); }
@@ -1811,7 +1848,7 @@ async function abrirClassificacao(aba, mudar) {
   const m = $('#mapa'), vez = ++pedidoClassificacao;
   const pintar = (meio) => {
     m.innerHTML = `<header><button class="voltar" aria-label="Voltar aos níveis">‹</button><b>🏆 Classificação</b><span></span></header>
-      <div class="abas-c">${[['mundo', '🌍', 'Mundo'], ['pais', meuPais ? bandeira(meuPais) : '🏳️', meuPais ? nomePais(meuPais) : 'País'], ['amigos', '👥', 'Amigos']].map(([k, f, n]) => `<button data-aba="${k}" class="${k === aba ? 'on' : ''}">${f} <span>${n}</span></button>`).join('')}</div>${meio}`;
+      <div class="abas-c">${[['semana', '🗓️', 'Semana'], ['mundo', '🌍', 'Mundo'], ['pais', meuPais ? bandeira(meuPais) : '🏳️', meuPais ? nomePais(meuPais) : 'País'], ['amigos', '👥', 'Amigos']].map(([k, f, n]) => `<button data-aba="${k}" class="${k === aba ? 'on' : ''}">${f} <span>${n}</span></button>`).join('')}</div>${meio}`;
     m.querySelector('.voltar').onclick = () => { pedidoClassificacao++; abrirMapa(); };
     m.querySelectorAll('[data-aba]').forEach((x) => (x.onclick = () => abrirClassificacao(x.dataset.aba)));
   };
@@ -1824,14 +1861,15 @@ async function abrirClassificacao(aba, mudar) {
   meuPais = eu.pais;
   const amigos = aba === 'amigos';
   const lista = amigos ? r.classificacao : r.ranking?.lista ?? [];
-  const linha = (x, lugar) => `<li class="${x.eu ? 'eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><i>${['🥇', '🥈', '🥉'][lugar - 1] ?? lugar}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`}</b><span><span>Nível ${x.nivel}</span><small>⭐ ${x.estrelas}</small></span></li>`;
+  const linha = (x, lugar) => `<li class="${x.eu ? 'eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><i>${['🥇', '🥈', '🥉'][lugar - 1] ?? lugar}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`}</b><span><span>${aba === 'semana' ? '+' : 'Nível '}${x.nivel}</span><small>⭐ ${x.estrelas}</small></span></li>`;
   const nomeDe = (x) => (x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`);
-  const degrau = (x, lugar) => `<div class="p${lugar}${x.eu ? ' eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><span class="av moldura ${limpar(x.eq?.moldura ?? '')}"><img src="${limpar(window.CARRINHA.retrato(x.avatar, x.eq))}" alt=""></span><i>${['🥇', '🥈', '🥉'][lugar - 1]}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${nomeDe(x)}</b><em>Nível ${x.nivel}</em></div>`;
+  const degrau = (x, lugar) => `<div class="p${lugar}${x.eu ? ' eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><span class="av moldura ${limpar(x.eq?.moldura ?? '')}"><img src="${limpar(window.CARRINHA.retrato(x.avatar, x.eq))}" alt=""></span><i>${['🥇', '🥈', '🥉'][lugar - 1]}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${nomeDe(x)}</b><em>${aba === 'semana' ? '+' : 'Nível '}${x.nivel}</em></div>`;
   const podio = lista.length >= 3;
   let meio = podio ? `<div class="pod">${degrau(lista[1], 2)}${degrau(lista[0], 1)}${degrau(lista[2], 3)}</div>` : '';
   meio += `<ol class="podium">${lista.slice(podio ? 3 : 0).map((x, i) => linha(x, i + (podio ? 4 : 1))).join('')}`;
   if (!amigos && !lista.some((x) => x.eu) && r.ranking?.posicao) meio += linha({ eu: true, pais: eu.pais, nivel: eu.nivel, estrelas: eu.estrelas }, r.ranking.posicao).replace('class="eu"', 'class="eu longe"');
   meio += '</ol>';
+  if (aba === 'semana') meio = `<p class="sobre">Quem passa mais níveis esta semana. Recomeça à segunda-feira.</p>${meio}`;
   if (!amigos && !lista.length) meio += '<p>Ainda não há ninguém aqui. Sê o primeiro!</p>';
   if (amigos && lista.length < 2) meio += '<p>Ainda não há amigos teus a jogar. Convida-os!</p>';
   if (amigos) meio += '<button class="grande amigos">👥 Os meus amigos</button>';

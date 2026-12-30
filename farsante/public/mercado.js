@@ -1,6 +1,6 @@
 // Inventário, mercado, trocas e o perfil completo. Tudo em moedas; o servidor é que decide.
 import { lingua, LOCAIS } from './i18n.js';
-import { ITENS, ITEM, TIPOS, RARIDADES, VENDA, PRECOS, TAXA, PACKS, CONQUISTAS, COLECOES, MAX_FAVORITOS, nivel, xpDoNivel } from './catalogo.js';
+import { ITENS, ITEM, TIPOS, RARIDADES, VENDA, PRECOS, TAXA, PACKS, CONQUISTAS, CONQUISTAS_CARRINHA, COLECOES, MAX_FAVORITOS, nivel, xpDoNivel } from './catalogo.js';
 import { IMG } from './images.js';
 import { filtroNovo, filtrar, grelha, barra, ligarBarra, casa } from './inventario.js';
 
@@ -237,16 +237,17 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
 
   function partes(c) {
     const n = nivel(c.xp), de = xpDoNivel(n), ate = xpDoNivel(n + 1);
-    const feitas = CONQUISTAS.filter((q) => q.conta(c) >= q.meta).length;
+    const todas = c.carrinha ? [...CONQUISTAS, ...CONQUISTAS_CARRINHA] : CONQUISTAS;
+    const feitas = todas.filter((q) => q.conta(c) >= q.meta).length;
     const jogos = Object.entries(NOMES_JOGOS).filter(([id]) => c.stats[id]).map(([id, nome]) => `<li><b>${nome}</b><span>${porJogo(id, c.stats[id])}</span></li>`).join('');
     return {
       nivel: `<span class="nivel"><b>Nível ${n}</b><span class="barra"><i style="width:${(100 * (c.xp - de)) / (ate - de)}%"></i></span></span>`,
       montra: c.favoritos.filter((id) => c.inv.includes(id)).map((id) => cartaoItem(ITEM[id], c)).join(''),
       itens: `${ITENS.filter((i) => c.inv.includes(i.id)).length}/${ITENS.length}`,
       colecoes: `${COLECOES.filter((x) => c.inv.includes(x.premio)).length}/${COLECOES.length}`,
-      conquistas: `${feitas}/${CONQUISTAS.length}`,
+      conquistas: `${feitas}/${todas.length}`,
       estatisticas: `<div class="numeros"><div><b>${c.tot.rondas}</b><small>rondas</small></div><div><b>${c.tot.vitorias}</b><small>vitórias</small></div><div><b>${c.tot.impostor}</b><small>vezes impostor</small></div></div>${numeros(c)}${jogos ? `<h2 class="centro">Os teus jogos</h2><ul class="respostas">${jogos}</ul>` : ''}`,
-      listaConquistas: `<div class="conquistas">${CONQUISTAS.map((q) => { const v = Math.min(q.conta(c), q.meta); return `<div class="${v >= q.meta ? 'feita' : ''}"><i>${q.emoji}</i><b>${q.nome}</b><small>${q.texto}</small><span class="barra"><i style="width:${(100 * v) / q.meta}%"></i></span></div>`; }).join('')}</div>`,
+      listaConquistas: `<div class="conquistas">${todas.map((q) => { const v = Math.min(q.conta(c), q.meta); return `<div class="${v >= q.meta ? 'feita' : ''}"><i>${q.emoji}</i><b>${q.nome}</b><small>${q.texto}</small><span class="barra"><i style="width:${(100 * v) / q.meta}%"></i></span></div>`; }).join('')}</div>`,
     };
   }
 

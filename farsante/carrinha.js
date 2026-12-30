@@ -29,6 +29,9 @@ function limpo(q) {
     diario: { dia: int(p.diario?.dia, 0, 1_000_000), serie: int(p.diario?.serie, 0, 100_000) },
     feitios: [...new Set((Array.isArray(p.feitios) ? p.feitios : []).filter((x) => int(x, 0, 9, -1) >= 0))],
     cenario: int(p.cenario, -1, 9, -1),
+    // para as conquistas e para saber que níveis são difíceis demais
+    cheias: int(p.cheias, 0, 10_000_000), combo: int(p.combo, 0, 999), serie: Math.max(int(p.serie, 0, 100_000), int(p.diario?.serie, 0, 100_000)),
+    falhas: Object.fromEntries(Object.entries(p.falhas && typeof p.falhas === 'object' ? p.falhas : {}).filter(([n, k]) => /^[1-9]\d{0,3}$/.test(n) && +n <= MAX_NIVEL && int(k, 1, 999, 0)).slice(0, MAX_NIVEL)),
     vistos: ['misterio', 'garagem', 'ocultos', 'chave', 'par'].filter((k) => p.vistos?.[k] === true || p.vistos?.includes?.(k)),
   };
 }
@@ -36,7 +39,9 @@ function limpo(q) {
 export function juntar(a, b) {
   const x = limpo(a), y = limpo(b), novo = y.t >= x.t ? y : x;
   const e = Array.from({ length: Math.max(x.e.length, y.e.length) }, (_, i) => Math.max(+(x.e[i] ?? 0), +(y.e[i] ?? 0))).join('');
-  return { ...novo, e, max: Math.max(x.max, y.max), diario: y.diario.dia >= x.diario.dia ? y.diario : x.diario, vistos: [...new Set([...x.vistos, ...y.vistos])] };
+  const falhas = { ...x.falhas };
+  for (const [n, k] of Object.entries(y.falhas)) falhas[n] = Math.max(k, falhas[n] ?? 0);
+  return { ...novo, e, falhas, cheias: Math.max(x.cheias, y.cheias), combo: Math.max(x.combo, y.combo), serie: Math.max(x.serie, y.serie), max: Math.max(x.max, y.max), diario: y.diario.dia >= x.diario.dia ? y.diario : x.diario, vistos: [...new Set([...x.vistos, ...y.vistos])] };
 }
 // no pódio aparece o boneco e a moldura que cada um tem em uso
 const aspeto = (eq) => ({ boneco: eq?.boneco, moldura: eq?.moldura });
@@ -51,6 +56,27 @@ export function subirNaClassificacao(antes, prog, criado, agora = Date.now()) {
   return { n, e: Math.min(estrelas(prog.e), 3 * (n - 1)), t: antes && n === antes.n ? antes.t : agora };
 }
 
+// as semanas começam à segunda-feira (UTC)
+export const semanaDe = (agora = Date.now()) => Math.floor((agora / 86_400_000 + 3) / 7);
+// quantos níveis subiu na classificação desde o início desta semana
+export function semanaNaClassificacao(semana, antes, depois, agora = Date.now()) {
+  const s = semanaDe(agora), base = semana?.s === s ? semana.n0 : antes?.n ?? 1;
+  return { s, n0: base, p: Math.max(0, depois.n - base) };
+}
+// o resumo para o painel: até onde chegaram, onde pararam há mais de uma semana e onde encravam
+export function funilDe({ max = [], falhas = {} } = {}) {
+  const por = new Map(max.map((l) => [+l.n, l])), ultimo = Math.max(0, ...por.keys(), ...Object.keys(falhas).map(Number));
+  const jogadores = max.reduce((t, l) => t + +l.t, 0);
+  let antes = 0;
+  const niveis = [];
+  for (let n = 1; n <= ultimo; n++) {
+    const l = por.get(n), chegaram = jogadores - antes, pararam = +(l?.p ?? 0), encravou = +(falhas[n] ?? 0);
+    antes += +(l?.t ?? 0);
+    if (pararam || encravou) niveis.push({ n, chegaram, pararam, falhas: encravou });
+  }
+  return { jogadores, niveis };
+}
+
 export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, demais }) {
   async function classificacao(eu) {
     const amigos = (await Promise.all((eu.dados?.amigos ?? []).map((id) => armazem.porId(id))))
@@ -61,8 +87,8 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
     })).sort((a, b) => b.nivel - a.nivel || b.estrelas - a.estrelas || a.nome.localeCompare(b.nome, 'pt'));
   }
   // os melhores do mundo (ou de um país) e o meu lugar; quem bloqueou ou foi bloqueado não aparece
-  async function ranking(eu, onde) {
-    const r = await armazem.carrinhaRanking(onde, eu.id);
+  async function ranking(eu, onde, semana) {
+    const r = semana ? await armazem.carrinhaSemana(semanaDe(), eu.id) : await armazem.carrinhaRanking(onde, eu.id);
     return {
       lista: r.lista.filter((l) => !haBloqueio(eu, { id: l.id, dados: { bloqueios: l.bloqueios } })).slice(0, 50)
         .map((l) => ({ codigo: codigoDe(l.id), nome: l.nome, avatar: l.avatar ?? 0, eq: aspeto(l.eq), eu: l.id === eu.id, pais: l.pais ?? null, nivel: l.n, estrelas: l.e })),
@@ -79,7 +105,9 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
       let eu = c;
       if (prog && typeof prog === 'object') eu = (await mutar(c.id, (d) => {
         d.carrinha = juntar(d.carrinha, prog);
-        d.rank = subirNaClassificacao(d.rank, d.carrinha, c.criado);
+        const antes = d.rank;
+        d.rank = subirNaClassificacao(antes, d.carrinha, c.criado);
+        d.semana = semanaNaClassificacao(d.semana, antes, d.rank);
         return true;
       })).c;
       // o país escolhido manda; até lá usa-se o da língua do telemóvel
@@ -100,6 +128,7 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
       return {
         prog: eu.dados?.carrinha ?? null, classificacao: await classificacao(eu),
         ...((aba === 'mundo' || aba === 'pais') && { ranking: await ranking(eu, aba === 'pais' ? eu.dados?.pais ?? 'ZZ' : null) }),
+        ...(aba === 'semana' && { ranking: await ranking(eu, null, true) }),
         eu: { pais: eu.dados?.pais ?? null, oculto: !!eu.dados?.semRank, porConfirmar: !!eu.dados?.ativar, fora: !!eu.dados?.rankFora, nivel: eu.dados?.rank?.n ?? 1, estrelas: eu.dados?.rank?.e ?? 0 },
         saldo: { compradas: porTipo(eu.dados?.compradas), usadas: porTipo(eu.dados?.usadas) },
         venda: pag.ligados() && cfg.loja ? { packs: AJUDAS_PACKS, vendedor: pag.vendedor() } : null,

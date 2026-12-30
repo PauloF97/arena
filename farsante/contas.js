@@ -124,6 +124,24 @@ export function emMemoria(ficheiro = null) {
     async capaGravar(nome, bytes, tipo) { return `data:${tipo};base64,${bytes.toString('base64')}`; },
     async capaApagar() {},
     async exportar() { return structuredClone({ contas: [...contas.values()], config: guardado.config, mercado: guardado.mercado }); },
+    async carrinhaSemana(semana, id) {
+      const todos = [...contas.values()].filter((c) => c.dados.semana?.s === semana && c.dados.semana.p > 0 && !c.dados.bloqueado && !c.dados.ativar && !c.dados.semRank && !c.dados.rankFora)
+        .sort((a, b) => b.dados.semana.p - a.dados.semana.p || b.dados.rank.e - a.dados.rank.e || String(a.id).localeCompare(String(b.id)));
+      const i = todos.findIndex((c) => c.id === id);
+      return { total: todos.length, posicao: i < 0 ? null : i + 1,
+        lista: todos.slice(0, 80).map((c) => ({ id: c.id, nome: c.nome, avatar: c.avatar, eq: c.dados.eq ?? {}, pais: c.dados.pais, n: c.dados.semana.p, e: c.dados.rank.e, bloqueios: c.dados.bloqueios ?? [] })) };
+    },
+    async carrinhaFunil() {
+      const d7 = new Date(Date.now() - 7 * 86_400_000).toISOString().slice(0, 10), max = new Map(), falhas = {};
+      for (const c of contas.values()) {
+        const p = c.dados.carrinha;
+        if (!p) continue;
+        const l = max.get(p.max) ?? max.set(p.max, { n: p.max, t: 0, p: 0 }).get(p.max);
+        l.t++; if ((c.dados.visto ?? '') < d7) l.p++;
+        for (const [n, k] of Object.entries(p.falhas ?? {})) falhas[n] = (falhas[n] ?? 0) + k;
+      }
+      return { max: [...max.values()], falhas };
+    },
     async carrinhaRanking(pais, id) {
       const todos = [...contas.values()].filter((c) => c.dados.rank && !c.dados.bloqueado && !c.dados.ativar && !c.dados.semRank && !c.dados.rankFora && (!pais || c.dados.pais === pais))
         .sort((a, b) => b.dados.rank.n - a.dados.rank.n || b.dados.rank.e - a.dados.rank.e || String(a.id).localeCompare(String(b.id)));
@@ -202,6 +220,8 @@ export function noSupabase({ url, chave, segredo }) {
     errosLer: () => rpc('erros_ler', {}),
     errosLimpar: () => rpc('erros_limpar', {}),
     carrinhaRanking: (pais, id) => rpc('carrinha_ranking', { p_pais: pais, p_id: id }),
+    carrinhaSemana: (semana, id) => rpc('carrinha_semana', { p_semana: semana, p_id: id }),
+    carrinhaFunil: () => rpc('carrinha_funil', {}),
     listar: (q, salto) => rpc('listar', { p_q: q, p_salto: salto }),
     totais: () => rpc('totais', {}),
     exportar: () => rpc('exportar', {}),
@@ -230,9 +250,11 @@ const FALSA = `s1$${'00'.repeat(16)}$${'00'.repeat(32)}`;
 const admins = () => String(env.JOGATANA_ADMIN ?? '').toLowerCase().split(',').map((x) => x.trim()).filter(Boolean);
 const eAdmin = (c) => !!c.dados?.emailOk && admins().includes(c.email);
 
+// para as conquistas do perfil
+const resumoCarrinha = (p) => p && { cheias: p.cheias ?? 0, combo: p.combo ?? 0, serie: p.serie ?? 0, niveis: Math.max(0, (p.max ?? 1) - 1), limpos: [...(p.e ?? '')].filter((x) => x === '3').length };
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras, fixo, troc, xp, stats, tot, favoritos } = eco.estado(structuredClone(c.dados ?? {}));
-  return { desde: c.criado ?? null, fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
+  return { carrinha: resumoCarrinha(c.dados?.carrinha), desde: c.criado ?? null, fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
     moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, priv: privacidade(c.dados), nAmigos: c.dados?.amigos?.length ?? 0, nPedidos: c.dados?.pedidos?.length ?? 0, nConvites: (c.dados?.convites ?? []).filter((x) => Date.now() - x.quando < 15 * 60_000).length, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })) };
 }
 const erro = (msg) => ({ erro: msg });
