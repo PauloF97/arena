@@ -770,8 +770,8 @@ function veiculo3d(hex, len, tipo = 0, classe = 'carrinha') {
   const pintura = guardada('pintura' + hex, () => new THREE.MeshStandardMaterial({ color: cor(hex), metalness: .38, roughness: .22, envMapIntensity: 1 }));
   const L = len - .1 - (ligeiro ? .08 : 0), m = L / 2, W = ligeiro ? .76 : .8, eixos = L > 2 ? [.16, .8] : [.21, .79];
   const arco = (f) => Math.max(.17, ...eixos.map((e) => { const d = (f - e) * L; return Math.abs(d) < .212 ? RAIO + Math.sqrt(.212 ** 2 - d * d) : 0; }));
-  const perfil = (base, alto, n, fecho, marg = 0) => (f) => { const k = boleado(f, .09); return { base: base(f) + (1 - k) * .08, topo: alto - (1 - k) * .05, largura: (W / 2 - marg) * (.78 + .22 * k), n, fecho }; };
-  corpo.add(pele({ z0: -m, z1: m, materiais: [pintura, PRETO], secao: perfil(arco, .43, ligeiro ? 3.4 : 5, 0), material: (x, y) => (y < .2 ? 1 : 0) }));
+  const perfil = (base, alto, n, fecho, marg = 0) => (f) => { const k = boleado(f, [.09, .2, .17, .05, .11, .06, .09, .08, .12, .05][tipo]); return { base: base(f) + (1 - k) * .08, topo: (typeof alto === 'function' ? alto(f) : alto) - (1 - k) * .05, largura: (W / 2 - marg) * (.78 + .22 * k), n, fecho }; };
+  corpo.add(pele({ z0: -m, z1: m, materiais: [pintura, PRETO], secao: perfil(arco, .43, ligeiro ? 3.4 : [5, 2.6, 3, 8, 3.4, 6, 5, 6, 4, 8][tipo], 0), material: (x, y) => (y < .2 ? 1 : 0) }));
   if (ligeiro) malha(almofada(W - .1, .05, L * .27, .16, .02), pintura, 0, .43, -m + L * .17, corpo, false); // capô
   // caixa aberta: rebordo redondo, chão e bancos
   malha(almofada(W, .16, ligeiro ? L * .66 : L - .06, .26, .035, .085), pintura, 0, .39, ligeiro ? L * .13 : 0, corpo);
@@ -784,56 +784,89 @@ function veiculo3d(hex, len, tipo = 0, classe = 'carrinha') {
   }
   // tejadilho com janelas, que salta quando chega à paragem
   const passoJ = len === 3 ? .15 : .22, janela = (f) => Math.abs(((f - .05) / passoJ) % 1) < .1;
-  const [n, fecho] = [[6, .12], [3.8, .2], [11, .03], [5, .1], [5.5, .14], [8, .06], [4.5, .16], [6, .12], [4, .18], [9, .05]][tipo];
-  teto.add(pele({ z0: -m + (ligeiro ? L * .36 : .05), z1: m - (ligeiro ? L * .17 : .03), materiais: [pintura, VIDRO, CREME, PRETO], secao: perfil(() => .46, ligeiro ? .76 : .9, n, fecho, .012),
+  const [n, fecho] = [[6, .12], [2.6, .24], [3, .18], [11, .03], [3.4, .2], [9, .05], [4.5, .16], [7, .1], [4, .18], [10, .04]][tipo];
+  // onde começa e acaba o tejadilho de cada feitio (o táxi e o escolar têm capô)
+  const zIni = -m + (ligeiro ? L * .36 : [.05, .02, .03, .1, L * .27, .05, .1, .05, .05, L * .24][tipo]);
+  const zFim = m - (ligeiro ? L * .17 : [.03, .02, .03, .03, L * .2, .03, L * .3, .03, .03, .03][tipo]);
+  const altoT = ligeiro ? .76 : tipo === 2 ? (f) => .72 + .2 * Math.min(1, f * 2.2) : [.9, .95, 0, .9, .82, .95, .9, .9, .9, .92][tipo];
+  if (tipo !== 8) teto.add(pele({ z0: zIni, z1: zFim, materiais: [pintura, VIDRO, CREME, PRETO], secao: perfil(() => .46, altoT, n, fecho, .012),
     material: (x, y, f) => {
-      if (tipo === 1 && y > .84 && Math.abs(x) > .2 && Math.abs(x) < .25) return 2; // risca creme
-      if (tipo === 2) { if (y > .53 && y < .8) return janela(f) || y < .56 || y > .77 ? 2 : 1; return 0; }
+      if (tipo === 1) { if (y > .76) return y < .88 ? 2 : 0; return y > .54 && y < .74 ? (janela(f) ? 0 : 1) : 0; }          // duas cores
+      if (tipo === 2) { const alt = (y - .46) / (altoT(f) - .46); return alt > .14 && alt < .8 && f > .04 && f < .96 ? 1 : 0; } // cúpula de vidro
+      if (tipo === 4) { return y > .53 && y < .72 ? (Math.abs(f - .5) < .05 ? 0 : 1) : 0; }
+      if (tipo === 5) return y > .5 && y < .88 ? (y > .58 && y < .8 && f < .2 ? 1 : 2) : 0;                                 // caixa branca
+      if (tipo === 6) { if (y > .8) return y < .86 ? 2 : 0; return y > .55 && y < .76 ? (janela(f) ? 3 : 1) : 0; }
       const vidro = ligeiro ? y > .52 && y < .69 : y > .56 && y < .78;
       if (!vidro && (classe === 'policia' || classe === 'ambulancia') && y > .68) return 2; // tejadilho branco
       return vidro ? (janela(f) ? (tipo === 3 ? 3 : 0) : 1) : 0;
     } }));
-  if (tipo === 1) {
-    for (const x of [-1, 1]) { const r = caixa(.34, .06, .03, CREME, x * .13, .47, -m - .004, corpo, false); r.rotation.z = x * .5; bola(CREME, x * .24, .33, -m - .004, .085, .085, .025, corpo); caixa(.016, .06, L * .8, CREME, x * (W / 2 + .004), .43, 0, corpo, false); }
-    bola(CREME, 0, .34, -m + .005, .13, .075, .03, corpo); bola(JANTE, 0, .35, -m - .02, .035, .035, .02, corpo); }
-  if (tipo === 2) { // vara do elétrico e letreiro
-    const vara = malha(new THREE.CylinderGeometry(.018, .018, .7, 8), PRETO, 0, 1.08, m * .5, teto, false); vara.rotation.x = .9;
-    caixa(.34, .09, .06, mat('#ffd23f'), 0, .84, -m + .1, teto, false);
+  const lados = (f) => { for (const x of [-1, 1]) f(x, x * (W / 2 + .012)); };
+  const toldo = (cores, z0, z1, y) => lados((x) => { const k = Math.round((z1 - z0) / .09); for (let i = 0; i < k; i++) { const r = caixa(.12, .028, (z1 - z0) / k, mat(cores[i % cores.length]), x * (W / 2 + .035), y, z0 + (i + .5) * (z1 - z0) / k, teto, false); r.rotation.z = -x * .42; } });
+  if (tipo === 1) { // pão de forma: frente creme em V, faróis redondos grandes, pneu à frente
+    for (const x of [-1, 1]) { const r = caixa(.42, .1, .035, CREME, x * .16, .43, -m - .012, corpo, false); r.rotation.z = x * .62; }
+    bola(CREME, 0, .34, -m - .02, .15, .15, .05, corpo); bola(PNEU, 0, .34, -m - .05, .11, .11, .045, corpo); bola(JANTE, 0, .34, -m - .09, .055, .055, .02, corpo);
+    lados((x, xx) => { caixa(.02, .075, L * .92, CREME, xx, .42, 0, corpo, false); bola(FAROL, x * .26, .3, -m - .005, .082, .082, .045, corpo); });
   }
-  if (tipo === 3) { // malas no tejadilho e roda suplente
-    caixa(.5, .04, L * .3, PRETO, 0, .91, m * .52, teto, false);
-    caixa(.24, .14, .28, mat('#a5673a'), -.1, 1.0, m * .46, teto, false); caixa(.2, .1, .22, mat('#d9b26a'), .15, .98, m * .66, teto, false);
-    const suplente = malha(geoPneu, PNEU, 0, .42, m + .07, corpo, false); suplente.rotation.y = Math.PI / 2;
-    caixa(.62, .03, .03, JANTE, 0, .3, -m - .045, corpo, false); for (const s of [-1, 1]) caixa(.03, .14, .03, JANTE, s * .24, .26, -m - .045, corpo, false);
+  if (tipo === 2) { // elétrico: rodas tapadas, fita de luz e painel solar
+    const fita = mat('#5ef2ff', { emissive: cor('#22d3ee'), emissiveIntensity: 1 });
+    lados((x, xx) => { caixa(.022, .045, L * .9, fita, xx, .4, 0, corpo, false); for (const e of eixos) bola(CREME, x * (W / 2 + .004), RAIO, -m + e * L, .03, .14, .14, corpo); });
+    caixa(.6, .05, .045, fita, 0, .36, -m - .012, corpo, false);
+    caixa(.52, .02, L * .24, mat('#12306b', { roughness: .15, metalness: .6 }), 0, .925, m * .56, teto, false);
+    for (const x of [-.13, .13]) caixa(.012, .024, L * .24, CREME, x, .928, m * .56, teto, false);
   }
-  if (tipo === 4) { // táxi: xadrez e letreiro
-    for (const x of [-1, 1]) for (let i = 0; i < 14; i++) caixa(.014, .045, .06, i % 2 ? PRETO : CREME, x * (W / 2 + .004), .47 + (i % 2) * .001, -L * .32 + i * L * .046, corpo, false);
-    caixa(.3, .12, .13, mat('#ffd23f'), 0, .97, m * .62, teto, false);
+  if (tipo === 3) { // safari: rodas grandes, para-choques de ferro, malas, snorkel e pneu atrás
+    const verde = mat('#4d5a2a'), mala = mat('#a5673a');
+    lados((x, xx) => { for (const e of eixos) caixa(.11, .06, .42, PRETO, x * (W / 2 + .01), .36, -m + e * L, corpo, false); caixa(.09, .03, L * .5, PRETO, x * (W / 2 + .03), .15, 0, corpo, false); });
+    caixa(.72, .045, .045, PRETO, 0, .2, -m - .045, corpo, false); caixa(.72, .045, .045, PRETO, 0, .39, -m - .03, corpo, false);
+    for (const x of [-.3, -.1, .1, .3]) caixa(.035, .23, .035, PRETO, x, .29, -m - .037, corpo, false);
+    caixa(.045, .55, .045, PRETO, W / 2 + .03, .68, -m + .3, corpo, false); bola(PRETO, W / 2 + .03, .97, -m + .28, .05, .05, .07, corpo);
+    caixa(.66, .03, L * .28, PRETO, 0, .945, m * .66, teto, false);
+    caixa(.26, .13, .22, mala, -.14, 1.02, m * .6, teto, false); caixa(.2, .09, .2, mat('#d9b26a'), .15, 1.0, m * .62, teto, false);
+    const rolo = malha(new THREE.CylinderGeometry(.08, .08, .62, 12), verde, 0, 1.02, m * .84, teto, false); rolo.rotation.z = Math.PI / 2;
+    const s2 = malha(geoPneu, PNEU, 0, .45, m + .01, corpo, false); s2.rotation.y = Math.PI / 2; s2.scale.setScalar(1.12); bola(mala, 0, .45, m + .06, .08, .08, .03, corpo);
   }
-  if (tipo === 5) { // carrinha dos gelados
-    const cone = malha(new THREE.ConeGeometry(.13, .28, 12), mat('#d9a05b'), 0, 1.04, m * .62, teto, false); cone.rotation.x = Math.PI;
-    bola(mat('#ffd0e0'), 0, 1.23, m * .62, .15, .13, .15, teto); bola(mat('#fff1c2'), 0, 1.37, m * .62, .11, .1, .11, teto); bola(mat('#c8102e'), 0, 1.48, m * .62, .04, .04, .04, teto);
+  if (tipo === 4) { // táxi: capô e mala, faixa aos quadrados e letreiro grande
+    malha(almofada(W - .1, .08, L * .23, .1, .025), pintura, 0, .45, -m + L * .14, corpo, false);
+    malha(almofada(W - .1, .08, L * .2, .1, .025), pintura, 0, .45, m - L * .11, corpo, false);
+    lados((x, xx) => { for (let i = 0; i < 14; i++) for (let k = 0; k < 2; k++) caixa(.022, .05, L * .058, (i + k) % 2 ? PRETO : CREME, xx, .385 - k * .05, -L * .4 + i * L * .058, corpo, false); });
+    caixa(.46, .15, .17, mat('#ffd23f', { emissive: cor('#ffb000'), emissiveIntensity: .35 }), 0, .9, m * .34, teto, false);
+    caixa(.34, .07, .185, PRETO, 0, .9, m * .34, teto, false); caixa(.4, .03, .2, PRETO, 0, .82, m * .34, teto, false);
   }
-  if (tipo === 6) { // pranchas de surf
-    for (const [x, h] of [[-.14, '#ffd23f'], [.14, '#22d3ee']]) { bola(mat(h), x, .95, m * .2, .12, .035, L * .42, teto); bola(CREME, x, .985, m * .2, .022, .006, L * .34, teto); }
-    bola(PRETO, 0, .92, m * .5, .3, .018, .03, teto);
+  if (tipo === 5) { // gelados: balcão com toldo às riscas e um gelado enorme
+    lados((x, xx) => { caixa(.03, .2, L * .34, VIDRO, x * (W / 2 - .01), .66, L * .12, teto, false); caixa(.09, .03, L * .4, CREME, x * (W / 2 + .03), .46, L * .12, corpo, false); });
+    toldo(['#ff6fa5', '#ffffff'], -L * .1, L * .34, .8);
+    const cone = malha(new THREE.ConeGeometry(.19, .4, 14), mat('#d9a05b'), 0, 1.08, m * .74, teto, false); cone.rotation.x = Math.PI;
+    bola(mat('#ff9ec4'), 0, 1.3, m * .74, .19, .15, .19, teto); bola(mat('#fff1c2'), 0, 1.46, m * .74, .13, .11, .13, teto); bola(mat('#c8102e'), 0, 1.59, m * .74, .055, .055, .055, teto);
   }
-  if (tipo === 7) { // fatia de pizza
-    const fatia = new THREE.Group(); fatia.position.set(0, 1.12, m * .45); fatia.rotation.z = Math.PI; teto.add(fatia);
-    malha(new THREE.ConeGeometry(.27, .5, 3), mat('#ffcf4d'), 0, 0, 0, fatia, false).scale.z = .45;
-    malha(almofada(.5, .09, .16, .06, .02), mat('#c8772f'), 0, -.33, 0, fatia, false);
-    for (const [x, y] of [[-.07, -.12], [.08, -.15], [0, .04]]) bola(mat('#d62828'), x, y, .08, .05, .05, .025, fatia);
+  if (tipo === 6) { // surf: lados de madeira, caixa aberta atrás e pranchas em pé
+    const madeira = mat('#c98a4b', { roughness: .55 }), ripa = mat('#7a4a22');
+    lados((x, xx) => { caixa(.024, .17, L * .62, madeira, xx, .32, .02, corpo, false); for (const y of [.235, .32, .405]) caixa(.03, .018, L * .62, ripa, xx, y, .02, corpo, false); for (let z = -L * .29; z <= L * .33; z += L * .155) caixa(.032, .17, .02, ripa, xx, .32, z, corpo, false); });
+    for (const [x, h] of [[-.2, '#ffd23f'], [.04, '#22d3ee'], [.26, '#ff4f8b']]) { const pr = new THREE.Group(); pr.position.set(x, .72, m - .12); pr.rotation.x = -.22; corpo.add(pr); bola(mat(h), 0, 0, 0, .1, .46, .035, pr); bola(CREME, 0, 0, .03, .022, .38, .012, pr); }
   }
-  if (tipo === 8) { // balões de festa
-    for (const [x, y, z, h] of [[-.2, 1.35, .5, '#ff4f8b'], [.02, 1.55, .66, '#ffd23f'], [.22, 1.32, .55, '#35c3f0'], [.04, 1.22, .4, '#7ddc5a']]) {
-      bola(mat(h, { roughness: .15 }), x, y, m * z, .13, .16, .13, teto);
-      const fio = caixa(.008, y - .9, .008, CREME, x * .5, (y + .76) / 2, m * z, teto, false); fio.rotation.z = -x * .9;
-    }
+  if (tipo === 7) { // pizzaria: toldo italiano, pizza gigante e caixas atrás
+    toldo(['#1f9d55', '#ffffff', '#d62828'], -L * .2, L * .36, .78);
+    const pz = new THREE.Group(); pz.position.set(0, 1.14, m * .78); pz.rotation.x = -.35; pz.scale.setScalar(.82); teto.add(pz);
+    const disco = (r, h, c, z) => { const d = malha(new THREE.CylinderGeometry(r, r, h, 24), mat(c), 0, 0, z, pz, false); d.rotation.x = Math.PI / 2; };
+    disco(.36, .07, '#d9943c', 0); disco(.3, .085, '#ffd35a', 0);
+    for (const [x, y] of [[-.13, .1], [.12, .12], [0, -.06], [-.15, -.12], [.15, -.11], [0, .2]]) bola(mat('#c8102e'), x, y, .05, .055, .055, .02, pz);
+    caixa(.05, .18, .05, PRETO, 0, .93, m * .78, teto, false);
+    for (let k = 0; k < 3; k++) { caixa(.44, .065, .11, CREME, 0, .47 + k * .072, m - .01, corpo, false); caixa(.18, .014, .115, mat('#d62828'), 0, .47 + k * .072, m - .008, corpo, false); }
   }
-  if (tipo === 9) { // escolar: riscas, sinal e luzes no tejadilho
-    for (const x of [-1, 1]) for (const y of [.33, .4]) caixa(.012, .028, L * .66, PRETO, x * (W / 2 + .006), y, 0, corpo, false);
-    caixa(.46, .15, .07, PRETO, 0, .97, -m * .3, teto, false); caixa(.36, .08, .075, mat('#ffd23f'), 0, .97, -m * .3, teto, false);
-    for (const x of [-.29, .29]) bola(x < 0 ? LUZ_V : LUZ_A, x, .93, -m * .3, .055, .055, .055, teto);
+  if (tipo === 8) { // festa: descapotável, bola de espelhos, colunas, luzes e balões
+    const arcoF = mat('#20232b'), cores = ['#ff4f8b', '#ffd23f', '#35c3f0', '#7ddc5a', '#b277ff'];
+    for (const z of [-m + .2, m - .14]) { lados((x) => caixa(.035, .48, .035, arcoF, x * (W / 2 - .05), .7, z, teto, false)); caixa(W - .06, .035, .035, arcoF, 0, .94, z, teto, false); for (let i = 0; i < 6; i++) bola(mat(cores[i % 5], { emissive: cor(cores[i % 5]), emissiveIntensity: .7 }), -.3 + i * .12, .9, z, .038, .045, .038, teto); }
+    malha(almofada(.56, .04, L * .36, .12, .012), pintura, 0, .86, 0, teto, false); lados((x) => caixa(.03, .035, L - .3, arcoF, x * (W / 2 - .05), .9, 0, teto, false)); bola(mat('#e8eef7', { metalness: 1, roughness: .12 }), 0, 1.16, m * .58, .17, .17, .17, teto); caixa(.02, .14, .02, arcoF, 0, .99, m * .58, teto, false);
+    lados((x) => { caixa(.2, .3, .16, arcoF, x * .22, .6, m - .04, corpo, false); bola(JANTE, x * .22, .56, m + .045, .07, .07, .02, corpo); bola(JANTE, x * .22, .69, m + .045, .035, .035, .02, corpo); });
+    for (const [x, y, z, h] of [[-.34, 1.38, -.55, 0], [-.22, 1.56, -.5, 1], [.3, 1.42, -.55, 2], [.36, 1.3, .9, 4]]) { bola(mat(cores[h], { roughness: .15 }), x, y, m * z, .14, .17, .14, teto); caixa(.008, y - .95, .008, CREME, x, (y + .9) / 2, m * z, teto, false); }
+    lados((x, xx) => { for (let i = 0; i < 9; i++) bola(mat(cores[i % 5]), xx, .28 + (i % 3) * .055, -L * .38 + i * L * .095, .008, .04, .04, corpo); });
+  }
+  if (tipo === 9) { // escolar: focinho, grelha, riscas, sinal de parar e luzes
+    caixa(W - .14, .17, L * .22, pintura, 0, .5, -m + L * .13, corpo, false); caixa(.4, .12, .03, PRETO, 0, .48, -m + L * .018, corpo, false);
+    for (let i = 0; i < 4; i++) caixa(.36, .012, .035, JANTE, 0, .44 + i * .028, -m + L * .016, corpo, false);
+    lados((x, xx) => { for (const y of [.28, .39]) caixa(.022, .035, L * .9, PRETO, xx, y, .02, corpo, false); });
+    const stop = malha(new THREE.CylinderGeometry(.12, .12, .025, 8), mat('#d62828'), -W / 2 - .03, .44, -L * .1, corpo, false); stop.rotation.z = Math.PI / 2; caixa(.03, .035, .15, CREME, -W / 2 - .035, .44, -L * .1, corpo, false);
+    caixa(.56, .07, .07, PRETO, 0, .955, zIni + .1, teto, false); caixa(.4, .04, .076, CREME, 0, .955, zIni + .1, teto, false);
+    lados((x) => bola(x < 0 ? LUZ_V : LUZ_A, x * .33, .97, zIni + .08, .06, .06, .06, teto));
   }
   const luz = (x, y, z, pai, w = .25) => { luzes.push(malha(almofada(w, .1, .16, .045, .02), x < 0 ? LUZ_V : LUZ_A, x, y, z, pai, false)); };
   if (classe === 'policia' || classe === 'ambulancia' || classe === 'bombeiros') {
@@ -846,8 +879,11 @@ function veiculo3d(hex, len, tipo = 0, classe = 'carrinha') {
   if (classe === 'ambulancia') { const zc = -m + L * .17; caixa(.4, .02, .36, BRANCO_V, 0, .9, zc + .1, teto, false); caixa(.34, .03, .11, CRUZ, 0, .912, zc + .1, teto, false); caixa(.11, .03, .34, CRUZ, 0, .912, zc + .1, teto, false); }
   if (classe === 'bombeiros') { for (const x of [-.29, .29]) caixa(.05, .05, L * .74, JANTE, x, .94, .02, teto, false); for (let z = -m * .6; z < m * .7; z += .17) caixa(.58, .025, .04, JANTE, 0, .93, z, teto, false); }
   const seta = new THREE.Mesh(new THREE.PlaneGeometry(.4, len === 3 ? .66 : ligeiro ? .42 : classe === 'ambulancia' ? .44 : .54), MAT_SETA); seta.rotation.x = -Math.PI / 2; seta.position.y = ligeiro ? .775 : .912;
+  if (classe === 'carrinha') seta.position.y = [.912, .962, .935, .912, .835, .962, .912, .912, .912, .932][tipo];
   if (classe === 'bombeiros') seta.position.y = .975; if (ligeiro) seta.position.z = -m * .02; if (classe === 'ambulancia') seta.position.z = m * .12; seta.renderOrder = 2; teto.add(seta);
   const parabrisas = malha(almofada(W - .2, .2, .05, .02, .02), VIDRO, 0, .52, -m + .13, corpo, false); parabrisas.rotation.x = ligeiro ? .55 : .3; if (ligeiro) parabrisas.position.z = -m + L * .33;
+  // nos que têm capô o vidro encosta ao tejadilho; no descapotável é baixinho
+  if (tipo === 4 || tipo === 9) parabrisas.position.z = zIni + .02; if (tipo === 8) { parabrisas.scale.y = .5; parabrisas.position.y = .47; }
   for (const s of [-1, 1]) {
     bola(JANTE, s * .21, .33, -m + .03, .08, .062, .042, corpo); bola(FAROL, s * .21, .33, -m + .015, .064, .048, .042, corpo);
     bola(STOPS, s * .23, .36, m - .02, .065, .048, .035, corpo);
@@ -862,17 +898,18 @@ function veiculo3d(hex, len, tipo = 0, classe = 'carrinha') {
       caixa(.008, .2, .009, PRETO, s * (W / 2), .33, zz, corpo, false);                     // juntas das portas
       if (i) caixa(.014, .018, .07, JANTE, s * (W / 2 + .004), .345, zz - .07, corpo, false); // puxadores
     }
-    if (!ligeiro) { const calha = malha(new THREE.CylinderGeometry(.012, .012, L - .55, 8), JANTE, s * .25, .9, .02, teto, false); calha.rotation.x = Math.PI / 2; }
+    if (!ligeiro && [0, 3].includes(tipo)) { const calha = malha(new THREE.CylinderGeometry(.012, .012, L - .55, 8), JANTE, s * .25, .9, .02, teto, false); calha.rotation.x = Math.PI / 2; }
   }
   for (let i = 0; i < 3; i++) caixa(.17, .008, .012, JANTE, 0, .285 + i * .022, -m - .013, corpo, false); // grelha
   bola(PRETO, 0, .3, -m + .015, .1, .042, .03, corpo);
   bola(PRETO, 0, .2, -m + .03, .32, .048, .05, corpo); bola(PRETO, 0, .2, m - .03, .32, .048, .05, corpo);
   caixa(.045, .045, .12, JANTE, .2, .15, m, corpo, false);
   for (const e of eixos) for (const s of [-1, 1]) roda(modelo, rodas, s * (W / 2 - .062), -m + e * L, s);
+  if (tipo === 3) { rodas.forEach((r) => { r.scale.setScalar(1.3); r.position.y *= 1.3; }); corpo.position.y = .07; }
   const sombra = new THREE.Mesh(new THREE.PlaneGeometry(1.15, L + .34), MAT_SOMBRA); sombra.rotation.x = -Math.PI / 2; sombra.position.y = .018; modelo.add(sombra);
   const dentro = new THREE.Group(); corpo.children.filter((o) => o.material === BANCO || o.material === PISO).forEach((o) => dentro.add(o)); corpo.add(dentro); dentro.visible = false;
   compactar(corpo, false, [teto, dentro, ...luzes], MAT_CARRO); compactar(dentro, false, [], MAT_CARRO); compactar(teto, false, [seta, ...luzes], MAT_CARRO); rodas.forEach((r) => compactar(r, false, [], MAT_CARRO));
-  return { g, modelo, vibra, corpo, rodas, teto, dentro, bancos, traseira: m + .1, eixoTras: -m + eixos[1] * L };
+  return { g, eletrico: tipo === 2, modelo, vibra, corpo, rodas, teto, dentro, bancos, traseira: m + .1, eixoTras: -m + eixos[1] * L };
 }
 
 // ---------- bonecos: uma só peça lisa, da cor da carrinha que apanham ----------
@@ -954,6 +991,7 @@ function fumo(x, y, z, vx = 0, vz = 0, tam = .28, claro = true) {
   fumos.push({ s, t: 0, vida: .9 + Math.random() * .5, tam, vx: vx + (Math.random() - .5) * .25, vy: .35 + Math.random() * .3, vz: vz + (Math.random() - .5) * .25, giro: (Math.random() - .5) * 1.5 });
 }
 const escape = (v, forte = 1, claro) => {
+  if (v.obj.eletrico) return;
   const o = v.obj, a = o.g.rotation.y, s = o.g.scale.x, tz = [Math.sin(a), Math.cos(a)], lado = [Math.cos(a), -Math.sin(a)];
   fumo(o.g.position.x + (tz[0] * o.traseira + lado[0] * .2) * s, .2, o.g.position.z + (tz[1] * o.traseira + lado[1] * .2) * s, tz[0] * .5 * forte, tz[1] * .5 * forte, .24 * forte, claro);
 };
@@ -981,6 +1019,7 @@ function marcaPneu(p, angulo) {
   o.rotation.set(-Math.PI / 2, 0, angulo); o.position.set(p.x, .024, p.z); cena.add(o); marcas.push({ o, t: 0 });
 }
 function fumoPneus(o, forca, marcar) {
+  if (o.eletrico) return;
   o.g.updateMatrixWorld(true);
   for (const s of [-.33, .33]) {
     const p = o.modelo.localToWorld(new THREE.Vector3(s, 0, o.eixoTras));
@@ -1068,7 +1107,7 @@ async function sair(v, i) {
   s.lugares[i] = v; v.estado = 'a-caminho'; v.dentro = 0; v.chegou = ++s.chegadas;
   if (v.misterio) revelar(v);
   limparMarcas(v); soltarPar(v); depoisDeSair(v);
-  motor(); chiar();
+  if (v.obj.eletrico) tom(260, .7, 0, 'sine', .07, 1200); else { motor(); chiar(); }
   for (let n = 0; n < 4; n++) { escape(v, 1.7); fumoPneus(v.obj, 1.2, true); }
   await abanar(v);
   await conduzir(v, percurso(v, i), { escala: escalaLugar(v) });
@@ -1754,7 +1793,8 @@ function enquadrar() {
   render.setSize(W, H, false); camara.aspect = W / H; camara.updateProjectionMatrix();
   const alvo = new THREE.Vector3(0, 0, -3.5), dir = new THREE.Vector3(0, Math.sin(1), Math.cos(1));
   const pontos = [[-3.95, 0, 5.3], [3.95, 0, 5.3], [-2.4, 2.2, -11.4], [2.4, 2.2, -11.4]].map((p) => new THREE.Vector3(...p));
-  const topo = 1 - 2 * 70 / H, fundo = -1 + 2 * 62 / H;
+  const cima = parseFloat(getComputedStyle($('header.topo')).paddingTop) - 10 || 0;
+  const topo = 1 - 2 * (70 + cima) / H, fundo = -1 + 2 * 62 / H;
   let perto = 8, longe = 120;
   const colocar = (d) => { camara.position.copy(alvo).addScaledVector(dir, d); camara.lookAt(alvo); camara.updateMatrixWorld(); return pontos.map((p) => p.clone().project(camara)); };
   camara.clearViewOffset();

@@ -191,7 +191,7 @@ body.duelo #menu,body.duelo #defs,body.duelo #vel,body.duelo #barra{visibility:h
 #amigos li button.x{width:34px;margin:0;padding:6px 0;background:none;box-shadow:none;font-size:16px}
 #amigos input.cod,#amigos span.cod{display:block;width:100%;border:0;background:#fff;border-radius:18px;padding:8px 0;margin:8px 0;font-family:inherit;font-weight:900;font-size:46px;letter-spacing:10px;text-align:center;text-transform:uppercase;color:var(--noite)}
 #amigos .t{display:block;font-size:54px;font-weight:900;margin:2px 0}
-#relogio{position:fixed;z-index:11;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));max-width:80vw;overflow:hidden;white-space:nowrap;background:var(--noite);color:#fff;border-radius:16px;padding:6px 16px;font-weight:900;font-size:17px}
+#relogio{position:fixed;z-index:11;left:50%;transform:translateX(-50%);top:calc(62px + var(--cima));max-width:80vw;overflow:hidden;white-space:nowrap;background:var(--noite);color:#fff;border-radius:16px;padding:6px 16px;font-weight:900;font-size:17px}
 #relogio:empty{display:none}
 #relogio.conta{top:38%;font-size:72px;padding:6px 34px;border-radius:30px}
 #barras{position:fixed;z-index:11;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:none;background:#14102ad9;border-radius:16px;padding:7px 10px;color:#fff;font-weight:800;font-size:12px;pointer-events:none}
@@ -201,7 +201,14 @@ body.duelo #menu,body.duelo #defs,body.duelo #vel,body.duelo #barra{visibility:h
 #barras i{flex:1;height:9px;border-radius:6px;background:#fff3;overflow:hidden}
 #barras i b{display:block;height:100%;transition:width 1s}
 #barras u{text-decoration:none;width:34px;text-align:right}
+/* a câmara do telemóvel não tapa o topo */
+:root{--cima:max(env(safe-area-inset-top,0px),var(--camara,0px))}
+header.topo{padding-top:calc(10px + var(--cima))}
+#mapa.viagem header{padding-top:calc(10px + var(--cima))}
+#mapa:not(.viagem).on{padding-top:calc(10px + var(--cima))}
+#amigos{padding-top:calc(18px + var(--cima))}
 </style>
+<script src="../camara.js"></script>
 </head>
 <body>
 <div id="jogo">
