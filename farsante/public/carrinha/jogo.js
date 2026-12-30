@@ -1029,11 +1029,10 @@ function largar(o) {
 const texFumo = textura(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 2, 32, 32, 30); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(.55, 'rgba(225,228,232,.55)'); r.addColorStop(1, 'rgba(210,214,220,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
 const fumos = [];
 function fumo(x, y, z, vx = 0, vz = 0, tam = .28, claro = true) {
-  if (fumos.length > 40) return;
-  tam *= .6;
+  if (fumos.length > 90) return;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texFumo, transparent: true, depthWrite: false, color: cor(claro ? '#ffffff' : '#7d828c'), rotation: Math.random() * 6 }));
   s.position.set(x + (Math.random() - .5) * .1, y, z + (Math.random() - .5) * .1); s.scale.setScalar(tam); cena.add(s);
-  fumos.push({ s, t: 0, vida: .4 + Math.random() * .25, tam, vx: vx + (Math.random() - .5) * .25, vy: .35 + Math.random() * .3, vz: vz + (Math.random() - .5) * .25, giro: (Math.random() - .5) * 1.5 });
+  fumos.push({ s, t: 0, vida: .9 + Math.random() * .5, tam, vx: vx + (Math.random() - .5) * .25, vy: .35 + Math.random() * .3, vz: vz + (Math.random() - .5) * .25, giro: (Math.random() - .5) * 1.5 });
 }
 const escape = (v, forte = 1, claro) => {
   if (v.obj.eletrico) return;
@@ -1057,10 +1056,10 @@ function trajeto(pts, raio = .55) {
   c.add(new THREE.LineCurve3(de, p[p.length - 1]));
   return c;
 }
-const marcas = [], geoMarca = new THREE.PlaneGeometry(.075, .2);
+const marcas = [], geoMarca = new THREE.PlaneGeometry(.11, .2);
 function marcaPneu(p, angulo) {
   if (marcas.length > 160) return;
-  const o = new THREE.Mesh(geoMarca, new THREE.MeshBasicMaterial({ color: 0x111318, transparent: true, opacity: .22, depthWrite: false }));
+  const o = new THREE.Mesh(geoMarca, new THREE.MeshBasicMaterial({ color: 0x111318, transparent: true, opacity: .5, depthWrite: false }));
   o.rotation.set(-Math.PI / 2, 0, angulo); o.position.set(p.x, .024, p.z); cena.add(o); marcas.push({ o, t: 0 });
 }
 function fumoPneus(o, forca, marcar) {
@@ -2001,14 +2000,14 @@ function ciclo(agora) {
     p.rotation.y = al.olhar;
   });
   for (let i = marcas.length - 1; i >= 0; i--) {
-    const m = marcas[i]; m.t += dt; m.o.material.opacity = .22 * Math.max(0, 1 - m.t / 1.2);
-    if (m.t > 1.2) { cena.remove(m.o); m.o.material.dispose(); marcas.splice(i, 1); }
+    const m = marcas[i]; m.t += dt; m.o.material.opacity = .5 * Math.max(0, 1 - m.t / 2.2);
+    if (m.t > 2.2) { cena.remove(m.o); m.o.material.dispose(); marcas.splice(i, 1); }
   }
   for (let i = fumos.length - 1; i >= 0; i--) {
     const f = fumos[i]; f.t += dt; const k = f.t / f.vida;
     if (k >= 1) { cena.remove(f.s); f.s.material.dispose(); fumos.splice(i, 1); continue; }
     f.s.position.x += f.vx * dt; f.s.position.y += f.vy * dt; f.s.position.z += f.vz * dt;
-    f.s.scale.setScalar(f.tam * (1 + k * 1.9)); f.s.material.opacity = .5 * (1 - k) ** 1.3; f.s.material.rotation += f.giro * dt;
+    f.s.scale.setScalar(f.tam * (1.2 + k * 3.2)); f.s.material.opacity = .95 * (1 - k) ** 1.1; f.s.material.rotation += f.giro * dt;
   }
   reagir(real);
   if (fundoVelho) pintarFundo();
