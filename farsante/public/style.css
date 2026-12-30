@@ -689,6 +689,9 @@ button.jogo.com-foto:active { box-shadow: none; }
 
 /* salas à distância */
 .jogos-sala .chip { font-size: 15px; }
+/* o botão da conversa não tapa os jogos nem o STOP! */
+body.com-conversa .jogos-sala { padding: 0 52px; }
+body.com-conversa footer .st-stop { align-self: flex-start; width: calc(100% - 68px); }
 .chip .pts { font-size: 13px; color: var(--ouro); }
 .chip .tirar { margin-left: 2px; width: 24px; height: 24px; border-radius: 50%; background: #0004; font-size: 12px; }
 .linha.resposta .btn { min-height: 84px; font-size: 22px; }

@@ -50,7 +50,7 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
     const c = conta(), i = ITEM[id], usa = c.eq[i.tipo] === id, troc = c.troc[id] ?? 0, [min, max] = PRECOS[i.r];
     if (!c.inv.includes(id)) return folha(`<div class="item grande r-${i.r}"><em>${RARIDADES[i.r]}</em><div class="pv">${previa(i)}</div></div><h2>${i.nome}</h2><p>${TIPOS[i.tipo]} · ainda não tens</p><p class="nota">${origem(i)}</p>`);
     folha(`<div class="item grande r-${i.r}"><em>${RARIDADES[i.r]}</em><div class="pv">${previa(i)}</div></div><h2>${i.nome}</h2>
-      <p>${TIPOS[i.tipo]} · ${copias(c, id) > 1 ? `tens ${copias(c, id)}` : 'tens 1'}${c.fixo.includes(id) && troc ? ` · ${troc} para vender ou trocar` : ''}</p>
+      <p><span>${TIPOS[i.tipo]}</span> · <span>${copias(c, id) > 1 ? `tens ${copias(c, id)}` : 'tens 1'}</span>${c.fixo.includes(id) && troc ? ` · <span>${troc} para vender ou trocar</span>` : ''}</p>
       ${botao('equipar', usa ? 'Tirar' : 'Usar', 'ouro', `data-tipo="${i.tipo}" ${usa ? '' : `data-id="${id}"`}`)}
       ${botao('favorito', c.favoritos.includes(id) ? '★ Tirar da montra' : '☆ Pôr na montra', 'fantasma', `data-id="${id}"`)}
       ${troc ? `<div class="pilula nome"><input id="preco" type="number" inputmode="numeric" min="${min}" max="${max}" placeholder="Preço (${min} a ${max})" aria-label="Preço"><button class="ligacao" data-a="anunciar" data-id="${id}">Pôr à venda</button></div>

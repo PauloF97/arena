@@ -338,3 +338,10 @@ A corrida já começou.|The race has already started.|La carrera ya ha empezado.
 A sala está cheia.|The room is full.|La sala está llena.
 Só quem criou a sala pode começar.|Only the room's host can start.|Solo quien creó la sala puede empezar.
 Espera que entre um amigo.|Wait for a friend to join.|Espera a que entre un amigo.
+💀 Nível {0}|💀 Level {0}|💀 Nivel {0}
+tens {0}|you have {0}|tienes {0}
+tens 1|you have 1|tienes 1
+{0} para vender ou trocar|{0} to sell or trade|{0} para vender o intercambiar
+bronze|bronze|bronce
+prata|silver|plata
+ouro|gold|oro

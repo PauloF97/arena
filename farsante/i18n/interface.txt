@@ -87,7 +87,7 @@
 99|anywhere!|¡cualquier sitio!
 100|Game night, road trip or a quiet dinner: Impostor breaks the ice and gets everyone laughing.|Noche de juegos, viaje en coche o una cena sin conversación: El Impostor rompe el hielo y hace reír a todos.
 101|Let's go!|¡Vamos!
-102|Who's the|Quién es el
+102|Who's|Quién está
 103|There's an impostor among you. The others know the word. Can you catch them before it's too late?|Hay un impostor entre vosotros. Los demás saben la palabra. ¿Podéis pillarlo antes de que sea tarde?
 104|Got it|Entendido
 105|Be sneaky|Habla con astucia
@@ -1016,7 +1016,7 @@
 1168|The stops filled up and nobody in front has a seat.|Las paradas se llenaron y nadie de delante tiene sitio.
 1169|Modern|Moderna
 1170|Classic camper|Furgo hippie
-1171|Tram|Tranvía
+1171|Electric|Eléctrica
 1172|Taxi|Taxi
 1173|Ice cream|Helados
 1175|{2} seconds · {3}{4}|{2} segundos · {3}{4}
