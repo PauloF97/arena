@@ -1,3 +1,4 @@
+import './abertura.js';
 import { tocar } from './sons.js';
 import { dizerEcra } from './erros.js';
 import { criarLigacao, salaGuardada } from './ligacao.js';
