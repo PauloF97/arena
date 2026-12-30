@@ -11,7 +11,7 @@ self.addEventListener('install', (e) => e.waitUntil(caches.open(CACHE).then((c) 
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
   const u = new URL(e.request.url);
-  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || u.pathname.endsWith('/testar3d.html') || /^\/(jogos\/|carrinha\/|robots\.txt|sitemap\.xml|google)/.test(u.pathname)) return;
+  if (e.request.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/api/') || /^\/(jogos\/|carrinha\/|robots\.txt|sitemap\.xml|google)/.test(u.pathname)) return;
   const pedido = e.request.mode === 'navigate' ? './' : e.request;
   e.respondWith(caches.open(CACHE).then((c) => c.match(pedido, { ignoreSearch: true }).then((guardado) => guardado ?? fetch(e.request))));
 });

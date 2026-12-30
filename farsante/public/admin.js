@@ -306,7 +306,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         const grupo = (titulo, nota, cartas) => `<details class="grupo-img" data-g="${titulo}" ${abertos.has(titulo) ? 'open' : ''}><summary>${titulo}</summary><p class="nota">${nota}</p><div class="itens-admin">${cartas}</div></details>`;
         // os prémios das coleções vão no fim, para não mudar os números dos outros
         const de = (tipo) => ITENS.filter((i) => i.tipo === tipo && !i.premio);
-        return `<a class="btn fantasma" href="testar3d.html">🧊 Testar um modelo 3D (GLB)</a>` + grupo('Bonecos', 'Corpo inteiro, com fundo transparente.', Object.keys(BONECOS_ORIGEM).map((k) => {
+        return `` + grupo('Bonecos', 'Corpo inteiro, com fundo transparente.', Object.keys(BONECOS_ORIGEM).map((k) => {
           const id = k.slice(7);
           return carta(k, ITEM[id]?.nome ?? `Boneco ${id}`, img(r.capas?.[k] ?? BONECOS_ORIGEM[k], 'am-boneco'));
         }).join(''))

@@ -240,7 +240,7 @@ export async function gerar(saida, chave, hoje = new Date().toISOString().slice(
     const f = join(saida, g.pt, 'index.html');
     writeFileSync(f, readFileSync(f, 'utf8').replace('</head>', `${alternativas(g)}\n</head>`).replace('</main>', `${outrasLinguas(g, 'pt')}\n</main>`));
   }
-  writeFileSync(join(saida, 'robots.txt'), `User-agent: *\nAllow: /\nDisallow: /testar3d.html\n\nSitemap: ${SITE}/sitemap.xml\n`);
+  writeFileSync(join(saida, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${SITE}/sitemap.xml\n`);
   const enderecos = ['/', ...[...grupos.values()].flatMap((g) => [g.pt, g.en, g.es])];
   writeFileSync(join(saida, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${enderecos.map((u) => `<url><loc>${SITE}${u}</loc><lastmod>${hoje}</lastmod></url>`).join('\n')}\n</urlset>\n`);
 }
