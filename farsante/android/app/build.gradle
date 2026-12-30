@@ -5,7 +5,7 @@ plugins { id 'com.android.application' }
 android {
     namespace 'com.jogatana.app'
     compileSdk 36
-    defaultConfig { applicationId 'com.jogatana.app'; minSdk 21; targetSdk 36; versionCode 2; versionName '1.1' }
+    defaultConfig { applicationId 'com.jogatana.app'; minSdk 24; targetSdk 36; versionCode 3; versionName '1.1' }
     signingConfigs {
         release {
             if (System.getenv('CHAVE')) {
