@@ -1019,7 +1019,6 @@ function marcaPneu(p, angulo) {
   o.rotation.set(-Math.PI / 2, 0, angulo); o.position.set(p.x, .024, p.z); cena.add(o); marcas.push({ o, t: 0 });
 }
 function fumoPneus(o, forca, marcar) {
-  if (o.eletrico) return;
   o.g.updateMatrixWorld(true);
   for (const s of [-.33, .33]) {
     const p = o.modelo.localToWorld(new THREE.Vector3(s, 0, o.eixoTras));
