@@ -207,6 +207,8 @@ header.topo{padding-top:calc(10px + var(--cima))}
 #mapa.viagem header{padding-top:calc(10px + var(--cima))}
 #mapa:not(.viagem).on{padding-top:calc(10px + var(--cima))}
 #amigos{padding-top:calc(18px + var(--cima))}
+/* computador: o parque e o cenário enchem o ecrã todo; os botões e as páginas ficam ao centro */
+@media (min-width:760px) and (min-aspect-ratio:1/1){#jogo{max-width:none}header.topo,#barra{left:50%;right:auto;width:520px;transform:translateX(-50%)}#mapa{left:50%;right:auto;width:520px;transform:translateX(-50%);box-shadow:0 0 60px #0008}}
 </style>
 <script src="../camara.js"></script>
 </head>

@@ -489,7 +489,7 @@ function cenario(tema) {
   const asfalto = mat('#ffffff', { map: textura(512, 512, granulado('#565d70', '#7d859a', 14000), [2, 2]), bumpMap: relevo(512, 512, granulado('#777', '#ddd', 9000), [2, 2]), bumpScale: .015, roughness: .9 });
   const bloco = (w, d, x, z, m, y = -.1, h = .1, r = .45) => malha(almofada(w, h, d, r, .02), m, x, y, z, cena, false);
   const borda = mat('#f6f1e6', { roughness: .55 }), branco = mat('#f7f7f7', { roughness: .6 }), amarelo = mat('#ffd23f');
-  bloco(30, 1.24, 0, Z_SAIDA, asfalto, -.098, .1, .05);                 // rua de saída, de ponta a ponta
+  bloco(LARGO.matches ? 70 : 30, 1.24, 0, Z_SAIDA, asfalto, -.098, .1, .05);                 // rua de saída, de ponta a ponta
   bloco(9.0, 10.15, 0, .05, asfalto);                                   // rua em anel
   bloco(6.2, 7.2, 0, 0, relvaParque(tema), -.085, .1, .35);              // terreno do parque
   bloco(8.3, 2.5, 0, -6.22, mat('#aeb9d2'), -.09, .1, .3);              // paragens
@@ -498,7 +498,7 @@ function cenario(tema) {
   const traco = (x, z, w, d, m = branco) => caixa(w, .012, d, m, x, .012, z, cena, false);
   const pintado = new THREE.Mesh(new THREE.PlaneGeometry(2.3, .78), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: textura(384, 128, (g) => { g.fillStyle = '#ffffff'; g.font = '900 92px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('SAÍDA ➜', 192, 68, 372); }) }));
   pintado.rotation.x = -Math.PI / 2; pintado.position.set(2.35, .022, Z_SAIDA); cena.add(pintado);
-  caixa(28, .09, .1, borda, 0, .02, Z_SAIDA - .66);
+  caixa(LARGO.matches ? 68 : 28, .09, .1, borda, 0, .02, Z_SAIDA - .66);
   for (let z = -8.3; z <= -7.4; z += .22) traco(-3.55, z, .5, .11);       // passadeira ao fundo, fora do caminho
   const setaSaida = new THREE.MeshBasicMaterial({ map: textura(128, 64, (g) => { g.fillStyle = '#ffd23f'; g.beginPath(); [[8, 22], [72, 22], [72, 6], [122, 32], [72, 58], [72, 42], [8, 42]].forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); g.fill(); }), transparent: true, depthWrite: false });
   for (const x of [-2.4, -1.18, .04]) { const o = new THREE.Mesh(new THREE.PlaneGeometry(.66, .34), setaSaida); o.rotation.x = -Math.PI / 2; o.position.set(x, .02, Z_SAIDA); cena.add(o); }
@@ -623,6 +623,12 @@ function cenario(tema) {
   canteiro(-2.9, 5.85, 1.05, .55); canteiro(2.95, 5.9, 1.1, .55); canteiro(-5, -3, .55, 1); canteiro(5, 2.4, .55, 1.1);
   if (tema.extra === 'lua') foguetao(0, 6.45, 1.15); else if (tema.extra === 'doces') chupa(0, 6.45, .9, 1); else fonte(0, 6.45);
   manjerico(-1.45, 6.35); manjerico(1.45, 6.35); manjerico(-4.55, 5.75); manjerico(4.55, 5.7); manjerico(-4.5, -9.9); manjerico(4.5, -9.8);
+  // aos lados (só no computador): arvoredo, moitas e canteiros espalhados, sem tapar a rua
+  if (LARGO.matches) for (let z = -15, f = 0; z <= 9; z += 2.6, f++) for (let x = 7.4, c = 0; x <= 23; x += 3.1, c++) for (const lado of [-1, 1]) {
+    const px = lado * (x + acaso() * 1.6 - .8), pz = z + acaso() * 1.4 - .7, qual = acaso();
+    if (Math.abs(pz - Z_SAIDA) < 2) continue;
+    if (qual < .5) arvore(px, pz, .8 + acaso() * .4, c + f); else if (qual < .7) moita(px, pz, .9 + acaso() * .4); else if (qual < .76) canteiro(px, pz, .9, .55);
+  }
   // casas caiadas, de telhado de barro e portas em arco
   const perfil = new THREE.Shape(); perfil.moveTo(-1.02, 0); perfil.quadraticCurveTo(-.55, .2, 0, .72); perfil.quadraticCurveTo(.55, .2, 1.02, 0);
   const gTelhado = new THREE.ExtrudeGeometry(perfil, { depth: 1.5, bevelEnabled: true, bevelThickness: .08, bevelSize: .07, bevelSegments: 3 });
@@ -688,8 +694,8 @@ function cenario(tema) {
   });
   if (tema.tufos) plantar(); else plantarFolhas();
   if (praia) { // o mar
-    bloco(30, 3.4, 0, -16.1, new THREE.MeshStandardMaterial({ color: cor('#27b4dc'), roughness: .08, metalness: .25, envMapIntensity: 1.3 }), -.07, .08, .1);
-    for (let i = 0; i < 26; i++) malha(bolha(.16, .2, i), branco2, -6 + i * .48, -.04, -14.4 + Math.sin(i * 1.7) * .12).scale.set(1.8, .35, .8);
+    bloco(LARGO.matches ? 70 : 30, 3.4, 0, -16.1, new THREE.MeshStandardMaterial({ color: cor('#27b4dc'), roughness: .08, metalness: .25, envMapIntensity: 1.3 }), -.07, .08, .1);
+    for (let i = LARGO.matches ? -60 : 0; i < (LARGO.matches ? 86 : 26); i++) malha(bolha(.16, .2, i), branco2, -6 + i * .48, -.04, -14.4 + Math.sin(i * 1.7) * .12).scale.set(1.8, .35, .8);
   }
   // candeeiros curvos e bandeirinhas
   const ferro = mat('#2c3242', { metalness: .65, roughness: .35 }), luz = mat('#fff3bf', { emissive: cor('#ffdf80'), emissiveIntensity: .9 });
@@ -1824,10 +1830,12 @@ function cenarioDe(s) {
   if (dados.cenario >= 0 && dados.max >= NIVEL_CENARIO[dados.cenario]) return dados.cenario;
   return (s.modo.diario ? Math.floor(s.semente) : Math.floor((s.semente - 1) / 5)) % TEMAS.length;
 }
-let mundo = null, temaFeito = -1;
+// no computador o cenário enche o ecrã para os lados
+const LARGO = matchMedia('(min-width:760px) and (min-aspect-ratio:1/1)');
+let mundo = null, temaFeito = -1, largoFeito = false;
 function montarMundo(t) {
-  if (t === temaFeito) return;
-  temaFeito = t; fundoVelho = true;
+  if (t === temaFeito && largoFeito === LARGO.matches) return;
+  temaFeito = t; largoFeito = LARGO.matches; fundoVelho = true;
   if (mundo) { cenaFundo.remove(mundo); mundo.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => m?.map?.dispose()); if (o.isInstancedMesh) o.dispose(); }); }
   const havia = new Set(cena.children);
   semeada = 7; folhagem.length = 0;
