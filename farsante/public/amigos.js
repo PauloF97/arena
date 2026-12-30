@@ -164,7 +164,8 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
   const fechar = async (de) => { if (dados) dados.convites = convites().filter((c) => c.de !== de); await api('convitefechar', { de }); };
 
   async function partilharLigacao() {
-    const url = ligacaoDe(dados?.codigo ?? conta().codigo);
+    const codigo = dados?.codigo ?? conta()?.codigo;
+    const url = codigo ? ligacaoDe(codigo) : `${location.origin}/`;
     try {
       if (navigator.share) await navigator.share({ title: 'Jogatana', text: 'Anda jogar comigo na Jogatana! Jogos para jogar com amigos, no telemóvel:', url });
       else { await navigator.clipboard.writeText(url); aviso('Ligação copiada.'); }

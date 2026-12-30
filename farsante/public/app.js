@@ -1,3 +1,4 @@
+import './compativel.js';
 import './abertura.js';
 import { tocar } from './sons.js';
 import { dizerEcra } from './erros.js';

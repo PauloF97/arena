@@ -12,7 +12,9 @@ const copias = (c, id) => (c.troc[id] ?? 0) + (c.fixo.includes(id) ? 1 : 0);
 // o separador dos produtos físicos só aparece a quem os pode ver
 let comProdutos = () => false;
 export const mostrarProdutos = (fn) => (comProdutos = fn);
-export const abasLoja = (on) => `<div class="abas">${[['loja', 'Packs'], ...(comProdutos() ? [['produtos', 'Produtos']] : []), ['mercado', 'Mercado'], ['trocas', 'Trocas']].map(([v, n]) => `<button class="${on === v ? 'on' : ''}" data-a="irLoja" data-v="${v}">${n}</button>`).join('')}</div>`;
+let comPacks = () => true;
+export const mostrarPacks = (fn) => (comPacks = fn);
+export const abasLoja = (on) => `<div class="abas">${[...(comPacks() ? [['loja', 'Packs']] : []), ...(comProdutos() ? [['produtos', 'Produtos']] : []), ['mercado', 'Mercado'], ['trocas', 'Trocas']].map(([v, n]) => `<button class="${on === v ? 'on' : ''}" data-a="irLoja" data-v="${v}">${n}</button>`).join('')}</div>`;
 
 export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa }) {
   let dados = null, tipoMercado = '', troca = null;

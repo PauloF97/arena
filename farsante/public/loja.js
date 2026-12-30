@@ -2,7 +2,7 @@
 import { tocar } from './sons.js';
 import { NA_LOJA } from './lojas.js';
 import { IMG } from './images.js';
-import { criarMercado, abasLoja, mostrarProdutos } from './mercado.js';
+import { criarMercado, abasLoja, mostrarProdutos, mostrarPacks } from './mercado.js';
 import { criarFisica, verFisica } from './fisica.js';
 import { ITENS, ITEM, TIPOS, RARIDADES, CAIXAS, MISSOES, PACKS, CATS_PREMIUM, conteudoDoPack, precoPara } from './catalogo.js';
 
@@ -26,6 +26,7 @@ export function criarLoja({ E, fotoCaixa, foto, modoFisica, $, ecra, ir, aviso, 
 
   const mercado = criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa });
 
+  mostrarPacks(() => !NA_LOJA || PACKS.some((p) => { const c = conta(), q = conteudoDoPack(p.id); return !!c && p.ativo !== false && q.itens.every((x) => c.inv.includes(x)) && q.cats.every((x) => c.cats.includes(x)); }));
   const fisica = criarFisica({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa, abas: abasLoja, foto, modo: modoFisica });
   const verProdutos = () => verFisica(modoFisica(), conta());
   mostrarProdutos(verProdutos);
@@ -67,6 +68,8 @@ export function criarLoja({ E, fotoCaixa, foto, modoFisica, $, ecra, ir, aviso, 
         <b>Pago (uma vez, sem mensalidades)</b><ul>${linha('Pack Tudo', 'tudo o que há hoje (expansões futuras à parte, a metade do preço para quem o tem)')}${linha('Pack Palavras', 'mais temas nos 4 jogos')}${linha('Aspeto', 'bonecos, molduras, cortinas e títulos exclusivos')}</ul></details>`;
       if (NA_LOJA) {
         const meus = PACKS.map((p) => cartaoPack(p.id)).join('');
+        if (!meus) return ir('mercado');
+        if (!meus) return ir('mercado');
         return ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}<p class="centro nota">Troca e vende os teus itens no Mercado e nas Trocas, só com moedas.</p>${meus}${nav('loja')}`);
       }
       ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}${guia}${cartaoPack('tudo')}
