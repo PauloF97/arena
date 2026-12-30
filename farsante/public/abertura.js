@@ -58,9 +58,10 @@ async function abrir() {
   el.setAttribute('aria-hidden', 'true');
   document.head.append(estilo);
   document.body.append(el);
-  const tirar = () => { el.remove(); estilo.remove(); try { sessionStorage.setItem('jogatana.abertura', '1'); } catch { /* sem armazenamento */ } };
+  const destapar = () => document.documentElement.classList.remove('a-arrancar');
+  const tirar = () => { destapar(); el.remove(); estilo.remove(); try { sessionStorage.setItem('jogatana.abertura', '1'); } catch { /* sem armazenamento */ } };
   let aSair = false;
-  const sair = () => { if (aSair) return; aSair = true; el.classList.add('ab-sai'); setTimeout(tirar, 500); };
+  const sair = () => { if (aSair) return; aSair = true; destapar(); el.classList.add('ab-sai'); setTimeout(tirar, 500); };
   el.addEventListener('pointerdown', sair);
   setTimeout(sair, 5000);   // nunca fica presa
   try {
@@ -75,6 +76,7 @@ async function abrir() {
     const palco = el.lastChild;
     palco.insertAdjacentHTML('afterbegin', pedaços());
     palco.append(...imagens);
+    destapar();
     // o desenho foi feito para 390×844: cresce ou encolhe para o ecrã de cada telemóvel
     palco.style.transform = `scale(${Math.min(innerWidth / 390, innerHeight / 844)})`;
     for (const x of el.querySelectorAll('.ab-fundo,.ab-raios')) Object.assign(x.style, { left: '50%', top: '39%' });
@@ -87,3 +89,4 @@ const q = new URLSearchParams(location.search);
 let visto = false;
 try { visto = !!sessionStorage.getItem('jogatana.abertura'); } catch { /* sem armazenamento */ }
 if (NA_LOJA && !visto && !q.has('sala') && !q.has('abrir') && !matchMedia('(prefers-reduced-motion: reduce)').matches) abrir();
+else document.documentElement.classList.remove('a-arrancar');

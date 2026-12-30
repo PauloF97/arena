@@ -6,23 +6,6 @@ export const marcarSentido = (s) => { sentido = s; };
 // ecrãs em que o dedo manda: entram sem efeitos
 const SEM_EFEITOS = ['revelar', 'testa-jogo'];
 
-// guarda o ecrã antigo por um instante para ele sair enquanto o novo entra
-export function sair(app, proxima) {
-  document.querySelectorAll('.saida').forEach((x) => x.remove());
-  if (calmo.matches || !app.firstChild || SEM_EFEITOS.some((c) => app.classList.contains(c) || proxima.includes(c))) return;
-  const fora = document.createElement('div');
-  fora.className = `saida ${app.className.replace('entra', '')} para-${sentido}`;
-  fora.setAttribute('aria-hidden', 'true');
-  const dentro = document.createElement('div');
-  dentro.style.marginTop = `${-scrollY}px`;
-  dentro.append(...app.childNodes);
-  dentro.querySelectorAll('.barra-nav, .confetis, .abertura').forEach((x) => x.remove());
-  dentro.querySelectorAll('[id], [data-a]').forEach((x) => { x.removeAttribute('id'); x.removeAttribute('data-a'); });
-  fora.append(dentro);
-  app.after(fora);
-  setTimeout(() => fora.remove(), 230);
-}
-
 export function entrar(app) {
   if (SEM_EFEITOS.some((c) => app.classList.contains(c))) return;
   app.dataset.sentido = sentido;

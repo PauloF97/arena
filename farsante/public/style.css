@@ -455,28 +455,10 @@ body:has(.palco-testa) #fechar { z-index: 9; }
 .recado { padding: 12px 16px; border-radius: 20px; background: #fff; color: var(--tinta); text-align: center; font-weight: 600; }
 
 /* ---------- movimento ---------- */
-/* o ecrã novo desliza inteiro, sem saltos, e o antigo apaga-se por cima; usa translate para não estragar os transform de cada peça */
+/* o ecrã novo aparece logo, sem deslizar */
 :root { --suave: cubic-bezier(.22, 1, .36, 1); }
-#app.entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation: chegar .38s var(--suave) backwards; }
-#app[data-sentido=tras].entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation-name: chegar-tras; }
-@keyframes chegar { from { opacity: 0; translate: 28px 0; } }
-@keyframes chegar-tras { from { opacity: 0; translate: -28px 0; } }
-/* nas grelhas, uma onda muito leve */
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(-n+12) { animation: carta .4s var(--suave) backwards; }
-@keyframes carta { from { opacity: 0; translate: 0 14px; } }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(2) { animation-delay: .018s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(3) { animation-delay: .036s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(4) { animation-delay: .054s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(5) { animation-delay: .072s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(6) { animation-delay: .09s; }
-#app.entra :is(.cats, .baralhos, .itens, .caixas, .votos, .numeros) > :nth-child(n+7) { animation-delay: .108s; }
-
-/* o ecrã antigo sai devagarinho */
-.saida { position: fixed; z-index: 2; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; max-width: 480px; margin: 0 auto; overflow: hidden; pointer-events: none; animation: partir .22s cubic-bezier(.4, 0, .7, .2) forwards; }
-.saida > div { display: flex; flex-direction: column; gap: 14px; min-height: 100dvh; padding: calc(env(safe-area-inset-top) + 14px) 20px calc(env(safe-area-inset-bottom) + 22px); }
-.saida.para-tras { animation-name: partir-tras; }
-@keyframes partir { to { opacity: 0; translate: -22px 0; } }
-@keyframes partir-tras { to { opacity: 0; translate: 22px 0; } }
+#app.entra > :not(.barra-nav, .confetis, .abertura, footer.fixo) { animation: chegar .16s ease-out backwards; }
+@keyframes chegar { from { opacity: .3; } }
 
 /* avisos e painéis fecham a desvanecer */
 .a-sair { pointer-events: none; }

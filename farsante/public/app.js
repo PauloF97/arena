@@ -4,7 +4,7 @@ import { tocar } from './sons.js';
 import { dizerEcra } from './erros.js';
 import { criarLigacao, salaGuardada } from './ligacao.js';
 import { CATEGORIAS } from './words.js';
-import { sair, entrar, iniciarToque, marcarSentido, esbater } from './movimento.js';
+import { entrar, iniciarToque, marcarSentido, esbater } from './movimento.js';
 import { criarNumero } from './numero.js';
 import { criarNoite, classificacao } from './noite.js';
 import { partilharResultado } from './partilhar.js';
@@ -151,7 +151,6 @@ function ecra(chave, classe, html) {
   chaveAtual = chave ?? '';
   ultimoHtml = html;
   app.dataset.ecra = E.ecra + classe;
-  if (mudou) sair(app, classe);
   app.className = classe;
   app.innerHTML = html;
   // redesenhar a meio de uma entrada fazia-a recomeçar
