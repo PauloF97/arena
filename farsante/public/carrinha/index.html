@@ -294,6 +294,42 @@ header.topo{padding-top:calc(10px + var(--cima))}
 @media (prefers-reduced-motion:reduce){#painel *,#mapa nav i{animation:none!important}}
 #mapa header b{color:#ffe27a;background:linear-gradient(#2b3272,#161a42);border-color:var(--ouro);box-shadow:0 5px 0 #0b0d26}
 @media (max-height:700px){#painel{padding:14px}#painel .cena{height:88px}.cena img{width:112px;margin-left:-56px}.cena.mal img{width:100px;margin-left:-50px}#painel>div>h2{font-size:23px;padding:8px 14px 10px;margin-bottom:8px}#painel p{font-size:14px;margin-bottom:8px}#painel button{padding:11px;font-size:17px}#painel button+button{margin-top:10px}}
+/* mapa vivo: pórtico por paisagem, bichos, nuvens no que falta desbloquear */
+#estrada .portao{position:absolute;left:8px;right:8px;height:38px;margin-top:-19px;display:flex;justify-content:center;align-items:center;gap:8px;pointer-events:none;z-index:1}
+#estrada .portao::before{content:'';position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;border-radius:4px;background:repeating-linear-gradient(90deg,#fff 0 14px,#e8383c 14px 28px);box-shadow:0 4px 0 #0004}
+#estrada .portao b,#estrada .portao em{position:relative;font-style:normal;font-weight:900;border:3px solid #fff;border-radius:20px;padding:5px 16px;color:#fff;background:linear-gradient(#5a63d8,#2b3180);box-shadow:0 5px 0 #171a4a,0 8px 12px #0005;font-size:18px;text-shadow:0 2px 0 #0006}
+#estrada .portao em{font-size:13px;padding:4px 10px;background:linear-gradient(#2b3272,#161a42);color:#ffe27a;box-shadow:0 4px 0 #0b0d26}
+#estrada .portao.p0 b,#estrada .portao.p5 b{background:linear-gradient(#5fd97f,#1d8a46)}#estrada .portao.p1 b{background:linear-gradient(#5ac8ff,#1477c4)}#estrada .portao.p4 b,#estrada .portao.p6 b{background:linear-gradient(#ffa04d,#cf5a12)}#estrada .portao.p7 b,#estrada .portao.p8 b{background:linear-gradient(#ff86b8,#c93a79)}
+#estrada .bicho{z-index:1;position:absolute;pointer-events:none;width:56px;text-align:center}
+#estrada .bicho i{display:block;font-style:normal;font-size:46px;line-height:1.1;filter:drop-shadow(0 6px 3px #0006);animation:b-salta .9s ease-in-out var(--d) infinite alternate}
+#estrada .bicho.anda i{animation:b-anda 3.4s ease-in-out var(--d) infinite alternate}#estrada .bicho.voa i{animation:b-voa 4.2s ease-in-out var(--d) infinite}
+#estrada .bicho.abana i{transform-origin:50% 100%;animation:b-abana 1.3s ease-in-out var(--d) infinite alternate}#estrada .bicho.roda i{animation:j-roda 4s linear infinite}
+#estrada .bicho.mergulha i{animation:b-mergulha 2.8s ease-in-out var(--d) infinite}
+#estrada .bicho u{position:absolute;bottom:100%;left:50%;translate:-50% -2px;text-decoration:none;white-space:nowrap;background:#fff;color:#1c2147;font-size:13px;font-weight:900;border-radius:12px;padding:3px 9px;box-shadow:0 3px 0 #0003;scale:0;animation:b-fala 6s ease-in-out var(--d) infinite}
+#estrada .voador{position:absolute;pointer-events:none;font-size:13px;animation:b-cai 7s linear var(--d) infinite}
+#estrada .nuvem{position:absolute;width:150px;height:46px;border-radius:40px;background:#fff;opacity:.75;pointer-events:none;filter:drop-shadow(0 14px 8px #1c214755);animation:b-nuvem 9s ease-in-out var(--d) infinite alternate}
+#estrada .nuvem::before,#estrada .nuvem::after{content:'';position:absolute;border-radius:50%;background:#fff}
+#estrada .nuvem::before{width:70px;height:70px;left:24px;top:-34px}#estrada .nuvem::after{width:52px;height:52px;right:22px;top:-22px}
+#estrada .placa{display:none}
+#mapa #estrada button.no{z-index:2}
+#mapa #estrada button.no .chave{position:absolute;right:-7px;bottom:-5px;font-size:17px;filter:drop-shadow(0 2px 1px #0006)}
+#mapa #estrada button.no.atual{animation:b-chama 1.1s ease-in-out infinite alternate;z-index:3}
+#mapa #estrada button.no.atual u{position:absolute;inset:-6px;border-radius:50%;border:5px solid #fff;pointer-events:none;animation:b-onda 1.6s ease-out infinite}
+#mapa #estrada button.no.atual u+u{animation-delay:.8s}
+#mapa #estrada button.no .ja{position:absolute;top:50%;translate:0 -50%;white-space:nowrap;font-size:16px;font-weight:900;color:#4a2c00;background:linear-gradient(#ffe27a,#ffb300);border:3px solid #fff;border-radius:18px;padding:4px 18px;box-shadow:0 5px 0 #b57700,0 8px 10px #0005}
+#mapa #estrada button.no .ja.esq{right:calc(100% + 16px)}#mapa #estrada button.no .ja.dir{left:calc(100% + 16px)}
+#estrada .bau img{animation:b-abana 1.1s ease-in-out infinite alternate;transform-origin:50% 100%}#estrada .bau.aberto img{animation:none}
+@keyframes b-salta{to{translate:0 -10px}}
+@keyframes b-anda{0%{translate:-14px 0;scale:1 1}45%{translate:14px 0;scale:1 1}55%{scale:-1 1}100%{translate:-14px 0;scale:-1 1}}
+@keyframes b-voa{25%{translate:18px -18px}50%{translate:-4px -30px}75%{translate:-20px -10px}}
+@keyframes b-abana{from{rotate:-9deg}to{rotate:9deg}}
+@keyframes b-mergulha{0%,100%{translate:-16px 10px;rotate:-35deg;opacity:0}15%{opacity:1}50%{translate:0 -24px;rotate:0deg}85%{opacity:1}95%{translate:16px 10px;rotate:35deg;opacity:0}}
+@keyframes b-fala{0%,62%,100%{scale:0}68%,92%{scale:1}}
+@keyframes b-cai{from{translate:0 -30px;opacity:0}15%,80%{opacity:.9}to{translate:30px 150px;rotate:240deg;opacity:0}}
+@keyframes b-nuvem{to{translate:26px 0}}
+@keyframes b-chama{to{scale:1.1}}
+@keyframes b-onda{from{scale:1;opacity:.9}to{scale:1.9;opacity:0}}
+@media (prefers-reduced-motion:reduce){#estrada *{animation:none!important}#estrada .voador{display:none}}
 </style>
 <script src="../camara.js"></script>
 </head>

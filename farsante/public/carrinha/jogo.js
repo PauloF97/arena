@@ -1712,6 +1712,11 @@ function pintarBaus() {
   };
   return (fotoBaus = [uma(false), uma(true)]);
 }
+// quem vive em cada paisagem do mapa: [boneco, movimento, o que diz]
+const BICHOS = [[['🐄', 'salta', 'Muu!'], ['🦋', 'voa'], ['🚜', 'anda']], [['🦀', 'anda'], ['🏖️', 'salta'], ['🐬', 'mergulha']], [['⛄', 'abana', 'Brrr!'], ['🐧', 'anda'], ['🛷', 'anda']],
+  [['🦉', 'salta', 'Uh uh!'], ['👻', 'voa'], ['🌙', 'abana']], [['🐪', 'anda'], ['🌵', 'abana', 'Ai!'], ['🦂', 'salta']], [['🐐', 'salta', 'Méé!'], ['🦅', 'voa'], ['⛺', 'abana']],
+  [['🦊', 'anda'], ['🍄', 'salta'], ['🐿️', 'salta', '🌰']], [['🐼', 'abana', '♥'], ['🦋', 'voa'], ['🌸', 'abana']], [['🍭', 'abana'], ['🧁', 'salta', 'Nham!'], ['🍩', 'roda']], [['👽', 'salta', '?!'], ['🛸', 'voa'], ['🚀', 'abana']]];
+const PETALAS = ['🌼', '💧', '❄️', '✨', '', '☁️', '🍂', '🌸', '🍬', '⭐'];
 function desenharViagem(m, feito, ate) {
   const W = Math.min(jogo.clientWidth, 520), H = PASSO_M * 5, regioes = Math.ceil(ate / 5), total = regioes * 5, alto = regioes * H;
   const px = (n) => W * (.5 + DESVIO[(n - 1) % 5]), py = (n) => alto - PASSO_M * (n - .5);
@@ -1721,13 +1726,20 @@ function desenharViagem(m, feito, ate) {
   let extras = '';
   for (let r = 0; r < regioes; r++) {
     const a = r * 5 + 1, b = r * 5 + 5;
-    extras += `<span class="placa" style="${px(a) > W / 2 ? 'left:12px' : 'right:12px'};top:${py(a) - 22}px">${TEMAS[r % TEMAS.length].nome}</span>`;
+    const t = r % TEMAS.length, ganhas = [0, 1, 2, 3, 4].reduce((q, i) => q + (dados.estrelas[a + i] || 0), 0);
+    extras += `<span class="portao p${t}" style="top:${alto - r * H - (r ? 10 : 17)}px"><b>${TEMAS[t].nome}</b><em>⭐ ${ganhas}/15</em></span>`;
+    BICHOS[t].forEach(([boneco, mexe, fala], i) => {
+      const n = a + i + 1, direita = px(n) <= W / 2;
+      extras += `<span class="bicho ${mexe}" aria-hidden="true" translate="no" style="${direita ? 'right' : 'left'}:${14 + (i % 2) * 22}px;top:${py(n) + 34}px;--d:${-(r + i) * .47}s">${fala ? `<u style="--d:${-(r * 1.3 + i * 2.1)}s">${fala}</u>` : ''}<i>${boneco}</i></span>`;
+    });
+    if (PETALAS[t]) for (let i = 0; i < 9; i++) extras += `<span class="voador" aria-hidden="true" style="left:${(i * 61.8) % 100}%;top:${alto - (r + 1) * H + ((i * 38.3) % 100) * H / 100}px;--d:${-i * 1.1}s">${PETALAS[t]}</span>`;
+    if (a > dados.max) for (const [lado, dy] of [['left', 120], ['right', 300], ['left', 430]]) extras += `<span class="nuvem" style="${lado}:-46px;top:${alto - (r + 1) * H + dy}px;--d:${-dy / 60}s"></span>`;
     const ix = Math.min(W - 52, Math.max(52, px(b) + (px(b) > W / 2 ? -100 : 100))), aberto = !!dados.estrelas[b];
     extras += `<span class="bau${aberto ? ' aberto' : ''}" style="left:${ix}px;top:${py(b)}px"><img src="${baus[aberto ? 1 : 0]}" alt=""><b>${aberto ? '✓ aberto' : '+1 de cada'}</b></span>`;
   }
   const botoes = Array.from({ length: total }, (_, i) => i + 1).map((n) => {
     const atual = n === dados.max, est = dados.estrelas[n] || 0;
-    return `<button data-n="${n}" ${n > dados.max ? 'disabled' : ''} class="no${atual ? ' atual' : dados.estrelas[n] ? ' feito' : ''}${dificil(n) ? ' dificil' : ''}" style="left:${px(n)}px;top:${py(n) - 12}px">${n}${est ? `<small>${[1, 2, 3].map((i) => `<s class="${i <= est ? 'on' : ''}">★</s>`).join('')}</small>` : ''}${atual ? `<img src="${carrinha}" alt="">` : ''}</button>`;
+    return `<button data-n="${n}" ${n > dados.max ? 'disabled' : ''} class="no${atual ? ' atual' : dados.estrelas[n] ? ' feito' : ''}${dificil(n) ? ' dificil' : ''}" style="left:${px(n)}px;top:${py(n) - 12}px">${n}${est ? `<small>${[1, 2, 3].map((i) => `<s class="${i <= est ? 'on' : ''}">★</s>`).join('')}</small>` : ''}${atual ? `<img src="${carrinha}" alt=""><u aria-hidden="true"></u><u aria-hidden="true"></u><span class="ja ${px(n) > W / 2 ? 'esq' : 'dir'}">▶ <span>Jogar</span></span>` : ''}${n > dados.max ? '<span class="chave" aria-hidden="true">🔒</span>' : ''}</button>`;
   }).join('');
   m.classList.add('viagem');
   m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><b>⭐ ${totalEstrelas()}</b><span class="dir"><button class="voltar musica${musica ? '' : ' off'}" aria-label="Música">🎵</button><button class="voltar somb" aria-label="Som">${som ? '🔊' : '🔇'}</button></span></header>
