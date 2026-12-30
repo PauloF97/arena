@@ -1,15 +1,26 @@
 // Animação de entrada, só dentro da aplicação da loja e uma vez por abertura. Um toque salta-a.
-// Usa o logótipo e os bonecos escolhidos no painel.
+// Primeiro entram as capas dos jogos que a pessoa vê, depois o logótipo e os bonecos (tudo do painel).
 import { NA_LOJA } from './lojas.js';
 import { IMG, BONECOS_ORIGEM } from './images.js';
 import { escolher } from './i18n.js';
 import { API, CABECALHOS } from './config.js';
 
 const BONECOS = ['pirata', 'rei', 'astro'];
+const JOGOS = ['farsante', 'testa', 'stop', 'nunca', 'provavel', 'numero', 'carrinha'];
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const CSS = `
+#abertura .ab-cartas{position:absolute;left:50%;top:50%;width:390px;height:844px;margin:-422px 0 0 -195px}
+#abertura .ab-carta{width:181px;height:113px;object-fit:cover;border-radius:17px;box-shadow:0 10px 22px #000a;animation:ab-dar .55s var(--d) cubic-bezier(.2,.9,.3,1.18) both}
+@keyframes ab-dar{from{opacity:0;transform:translate(var(--fx),var(--fy)) rotate(var(--fg)) scale(.6)}}
+#abertura .ab-cartas.ab-junta .ab-carta{animation:ab-juntar .5s var(--j) cubic-bezier(.6,-.2,.7,1) both}
+@keyframes ab-juntar{from{opacity:1;transform:none}to{opacity:0;transform:translate(var(--cx),var(--cy)) rotate(var(--cg)) scale(.35)}}
+#abertura .ab-espera{position:absolute;left:0;width:390px;top:668px;text-align:center;color:#fff;font:700 22px Fredoka,system-ui,sans-serif;transition:opacity .3s}
+#abertura .ab-espera div{width:240px;height:14px;margin:14px auto 0;border-radius:8px;background:#0006;overflow:hidden}
+#abertura .ab-espera b{display:block;height:100%;background:linear-gradient(90deg,#45d67e,#ffd23f);transform-origin:left;animation:ab-encher 2s .1s ease-in-out both}
+#abertura .ab-junta .ab-espera{opacity:0}
+@keyframes ab-encher{from{transform:scaleX(.03)}}
 #abertura{position:fixed;inset:0;z-index:9999;overflow:hidden;background:#241b3a;touch-action:none}
 #abertura.ab-sai{animation:ab-sair .5s cubic-bezier(.6,0,.4,1) forwards}
 @keyframes ab-sair{to{opacity:0;transform:scale(1.25)}}
@@ -31,7 +42,10 @@ const CSS = `
 #abertura i.ab-q{border-radius:4px;border:0;width:12px;height:18px}
 @keyframes ab-voar{0%{transform:translate(0,0) scale(0);opacity:0}8%{opacity:1}70%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--g));opacity:0}}
 #abertura p{position:absolute;top:428px;left:0;width:100%;margin:0;text-align:center;color:#fff;font:700 21px Fredoka,system-ui,sans-serif;animation:ab-sobe .5s 1.35s both}
-@keyframes ab-sobe{from{opacity:0;transform:translateY(20px)}}`;
+@keyframes ab-sobe{from{opacity:0;transform:translateY(20px)}}
+#abertura .ab-depois .ab-marca{animation-delay:.45s}
+#abertura .ab-depois .ab-b0{animation-delay:.9s}#abertura .ab-depois .ab-b1{animation-delay:1.05s}#abertura .ab-depois .ab-b2{animation-delay:1.2s}
+#abertura .ab-depois p{animation-delay:1.4s}#abertura .ab-depois i{opacity:0;animation-delay:.6s!important}`;
 
 const pedaços = () => Array.from({ length: 34 }, (_, i) => {
   const a = Math.random() * 6.283, d = 150 + Math.random() * 230;
@@ -40,14 +54,44 @@ const pedaços = () => Array.from({ length: 34 }, (_, i) => {
 }).join('');
 
 // as imagens do painel; na primeira vez ainda não estão guardadas no telemóvel e pedem-se ao servidor
-async function capas() {
-  const guardada = ler('cfg')?.capas;
-  const todas = guardada ?? await Promise.race([
-    fetch(`${API}/config`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: '{}' }).then((r) => r.json()).then((r) => r.capas),
+async function definicoes() {
+  const cfg = ler('cfg') ?? await Promise.race([
+    fetch(`${API}/config`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: '{}' }).then((r) => r.json()),
     esperar(1500),
   ]).catch(() => null) ?? {};
+  const todas = cfg.capas ?? {};
   const lingua = escolher(navigator.languages ?? [navigator.language], localStorage.getItem('jogatana.lingua'));
-  return (k) => (lingua !== 'pt' && todas[`${k}@${lingua}`]) || todas[k];
+  return { cfg, capa: (k) => (lingua !== 'pt' && todas[`${k}@${lingua}`]) || todas[k] };
+}
+
+// só as capas dos jogos que esta pessoa vê na página principal
+function jogosVisiveis(cfg) {
+  const conta = ler('conta'), modo = cfg.carrinha ?? 'admin';
+  const carrinha = modo !== 'off' && (modo === 'todos' || !!conta?.admin || (modo === 'alguns' && !!conta && ler('carrinha-ok') === conta.codigo));
+  return JOGOS.filter((j) => (j === 'carrinha' ? carrinha : cfg.jogos?.[j] !== false));
+}
+
+// as capas entram uma a uma e depois juntam-se ao meio, onde aparece o logótipo
+async function baralhar(el, cfg, capa, saiu) {
+  const ids = jogosVisiveis(cfg);
+  if (!ids.length) return null;
+  const cartas = ids.map((id) => { const i = new Image(); i.src = capa(id) ?? (id === 'carrinha' ? 'img/jogo-carrinha.webp' : IMG.jogos[id]); return i; });
+  await Promise.race([Promise.all(cartas.map((i) => i.decode().catch(() => {}))), esperar(1500)]);
+  if (saiu()) return null;
+  const linhas = Math.ceil(ids.length / 2), topo = 376 - linhas * 62;
+  cartas.forEach((c, n) => {
+    const col = n % 2, sozinha = n === ids.length - 1 && n % 2 === 0, x = sozinha ? 104 : 10 + col * 189, y = topo + Math.floor(n / 2) * 124;
+    c.className = 'ab-carta'; c.alt = '';
+    c.style.cssText = `left:${x}px;top:${y}px;--d:${0.1 + n * 0.17}s;--fx:${sozinha ? 0 : col ? 420 : -420}px;--fy:${sozinha ? 620 : 60}px;--fg:${sozinha ? 8 : col ? 28 : -28}deg;`
+      + `--j:${(ids.length - 1 - n) * 0.02}s;--cx:${104 - x}px;--cy:${273 - y}px;--cg:${(n - 3) * 9}deg`;
+  });
+  const mesa = document.createElement('div');
+  mesa.className = 'ab-cartas';
+  mesa.innerHTML = '<div class="ab-espera">A baralhar os jogos…<div><b></b></div></div>';
+  mesa.prepend(...cartas);
+  mesa.style.transform = `scale(${Math.min(innerWidth / 390, innerHeight / 844)})`;
+  el.append(mesa);
+  return mesa;
 }
 
 async function abrir() {
@@ -63,24 +107,31 @@ async function abrir() {
   let aSair = false;
   const sair = () => { if (aSair) return; aSair = true; destapar(); el.classList.add('ab-sai'); setTimeout(tirar, 500); };
   el.addEventListener('pointerdown', sair);
-  setTimeout(sair, 5000);   // nunca fica presa
+  setTimeout(sair, 9000);   // nunca fica presa
   try {
-    const capa = await capas();
+    const { cfg, capa } = await definicoes();
+    destapar();
+    const mesa = await baralhar(el, cfg, capa, () => aSair);
+    const baralhadas = esperar(mesa ? 2300 : 0);
     const fontes = [capa('logo') ?? IMG.logo, ...BONECOS.map((b) => capa(`boneco-b-${b}`) ?? BONECOS_ORIGEM[`boneco-b-${b}`])];
     const imagens = fontes.map((src) => { const i = new Image(); i.src = src; return i; });
     await Promise.race([Promise.all(imagens.map((i) => i.decode().catch(() => {}))), esperar(1200)]);
+    await baralhadas;
     if (aSair) return;
     imagens[0].className = 'ab-marca';
     imagens.slice(1).forEach((i, n) => (i.className = `ab-boneco ab-b${n}`));
-    el.innerHTML = '<div class="ab-fundo"></div><div class="ab-raios"></div><div class="ab-palco-ab"><p>Jogos para jogar com amigos</p></div>';
-    const palco = el.lastChild;
+    el.insertAdjacentHTML('afterbegin', '<div class="ab-fundo"></div><div class="ab-raios"></div><div class="ab-palco-ab"><p>Jogos para jogar com amigos</p></div>');
+    mesa?.classList.add('ab-junta'); setTimeout(() => mesa?.remove(), 800);
+    if (mesa) el.append(mesa);
+    const palco = el.querySelector('.ab-palco-ab');
+    if (mesa) palco.classList.add('ab-depois');
     palco.insertAdjacentHTML('afterbegin', pedaços());
     palco.append(...imagens);
     destapar();
     // o desenho foi feito para 390×844: cresce ou encolhe para o ecrã de cada telemóvel
     palco.style.transform = `scale(${Math.min(innerWidth / 390, innerHeight / 844)})`;
     for (const x of el.querySelectorAll('.ab-fundo,.ab-raios')) Object.assign(x.style, { left: '50%', top: '39%' });
-    setTimeout(sair, 2400);
+    setTimeout(sair, mesa ? 2500 : 2400);
   } catch { sair(); }
 }
 

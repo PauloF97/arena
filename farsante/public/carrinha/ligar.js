@@ -127,7 +127,8 @@ async function arrancar() {
   };
   const s = document.createElement('script');
   s.src = 'jogo.js';
-  s.onload = () => document.querySelector('#carregar').remove();
+  // a capa vê-se sempre um instante, mesmo quando o jogo carrega depressa
+  s.onload = () => setTimeout(() => document.querySelector('#carregar').remove(), Math.max(0, 1800 - performance.now()));
   s.onerror = () => { document.querySelector('#recado').innerHTML = 'Não consegui carregar o jogo.<br><a href="../">Voltar</a>'; };
   document.body.append(s);
 }

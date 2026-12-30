@@ -27,8 +27,8 @@ function limpo(q) {
     t: int(p.t, 0, Number.MAX_SAFE_INTEGER),
     ajudas: Object.fromEntries(AJUDA_TIPOS.map((k) => [k, int(p.ajudas?.[k], 0, 999, 3)])),
     diario: { dia: int(p.diario?.dia, 0, 1_000_000), serie: int(p.diario?.serie, 0, 100_000) },
-    feitios: [...new Set((Array.isArray(p.feitios) ? p.feitios : []).filter((x) => int(x, 0, 5, -1) >= 0))],
-    cenario: int(p.cenario, -1, 5, -1),
+    feitios: [...new Set((Array.isArray(p.feitios) ? p.feitios : []).filter((x) => int(x, 0, 9, -1) >= 0))],
+    cenario: int(p.cenario, -1, 9, -1),
     vistos: ['misterio', 'garagem', 'ocultos', 'chave', 'par'].filter((k) => p.vistos?.[k] === true || p.vistos?.includes?.(k)),
   };
 }

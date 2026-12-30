@@ -297,8 +297,8 @@ let semeada = 7; const acaso = () => (semeada = (semeada * 16807) % 2147483647) 
 function copaDeFolhas(x, y, z, r, n, tam) {
   for (let i = 0; i < n * .45; i++) {
     const u = acaso() * 2 - 1, a = acaso() * Math.PI * 2, q = Math.sqrt(1 - u * u), d = r * (.82 + acaso() * .3);
-    const nivel = Math.max(0, Math.min(4, Math.floor((u + 1) * 2 + acaso() * 1.6 - .5)));
-    folhagem.push([x + q * Math.cos(a) * d, y + u * d, z + q * Math.sin(a) * d, tam * 1.45 * (.7 + acaso() * .6), acaso() * 6, acaso() * 6, FOLHAS[nivel]]);
+    const nivel = Math.max(0, Math.min(4, Math.floor((u + 1) * 2 + acaso() * 1.6 - .5))); const paleta = TEMAS[temaFeito]?.folhas ?? FOLHAS;
+    folhagem.push([x + q * Math.cos(a) * d, y + u * d, z + q * Math.sin(a) * d, tam * 1.45 * (.7 + acaso() * .6), acaso() * 6, acaso() * 6, paleta[nivel]]);
   }
 }
 function plantarFolhas(soFolhas = true) { plantar(soFolhas); }
@@ -361,6 +361,10 @@ const TEMAS = [
   { nome: 'Noite', chao: ['#4a5478', '#5c678c'], tufos: false, noite: true },
   { nome: 'Deserto', chao: ['#dd9f55', '#f0c480'], tufos: false, sol: '#ffd79a' },
   { nome: 'Montanha', chao: ['#57915a', '#83bd70'], tufos: true },
+  { nome: 'Outono', chao: ['#c9a04a', '#e3c072'], tufos: true, sol: '#ffd9a0', folhas: ['#b8431f', '#d9601f', '#ee8a1d', '#f7b32b', '#d9741f'] },
+  { nome: 'Cerejeiras', chao: ['#8fcf73', '#c2eba4'], tufos: true, folhas: ['#e86f9e', '#f58bb4', '#ffa9c9', '#ffd0e0', '#f79ac0'] },
+  { nome: 'Doces', chao: ['#f7a8c8', '#ffd3e4'], tufos: false, extra: 'doces' },
+  { nome: 'Lua', chao: ['#7d8096', '#a2a6bd'], tufos: false, noite: true, extra: 'lua' },
 ];
 function estacao(tema) {
   const praia = tema.nome === 'Praia', neve = tema.nome === 'Neve', noite = !!tema.noite, deserto = tema.nome === 'Deserto', monte_ = tema.nome === 'Montanha', z = -11.65;
@@ -400,6 +404,7 @@ function desenharParque() {
   passos(1.16, M.borda, -.02, .045, .2); passos(1.0, M.piso, -.012, .05, .12);
   // espaços vazios: decoração alta só onde nenhuma carrinha passa
   const passam = new Set(); S.nivelDados.veiculos.forEach((v) => caminho(v).forEach((c) => passam.add(String(c))));
+  const folhas = TEMAS[temaFeito].folhas; M.verde.color.copy(cor(folhas?.[1] ?? '#3f9e47')); M.verde2.color.copy(cor(folhas?.[2] ?? '#6cc456'));
   const bola = (m, rr, x, y, z, sy = 1) => { const o = malha(new THREE.SphereGeometry(rr, 12, 9), m, x, y, z); o.scale.y = sy; return o; };
   const cone = (m, a, h, x, y, z) => malha(new THREE.ConeGeometry(a, h, 10), m, x, y, z);
   const cil = (m, a, h, x, y, z) => malha(new THREE.CylinderGeometry(a, a * 1.15, h, 8), m, x, y, z);
@@ -420,15 +425,21 @@ function desenharParque() {
       const bolaPraia = () => { bola(M.neve, .17, cx, .17, cz); bola(M.vermelho, .11, cx - .09, .22, cz + .05); bola(M.azul, .11, cx + .09, .2, cz + .06); };
       const boneco = () => { bola(M.neve, .2, cx, .17, cz); bola(M.neve, .14, cx, .43, cz); bola(M.neve, .1, cx, .62, cz); cone(M.vermelho, .03, .13, cx, .62, cz + .13).rotation.x = Math.PI / 2; cil(M.azul, .08, .1, cx, .74, cz); };
       const monte = () => { bola(M.neve, .3, cx, .02, cz, .55); bola(M.neve, .2, cx + .2, .02, cz + .12, .55); };
+      const chupaP = () => { cil(M.neve, .025, .45, cx, .22, cz); bola(M.flores[r() * 4 | 0], .2 * tam, cx, .55, cz); const a = malha(new THREE.TorusGeometry(.11, .025, 6, 18), M.neve, cx, .55, cz + .18); };
+      const gomaP = () => { for (const [dx, i] of [[-.16, 0], [.14, 1], [0, 3]]) bola(M.flores[i], .13, cx + dx, .06, cz + dx * .5, 1.1); };
+      const foguetaoP = () => { cil(M.neve, .09, .34, cx, .24, cz); cone(M.vermelho, .09, .18, cx, .5, cz); cone(M.vermelho, .17, .14, cx, .1, cz); bola(M.azul, .045, cx, .3, cz + .09); };
+      const crateraP = () => { const a = malha(new THREE.TorusGeometry(.2, .06, 8, 18), M.pedra, cx, .01, cz); a.rotation.x = -Math.PI / 2; };
       const lanterna = () => { cil(M.pedra, .025, .6, cx, .3, cz); bola(M.flores[1], .1, cx, .64, cz); };
       ({ Vila: [arvore, arbustos, arvore, rochas], Praia: [guardaSol, palmeira, castelo, bolaPraia], Neve: [() => pinheiro(true), boneco, () => pinheiro(true), monte],
-        Noite: [arvore, lanterna, arbustos, lanterna], Deserto: [cacto, rochas, cacto, rochas], Montanha: [() => pinheiro(false), rochas, () => pinheiro(false), arbustos] })[nome][qual]();
+        Noite: [arvore, lanterna, arbustos, lanterna], Outono: [arvore, arbustos, arvore, rochas], Cerejeiras: [arvore, arbustos, arvore, rochas], Doces: [chupaP, gomaP, chupaP, gomaP], Lua: [foguetaoP, rochas, crateraP, rochas], Deserto: [cacto, rochas, cacto, rochas], Montanha: [() => pinheiro(false), rochas, () => pinheiro(false), arbustos] })[nome][qual]();
     }
     for (let i = 0; i < (alto ? 2 : 3); i++) {
       const a = X + (r() - .5) * .8, b = Z + (r() - .5) * .8;
       if (nome === 'Neve') bola(M.neve, .09, a, .01, b, .45);
       else if (nome === 'Deserto' || nome === 'Montanha') bola(M.pedra, .05 + r() * .04, a, .02, b, .6);
       else if (nome === 'Praia') bola(M.areia, .05, a, .02, b, .6);
+      else if (nome === 'Lua') bola(M.pedra, .05 + r() * .04, a, .02, b, .6);
+      else if (nome === 'Outono') bola(M.verde2, .07, a, .01, b, .2);
       else { const m = M.flores[r() * 4 | 0]; for (let p = 0; p < 4; p++) bola(m, .035, a + Math.cos(p * 1.57) * .05, .03, b + Math.sin(p * 1.57) * .05); }
     }
     cena.children.filter((o) => !antesD.has(o)).forEach((o) => { o.position.x = X + (o.position.x - X) * CEL; o.position.z = Z + (o.position.z - Z) * CEL; o.position.y *= CEL; o.scale.multiplyScalar(CEL); });
@@ -503,7 +514,7 @@ function cenario(tema) {
   for (let i = 0; i < 7; i++) { const fm = arredondada(.9, 2.4, .24); fm.holes.push(arredondada(.82, 2.3, .2, 0, 0, new THREE.Path())); const o = new THREE.Mesh(new THREE.ShapeGeometry(fm), marca); o.rotation.x = -Math.PI / 2; o.position.set(LX(i), .016, Z_LUGAR); cena.add(o); }
 
   // árvores, arbustos e flores
-  const verdes = ['#3fa34d', '#63bd4f', '#2c8c52', '#8cc84b'].map((c) => mat(c, { roughness: .75 })), tronco = mat('#8a5a38');
+  const verdes = (tema.folhas ?? ['#3fa34d', '#63bd4f', '#2c8c52', '#8cc84b']).slice(0, 4).map((c) => mat(c, { roughness: .75 })), tronco = mat('#8a5a38');
   const copas = [bolha(.62, .09, 1), bolha(.45, .11, 4), bolha(.34, .12, 7)];
   const branco2 = mat('#ffffff', { roughness: .6 });
   const palmeira = (x, z, t) => {
@@ -531,7 +542,27 @@ function cenario(tema) {
     nodoa(x + .25, z, 1.5 * t);
   };
   const pedregulho = (x, z, t) => { const o = malha(bolha(.34 * t, .22, x + z), rocha, x, .08, z); o.scale.y = .6; malha(bolha(.18 * t, .25, z), rocha, x + .34 * t, .04, z + .12); nodoa(x + .15, z, t); };
+  const doce = (h) => mat(h, { roughness: .25 });
+  const chupa = (x, z, t, c = 0) => {
+    const h = ['#ff4f8b', '#35c3f0', '#ffd23f', '#8b5cf6'][Math.abs(c) % 4];
+    malha(new THREE.CylinderGeometry(.06, .06, 1.2, 8), branco2, x, .6 * t, z);
+    malha(new THREE.SphereGeometry(.55 * t, 24, 16), doce(h), x, 1.45 * t, z).scale.z = .45;
+    for (const r of [.38, .2]) malha(new THREE.TorusGeometry(r * t, .055 * t, 8, 28), branco2, x, 1.45 * t, z + .24 * t);
+    nodoa(x + .2, z, 1.2 * t);
+  };
+  const goma = (x, z, t) => { for (const [dx, h, r] of [[0, '#ff4f8b', .3], [.34, '#7ddc5a', .22], [-.3, '#ffb020', .2]]) { const o = malha(new THREE.SphereGeometry(r * t, 16, 12, 0, 7, 0, Math.PI / 2), doce(h), x + dx * t, 0, z + dx * .2); o.scale.y = 1.25; } };
+  const cratera = (x, z, t) => { const o = malha(new THREE.TorusGeometry(.34 * t, .09 * t, 8, 22), mat('#8d90a6', { roughness: .95 }), x, 0, z); o.rotation.x = -Math.PI / 2; const r = malha(bolha(.14 * t, .25, x + z), mat('#c3c6d8', { roughness: .9 }), x + .5 * t, .06, z + .2); r.scale.y = .7; };
+  const foguetao = (x, z, t) => {
+    const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(t); cena.add(g);
+    malha(new THREE.CylinderGeometry(.24, .3, .9, 18), mat('#f2f4fb'), 0, .75, 0, g);
+    malha(new THREE.ConeGeometry(.24, .5, 18), mat('#e8383c'), 0, 1.45, 0, g);
+    for (let i = 0; i < 3; i++) { const a = i * 2.09, f = malha(new THREE.ConeGeometry(.16, .5, 3), mat('#e8383c'), Math.sin(a) * .3, .4, Math.cos(a) * .3, g); f.scale.z = .5; }
+    malha(new THREE.CircleGeometry(.11, 18), mat('#35c3f0', { emissive: cor('#1a8fc0'), emissiveIntensity: .7 }), 0, .92, .28, g, false);
+    nodoa(x + .2, z, 1.2 * t);
+  };
   const arvore = (x, z, t = 1, c = 0) => {
+    if (tema.extra === 'doces') return chupa(x, z, t, c);
+    if (tema.extra === 'lua') return Math.abs(c) % 2 ? foguetao(x, z, t) : cratera(x, z, t * 1.5);
     if (deserto) return cacto(x, z, t);
     if (serra) return abeto(x, z, t);
     if (praia) return palmeira(x, z, t);
@@ -552,12 +583,16 @@ function cenario(tema) {
   };
   const monte = (x, z, t) => { const o = malha(bolha(.36 * t, .08, x), branco2, x, .02, z); o.scale.y = .55; const p = malha(bolha(.22 * t, .08, z), branco2, x + .32 * t, 0, z + .1); p.scale.y = .6; };
   const moita = (x, z, t = 1) => {
+    if (tema.extra === 'doces') return goma(x, z, t);
+    if (tema.extra === 'lua') return cratera(x, z, t);
     if (praia) return x * z > 0 ? chapeu(x, z, t) : void malha(bolha(.24 * t, .2, x), mat('#b9a58c'), x, .08, z);
     if (neve) return monte(x, z, t);
     if (deserto || serra) return pedregulho(x, z, t);
     for (const [dx, dz, r, n] of [[0, 0, .3, 170], [.3, .08, .21, 90]]) { malha(bolha(r * .75 * t, .13, x * 7), verdes[2], x + dx * t, r * .6 * t, z + dz); copaDeFolhas(x + dx * t, r * .6 * t, z + dz, r * t, n, .11); } nodoa(x + .15, z, t * .95); };
   const petala = new THREE.SphereGeometry(.07, 6, 5), tintas = ['#ff5d8f', '#ffd23f', '#ffffff', '#ff8a2a', '#c77dff'].map((c) => mat(c, { roughness: .5 }));
   const canteiro = (x, z, rx, rz) => {
+    if (tema.extra === 'doces') return goma(x, z, 1.6);
+    if (tema.extra === 'lua') return cratera(x, z, 1.7);
     if (deserto) return pedregulho(x, z, 1.5);
     if (praia) { for (let i = 0; i < 3; i++) { const e = malha(new THREE.ConeGeometry(.3 - i * .04, .34, 10), mat('#dcb567'), x - .35 + i * .35, .17 + (i === 1 ? .1 : 0), z); e.scale.y = i === 1 ? 1.6 : 1; } return; }
     if (neve) { for (const [y, r] of [[.26, .3], [.68, .22], [1, .16]]) malha(new THREE.SphereGeometry(r, 18, 14), branco2, x, y, z); malha(new THREE.ConeGeometry(.04, .2, 8), mat('#ff8a2a'), x, 1.0, z + .2).rotation.x = Math.PI / 2; malha(new THREE.CylinderGeometry(.11, .11, .18, 12), mat('#222838'), x, 1.22, z); for (const d of [-.06, .06]) malha(new THREE.SphereGeometry(.022, 6, 5), mat('#222838'), x + d, 1.05, z + .145); return; }
@@ -567,6 +602,8 @@ function cenario(tema) {
   // manjericos em vasos de barro, com cravo de papel
   const vaso = new THREE.LatheGeometry([[0, 0], [.16, 0], [.2, .08], [.27, .28], [.3, .31], [.3, .36], [.25, .37], [0, .37]].map((p) => new THREE.Vector2(...p)), 24);
   const manjerico = (x, z) => {
+    if (tema.extra === 'doces') return chupa(x, z, .55, Math.round(x));
+    if (tema.extra === 'lua') return cratera(x, z, .7);
     if (deserto) { malha(vaso, mat('#b8673a', { roughness: .6 }), x, 0, z); cacto(x, z, .5); return; }
     if (serra) { for (const [dz, y] of [[-.14, .1], [.14, .1], [0, .27]]) { const l = malha(new THREE.CylinderGeometry(.11, .11, .7, 10), tronco, x, y, z + dz); l.rotation.z = Math.PI / 2; } return; }
     if (praia) { const b = malha(new THREE.SphereGeometry(.24, 18, 14), mat('#ffffff'), x, .24, z); malha(new THREE.SphereGeometry(.245, 18, 14, 0, 1.3), mat('#e8283c'), x, .24, z); malha(new THREE.SphereGeometry(.245, 18, 14, 3.14, 1.3), mat('#1673e6'), x, .24, z); return; }
@@ -584,7 +621,7 @@ function cenario(tema) {
   for (const [x, z, t, c] of [[-5.1, -9.6, 1, 0], [-5.1, -11.6, 1.15, 1], [5.1, -9.5, .95, 2], [5.1, -11.6, 1.1, 0], [-5.4, -5.4, .9, 3], [5.4, -4.4, 1, 1], [-5.2, -1, 1.05, 2], [5.3, .6, .9, 0], [-5.3, 3, .95, 1], [5.2, 4.2, 1.05, 3], [-3.8, 6.9, 1.1, 0], [3.9, 6.7, 1, 2]]) arvore(x, z, t, c);
   for (const [x, z, t, c] of [[-4.4, -12.4, 1.1, 1], [-2.9, -12.7, .9, 0], [2.8, -12.6, 1.2, 3], [4.3, -12.3, 1, 1], [-4.9, -6.2, .9, 2], [4.8, -5.9, .8, 0], [-4.9, 1.2, .8, 1], [4.9, -2.2, .85, 3], [-1.9, 5.6, .9, 1], [2, 5.55, .8, 0]]) moita(x, z, t, c);
   canteiro(-2.9, 5.85, 1.05, .55); canteiro(2.95, 5.9, 1.1, .55); canteiro(-5, -3, .55, 1); canteiro(5, 2.4, .55, 1.1);
-  fonte(0, 6.45);
+  if (tema.extra === 'lua') foguetao(0, 6.45, 1.15); else if (tema.extra === 'doces') chupa(0, 6.45, .9, 1); else fonte(0, 6.45);
   manjerico(-1.45, 6.35); manjerico(1.45, 6.35); manjerico(-4.55, 5.75); manjerico(4.55, 5.7); manjerico(-4.5, -9.9); manjerico(4.5, -9.8);
   // casas caiadas, de telhado de barro e portas em arco
   const perfil = new THREE.Shape(); perfil.moveTo(-1.02, 0); perfil.quadraticCurveTo(-.55, .2, 0, .72); perfil.quadraticCurveTo(.55, .2, 1.02, 0);
@@ -604,6 +641,16 @@ function cenario(tema) {
   [-3.9, -1.95, 0, 1.95, 3.9].forEach((x, i) => {
     if (Math.abs(x) < 3) return;
     const h = 1.05 + (i * 7 % 3) * .28, z = -13.4;
+    if (tema.extra === 'doces') { // casas de gengibre
+      malha(almofada(1.7, h, 1.4, .2, .05), mat('#b9773f'), x, 0, z); malha(gTelhado, mat(['#ff4f8b', '#35c3f0', '#8b5cf6'][i % 3]), x, h - .02, z - .75);
+      malha(arcoP(.46, .7), mat('#ffffff'), x, 0, z + .7); for (const s of [-.52, .52]) malha(new THREE.SphereGeometry(.16, 16, 12), mat(s > 0 ? '#ffd23f' : '#7ddc5a'), x + s, h * .55, z + .7);
+      for (let j = -5; j <= 5; j++) malha(new THREE.SphereGeometry(.07, 10, 8), mat('#ffffff'), x + j * .165, h, z + .76); return;
+    }
+    if (tema.extra === 'lua') { // cúpulas da base lunar
+      malha(new THREE.SphereGeometry(.85, 28, 16, 0, 7, 0, Math.PI / 2), mat('#dfe3f2', { metalness: .4, roughness: .25 }), x, 0, z);
+      malha(arcoP(.46, .66), mat('#35c3f0', { emissive: cor('#1a8fc0'), emissiveIntensity: .8 }), x, 0, z + .82);
+      malha(new THREE.CylinderGeometry(.015, .015, .5, 6), mat('#dfe3f2'), x, 1.05, z); malha(new THREE.SphereGeometry(.07, 10, 8), mat('#ff5a5f', { emissive: cor('#ff2a2a'), emissiveIntensity: 1 }), x, 1.32, z); return;
+    }
     if (praia) { // barracas às riscas
       for (let j = 0; j < 6; j++) caixa(.25, h, 1.1, mat(j % 2 ? '#ffffff' : ['#1673e6', '#e8283c', '#17a34a', '#f26a0f', '#8b3fe0'][i]), x - .63 + j * .25, h / 2, z);
       malha(gTelhado, mat('#8a5a38'), x, h - .02, z - .75).scale.set(.85, .7, 1); caixa(.42, .66, .04, mat('#5b3a26'), x, .33, z + .57); return;
@@ -737,7 +784,7 @@ function veiculo3d(hex, len, tipo = 0, classe = 'carrinha') {
   }
   // tejadilho com janelas, que salta quando chega à paragem
   const passoJ = len === 3 ? .15 : .22, janela = (f) => Math.abs(((f - .05) / passoJ) % 1) < .1;
-  const [n, fecho] = [[6, .12], [3.8, .2], [11, .03], [5, .1], [5.5, .14], [8, .06]][tipo];
+  const [n, fecho] = [[6, .12], [3.8, .2], [11, .03], [5, .1], [5.5, .14], [8, .06], [4.5, .16], [6, .12], [4, .18], [9, .05]][tipo];
   teto.add(pele({ z0: -m + (ligeiro ? L * .36 : .05), z1: m - (ligeiro ? L * .17 : .03), materiais: [pintura, VIDRO, CREME, PRETO], secao: perfil(() => .46, ligeiro ? .76 : .9, n, fecho, .012),
     material: (x, y, f) => {
       if (tipo === 1 && y > .84 && Math.abs(x) > .2 && Math.abs(x) < .25) return 2; // risca creme
@@ -766,6 +813,27 @@ function veiculo3d(hex, len, tipo = 0, classe = 'carrinha') {
   if (tipo === 5) { // carrinha dos gelados
     const cone = malha(new THREE.ConeGeometry(.13, .28, 12), mat('#d9a05b'), 0, 1.04, m * .62, teto, false); cone.rotation.x = Math.PI;
     bola(mat('#ffd0e0'), 0, 1.23, m * .62, .15, .13, .15, teto); bola(mat('#fff1c2'), 0, 1.37, m * .62, .11, .1, .11, teto); bola(mat('#c8102e'), 0, 1.48, m * .62, .04, .04, .04, teto);
+  }
+  if (tipo === 6) { // pranchas de surf
+    for (const [x, h] of [[-.14, '#ffd23f'], [.14, '#22d3ee']]) { bola(mat(h), x, .95, m * .2, .12, .035, L * .42, teto); bola(CREME, x, .985, m * .2, .022, .006, L * .34, teto); }
+    bola(PRETO, 0, .92, m * .5, .3, .018, .03, teto);
+  }
+  if (tipo === 7) { // fatia de pizza
+    const fatia = new THREE.Group(); fatia.position.set(0, 1.12, m * .45); fatia.rotation.z = Math.PI; teto.add(fatia);
+    malha(new THREE.ConeGeometry(.27, .5, 3), mat('#ffcf4d'), 0, 0, 0, fatia, false).scale.z = .45;
+    malha(almofada(.5, .09, .16, .06, .02), mat('#c8772f'), 0, -.33, 0, fatia, false);
+    for (const [x, y] of [[-.07, -.12], [.08, -.15], [0, .04]]) bola(mat('#d62828'), x, y, .08, .05, .05, .025, fatia);
+  }
+  if (tipo === 8) { // balões de festa
+    for (const [x, y, z, h] of [[-.2, 1.35, .5, '#ff4f8b'], [.02, 1.55, .66, '#ffd23f'], [.22, 1.32, .55, '#35c3f0'], [.04, 1.22, .4, '#7ddc5a']]) {
+      bola(mat(h, { roughness: .15 }), x, y, m * z, .13, .16, .13, teto);
+      const fio = caixa(.008, y - .9, .008, CREME, x * .5, (y + .76) / 2, m * z, teto, false); fio.rotation.z = -x * .9;
+    }
+  }
+  if (tipo === 9) { // escolar: riscas, sinal e luzes no tejadilho
+    for (const x of [-1, 1]) for (const y of [.33, .4]) caixa(.012, .028, L * .66, PRETO, x * (W / 2 + .006), y, 0, corpo, false);
+    caixa(.46, .15, .07, PRETO, 0, .97, -m * .3, teto, false); caixa(.36, .08, .075, mat('#ffd23f'), 0, .97, -m * .3, teto, false);
+    for (const x of [-.29, .29]) bola(x < 0 ? LUZ_V : LUZ_A, x, .93, -m * .3, .055, .055, .055, teto);
   }
   const luz = (x, y, z, pai, w = .25) => { luzes.push(malha(almofada(w, .1, .16, .045, .02), x < 0 ? LUZ_V : LUZ_A, x, y, z, pai, false)); };
   if (classe === 'policia' || classe === 'ambulancia' || classe === 'bombeiros') {
@@ -1359,7 +1427,7 @@ function avaliar() {
 }
 
 // ---------- progresso, mapa de níveis, desafio do dia e garagem de carrinhas ----------
-const FEITIOS = [['Moderna', 0], ['Pão de forma', 0], ['Elétrico', 9], ['Safari', 18], ['Táxi', 30], ['Gelados', 45]];
+const FEITIOS = [['Moderna', 0], ['Pão de forma', 0], ['Elétrico', 9], ['Safari', 18], ['Táxi', 30], ['Gelados', 45], ['Surf', 60], ['Pizzaria', 75], ['Festa', 90], ['Escolar', 105]];
 const dados = { max: 1, estrelas: {}, ajudas: { desfazer: 3, ordenar: 3, heli: 3, remix: 3 }, diario: { dia: 0, serie: 0 }, feitios: [0, 1], vistos: {} };
 try {
   const g = window.CARRINHA.dados;
@@ -1431,7 +1499,7 @@ function fecharEcra() { $('#mapa').classList.remove('on'); }
 function voltarAoJogo() { fecharEcra(); if (S) montarMundo(cenarioDe(S)); if (S?.fim && !$('#painel').classList.contains('on')) jogarNivel(S.modo.diario ? nivel : S.modo.n + 1); }
 // ---------- mapa: uma viagem em 3D, uma fotografia por paisagem ----------
 const PASSO_M = 112, DESVIO = [-.04, .22, .19, -.2, -.23], SOBRA = 52, ELEV = 52 * Math.PI / 180;
-const CHAOS = [['#7cc653', '#98d86c'], ['#f2d28a', '#fbe4ac'], ['#e6f0fb', '#ffffff'], ['#4a5578', '#59658a'], ['#e6a55c', '#f3bd79'], ['#5f9d62', '#79b574']];
+const CHAOS = [['#7cc653', '#98d86c'], ['#f2d28a', '#fbe4ac'], ['#e6f0fb', '#ffffff'], ['#4a5578', '#59658a'], ['#e6a55c', '#f3bd79'], ['#5f9d62', '#79b574'], ['#d3a84f', '#e5bd68'], ['#8ed072', '#a9e08a'], ['#f9b4d0', '#ffcade'], ['#80849b', '#959ab2']];
 const pedacos = {};
 function pintarRegiao(t, W) {
   const chave = `${t}|${W}`;
@@ -1441,7 +1509,7 @@ function pintarRegiao(t, W) {
   let semente = 11 + t * 97;
   const r = () => ((semente = (semente * 16807) % 2147483647) / 2147483647), entre = (a, b) => a + r() * (b - a);
   const c = new THREE.Scene(); c.environment = cena.environment;
-  const noite = t === 3, ceu = new THREE.HemisphereLight(cor(noite ? '#b9c2f0' : '#d8ebff'), cor('#6b7350'), noite ? .5 : .42), sol = new THREE.DirectionalLight(cor(noite ? '#9fb4ff' : t === 4 ? '#ffd9a0' : '#fff0d0'), noite ? .6 : 1.3);
+  const noite = t === 3 || t === 9, ceu = new THREE.HemisphereLight(cor(noite ? '#b9c2f0' : '#d8ebff'), cor('#6b7350'), noite ? .5 : .42), sol = new THREE.DirectionalLight(cor(noite ? '#9fb4ff' : t === 4 ? '#ffd9a0' : '#fff0d0'), noite ? .6 : 1.3);
   sol.position.set(-7, 11, 4); sol.castShadow = true; sol.shadow.mapSize.set(2048, 2048); Object.assign(sol.shadow.camera, { left: -9, right: 9, top: 12, bottom: -12, near: 1, far: 40 }); sol.shadow.bias = -.0005; sol.shadow.radius = 3;
   c.add(ceu, sol);
   const M = {}, m = (h, extra) => (extra ? mat(h, extra) : (M[h] ??= mat(h)));
@@ -1477,6 +1545,12 @@ function pintarRegiao(t, W) {
   const piramide = (x, z, s) => { const g = grupo(x, z, s, .5); cone(.9, 1, m('#d9914a', { flatShading: true }), 0, .5, 0, g, 4); cone(.5, .56, m('#e8a65c', { flatShading: true }), 1, .28, .35, g, 4); };
   const boneco = (x, z) => { const g = grupo(x, z), b = m('#ffffff'); bola(.26, b, 0, .24, 0, g); bola(.19, b, 0, .6, 0, g); bola(.13, b, 0, .86, 0, g); const n = cone(.035, .18, m('#ff8a2a'), 0, .86, .18, g); n.rotation.x = Math.PI / 2; cil(.09, .09, .16, m('#222838'), 0, 1.02, 0, g); cil(.14, .14, .03, m('#222838'), 0, .95, 0, g); bola(.035, m('#e8283c'), 0, .66, .18, g); };
   const guardaSol = (x, z, h) => { const g = grupo(x, z, 1, entre(0, 6)); cil(.025, .025, .8, m('#ffffff'), 0, .4, 0, g); for (let i = 0; i < 8; i++) p(new THREE.ConeGeometry(.5, .24, 3, 1, false, i * .785, .785), m(i % 2 ? h : '#ffffff'), 0, .86, 0, g); p(new THREE.BoxGeometry(.3, .03, .6), m('#2f9bff'), .46, .03, .1, g); };
+  const folhada = (x, z, s, tons) => { const g = grupo(x, z, s), v = m(tons[r() * tons.length | 0]); cil(.09, .14, .5, m('#8a5a38'), 0, .25, 0, g); bola(.42, v, 0, .82, 0, g); bola(.3, v, .28, .62, .08, g); bola(.26, v, -.26, .68, .06, g); };
+  const chupa = (x, z) => { const g = grupo(x, z), h = ['#ff4f8b', '#35c3f0', '#ffd23f', '#8b5cf6'][r() * 4 | 0]; cil(.04, .04, .9, m('#ffffff'), 0, .45, 0, g); bola(.38, m(h), 0, 1.05, 0, g, 1, 1, .5); p(new THREE.TorusGeometry(.2, .05, 8, 24), m('#ffffff'), 0, 1.05, .2, g); };
+  const goma = (x, z) => bola(entre(.18, .3), m(['#ff4f8b', '#7ddc5a', '#ffb020', '#35c3f0'][r() * 4 | 0]), x, .05, z, c, 1, 1.2, 1);
+  const cratera = (x, z) => { const o = p(new THREE.TorusGeometry(entre(.25, .55), .1, 8, 24), m('#9ea2b8'), x, .01, z); o.rotation.x = -Math.PI / 2; };
+  const foguete = (x, z) => { const g = grupo(x, z); cil(.2, .26, .8, m('#f2f4fb'), 0, .65, 0, g); cone(.2, .42, m('#e8383c'), 0, 1.26, 0, g); cone(.36, .34, m('#e8383c'), 0, .28, 0, g); bola(.09, m('#35c3f0'), 0, .78, .22, g); };
+  const cupula = (x, z) => { const g = grupo(x, z); bola(.55, m('#dfe3f2'), 0, 0, 0, g, 1, .9, 1); bola(.14, m('#35c3f0', { emissive: cor('#1a8fc0'), emissiveIntensity: .9 }), 0, .18, .5, g); };
   const flor = (x, z) => { const h = ['#ff5d8f', '#ffd23f', '#ffffff', '#c77dff'][r() * 4 | 0]; for (let i = 0; i < 5; i++) bola(.055, m(h), x + entre(-.25, .25), .06, z + entre(-.18, .18)); };
   const agua = (x, z, rx, rz, gelo) => { disco(x, z, rx + .14, rz + .14, m(gelo ? '#c3d4ee' : t === 4 ? '#7fb06a' : '#e9d8a6'), .016); disco(x, z, rx, rz, mat(gelo ? '#a9d8f5' : '#35b8e0', { roughness: .1, metalness: .25, envMapIntensity: 1.2 }), .022); };
   // ---- espalhar, longe da estrada e sem sair pelo topo ----
@@ -1485,6 +1559,10 @@ function pintarRegiao(t, W) {
   const por = (quantos, raio, alto, fazer, lados) => { for (let i = 0, f = 0; i < quantos * 40 && f < quantos; i++) { const x = lados ? (r() < .5 ? -1 : 1) * entre(2.6, 4.3) : entre(-4.3, 4.3), z = entre(Z(SOBRA) + alto * coss / sen + .05, Z(H) - .3); if (!livre(x, z, raio)) continue; ocupado.push([x, z, raio]); fazer(x, z); f++; } };
   // cantos reservados para a placa e para o baú
   for (const [i, dx] of [[0, DESVIO[0] > 0 ? -1 : 1], [4, DESVIO[4] > 0 ? -1 : 1]]) ocupado.push([X(W * (.5 + DESVIO[i]) + dx * 100), Z(meio(i)[1]), .95]);
+  if (t === 6) { por(1, 1, .3, (x, z) => agua(x, z, 1, .65)); por(4, .72, 1.2, (x, z) => casa(x, z, 1, ['#fff4dc', '#e9b07a'][r() * 2 | 0], '#8a3b22'), true); por(30, .42, 1.3, (x, z) => folhada(x, z, entre(.75, 1.1), ['#c8481f', '#ee8a1d', '#f7b32b'])); por(12, .3, .5, (x, z) => rocha(x, z, .6, '#b08050')); }
+  if (t === 7) { por(1, 1.1, .3, (x, z) => agua(x, z, 1.1, .7)); por(3, .72, 1.2, (x, z) => casa(x, z, 1, '#fff4dc', '#3f5f4a'), true); por(28, .42, 1.3, (x, z) => folhada(x, z, entre(.75, 1.1), ['#ff8fb8', '#ffb6d0', '#f472a8'])); por(14, .25, .3, flor); }
+  if (t === 8) { por(4, .72, 1.2, (x, z) => casa(x, z, 1, '#b9773f', '#ff4f8b'), true); por(16, .45, 1.6, chupa); por(26, .3, .5, goma); }
+  if (t === 9) { por(3, .7, 1.2, cupula, true); por(6, .5, 1.6, foguete); por(18, .55, .3, cratera); por(14, .3, .5, (x, z) => rocha(x, z, .7, '#b6b9cc')); }
   if (t === 0) { por(1, 1, .3, (x, z) => agua(x, z, 1, .65)); por(4, .72, 1.2, (x, z) => casa(x, z, entre(.9, 1.1), ['#fff4dc', '#ffcf4d', '#f59a9a', '#96cbf2'][r() * 4 | 0], '#c8502f'), true); por(20, .42, 1.3, (x, z) => arvore(x, z, entre(.7, 1.05))); por(16, .28, .2, flor); por(5, .3, .3, (x, z) => rocha(x, z, .55)); }
   if (t === 1) { const s = new THREE.Shape(); s.moveTo(6, -(Z(0) - 1)); for (let i = 0; i <= 30; i++) { const z = Z(0) - 1 + i * (Z(H) - Z(0) + 2) / 30; s.lineTo(3.55 + Math.sin(z * 1.4) * .3, -z); } s.lineTo(6, -(Z(H) + 1)); const espuma = chato(s, m('#ffffff'), .017); const mar = chato(s, mat('#2fb4e0', { roughness: .1, metalness: .25, envMapIntensity: 1.2 }), .022); mar.position.x = .16; for (let z = -5; z < 6; z += 1) ocupado.push([3.9, z, .75]); const barco = grupo(3.95, -.6, 1, .3); p(almofada(.42, .18, .9, .2, .03), m('#e8383c'), 0, .05, 0, barco); cil(.025, .025, .9, m('#ffffff'), 0, .66, 0, barco); const vela = cone(.34, .7, m('#ffffff'), .16, .74, 0, barco, 3); vela.scale.z = .12; por(11, .5, 1.6, (x, z) => palmeira(x, z, entre(.8, 1.05))); por(5, .55, 1.1, (x, z) => guardaSol(x, z, ['#ff5a5f', '#2f9bff', '#ffc531'][r() * 3 | 0])); por(12, .25, .3, (x, z) => rocha(x, z, .4, '#c9b48e')); por(10, .2, .2, (x, z) => bola(.09, m('#ff9a7a'), x, .05, z, c, 1, .5, 1)); }
   if (t === 2) { por(2, 1, .3, (x, z) => agua(x, z, 1, .6, true)); por(3, .7, 1.2, (x, z) => casa(x, z, 1, '#b5523b', '#ffffff'), true); por(4, .35, 1.2, boneco); por(24, .42, 1.5, (x, z) => pinheiro(x, z, entre(.7, 1.05), true)); por(14, .3, .3, (x, z) => bola(.3, m('#ffffff'), x, .02, z, c, 1.2, .45, 1)); }
@@ -1696,7 +1774,7 @@ render.domElement.addEventListener('pointerdown', (e) => {
   if (o) tocar(o.userData.v);
 });
 // o cenário escolhido na garagem; sem escolha muda sozinho de 5 em 5 níveis
-const NIVEL_CENARIO = [1, 1, 1, 1, 30, 40];
+const NIVEL_CENARIO = [1, 1, 1, 1, 30, 40, 10, 20, 50, 60];
 function cenarioDe(s) {
   if (dados.cenario >= 0 && dados.max >= NIVEL_CENARIO[dados.cenario]) return dados.cenario;
   return (s.modo.diario ? Math.floor(s.semente) : Math.floor((s.semente - 1) / 5)) % TEMAS.length;
@@ -1732,6 +1810,19 @@ const texExtra = textura(128, 320, (g) => { g.fillStyle = 'rgba(20,22,40,.55)'; 
 const extras = [4, 5, 6].map((i) => { const e = new THREE.Mesh(new THREE.PlaneGeometry(.82, 2.3), new THREE.MeshBasicMaterial({ transparent: true, map: texExtra })); e.rotation.x = -Math.PI / 2; e.position.set(LX(i), .02, Z_LUGAR); cena.add(e); return e; });
 // ---------- ciclo ----------
 let antes = 0, ralenti = 0;
+// os bonecos à espera dizem qualquer coisa de vez em quando
+const FALAS = ['Então? ⏰', 'É hoje? 😅', 'Anda lá! 🙌', 'Que calor 🥵', 'Vamos! 🎉', 'Bora! 🚐', '😴 Zzz', 'Falta muito? 🤔', 'Selfie! 🤳', '🎵 la la la'];
+let proximaFala = 2;
+function reagir(dt) {
+  if (!S?.pessoas.length || $('#painel').classList.contains('on') || $('#mapa').classList.contains('on')) return;
+  if ((proximaFala -= dt) > 0) return;
+  proximaFala = 1.6 + Math.random() * 2.2;
+  const p = S.pessoas[Math.random() * Math.min(14, S.pessoas.length) | 0];
+  const b = document.createElement('span'); b.className = 'reacao'; b.textContent = FALAS[Math.random() * FALAS.length | 0];
+  colar(b, p.position.x, 1.15, p.position.z); b.style.left = `${Math.min(innerWidth - 90, Math.max(innerWidth * .46, parseFloat(b.style.left)))}px`;
+  $('#etiquetas').appendChild(b); setTimeout(() => b.remove(), 1900);
+  anims.add({ t: 0, dur: .5, passo: (k) => (p.position.y = .02 + Math.abs(Math.sin(k * Math.PI * 2)) * .16), ok: () => {} });
+}
 // se o telemóvel não aguenta, baixa a nitidez e o tamanho das sombras para continuar fluido
 let medidos = 0, tempo = 0, degrau = 0;
 function poupar(seg) {
@@ -1768,6 +1859,7 @@ function ciclo(agora) {
     f.s.position.x += f.vx * dt; f.s.position.y += f.vy * dt; f.s.position.z += f.vz * dt;
     f.s.scale.setScalar(f.tam * (1.2 + k * 3.2)); f.s.material.opacity = .95 * (1 - k) ** 1.1; f.s.material.rotation += f.giro * dt;
   }
+  reagir(real);
   if (fundoVelho) pintarFundo();
   if (mexe || sujo) { render.render(cena, camara); if (mexe) poupar(real); sujo = mexe; }
   requestAnimationFrame(ciclo);

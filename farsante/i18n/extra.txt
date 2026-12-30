@@ -251,3 +251,21 @@ Vibração|Vibration|Vibración
 🗺️ Mapa de níveis|🗺️ Level map|🗺️ Mapa de niveles
 ↻ Recomeçar o nível|↻ Restart level|↻ Reiniciar nivel
 Continuar a jogar|Keep playing|Seguir jugando
+A encher os depósitos…|Filling up the tanks…|Llenando los depósitos…
+A baralhar os jogos…|Shuffling the games…|Barajando los juegos…
+Surf|Surf|Surf
+Pizzaria|Pizzeria|Pizzería
+Festa|Party|Fiesta
+Escolar|School bus|Escolar
+Outono|Autumn|Otoño
+Cerejeiras|Cherry blossoms|Cerezos
+Doces|Sweets|Dulces
+Lua|Moon|Luna
+Então? ⏰|Well? ⏰|¿Y bien? ⏰
+É hoje? 😅|Today maybe? 😅|¿Es para hoy? 😅
+Anda lá! 🙌|Come on! 🙌|¡Venga! 🙌
+Que calor 🥵|So hot 🥵|Qué calor 🥵
+Vamos! 🎉|Let's go! 🎉|¡Vamos! 🎉
+Bora! 🚐|All aboard! 🚐|¡Arrancando! 🚐
+Falta muito? 🤔|How much longer? 🤔|¿Falta mucho? 🤔
+Selfie! 🤳|Selfie! 🤳|¡Selfi! 🤳
