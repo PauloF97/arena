@@ -209,6 +209,31 @@ header.topo{padding-top:calc(10px + var(--cima))}
 #amigos{padding-top:calc(18px + var(--cima))}
 /* computador: o parque e o cenário enchem o ecrã todo; os botões e as páginas ficam ao centro */
 @media (min-width:760px) and (min-aspect-ratio:1/1){#jogo{max-width:none}header.topo,#barra{left:50%;right:auto;width:520px;transform:translateX(-50%)}#mapa{left:50%;right:auto;width:520px;transform:translateX(-50%);box-shadow:0 0 60px #0008}}
+/* cenário com vida: borboletas, aves, neve, folhas… */
+#vida{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:1}
+#vida i{position:absolute;left:var(--x);top:var(--y);display:block;animation:var(--t) linear var(--d) infinite;scale:var(--s)}
+#vida .v-neve{top:-3%;width:7px;height:7px;border-radius:50%;background:#fff;box-shadow:0 0 3px #7f96c8;animation-name:v-cair}
+#vida .v-folha,#vida .v-petala,#vida .v-confeito{top:-3%;width:11px;height:7px;border-radius:100% 0;animation-name:v-cair}
+#vida .v-folha{background:#d9601f}#vida .v-folha:nth-child(2n){background:#f7b32b}
+#vida .v-petala{background:#ff9ec4;width:9px}#vida .v-petala:nth-child(2n){background:#fff0f6}
+#vida .v-confeito{background:var(--c);width:4px;height:10px;border-radius:3px}
+#vida .v-po{width:22px;height:4px;border-radius:4px;background:#fff3;animation-name:v-vento}
+#vida .v-luz{width:5px;height:5px;border-radius:50%;background:#ffe98a;box-shadow:0 0 9px 3px #ffd23f99;animation-name:v-piscar}
+#vida .v-estrela{width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 6px 2px #fff8;animation-name:v-piscar}
+#vida .v-ave{left:-8%;width:30px;height:10px;animation-name:v-voar}
+#vida .v-ave::before,#vida .v-ave::after{content:'';position:absolute;top:0;width:15px;height:8px;border-top:3px solid #fff;border-radius:50% 50% 0 0;filter:drop-shadow(0 6px 1px #0003);animation:v-asa .5s ease-in-out infinite alternate}
+#vida .v-ave::before{left:0;transform-origin:right}#vida .v-ave::after{right:0;transform-origin:left;animation-name:v-asa2}
+#vida .v-borboleta i,#vida .v-borboleta{width:18px;height:14px;animation-name:v-esvoacar;animation-timing-function:ease-in-out}
+#vida .v-borboleta::before,#vida .v-borboleta::after{content:'';position:absolute;top:0;width:9px;height:13px;border-radius:80% 20% 60% 40%;background:var(--c);box-shadow:inset 0 0 0 1px #0004;animation:v-bater .18s ease-in-out infinite alternate}
+#vida .v-borboleta::before{left:0;transform-origin:right}#vida .v-borboleta::after{right:0;transform-origin:left;border-radius:20% 80% 40% 60%}
+@keyframes v-cair{from{transform:translate(0,0) rotate(0)}50%{transform:translate(26px,55vh) rotate(200deg)}to{transform:translate(-8px,108vh) rotate(400deg)}}
+@keyframes v-vento{from{transform:translateX(-60px);opacity:0}30%{opacity:1}to{transform:translateX(180px);opacity:0}}
+@keyframes v-piscar{0%,100%{opacity:.1}50%{opacity:1;transform:translate(6px,-8px)}}
+@keyframes v-voar{from{transform:translate(0,0)}50%{transform:translate(60vw,-18px)}to{transform:translate(125vw,6px)}}
+@keyframes v-asa{from{rotate:24deg}to{rotate:-18deg}}@keyframes v-asa2{from{rotate:-24deg}to{rotate:18deg}}
+@keyframes v-bater{to{transform:scaleX(.25)}}
+@keyframes v-esvoacar{0%,100%{transform:translate(0,0)}25%{transform:translate(34px,-22px)}50%{transform:translate(8px,-40px)}75%{transform:translate(-28px,-14px)}}
+@media (prefers-reduced-motion:reduce){#vida{display:none}}
 </style>
 <script src="../camara.js"></script>
 </head>
