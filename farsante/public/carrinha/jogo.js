@@ -1500,14 +1500,14 @@ function avaliar() {
     if (S !== s || s.fim) return;
     tom(200, .3, 0, 'sawtooth'); tom(150, .4, .2, 'sawtooth');
     // nos duelos não há ajudas: recomeça o mesmo parque e o relógio não para
-    if (s.modo.duelo) return painel('Engarrafamento!', 'Recomeça o parque. O relógio continua a contar.', [['Recomeçar o parque', () => montar(s.modo)]]);
+    if (s.modo.duelo) return painel('Engarrafamento!', 'Recomeça o parque. O relógio continua a contar.', [['Recomeçar o parque', () => montar(s.modo)]], 'mal');
     const botoes = [];
     if (s.lugares.length < MAX_LUGARES && (s.lugares.length === LUGARES || tem('heli'))) botoes.push([s.lugares.length === LUGARES ? '＋1 paragem' : '＋1 paragem (🚁 1)', maisUm]);
     if (tem('ordenar')) botoes.push([`⇅ Ordenar a fila (${tem('ordenar')})`, ordenar]);
     if (tem('desfazer') && s.antes) botoes.push([`↶ Desfazer (${tem('desfazer')})`, desfazer]);
     if (window.CARRINHA.loja() && !tem('ordenar') && !tem('desfazer')) botoes.push(['🛒 Ajudas', lojaAjudas]);
     botoes.push(['Tentar outra vez', () => montar(s.modo), botoes.length > 0]);
-    painel('Engarrafamento!', 'As paragens encheram e ninguém da frente tem lugar.', botoes);
+    painel('Engarrafamento!', 'As paragens encheram e ninguém da frente tem lugar.', botoes, 'mal');
   });
 }
 
@@ -1525,9 +1525,17 @@ const dificil = (n) => n % 5 === 0;
 const totalEstrelas = () => Object.values(dados.estrelas).reduce((a, b) => a + b, 0);
 const hoje = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
 
-function painel(titulo, texto, botoes) {
+// o boneco de cada janela: as próprias carrinhas do jogo, em desenho animado
+function cenaJanela(tipo) {
+  const meu = dados.feitios[0] ?? 0, van = (cls, tinta, t = meu) => `<img class="${cls}" src="${miniatura(t, tinta)}" alt="">`;
+  const dentro = tipo === 'mal' ? `${van('e', '#e8283c')}${van('d', '#f5b301', dados.feitios[1] ?? meu)}${van('m', '#1673e6')}<i class="bum">💥</i><i class="grito um" translate="no">BIP!</i><i class="grito dois" translate="no">BIIIP!</i>`
+    : tipo === 'bom' ? `<i class="raios"></i>${van('m', '#17a34a')}<i class="mala um">🧳</i><i class="mala dois">🎈</i><i class="grito um" translate="no">BIP BIP!</i>`
+    : `<i class="raios"></i>${van('m', '#1673e6')}<i class="mala um">${tipo === 'def' ? '🔧' : '✨'}</i><i class="mala dois">${tipo === 'def' ? '⚙️' : '❗'}</i>`;
+  return `<span class="cena ${tipo}" aria-hidden="true">${dentro}</span>`;
+}
+function painel(titulo, texto, botoes, tipo = 'novo') {
   const p = $('#painel');
-  p.innerHTML = `<div><h2>${titulo}</h2><p>${texto}</p>${botoes.map(([t, , fraco]) => `<button class="${fraco ? 'fraco' : ''}">${t}</button>`).join('')}</div>`;
+  p.innerHTML = `<div class="j-${tipo}">${cenaJanela(tipo)}<h2>${titulo}</h2><p>${texto}</p>${botoes.map(([t, , fraco]) => `<button class="${fraco ? 'fraco' : ''}">${t}</button>`).join('')}</div>`;
   p.classList.add('on');
   p.querySelectorAll('button').forEach((b, i) => (b.onclick = () => { p.classList.remove('on'); try { ctxAudio().resume(); } catch {} botoes[i][1](); }));
 }
@@ -1539,7 +1547,7 @@ function ganhar() {
   let premio = '';
   vibrar([40, 60, 40, 60, 120]);
   tom(523, .15); tom(659, .15, .12); tom(784, .3, .24); confetes();
-  const texto = () => `<span class="estrelas">${'★'.repeat(estrelas)}<s>${'★'.repeat(3 - estrelas)}</s></span><br>${seg} segundos · ${S.ajudas ? `${S.ajudas} ajuda${S.ajudas > 1 ? 's' : ''}` : 'sem ajudas'}${premio}`;
+  const texto = () => `<span class="estrelas">${'<i>★</i>'.repeat(estrelas)}<s>${'★'.repeat(3 - estrelas)}</s></span><br>${seg} segundos · ${S.ajudas ? `${S.ajudas} ajuda${S.ajudas > 1 ? 's' : ''}` : 'sem ajudas'}${premio}`;
   if (S.modo.duelo) return S.modo.duelo.acabou(seg);
   if (S.modo.diario) {
     const dia = S.modo.diario - 1000000;
@@ -1548,7 +1556,7 @@ function ganhar() {
       for (const q in dados.ajudas) dados.ajudas[q]++;
       premio = `<br><b>Prémio: +1 de cada ajuda · ${dados.diario.serie} dia${dados.diario.serie > 1 ? 's' : ''} seguido${dados.diario.serie > 1 ? 's' : ''} 🔥</b>`;
     }
-    guardar(true); return mostrarNoFim(() => painel('Desafio cumprido!', texto(), [['Ver níveis', irMapa]]));
+    guardar(true); return mostrarNoFim(() => painel('Desafio cumprido!', texto(), [['Ver níveis', irMapa]], 'bom'));
   }
   const n = S.modo.n, velhas = dados.estrelas[n] || 0;
   dados.tempos ??= {};
@@ -1560,7 +1568,7 @@ function ganhar() {
   if (nova >= 0) { dados.feitios.push(nova); premio += `<br><b>🎉 Nova carrinha: ${FEITIOS[nova][0]}!</b>`; }
   guardar(true);
   const semAjudas = S.ajudas === 0;
-  mostrarNoFim(() => painel('Boa viagem!', texto(), [['Próximo nível', () => jogarNivel(n + 1)], ['⚔️ Desafiar um amigo', () => desafiar(n, semAjudas ? seg : 0)], ['Repetir', () => jogarNivel(n), true], ['Mapa de níveis', irMapa, true]]));
+  mostrarNoFim(() => painel('Boa viagem!', texto(), [['Próximo nível', () => jogarNivel(n + 1)], ['⚔️ Desafiar um amigo', () => desafiar(n, semAjudas ? seg : 0)], ['Repetir', () => jogarNivel(n), true], ['Mapa de níveis', irMapa, true]], 'bom'));
 }
 function mostrarNoFim(abrirPainel) {
   const s = S;
@@ -1744,15 +1752,16 @@ function abrirMapa() {
 }
 // desenha cada feitio numa fotografia pequena
 const miniaturas = [];
-function miniatura(tipo) {
-  if (miniaturas[tipo]) return miniaturas[tipo];
+function miniatura(tipo, tinta = '#1673e6') {
+  const chave = tipo + tinta;
+  if (miniaturas[chave]) return miniaturas[chave];
   const cenaM = new THREE.Scene(); cenaM.environment = cena.environment; luzes(cenaM, false);
-  const v = veiculo3d('#1673e6', 2, tipo); v.g.rotation.y = .75; cenaM.add(v.g);
+  const v = veiculo3d(tinta, 2, tipo); v.g.rotation.y = .75; cenaM.add(v.g);
   const cam = new THREE.PerspectiveCamera(28, 1.4, .1, 50); cam.position.set(0, 2.6, 4.2); cam.lookAt(0, .42, 0);
   render.setPixelRatio(1); render.setSize(280, 200, false); render.render(cenaM, cam);
-  miniaturas[tipo] = render.domElement.toDataURL();
-  enquadrar(); render.setPixelRatio(ratio); render.setSize(jogo.clientWidth, jogo.clientHeight, false);
-  return miniaturas[tipo];
+  miniaturas[chave] = render.domElement.toDataURL();
+  enquadrar(); render.setPixelRatio(ratio); render.setSize(jogo.clientWidth, jogo.clientHeight, false); sujo = true;
+  return miniaturas[chave];
 }
 function abrirGaragem(aba) {
   if (aba !== 'c') aba = 'v';
@@ -2018,7 +2027,7 @@ function ciclo(agora) {
 function abrirDefinicoes() {
   const p = $('#painel');
   const botao = (id, icone, nome, ligado) => `<span><button id="${id}" class="${ligado ? '' : 'off'}" aria-label="${nome}" aria-pressed="${ligado}">${icone}</button><em>${nome}</em></span>`;
-  p.innerHTML = `<div><h2>Definições</h2><div class="defs">${botao('d-som', som ? '🔊' : '🔇', 'Som', som)}${botao('d-musica', '🎵', 'Música', musica)}${botao('d-vibra', '📳', 'Vibração', vibra)}</div>
+  p.innerHTML = `<div class="j-def">${cenaJanela('def')}<h2>Definições</h2><div class="defs">${botao('d-som', som ? '🔊' : '🔇', 'Som', som)}${botao('d-musica', '🎵', 'Música', musica)}${botao('d-vibra', '📳', 'Vibração', vibra)}</div>
     <button class="verde">🗺️ Mapa de níveis</button><button class="outra">↻ Recomeçar o nível</button><button class="fraco">Continuar a jogar</button></div>`;
   p.classList.add('on');
   $('#d-som').onclick = () => { som = !window.CARRINHA.mudarSom(); abrirDefinicoes(); };
