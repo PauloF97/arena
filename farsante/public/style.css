@@ -903,3 +903,13 @@ textarea.caixa-texto{width:100%;resize:vertical;border-radius:20px;line-height:1
 .st-resp small .dito, .dito { font: inherit; min-width: 0; padding: 0; background: none; color: inherit; }
 /* no ecrã de revelar o segredo a conversa não pode tapar a frase */
 body:has(#app .cortina) #conversa .bola { display: none; }
+
+/* ecrãs muito estreitos: os nomes compridos cabem nas casas sem ficarem cortados */
+@media (max-width: 345px) {
+  .casa { padding-inline: 1px; }
+  .casa small { font-size: 9.5px; letter-spacing: -.2px; }
+  .casa .pv-titulo { font-size: 8.5px; padding: 3px 3px; }
+  .amostra { gap: 2px; }
+  .amostra .pv-titulo { font-size: 8.5px; padding: 3px 2px; }
+  .inv-barra select { font-size: 12px; padding-inline: 6px; }
+}
