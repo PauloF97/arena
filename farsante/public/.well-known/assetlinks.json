@@ -1,8 +1,16 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "com.jogatana.app",
-    "sha256_cert_fingerprints": ["E1:4E:7F:BF:31:5F:7D:AB:79:96:22:0D:87:4E:1C:3A:0E:EC:0D:C0:38:C9:F1:98:66:07:C3:1C:3E:57:3C:B0"]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.jogatana.app",
+      "sha256_cert_fingerprints": [
+        "E1:4E:7F:BF:31:5F:7D:AB:79:96:22:0D:87:4E:1C:3A:0E:EC:0D:C0:38:C9:F1:98:66:07:C3:1C:3E:57:3C:B0",
+        "98:55:90:43:4B:E0:A9:DD:AF:FC:C3:2D:51:15:2A:F7:CD:CD:58:73:C7:9E:62:32:96:0D:A5:EC:57:31:D1:B4",
+        "7C:9D:10:92:6D:08:FC:41:D7:D2:D7:59:01:2B:36:55:E4:0F:2D:D3:6C:92:C7:A2:A0:43:3E:BD:C7:0C:2D:25"
+      ]
+    }
   }
-}]
+]
