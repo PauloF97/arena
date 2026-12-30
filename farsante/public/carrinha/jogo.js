@@ -1251,7 +1251,7 @@ function ordenar() {
 // troca as cores entre veículos do mesmo tamanho, para os que estão livres servirem a fila
 function remix() {
   if (S.fim) return;
-  if (!tem('remix')) return semAjuda();
+  if (!tem('remix')) return aviso('Já não tens. Ganhas mais de 5 em 5 níveis e no desafio do dia ⭐', 2200); // não está à venda
   const praca = S.veiculos.filter((v) => v.estado === 'praca'), solto = (v) => !trancada(v) && v.par === undefined && livre(v) < 0;
   const vivos = new Set(praca.filter(solto).map((v) => v.cor)), trocados = new Set(), coresFila = [];
   for (const c of S.fila) if (!coresFila.includes(c)) coresFila.push(c);
