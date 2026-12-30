@@ -123,6 +123,13 @@ export function emMemoria(ficheiro = null) {
     async capaGravar(nome, bytes, tipo) { return `data:${tipo};base64,${bytes.toString('base64')}`; },
     async capaApagar() {},
     async exportar() { return structuredClone({ contas: [...contas.values()], config: guardado.config, mercado: guardado.mercado }); },
+    async carrinhaRanking(pais, id) {
+      const todos = [...contas.values()].filter((c) => c.dados.rank && !c.dados.bloqueado && !c.dados.ativar && !c.dados.semRank && !c.dados.rankFora && (!pais || c.dados.pais === pais))
+        .sort((a, b) => b.dados.rank.n - a.dados.rank.n || b.dados.rank.e - a.dados.rank.e || String(a.id).localeCompare(String(b.id)));
+      const i = todos.findIndex((c) => c.id === id);
+      return { total: todos.length, posicao: i < 0 ? null : i + 1,
+        lista: todos.slice(0, 80).map((c) => ({ id: c.id, nome: c.nome, pais: c.dados.pais, n: c.dados.rank.n, e: c.dados.rank.e, bloqueios: c.dados.bloqueios ?? [] })) };
+    },
     async listar(q, salto) {
       const t = q.toLowerCase(), l = [...contas.values()].filter((c) => c.email.includes(t) || c.nome.toLowerCase().includes(t)).reverse();
       return { total: l.length, contas: l.slice(salto, salto + 20).map((c) => ({ id: c.id, email: c.email, nome: c.nome, jogos: c.jogos, criado: c.criado, visto: c.dados.visto, bloqueado: !!c.dados.bloqueado })) };
@@ -193,6 +200,7 @@ export function noSupabase({ url, chave, segredo }) {
     erroJuntar: (id, dados) => rpc('erro_juntar', { p_id: id, p_dados: dados }),
     errosLer: () => rpc('erros_ler', {}),
     errosLimpar: () => rpc('erros_limpar', {}),
+    carrinhaRanking: (pais, id) => rpc('carrinha_ranking', { p_pais: pais, p_id: id }),
     listar: (q, salto) => rpc('listar', { p_q: q, p_salto: salto }),
     totais: () => rpc('totais', {}),
     exportar: () => rpc('exportar', {}),

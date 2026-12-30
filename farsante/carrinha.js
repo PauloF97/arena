@@ -39,25 +39,54 @@ export function juntar(a, b) {
 }
 const porTipo = (o) => Object.fromEntries(AJUDA_TIPOS.map((k) => [k, int(o?.[k], 0, 100_000, 0)]));
 const estrelas = (e = '') => [...e].reduce((t, n) => t + +n, 0);
+const pais = (x) => (typeof x === 'string' && /^[A-Z]{2}$/.test(x) ? x : null);
+// Na classificação mundial e do país, o nível só sobe ao ritmo a que se consegue jogar (um a cada 15 s,
+// com 5 de folga): o telemóvel pode mentir no progresso, mas não salta logo para o topo.
+export function subirNaClassificacao(antes, prog, criado, agora = Date.now()) {
+  const de = antes ?? { n: 1, t: Date.parse(criado) || agora };
+  const n = Math.max(de.n, Math.min(prog.max, de.n + 5 + Math.floor((agora - de.t) / 15_000)));
+  return { n, e: Math.min(estrelas(prog.e), 3 * (n - 1)), t: antes && n === antes.n ? antes.t : agora };
+}
 
 export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, demais }) {
   async function classificacao(eu) {
     const amigos = (await Promise.all((eu.dados?.amigos ?? []).map((id) => armazem.porId(id))))
       .filter((c) => c && !c.dados?.bloqueado && c.dados?.carrinha && !haBloqueio(eu, c));
     return [eu, ...amigos].map((c) => ({
-      codigo: codigoDe(c.id), nome: c.nome, avatar: c.avatar, eu: c.id === eu.id,
+      codigo: codigoDe(c.id), nome: c.nome, avatar: c.avatar, eu: c.id === eu.id, pais: c.dados?.pais ?? null,
       nivel: c.dados?.carrinha?.max ?? 1, estrelas: estrelas(c.dados?.carrinha?.e),
     })).sort((a, b) => b.nivel - a.nivel || b.estrelas - a.estrelas || a.nome.localeCompare(b.nome, 'pt'));
   }
+  // os melhores do mundo (ou de um país) e o meu lugar; quem bloqueou ou foi bloqueado não aparece
+  async function ranking(eu, onde) {
+    const r = await armazem.carrinhaRanking(onde, eu.id);
+    return {
+      lista: r.lista.filter((l) => !haBloqueio(eu, { id: l.id, dados: { bloqueios: l.bloqueios } })).slice(0, 50)
+        .map((l) => ({ codigo: codigoDe(l.id), nome: l.nome, eu: l.id === eu.id, pais: l.pais ?? null, nivel: l.n, estrelas: l.e })),
+      posicao: r.posicao, total: r.total,
+    };
+  }
   return {
-    async carrinha({ sessao, prog, ganhou, abriu, usadas }) {
+    async carrinha({ sessao, prog, ganhou, abriu, usadas, aba, regiao, meuPais, ocultar }) {
       const c = await utilizador(sessao);
       if (!c) return { erro: 'Volta a entrar na tua conta.' };
       const cfg = await gestao.ler();
       if (!podeJogar(cfg, c, eAdmin(c))) return { erro: 'Ainda não está disponível.', fechado: true };
       if (await demais('carr|' + c.id, 400, 60 * 60_000)) return { erro: 'Muitas tentativas. Espera um pouco.' };
       let eu = c;
-      if (prog && typeof prog === 'object') eu = (await mutar(c.id, (d) => (d.carrinha = juntar(d.carrinha, prog)))).c;
+      if (prog && typeof prog === 'object') eu = (await mutar(c.id, (d) => {
+        d.carrinha = juntar(d.carrinha, prog);
+        d.rank = subirNaClassificacao(d.rank, d.carrinha, c.criado);
+        return true;
+      })).c;
+      // o país escolhido manda; até lá usa-se o da língua do telemóvel
+      const escolha = pais(meuPais), palpite = pais(regiao);
+      if (escolha || (palpite && !eu.dados?.pais) || typeof ocultar === 'boolean') eu = (await mutar(c.id, (d) => {
+        if (escolha) d.pais = escolha;
+        else if (palpite) d.pais ??= palpite;
+        if (typeof ocultar === 'boolean') d.semRank = ocultar;
+        return true;
+      })).c;
       // o total gasto só pode subir, por isso repetir um pedido não gasta duas vezes
       if (usadas && typeof usadas === 'object') {
         const u = porTipo(usadas);
@@ -67,6 +96,8 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
       if (abriu === true || ganhou === true) await mutar(c.id, (d) => anotar(d, 'carrinha', ganhou === true ? 'acabou' : 'abriu'));
       return {
         prog: eu.dados?.carrinha ?? null, classificacao: await classificacao(eu),
+        ...((aba === 'mundo' || aba === 'pais') && { ranking: await ranking(eu, aba === 'pais' ? eu.dados?.pais ?? 'ZZ' : null) }),
+        eu: { pais: eu.dados?.pais ?? null, oculto: !!eu.dados?.semRank, porConfirmar: !!eu.dados?.ativar, fora: !!eu.dados?.rankFora, nivel: eu.dados?.rank?.n ?? 1, estrelas: eu.dados?.rank?.e ?? 0 },
         saldo: { compradas: porTipo(eu.dados?.compradas), usadas: porTipo(eu.dados?.usadas) },
         venda: pag.ligados() && cfg.loja ? { packs: AJUDAS_PACKS, vendedor: pag.vendedor() } : null,
       };

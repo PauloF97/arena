@@ -56,7 +56,7 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
     const d = eco.estado(structuredClone(c.dados ?? {}));
     return { ficha: {
       id: c.id, email: c.email, nome: c.nome, criado: c.criado, porAtivar: !!d.ativar, atividade: (c.dados?.atividade ?? []).slice(-60).reverse(), porJogo: resumoDe(c).jogos, jogos: resumoDe(c).total, vitorias: c.vitorias, moedas: d.moedas, caixas: d.caixas, itens: d.inv.length, packsPalavras: d.cats.length > 0,
-      compras: d.compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })), nascimento: d.nasc ?? '', visto: d.visto ?? '', bloqueado: !!d.bloqueado,
+      compras: d.compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })), nascimento: d.nasc ?? '', visto: d.visto ?? '', bloqueado: !!d.bloqueado, rankFora: !!d.rankFora,
     } };
   }
 
@@ -181,6 +181,10 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
         return true;
       });
       return m?.r ? ficha(String(id)) : erro('Não foi possível dar isso.');
+    },
+    async tirarClassificacao({ id, fora }) {
+      const m = await mutar(String(id), (d) => { d.rankFora = fora === true; return true; });
+      return m ? ficha(String(id)) : erro('Essa conta já não existe.');
     },
     async bloquear({ id, bloqueado }, eu) {
       if (id === eu.id) return erro('Não podes bloquear a tua própria conta.');

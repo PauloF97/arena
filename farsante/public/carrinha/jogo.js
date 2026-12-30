@@ -1519,7 +1519,7 @@ function desenharViagem(m, feito, ate) {
   m.classList.add('viagem');
   m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><b>⭐ ${totalEstrelas()}</b><span class="dir"><button class="voltar musica${musica ? '' : ' off'}" aria-label="Música">🎵</button><button class="voltar somb" aria-label="Som">${som ? '🔊' : '🔇'}</button></span></header>
     <div id="estrada"><div class="trilho" style="width:${W}px;height:${alto}px">${fotos.map((f, r) => `<img class="pedaco" src="${f}" alt="" style="top:${alto - (r + 1) * H}px;height:${H + SOBRA}px">`).join('')}${extras}${botoes}</div></div>
-    <nav><button class="diario"><i>${feito ? '✓' : '🔥'}</i>${feito ? 'Desafio feito' : 'Desafio do dia'}</button><button class="garagem"><i>🚐</i>Carrinhas</button><button class="podio"><i>🏆</i>Amigos</button>${window.CARRINHA.loja() ? '<button class="loja"><i>🛒</i>Ajudas</button>' : ''}</nav>`;
+    <nav><button class="diario"><i>${feito ? '✓' : '🔥'}</i>${feito ? 'Desafio feito' : 'Desafio do dia'}</button><button class="garagem"><i>🚐</i>Carrinhas</button><button class="podio"><i>🏆</i>Classificação</button>${window.CARRINHA.loja() ? '<button class="loja"><i>🛒</i>Ajudas</button>' : ''}</nav>`;
 }
 function abrirMapa() {
   const m = $('#mapa'), feito = dados.diario.dia === hoje(), ate = dados.max + 6;
@@ -1562,17 +1562,65 @@ function abrirGaragem() {
   sujo = true;
 }
 const limpar = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
-async function abrirClassificacao() {
+const PAISES = 'PT BR ES FR GB US DE IT NL BE CH LU IE AT PL SE NO DK FI CZ RO HU GR UA TR CA MX AR CL CO PE VE EC UY PY BO CR DO GT HN NI PA SV CU PR AO MZ CV GW ST TL MA DZ TN EG ZA NG KE IN CN JP KR PH ID TH VN MY SG AU NZ IL SA AE'.split(' ');
+const bandeira = (p) => (p ? String.fromCodePoint(...[...p].map((c) => 127397 + c.charCodeAt(0))) : '🌍');
+const nomePais = (p) => { try { return new Intl.DisplayNames([window.CARRINHA.lingua || 'pt'], { type: 'region' }).of(p); } catch { return p; } };
+let pedidoClassificacao = 0, meuPais = null;
+async function abrirClassificacao(aba, mudar) {
+  if (typeof aba !== 'string') aba = 'mundo';
   $('#mapa').classList.remove('viagem');
-  const m = $('#mapa'), topo = '<header><button class="voltar" aria-label="Voltar aos níveis">‹</button><b>🏆 Amigos</b><span></span></header>';
-  const pintar = (meio) => { m.innerHTML = topo + meio; m.querySelector('.voltar').onclick = abrirMapa; };
+  const m = $('#mapa'), vez = ++pedidoClassificacao;
+  const pintar = (meio) => {
+    m.innerHTML = `<header><button class="voltar" aria-label="Voltar aos níveis">‹</button><b>🏆 Classificação</b><span></span></header>
+      <div class="abas-c">${[['mundo', '🌍', 'Mundo'], ['pais', meuPais ? bandeira(meuPais) : '🏳️', meuPais ? nomePais(meuPais) : 'País'], ['amigos', '👥', 'Amigos']].map(([k, f, n]) => `<button data-aba="${k}" class="${k === aba ? 'on' : ''}">${f} <span>${n}</span></button>`).join('')}</div>${meio}`;
+    m.querySelector('.voltar').onclick = () => { pedidoClassificacao++; abrirMapa(); };
+    m.querySelectorAll('[data-aba]').forEach((x) => (x.onclick = () => abrirClassificacao(x.dataset.aba)));
+  };
   pintar('<p>A carregar…</p>');
-  const lista = await window.CARRINHA.classificacao();
-  if (!m.querySelector('header b')?.textContent.startsWith('🏆')) return;
-  if (!lista) return pintar('<p>Sem ligação à internet.</p>');
-  pintar(`<p>Quem chegou mais longe.</p><ol class="podium">${lista.map((x, i) => `<li class="${x.eu ? 'eu' : ''}"><i>${['🥇', '🥈', '🥉'][i] ?? i + 1}</i><b>${x.eu ? 'Tu' : limpar(x.nome)}</b><span>Nível ${x.nivel}<small>⭐ ${x.estrelas}</small></span></li>`).join('')}</ol>
-    ${lista.length < 2 ? '<p>Ainda não há amigos teus a jogar. Convida-os!</p>' : ''}<button class="grande amigos">👥 Os meus amigos</button>`);
-  m.querySelector('.amigos').onclick = () => window.CARRINHA.sair('./?abrir=amigos');
+  const r = await window.CARRINHA.classificacao(aba, mudar);
+  // já se mudou de ecrã ou de separador entretanto
+  if (vez !== pedidoClassificacao || !m.querySelector('.abas-c')) return;
+  if (!r) return pintar('<p>Sem ligação à internet.</p>');
+  const eu = r.eu ?? {};
+  meuPais = eu.pais;
+  const amigos = aba === 'amigos';
+  const lista = amigos ? r.classificacao : r.ranking?.lista ?? [];
+  const linha = (x, lugar) => `<li class="${x.eu ? 'eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><i>${['🥇', '🥈', '🥉'][lugar - 1] ?? lugar}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`}</b><span><span>Nível ${x.nivel}</span><small>⭐ ${x.estrelas}</small></span></li>`;
+  let meio = `<ol class="podium">${lista.map((x, i) => linha(x, i + 1)).join('')}`;
+  if (!amigos && !lista.some((x) => x.eu) && r.ranking?.posicao) meio += linha({ eu: true, pais: eu.pais, nivel: eu.nivel, estrelas: eu.estrelas }, r.ranking.posicao).replace('class="eu"', 'class="eu longe"');
+  meio += '</ol>';
+  if (!amigos && !lista.length) meio += '<p>Ainda não há ninguém aqui. Sê o primeiro!</p>';
+  if (amigos && lista.length < 2) meio += '<p>Ainda não há amigos teus a jogar. Convida-os!</p>';
+  if (amigos) meio += '<button class="grande amigos">👥 Os meus amigos</button>';
+  else {
+    if (eu.porConfirmar) meio += '<p>Confirma o teu email (no Perfil) para apareceres na classificação.</p>';
+    if (aba === 'pais') meio += `<label class="pais-c"><span>O teu país</span><select id="pais">${eu.pais ? '' : '<option value="">Escolhe</option>'}${[...new Set([...(eu.pais ? [eu.pais] : []), ...PAISES])].map((p) => `<option value="${p}" ${p === eu.pais ? 'selected' : ''}>${bandeira(p)} ${limpar(nomePais(p))}</option>`).join('')}</select></label>`;
+    meio += `<button class="grande ocultar">${eu.oculto ? '👁️ Voltar a aparecer' : '🙈 Não aparecer na classificação'}</button>`;
+    if (lista.length) meio += '<p><small>Toca num nome para denunciar ou bloquear.</small></p>';
+  }
+  pintar(meio);
+  m.querySelector('.amigos')?.addEventListener('click', () => window.CARRINHA.sair('./?abrir=amigos'));
+  m.querySelector('.ocultar')?.addEventListener('click', () => abrirClassificacao(aba, { ocultar: !eu.oculto }));
+  m.querySelector('#pais')?.addEventListener('change', (e) => e.target.value && abrirClassificacao('pais', { meuPais: e.target.value }));
+  m.querySelectorAll('[data-c]').forEach((li) => (li.onclick = () => moderarJogador(li.dataset.c, li.querySelector('b span').textContent, aba)));
+}
+function moderarJogador(codigo, nome, aba) {
+  const el = document.createElement('div');
+  el.id = 'moderar-c';
+  el.innerHTML = `<div><h2 translate="no">${limpar(nome)}</h2><p>Denunciar avisa o responsável, que responde em menos de 24 horas.</p>
+    ${[['insultos', 'Insultos ou assédio'], ['sexual', 'Conteúdo sexual'], ['nome', 'Nome impróprio'], ['outro', 'Outro motivo']].map(([id, t]) => `<button data-m="${id}">🚩 ${t}</button>`).join('')}
+    <p>Bloquear deixa de vos juntar: nem pedidos, nem trocas, nem salas, nem mensagens.</p><button data-m="bloquear">🚫 Bloquear</button><button data-x>Fechar</button></div>`;
+  el.onclick = async (e) => {
+    if (e.target === el || e.target.closest('[data-x]')) return el.remove();
+    const b = e.target.closest('[data-m]');
+    if (!b) return;
+    el.remove();
+    const bloquear = b.dataset.m === 'bloquear';
+    const r = await window.CARRINHA.moderar(bloquear ? 'bloquear' : 'denunciar', codigo, bloquear ? undefined : b.dataset.m);
+    aviso(!r ? 'Sem ligação à internet.' : r.erro ?? (bloquear ? 'Bloqueado.' : 'Denúncia enviada. Obrigado.'), 2500);
+    if (bloquear && r && !r.erro) abrirClassificacao(aba);
+  };
+  document.body.append(el);
 }
 $('#sair').onclick = () => window.CARRINHA.sair('./');
 $('#menu').onclick = abrirMapa;

@@ -104,10 +104,15 @@ async function arrancar() {
       porEnviar = paraConta(d); vitoria ||= ganhou;
       clearTimeout(relogio); relogio = setTimeout(enviar, 1500);
     },
-    async classificacao() {
+    // aba: mundo, pais ou amigos; mudar leva o país escolhido ou se quero aparecer
+    async classificacao(aba = 'mundo', mudar) {
       porEnviar ??= paraConta(ler(CHAVE) ?? dados);
-      return (await enviar())?.classificacao ?? null;
+      await enviar();
+      const regiao = (navigator.languages ?? [navigator.language]).map((l) => l.split('-')[1]).find((x) => /^[A-Z]{2}$/i.test(x ?? ''))?.toUpperCase();
+      const r = await api({ aba, regiao, ...mudar });
+      return r?.erro ? null : r;
     },
+    moderar: (op, codigo, motivo) => api({ codigo, motivo }, undefined, op),
     async sair(para) { await Promise.race([enviar({ keepalive: true }), new Promise((f) => setTimeout(f, 1200))]); fora(para); },
   };
   const s = document.createElement('script');

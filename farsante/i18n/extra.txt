@@ -192,3 +192,34 @@ Sai outro quando tiras o que está à porta. Só sabes quantos faltam.|Another o
 Agora não há nada para misturar|There's nothing to remix right now|Ahora no hay nada que mezclar
 ＋1 paragem (🚁 1)|＋1 stop (🚁 1)|＋1 parada (🚁 1)
 à espera|waiting|esperando
+Classificação|Leaderboard|Clasificación
+Mundo|World|Mundo
+País|Country|País
+Amigos|Friends|Amigos
+A carregar…|Loading…|Cargando…
+Sem ligação à internet.|No internet connection.|Sin conexión a internet.
+Tu|You|Tú
+Ainda não há ninguém aqui. Sê o primeiro!|Nobody here yet. Be the first!|Todavía no hay nadie. ¡Sé el primero!
+Ainda não há amigos teus a jogar. Convida-os!|None of your friends are playing yet. Invite them!|Ninguno de tus amigos juega todavía. ¡Invítalos!
+👥 Os meus amigos|👥 My friends|👥 Mis amigos
+Confirma o teu email (no Perfil) para apareceres na classificação.|Confirm your email (in Profile) to appear on the leaderboard.|Confirma tu correo (en Perfil) para salir en la clasificación.
+O teu país|Your country|Tu país
+Escolhe|Choose|Elige
+👁️ Voltar a aparecer|👁️ Appear again|👁️ Volver a aparecer
+🙈 Não aparecer na classificação|🙈 Hide me from the leaderboard|🙈 No salir en la clasificación
+Toca num nome para denunciar ou bloquear.|Tap a name to report or block.|Toca un nombre para denunciar o bloquear.
+Denunciar avisa o responsável, que responde em menos de 24 horas.|Reporting alerts the person responsible, who replies within 24 hours.|Al denunciar avisas al responsable, que responde en menos de 24 horas.
+Insultos ou assédio|Insults or harassment|Insultos o acoso
+Conteúdo sexual|Sexual content|Contenido sexual
+Nome impróprio|Inappropriate name|Nombre inapropiado
+Outro motivo|Another reason|Otro motivo
+🚩 Insultos ou assédio|🚩 Insults or harassment|🚩 Insultos o acoso
+🚩 Conteúdo sexual|🚩 Sexual content|🚩 Contenido sexual
+🚩 Nome impróprio|🚩 Inappropriate name|🚩 Nombre inapropiado
+🚩 Outro motivo|🚩 Another reason|🚩 Otro motivo
+Bloquear deixa de vos juntar: nem pedidos, nem trocas, nem salas, nem mensagens.|Blocking keeps you apart: no requests, trades, rooms or messages.|Al bloquear dejáis de coincidir: ni solicitudes, ni intercambios, ni salas, ni mensajes.
+🚫 Bloquear|🚫 Block|🚫 Bloquear
+Fechar|Close|Cerrar
+Bloqueado.|Blocked.|Bloqueado.
+Denúncia enviada. Obrigado.|Report sent. Thank you.|Denuncia enviada. Gracias.
+Nível {0}|Level {0}|Nivel {0}

@@ -395,7 +395,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         <b>Outro pack</b><div class="linha">${['arranque', 'noite', 'palavras'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>`)}
       ${bloco('compras', `🧾 Compras (${f.compras.length})`, f.compras.length ? f.compras.map((c) => `<p class="nota">${data(c.quando)} · ${esc(c.pack)} · ${c.devolvida !== undefined ? 'devolvida' : c.valor ? euros(c.valor) : 'oferta'}</p>`).join('') : '<p class="nota">Nenhuma.</p>')}
       ${bloco('conta', '🛠️ Conta', `${botao('adminEscrever', '📬 Enviar mensagem', 'ouro')}
-        <div class="linha">${botao('adminMudarNome', 'Apagar o nome')}${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}</div>`)}`);
+        <div class="linha">${botao('adminMudarNome', 'Apagar o nome')}${botao('adminBloquear', f.bloqueado ? 'Desbloquear' : 'Bloquear', '', `data-on="${f.bloqueado ? '' : '1'}"`)}${botao('adminApagar', 'Apagar conta')}${botao('adminRank', f.rankFora ? 'Voltar à classificação' : 'Tirar da classificação', '', `data-on="${f.rankFora ? '' : '1'}"`)}</div>`)}`);
   }
 
   function mostrarBaralho() {
@@ -490,6 +490,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminMoedas: () => { const n = parseInt($('#moedas').value.replace('−', '-'), 10); if (!n) return aviso('Escreve quantas moedas.'); comFicha('dar', { moedas: n }); },
     adminCaixa: (d) => comFicha('dar', { caixa: d.v }),
     adminOferecer: async (d) => { if (await confirmar(`Oferecer o pack "${d.v}" a ${ficha.nome}?`)) comFicha('dar', { pack: d.v }); },
+    adminRank: async (d) => { if (await confirmar(d.on ? `Tirar ${ficha.nome} da classificação da Carrinha?` : `Voltar a pôr ${ficha.nome} na classificação?`)) comFicha('tirarClassificacao', { fora: !!d.on }); },
     adminBloquear: async (d) => { if (await confirmar(d.on ? `Bloquear ${ficha.nome}? Deixa de conseguir entrar.` : `Desbloquear ${ficha.nome}?`)) comFicha('bloquear', { bloqueado: !!d.on }); },
     adminOuvir: (d) => { if (semSom()) return aviso('Tens os sons desligados no Perfil.'); trocarSons(dados.r.capas); tocar(d.v); },
     adminSugestaoFeita: async (d) => { const r = await pedir('arquivarsugestao', { id: d.v, sugestao: d.s }); if (r) { dados = { aba, r }; desenhar(); } },
