@@ -69,7 +69,6 @@ export function criarLoja({ E, fotoCaixa, foto, modoFisica, $, ecra, ir, aviso, 
       if (NA_LOJA) {
         const meus = PACKS.map((p) => cartaoPack(p.id)).join('');
         if (!meus) return ir('mercado');
-        if (!meus) return ir('mercado');
         return ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}<p class="centro nota">Troca e vende os teus itens no Mercado e nas Trocas, só com moedas.</p>${meus}${nav('loja')}`);
       }
       ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}${guia}${cartaoPack('tudo')}
