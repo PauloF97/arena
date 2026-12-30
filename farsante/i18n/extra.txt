@@ -223,3 +223,31 @@ Fechar|Close|Cerrar
 Bloqueado.|Blocked.|Bloqueado.
 Denúncia enviada. Obrigado.|Report sent. Thank you.|Denuncia enviada. Gracias.
 Nível {0}|Level {0}|Nivel {0}
+Garagem|Garage|Garaje
+🚐 Garagem|🚐 Garage|🚐 Garaje
+Cenários|Sceneries|Escenarios
+Muda sozinho|Changes by itself|Cambia solo
+✓ Em uso|✓ In use|✓ En uso
+Usar|Use|Usar
+🔒 Aos {0} ⭐ (tens {1})|🔒 At {0} ⭐ (you have {1})|🔒 Con {0} ⭐ (tienes {1})
+🔒 Nível {0}|🔒 Level {0}|🔒 Nivel {0}
+Escolhe o sítio onde jogas.|Choose where you play.|Elige dónde juegas.
+Vila|Village|Pueblo
+Praia|Beach|Playa
+Neve|Snow|Nieve
+Volta atrás na última jogada.|Take back your last move.|Deshaz tu última jugada.
+Ordenar a fila|Sort the queue|Ordenar la cola
+Põe à frente da fila as pessoas das carrinhas que estão na paragem.|Moves the people for the vans at the stop to the front of the queue.|Pone al principio de la cola a la gente de las furgonetas que están en la parada.
+Troca as cores de algumas carrinhas do parque.|Swaps the colours of some vans in the lot.|Cambia los colores de algunas furgonetas del aparcamiento.
+Levar de helicóptero|Helicopter lift|Llevar en helicóptero
+O helicóptero tira uma carrinha do parque e leva-a para a paragem.|The helicopter lifts a van out of the lot and takes it to the stop.|El helicóptero saca una furgoneta del aparcamiento y la lleva a la parada.
+Acabaram-se.|You have run out.|Se han acabado.
+Pacote de ajudas|Help pack|Paquete de ayudas
+Agora não|Not now|Ahora no
+Ganhas +1 de cada de 5 em 5 níveis e no desafio do dia.|You earn +1 of each every 5 levels and in the daily challenge.|Ganas +1 de cada cada 5 niveles y en el reto del día.
+Definições|Settings|Ajustes
+Som|Sound|Sonido
+Vibração|Vibration|Vibración
+🗺️ Mapa de níveis|🗺️ Level map|🗺️ Mapa de niveles
+↻ Recomeçar o nível|↻ Restart level|↻ Reiniciar nivel
+Continuar a jogar|Keep playing|Seguir jugando

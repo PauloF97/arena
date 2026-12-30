@@ -128,7 +128,7 @@ export function emMemoria(ficheiro = null) {
         .sort((a, b) => b.dados.rank.n - a.dados.rank.n || b.dados.rank.e - a.dados.rank.e || String(a.id).localeCompare(String(b.id)));
       const i = todos.findIndex((c) => c.id === id);
       return { total: todos.length, posicao: i < 0 ? null : i + 1,
-        lista: todos.slice(0, 80).map((c) => ({ id: c.id, nome: c.nome, pais: c.dados.pais, n: c.dados.rank.n, e: c.dados.rank.e, bloqueios: c.dados.bloqueios ?? [] })) };
+        lista: todos.slice(0, 80).map((c) => ({ id: c.id, nome: c.nome, avatar: c.avatar, eq: c.dados.eq ?? {}, pais: c.dados.pais, n: c.dados.rank.n, e: c.dados.rank.e, bloqueios: c.dados.bloqueios ?? [] })) };
     },
     async listar(q, salto) {
       const t = q.toLowerCase(), l = [...contas.values()].filter((c) => c.email.includes(t) || c.nome.toLowerCase().includes(t)).reverse();

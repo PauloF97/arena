@@ -28,6 +28,7 @@ function limpo(q) {
     ajudas: Object.fromEntries(AJUDA_TIPOS.map((k) => [k, int(p.ajudas?.[k], 0, 999, 3)])),
     diario: { dia: int(p.diario?.dia, 0, 1_000_000), serie: int(p.diario?.serie, 0, 100_000) },
     feitios: [...new Set((Array.isArray(p.feitios) ? p.feitios : []).filter((x) => int(x, 0, 5, -1) >= 0))],
+    cenario: int(p.cenario, -1, 5, -1),
     vistos: ['misterio', 'garagem', 'ocultos', 'chave', 'par'].filter((k) => p.vistos?.[k] === true || p.vistos?.includes?.(k)),
   };
 }
@@ -37,6 +38,8 @@ export function juntar(a, b) {
   const e = Array.from({ length: Math.max(x.e.length, y.e.length) }, (_, i) => Math.max(+(x.e[i] ?? 0), +(y.e[i] ?? 0))).join('');
   return { ...novo, e, max: Math.max(x.max, y.max), diario: y.diario.dia >= x.diario.dia ? y.diario : x.diario, vistos: [...new Set([...x.vistos, ...y.vistos])] };
 }
+// no pódio aparece o boneco e a moldura que cada um tem em uso
+const aspeto = (eq) => ({ boneco: eq?.boneco, moldura: eq?.moldura });
 const porTipo = (o) => Object.fromEntries(AJUDA_TIPOS.map((k) => [k, int(o?.[k], 0, 100_000, 0)]));
 const estrelas = (e = '') => [...e].reduce((t, n) => t + +n, 0);
 const pais = (x) => (typeof x === 'string' && /^[A-Z]{2}$/.test(x) ? x : null);
@@ -53,7 +56,7 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
     const amigos = (await Promise.all((eu.dados?.amigos ?? []).map((id) => armazem.porId(id))))
       .filter((c) => c && !c.dados?.bloqueado && c.dados?.carrinha && !haBloqueio(eu, c));
     return [eu, ...amigos].map((c) => ({
-      codigo: codigoDe(c.id), nome: c.nome, avatar: c.avatar, eu: c.id === eu.id, pais: c.dados?.pais ?? null,
+      codigo: codigoDe(c.id), nome: c.nome, avatar: c.avatar, eq: aspeto(c.dados?.eq), eu: c.id === eu.id, pais: c.dados?.pais ?? null,
       nivel: c.dados?.carrinha?.max ?? 1, estrelas: estrelas(c.dados?.carrinha?.e),
     })).sort((a, b) => b.nivel - a.nivel || b.estrelas - a.estrelas || a.nome.localeCompare(b.nome, 'pt'));
   }
@@ -62,7 +65,7 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
     const r = await armazem.carrinhaRanking(onde, eu.id);
     return {
       lista: r.lista.filter((l) => !haBloqueio(eu, { id: l.id, dados: { bloqueios: l.bloqueios } })).slice(0, 50)
-        .map((l) => ({ codigo: codigoDe(l.id), nome: l.nome, eu: l.id === eu.id, pais: l.pais ?? null, nivel: l.n, estrelas: l.e })),
+        .map((l) => ({ codigo: codigoDe(l.id), nome: l.nome, avatar: l.avatar ?? 0, eq: aspeto(l.eq), eu: l.id === eu.id, pais: l.pais ?? null, nivel: l.n, estrelas: l.e })),
       posicao: r.posicao, total: r.total,
     };
   }

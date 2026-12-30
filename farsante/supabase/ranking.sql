@@ -1,7 +1,7 @@
 -- Carrinha Cheia: classificação mundial ou de um país. Só a função «jogatana» a pode chamar.
 create or replace function public.jogatana_carrinha_ranking(p_secret text, p_pais text, p_id uuid) returns jsonb language sql security definer set search_path = '' as $$
   with r as (
-    select c.id, c.nome, c.dados->>'pais' as pais, coalesce(c.dados->'bloqueios', '[]'::jsonb) as bloqueios,
+    select c.id, c.nome, c.avatar, coalesce(c.dados->'eq', '{}'::jsonb) as eq, c.dados->>'pais' as pais, coalesce(c.dados->'bloqueios', '[]'::jsonb) as bloqueios,
            (c.dados#>>'{rank,n}')::int as n, (c.dados#>>'{rank,e}')::int as e
     from public.jogatana_contas c
     where c.dados ? 'rank'

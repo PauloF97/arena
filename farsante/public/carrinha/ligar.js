@@ -3,6 +3,8 @@ import { API, CABECALHOS } from '../config.js';
 import { semSom, mudarSom } from '../sons.js';
 import { iniciar, lingua } from '../i18n.js';
 import { NA_LOJA } from '../lojas.js';
+import { IMG } from '../images.js';
+import { aplicarProprios } from '../proprios.js';
 
 await iniciar().catch(() => {});
 
@@ -11,6 +13,7 @@ const escrever = (k, v) => { try { localStorage.setItem('jogatana.' + k, JSON.st
 const sessao = ler('sessao'), quem = ler('conta')?.codigo ?? 'eu', CHAVE = `carrinha.${quem}`, SALDO = `${CHAVE}.saldo`;
 const TIPOS = ['desfazer', 'ordenar', 'heli', 'remix'];
 const AJUDAS = { desfazer: 3, ordenar: 3, heli: 3, remix: 3 };
+let aspeto = null;
 
 async function api(corpo, extra, op = 'carrinha') {
   try {
@@ -21,7 +24,7 @@ async function api(corpo, extra, op = 'carrinha') {
 // do telemóvel para a conta: as estrelas vão numa só linha, uma por nível
 function paraConta(d) {
   const e = Array.from({ length: Math.max(0, d.max - 1) }, (_, i) => d.estrelas?.[i + 1] ?? 0).join('');
-  return { max: d.max, e, t: d.t ?? 0, ajudas: d.ajudas, diario: d.diario, feitios: d.feitios, vistos: Object.keys(d.vistos ?? {}) };
+  return { max: d.max, e, t: d.t ?? 0, ajudas: d.ajudas, diario: d.diario, feitios: d.feitios, cenario: d.cenario ?? -1, vistos: Object.keys(d.vistos ?? {}) };
 }
 function daConta(d, p) {
   if (!p) return d;
@@ -30,7 +33,7 @@ function daConta(d, p) {
   const novo = p.t > (d.t ?? 0);
   return {
     ...d, estrelas, max: Math.max(d.max, p.max), nivel: p.max > d.max ? p.max : d.nivel,
-    ...(novo && { ajudas: p.ajudas, feitios: p.feitios, t: p.t }),
+    ...(novo && { ajudas: p.ajudas, feitios: p.feitios, cenario: p.cenario ?? -1, t: p.t }),
     diario: p.diario.dia > d.diario.dia ? p.diario : d.diario,
     vistos: { ...d.vistos, ...Object.fromEntries(p.vistos.map((k) => [k, true])) },
   };
@@ -108,9 +111,16 @@ async function arrancar() {
     async classificacao(aba = 'mundo', mudar) {
       porEnviar ??= paraConta(ler(CHAVE) ?? dados);
       await enviar();
+      // as imagens que o administrador trocou (bonecos e molduras)
+      aspeto ??= api({}, undefined, 'config').then((c) => (c && !c.erro ? aplicarProprios(c) : (aspeto = null)));
+      await aspeto;
       const regiao = (navigator.languages ?? [navigator.language]).map((l) => l.split('-')[1]).find((x) => /^[A-Z]{2}$/i.test(x ?? ''))?.toUpperCase();
       const r = await api({ aba, regiao, ...mudar });
       return r?.erro ? null : r;
+    },
+    retrato(avatar, eq) {
+      const src = IMG.extras[eq?.boneco] ?? IMG.avatares[avatar ?? 0] ?? IMG.avatares[0];
+      return src.startsWith('img/') ? `../${src}` : src;
     },
     moderar: (op, codigo, motivo) => api({ codigo, motivo }, undefined, op),
     async sair(para) { await Promise.race([enviar({ keepalive: true }), new Promise((f) => setTimeout(f, 1200))]); fora(para); },

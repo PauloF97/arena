@@ -191,7 +191,8 @@ function tom(freq, dur = .09, quando = 0, tipo = 'triangle', vol = .08, fim = 0)
 // os telemóveis só deixam o som começar depois de um toque completo
 addEventListener('pointerup', () => { if (som) try { ctxAudio().resume(); } catch {} });
 const motor = () => { tom(55, .35, 0, 'sawtooth', .09, 130); tom(90, .7, .3, 'sawtooth', .05, 190); };
-const vibrar = (p) => { if (som) try { navigator.vibrate?.(p); } catch {} };
+let vibra = (() => { try { return localStorage.getItem('jogatana.carrinha-vibrar') !== 'false'; } catch { return true; } })();
+const vibrar = (p) => { if (vibra) try { navigator.vibrate?.(p); } catch {} };
 const buzina = () => { vibrar(60); tom(415, .16, 0, 'square', .05); tom(330, .16, 0, 'square', .05); };
 
 const lerMusica = () => { try { return localStorage.getItem('jogatana.carrinha-musica') !== 'false'; } catch { return true; } };
@@ -1123,7 +1124,7 @@ function montar(modo, foto) {
     fila: (foto?.fila ?? n.fila).slice(), oculto: (foto?.oculto ?? n.oculto).slice(), total: n.fila.length, ordem: n.ordem,
     lugares: Array(foto ? foto.lugares.length : LUGARES).fill(null), pessoas: [], fim: false, ocupado: false, saindo: 0, ajudas: foto?.ajudas ?? 0, heli: false, chegadas: foto?.chegadas ?? 0, inicio: foto?.inicio ?? performance.now(), antes: null, helis: [],
   };
-  montarMundo((S.modo.diario ? Math.floor(semente) : Math.floor((semente - 1) / 5)) % TEMAS.length);
+  montarMundo(cenarioDe(S));
   for (const v of S.veiculos) {
     if (foto) { v.estado = foto.estados[v.id]; v.dentro = foto.dentro[v.id]; v.sentados = v.dentro; if (foto.vistas[v.id]) v.misterio = false; v.chegou = foto.chegou[v.id]; }
     if (v.estado === 'garagem' || v.estado === 'foi') continue;
@@ -1207,7 +1208,24 @@ function pintarBarra() {
   $('#mais').disabled = S.lugares.length >= MAX_LUGARES;
   $('#mais i').textContent = S.lugares.length > LUGARES ? `🚁${tem('heli')}` : ''; $('#mais i').style.display = S.lugares.length > LUGARES && S.lugares.length < MAX_LUGARES ? '' : 'none';
 }
-const semAjuda = () => (window.CARRINHA.loja() ? lojaAjudas() : aviso('Já não tens. Ganhas mais de 5 em 5 níveis e no desafio do dia ⭐', 2200));
+const INFO_AJUDA = {
+  desfazer: ['Desfazer', 'Volta atrás na última jogada.'],
+  ordenar: ['Ordenar a fila', 'Põe à frente da fila as pessoas das carrinhas que estão na paragem.'],
+  remix: ['Remix', 'Troca as cores de algumas carrinhas do parque.'],
+  heli: ['Levar de helicóptero', 'O helicóptero tira uma carrinha do parque e leva-a para a paragem.'],
+};
+const desenhoAjuda = (q) => $(`#${q} svg`).outerHTML.replace('<svg ', '<svg class="aj" ');
+function fecharAjuda() { $('#painel').classList.remove('on'); if (S?.fim) voltarAoJogo(); else avaliar(); }
+function semAjuda(q) {
+  const venda = window.CARRINHA.loja(), p = $('#painel'), [nome, faz] = INFO_AJUDA[q], pack = venda?.packs[0];
+  fecharEcra();
+  p.innerHTML = `<div><h2>${nome}</h2><div class="aj-d">${desenhoAjuda(q)}</div><p><b>Acabaram-se.</b> <span>${faz}</span></p>
+    ${pack ? `<div class="kit">${Object.keys(INFO_AJUDA).map((k) => `<span>${desenhoAjuda(k)}<i>+${pack.n}</i></span>`).join('')}</div><button class="pack"><b>Pacote de ajudas</b><span>${preco(pack.preco)}</span></button>` : ''}
+    <small>Ganhas +1 de cada de 5 em 5 níveis e no desafio do dia.</small><button class="fraco">${pack ? 'Agora não' : 'Continuar a jogar'}</button></div>`;
+  p.classList.add('on');
+  p.querySelector('.pack')?.addEventListener('click', lojaAjudas);
+  p.querySelector('.fraco').onclick = fecharAjuda;
+}
 const preco = (c) => (c / 100).toLocaleString({ en: 'en-GB', es: 'es-ES' }[window.CARRINHA.lingua] ?? 'pt-PT', { style: 'currency', currency: 'EUR' });
 function lojaAjudas() {
   const venda = window.CARRINHA.loja(), p = $('#painel');
@@ -1233,7 +1251,7 @@ function lojaAjudas() {
 function desfazer() {
   if (S.fim && !$('#painel').classList.contains('on')) return;
   if (!S.antes) return aviso('Ainda não há jogada para desfazer');
-  if (!tem('desfazer')) return semAjuda();
+  if (!tem('desfazer')) return semAjuda('desfazer');
   const foto = S.antes; foto.ajudas = S.ajudas;
   while (foto.lugares.length < S.lugares.length) foto.lugares.push(null); montar(S.modo, foto); gastar('desfazer'); tom(500, .2, 0, 'sine', .08, 250); embarcar();
 }
@@ -1241,7 +1259,7 @@ function ordenar() {
   if (S.fim) return;
   const parados = S.lugares.filter((v) => v && v.estado === 'parado' && v.dentro < v.lot);
   if (!parados.length) return aviso('Primeiro leva uma carrinha até à paragem');
-  if (!tem('ordenar')) return semAjuda();
+  if (!tem('ordenar')) return semAjuda('ordenar');
   const frente = [], resto = S.fila.map((c, i) => [c, S.oculto[i]]);
   for (const v of parados) for (let falta = v.lot - v.dentro, i = 0; falta && i < resto.length;) { if (resto[i][0] === v.cor) { frente.push([v.cor, false]); resto.splice(i, 1); falta--; } else i++; }
   const nova = [...frente, ...resto];
@@ -1251,7 +1269,7 @@ function ordenar() {
 // troca as cores entre veículos do mesmo tamanho, para os que estão livres servirem a fila
 function remix() {
   if (S.fim) return;
-  if (!tem('remix')) return semAjuda();
+  if (!tem('remix')) return semAjuda('remix');
   const praca = S.veiculos.filter((v) => v.estado === 'praca'), solto = (v) => !trancada(v) && v.par === undefined && livre(v) < 0;
   const vivos = new Set(praca.filter(solto).map((v) => v.cor)), trocados = new Set(), coresFila = [];
   for (const c of S.fila) if (!coresFila.includes(c)) coresFila.push(c);
@@ -1272,7 +1290,7 @@ function remix() {
 function pedirHeli() {
   if (S.fim) return;
   if (S.heli) { S.heli = false; return pintarBarra(); }
-  if (!tem('heli')) return semAjuda();
+  if (!tem('heli')) return semAjuda('heli');
   if (!S.lugares.includes(null)) return aviso('Precisas de uma paragem livre');
   S.heli = true; pintarBarra(); aviso('🚁 Toca na carrinha que queres levar, mesmo tapada', 2200);
 }
@@ -1309,7 +1327,7 @@ async function levarDeHeli(v) {
 // a primeira paragem a mais é de graça; as outras duas custam um helicóptero cada
 function maisUm() {
   if (S.fim || S.lugares.length >= MAX_LUGARES) return;
-  if (S.lugares.length > LUGARES) { if (!tem('heli')) return semAjuda(); gastar('heli'); } else S.ajudas++;
+  if (S.lugares.length > LUGARES) { if (!tem('heli')) return semAjuda('heli'); gastar('heli'); } else S.ajudas++;
   S.lugares.push(null); mostrarExtras(); sujo = true; tom(660, .12); tom(880, .15, .1); pintarBarra();
 }
 function mostrarExtras() { extras.forEach((e, i) => (e.visible = LUGARES + i >= S.lugares.length)); }
@@ -1410,7 +1428,7 @@ const comecar = () => montar(S ? S.modo : { n: nivel });
 
 function fecharEcra() { $('#mapa').classList.remove('on'); }
 // o nível já foi passado: segue para o próximo em vez de ficar num parque vazio
-function voltarAoJogo() { fecharEcra(); if (S?.fim && !$('#painel').classList.contains('on')) jogarNivel(S.modo.diario ? nivel : S.modo.n + 1); }
+function voltarAoJogo() { fecharEcra(); if (S) montarMundo(cenarioDe(S)); if (S?.fim && !$('#painel').classList.contains('on')) jogarNivel(S.modo.diario ? nivel : S.modo.n + 1); }
 // ---------- mapa: uma viagem em 3D, uma fotografia por paisagem ----------
 const PASSO_M = 112, DESVIO = [-.04, .22, .19, -.2, -.23], SOBRA = 52, ELEV = 52 * Math.PI / 180;
 const CHAOS = [['#7cc653', '#98d86c'], ['#f2d28a', '#fbe4ac'], ['#e6f0fb', '#ffffff'], ['#4a5578', '#59658a'], ['#e6a55c', '#f3bd79'], ['#5f9d62', '#79b574']];
@@ -1519,7 +1537,7 @@ function desenharViagem(m, feito, ate) {
   m.classList.add('viagem');
   m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><b>⭐ ${totalEstrelas()}</b><span class="dir"><button class="voltar musica${musica ? '' : ' off'}" aria-label="Música">🎵</button><button class="voltar somb" aria-label="Som">${som ? '🔊' : '🔇'}</button></span></header>
     <div id="estrada"><div class="trilho" style="width:${W}px;height:${alto}px">${fotos.map((f, r) => `<img class="pedaco" src="${f}" alt="" style="top:${alto - (r + 1) * H}px;height:${H + SOBRA}px">`).join('')}${extras}${botoes}</div></div>
-    <nav><button class="diario"><i>${feito ? '✓' : '🔥'}</i>${feito ? 'Desafio feito' : 'Desafio do dia'}</button><button class="garagem"><i>🚐</i>Carrinhas</button><button class="podio"><i>🏆</i>Classificação</button>${window.CARRINHA.loja() ? '<button class="loja"><i>🛒</i>Ajudas</button>' : ''}</nav>`;
+    <nav><button class="diario"><i>${feito ? '✓' : '🔥'}</i>${feito ? 'Desafio feito' : 'Desafio do dia'}</button><button class="garagem"><i>🚐</i>Garagem</button><button class="podio"><i>🏆</i>Classificação</button>${window.CARRINHA.loja() ? '<button class="loja"><i>🛒</i>Ajudas</button>' : ''}</nav>`;
 }
 function abrirMapa() {
   const m = $('#mapa'), feito = dados.diario.dia === hoje(), ate = dados.max + 6;
@@ -1532,7 +1550,7 @@ function abrirMapa() {
   m.querySelector('.podio').onclick = abrirClassificacao;
   m.querySelector('.loja')?.addEventListener('click', lojaAjudas);
   m.querySelector('.diario').onclick = jogarDiario;
-  m.querySelector('.garagem').onclick = abrirGaragem;
+  m.querySelector('.garagem').onclick = () => abrirGaragem('v');
   m.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => jogarNivel(+b.dataset.n)));
   { const e = $('#estrada'), b = m.querySelector(`[data-n="${dados.max}"]`); if (b) e.scrollTop = b.offsetTop - e.clientHeight * .6; }
 }
@@ -1548,19 +1566,31 @@ function miniatura(tipo) {
   enquadrar(); render.setPixelRatio(ratio); render.setSize(jogo.clientWidth, jogo.clientHeight, false);
   return miniaturas[tipo];
 }
-function abrirGaragem() {
+function abrirGaragem(aba) {
+  if (aba !== 'c') aba = 'v';
   $('#mapa').classList.remove('viagem');
-  const m = $('#mapa'), tem = totalEstrelas(), fotos = FEITIOS.map((_, t) => miniatura(t));
-  m.innerHTML = `<header><button class="voltar" aria-label="Voltar aos níveis">‹</button><b>⭐ ${tem}</b><span></span></header><p>Escolhe os feitios que aparecem no parque.</p>
-    <div class="feitios">${FEITIOS.map(([nome, e], t) => `<button data-t="${t}" ${tem < e ? 'disabled' : ''} class="${dados.feitios.includes(t) ? 'on' : ''}"><img src="${fotos[t]}" alt="">${nome}<small>${tem < e ? `🔒 faltam ${e - tem} ⭐` : dados.feitios.includes(t) ? '✓ em uso' : 'tocar para usar'}</small></button>`).join('')}</div>`;
+  const m = $('#mapa'), tem = totalEstrelas(), escolhido = dados.cenario ?? -1;
+  const cartao = (atributo, img, nome, emUso, fechado, classe = '') => `<button ${atributo} class="${classe}${fechado ? ' lock' : emUso ? ' on' : ''}" ${fechado ? 'disabled' : ''}><img src="${img}" alt=""><b>${nome}</b><small>${fechado || (emUso ? '✓ Em uso' : 'Usar')}</small></button>`;
+  const largura = Math.min(jogo.clientWidth, 520);
+  const itens = aba === 'v'
+    ? FEITIOS.map(([nome, e], t) => cartao(`data-t="${t}"`, miniatura(t), nome, dados.feitios.includes(t), tem < e && `🔒 Aos ${e} ⭐ (tens ${tem})`, 'veic'))
+    : [cartao('data-c="-1"', pintarRegiao(cenarioAutomatico(), largura), 'Muda sozinho', escolhido < 0, false), ...TEMAS.map((t, i) => cartao(`data-c="${i}"`, pintarRegiao(i, largura), t.nome, escolhido === i, dados.max < NIVEL_CENARIO[i] && `🔒 Nível ${NIVEL_CENARIO[i]}`))];
+  // as fotografias usam o mesmo desenhador do jogo: repõe o tamanho dele
+  enquadrar(); render.setPixelRatio(ratio); render.setSize(jogo.clientWidth, jogo.clientHeight, false); fundoVelho = true;
+  m.innerHTML = `<header><button class="voltar" aria-label="Voltar aos níveis">‹</button><b>🚐 Garagem</b><span></span></header>
+    <div class="abas-c"><button data-aba="v" class="${aba === 'v' ? 'on' : ''}">🚐 <span>Carrinhas</span></button><button data-aba="c" class="${aba === 'c' ? 'on' : ''}">🏞️ <span>Cenários</span></button></div>
+    <p>${aba === 'v' ? 'Escolhe os feitios que aparecem no parque.' : 'Escolhe o sítio onde jogas.'}</p><div class="feitios">${itens.join('')}</div>`;
   m.querySelector('.voltar').onclick = abrirMapa;
+  m.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => abrirGaragem(b.dataset.aba)));
   m.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => {
     const t = +b.dataset.t, i = dados.feitios.indexOf(t);
     if (i < 0) dados.feitios.push(t); else if (dados.feitios.length > 1) dados.feitios.splice(i, 1);
-    guardar(); abrirGaragem();
+    guardar(); abrirGaragem('v');
   }));
+  m.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { dados.cenario = +b.dataset.c; guardar(); abrirGaragem('c'); }));
   sujo = true;
 }
+const cenarioAutomatico = () => Math.floor((dados.max - 1) / 5) % TEMAS.length;
 const limpar = (t) => String(t).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 const PAISES = 'PT BR ES FR GB US DE IT NL BE CH LU IE AT PL SE NO DK FI CZ RO HU GR UA TR CA MX AR CL CO PE VE EC UY PY BO CR DO GT HN NI PA SV CU PR AO MZ CV GW ST TL MA DZ TN EG ZA NG KE IN CN JP KR PH ID TH VN MY SG AU NZ IL SA AE'.split(' ');
 const bandeira = (p) => (p ? String.fromCodePoint(...[...p].map((c) => 127397 + c.charCodeAt(0))) : '🌍');
@@ -1586,7 +1616,11 @@ async function abrirClassificacao(aba, mudar) {
   const amigos = aba === 'amigos';
   const lista = amigos ? r.classificacao : r.ranking?.lista ?? [];
   const linha = (x, lugar) => `<li class="${x.eu ? 'eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><i>${['🥇', '🥈', '🥉'][lugar - 1] ?? lugar}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`}</b><span><span>Nível ${x.nivel}</span><small>⭐ ${x.estrelas}</small></span></li>`;
-  let meio = `<ol class="podium">${lista.map((x, i) => linha(x, i + 1)).join('')}`;
+  const nomeDe = (x) => (x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`);
+  const degrau = (x, lugar) => `<div class="p${lugar}${x.eu ? ' eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><span class="av moldura ${limpar(x.eq?.moldura ?? '')}"><img src="${limpar(window.CARRINHA.retrato(x.avatar, x.eq))}" alt=""></span><i>${['🥇', '🥈', '🥉'][lugar - 1]}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${nomeDe(x)}</b><em>Nível ${x.nivel}</em></div>`;
+  const podio = lista.length >= 3;
+  let meio = podio ? `<div class="pod">${degrau(lista[1], 2)}${degrau(lista[0], 1)}${degrau(lista[2], 3)}</div>` : '';
+  meio += `<ol class="podium">${lista.slice(podio ? 3 : 0).map((x, i) => linha(x, i + (podio ? 4 : 1))).join('')}`;
   if (!amigos && !lista.some((x) => x.eu) && r.ranking?.posicao) meio += linha({ eu: true, pais: eu.pais, nivel: eu.nivel, estrelas: eu.estrelas }, r.ranking.posicao).replace('class="eu"', 'class="eu longe"');
   meio += '</ol>';
   if (!amigos && !lista.length) meio += '<p>Ainda não há ninguém aqui. Sê o primeiro!</p>';
@@ -1661,6 +1695,12 @@ render.domElement.addEventListener('pointerdown', (e) => {
   if (extras.includes(o)) return maisUm();
   if (o) tocar(o.userData.v);
 });
+// o cenário escolhido na garagem; sem escolha muda sozinho de 5 em 5 níveis
+const NIVEL_CENARIO = [1, 1, 1, 1, 30, 40];
+function cenarioDe(s) {
+  if (dados.cenario >= 0 && dados.max >= NIVEL_CENARIO[dados.cenario]) return dados.cenario;
+  return (s.modo.diario ? Math.floor(s.semente) : Math.floor((s.semente - 1) / 5)) % TEMAS.length;
+}
 let mundo = null, temaFeito = -1;
 function montarMundo(t) {
   if (t === temaFeito) return;
@@ -1733,7 +1773,20 @@ function ciclo(agora) {
   requestAnimationFrame(ciclo);
 }
 
-$('#repetir').onclick = () => montar(S.modo);
+function abrirDefinicoes() {
+  const p = $('#painel');
+  const botao = (id, icone, nome, ligado) => `<span><button id="${id}" class="${ligado ? '' : 'off'}" aria-label="${nome}" aria-pressed="${ligado}">${icone}</button><em>${nome}</em></span>`;
+  p.innerHTML = `<div><h2>Definições</h2><div class="defs">${botao('d-som', som ? '🔊' : '🔇', 'Som', som)}${botao('d-musica', '🎵', 'Música', musica)}${botao('d-vibra', '📳', 'Vibração', vibra)}</div>
+    <button class="verde">🗺️ Mapa de níveis</button><button class="outra">↻ Recomeçar o nível</button><button class="fraco">Continuar a jogar</button></div>`;
+  p.classList.add('on');
+  $('#d-som').onclick = () => { som = !window.CARRINHA.mudarSom(); abrirDefinicoes(); };
+  $('#d-musica').onclick = () => { musica = !musica; try { localStorage.setItem('jogatana.carrinha-musica', musica); } catch {} abrirDefinicoes(); };
+  $('#d-vibra').onclick = () => { vibra = !vibra; try { localStorage.setItem('jogatana.carrinha-vibrar', vibra); } catch {} vibrar(40); abrirDefinicoes(); };
+  p.querySelector('.verde').onclick = abrirMapa;
+  p.querySelector('.outra').onclick = () => { p.classList.remove('on'); montar(S.modo); };
+  p.querySelector('.fraco').onclick = () => p.classList.remove('on');
+}
+$('#defs').onclick = abrirDefinicoes;
 const botaoVel = $('#vel'), mostraVel = () => { botaoVel.textContent = `x${rapidez}`; botaoVel.classList.toggle('on', rapidez === 2); };
 botaoVel.onclick = () => { rapidez = rapidez === 1 ? 2 : 1; mostraVel(); tom(rapidez === 2 ? 880 : 440, .1); try { localStorage.setItem('jogatana.carrinha-vel', rapidez); } catch {} };
 mostraVel();
