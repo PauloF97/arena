@@ -1462,7 +1462,7 @@ function ganhar() {
       for (const q in dados.ajudas) dados.ajudas[q]++;
       premio = `<br><b>Prémio: +1 de cada ajuda · ${dados.diario.serie} dia${dados.diario.serie > 1 ? 's' : ''} seguido${dados.diario.serie > 1 ? 's' : ''} 🔥</b>`;
     }
-    guardar(true); return painel('Desafio cumprido!', texto(), [['Ver níveis', abrirMapa]]);
+    guardar(true); return painel('Desafio cumprido!', texto(), [['Ver níveis', irMapa]]);
   }
   const n = S.modo.n, velhas = dados.estrelas[n] || 0;
   dados.tempos ??= {};
@@ -1473,7 +1473,7 @@ function ganhar() {
   const nova = FEITIOS.findIndex(([, e]) => e > antes && e <= totalEstrelas());
   if (nova >= 0) { dados.feitios.push(nova); premio += `<br><b>🎉 Nova carrinha: ${FEITIOS[nova][0]}!</b>`; }
   guardar(true);
-  painel('Boa viagem!', texto(), [['Próximo nível', () => jogarNivel(n + 1)], ['Repetir', () => jogarNivel(n), true], ['Mapa de níveis', abrirMapa, true]]);
+  painel('Boa viagem!', texto(), [['Próximo nível', () => jogarNivel(n + 1)], ['Repetir', () => jogarNivel(n), true], ['Mapa de níveis', irMapa, true]]);
 }
 
 // avisa quando aparece uma novidade pela primeira vez
@@ -1628,7 +1628,7 @@ function abrirMapa() {
   m.querySelector('.podio').onclick = abrirClassificacao;
   m.querySelector('.loja')?.addEventListener('click', lojaAjudas);
   m.querySelector('.diario').onclick = jogarDiario;
-  m.querySelector('.garagem').onclick = () => abrirGaragem('v');
+  m.querySelector('.garagem').onclick = () => passagem(() => abrirGaragem('v'));
   m.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => jogarNivel(+b.dataset.n)));
   { const e = $('#estrada'), b = m.querySelector(`[data-n="${dados.max}"]`); if (b) e.scrollTop = b.offsetTop - e.clientHeight * .6; }
 }
@@ -1735,7 +1735,7 @@ function moderarJogador(codigo, nome, aba) {
   document.body.append(el);
 }
 $('#sair').onclick = () => window.CARRINHA.sair('./');
-$('#menu').onclick = abrirMapa;
+$('#menu').onclick = irMapa;
 $('#desfazer').onclick = desfazer;
 $('#ordenar').onclick = ordenar;
 $('#remix').onclick = remix;
@@ -1810,6 +1810,31 @@ const texExtra = textura(128, 320, (g) => { g.fillStyle = 'rgba(20,22,40,.55)'; 
 const extras = [4, 5, 6].map((i) => { const e = new THREE.Mesh(new THREE.PlaneGeometry(.82, 2.3), new THREE.MeshBasicMaterial({ transparent: true, map: texExtra })); e.rotation.x = -Math.PI / 2; e.position.set(LX(i), .02, Z_LUGAR); cena.add(e); return e; });
 // ---------- ciclo ----------
 let antes = 0, ralenti = 0;
+// ao abrir o mapa ou a garagem, a carrinha passa a fundo e a página nova destapa-se atrás dela
+const CARRINHA_QUE_PASSA = (() => { try { return JSON.parse(localStorage.getItem('jogatana.cfg')).capas.passagem; } catch { return null; } })() ?? 'passagem.webp';
+new Image().src = CARRINHA_QUE_PASSA;
+let aPassar = false;
+function passagem(mudar) {
+  if (aPassar || matchMedia('(prefers-reduced-motion: reduce)').matches) return mudar();
+  const m = $('#mapa'), rolado = $('#estrada')?.scrollTop ?? 0, velha = m.classList.contains('on') ? m.cloneNode(true) : null;
+  mudar();
+  aPassar = true;
+  const W = innerWidth, tempo = { duration: 950, delay: 100, fill: 'both', easing: 'linear' };
+  if (velha) { // de uma página do mapa para outra: a antiga fica por baixo enquanto a nova se destapa
+    velha.setAttribute('aria-hidden', 'true'); velha.style.cssText = `z-index:${(+getComputedStyle(m).zIndex || 1) - 1};pointer-events:none`;
+    m.after(velha);
+    const e = velha.querySelector('#estrada'); if (e) e.scrollTop = rolado;
+  }
+  const el = document.createElement('div'); el.id = 'passagem';
+  el.innerHTML = `<div class="faixa"></div><div class="passa">${'<i class="risco"></i>'.repeat(5)}${'<i class="fumo"></i>'.repeat(5)}<img src="${CARRINHA_QUE_PASSA}" alt=""></div>`;
+  document.body.append(el);
+  const destapa = m.animate([{ clipPath: 'polygon(0 0,-17% 0,-56% 100%,0 100%)' }, { clipPath: 'polygon(0 0,156% 0,117% 100%,0 100%)' }], tempo);
+  el.firstChild.animate([{ transform: `translateX(${-.75 * W}px) skewX(-10.7deg)` }, { transform: `translateX(${.96 * W}px) skewX(-10.7deg)` }], tempo);
+  el.lastChild.animate([{ transform: `translateX(${-.92 * W - 180}px)` }, { transform: `translateX(${1.11 * W + 60}px)` }], { duration: 950, fill: 'both' });
+  tom(220, .25, 0, 'sawtooth', .03); tom(330, .25, .12, 'sawtooth', .03);
+  setTimeout(() => { destapa.cancel(); el.remove(); velha?.remove(); aPassar = false; }, 1080);
+}
+function irMapa() { passagem(abrirMapa); }
 // os bonecos à espera dizem qualquer coisa de vez em quando
 const FALAS = ['Então? ⏰', 'É hoje? 😅', 'Anda lá! 🙌', 'Que calor 🥵', 'Vamos! 🎉', 'Bora! 🚐', '😴 Zzz', 'Falta muito? 🤔', 'Selfie! 🤳', '🎵 la la la'];
 let proximaFala = 2;
@@ -1874,7 +1899,7 @@ function abrirDefinicoes() {
   $('#d-som').onclick = () => { som = !window.CARRINHA.mudarSom(); abrirDefinicoes(); };
   $('#d-musica').onclick = () => { musica = !musica; try { localStorage.setItem('jogatana.carrinha-musica', musica); } catch {} abrirDefinicoes(); };
   $('#d-vibra').onclick = () => { vibra = !vibra; try { localStorage.setItem('jogatana.carrinha-vibrar', vibra); } catch {} vibrar(40); abrirDefinicoes(); };
-  p.querySelector('.verde').onclick = abrirMapa;
+  p.querySelector('.verde').onclick = irMapa;
   p.querySelector('.outra').onclick = () => { p.classList.remove('on'); montar(S.modo); };
   p.querySelector('.fraco').onclick = () => p.classList.remove('on');
 }

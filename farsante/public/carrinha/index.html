@@ -87,6 +87,13 @@ header button{font-family:inherit;width:42px;height:42px;border:0;border-radius:
 .podium span{text-align:right;font-weight:800}
 #carregar{position:fixed;inset:0;display:grid;place-content:center;gap:14px;text-align:center;background:#2a3170;color:#fff;font-weight:800;z-index:20}
 #carregar a{color:var(--ouro)}
+#passagem{position:fixed;inset:0;z-index:40;pointer-events:none;overflow:hidden}
+#passagem .faixa{position:absolute;top:-20px;bottom:-20px;left:0;width:42%;background:linear-gradient(90deg,#6a35c900,#6a35c9 45%,#ff4f8b 88%,#fff)}
+#passagem .passa{position:absolute;top:34%;left:0;width:92vw}
+#passagem img{position:relative;display:block;width:100%;filter:drop-shadow(0 14px 12px #0007)}
+#passagem .fumo{position:absolute;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#d9d4ee 60%,#d9d4ee00 72%)}
+#passagem .risco{position:absolute;height:5px;width:130px;border-radius:3px;background:linear-gradient(90deg,#fff0,#fffc)}
+#passagem .risco:nth-of-type(1){left:-130px;top:16%}#passagem .risco:nth-of-type(2){left:-170px;top:29%}#passagem .risco:nth-of-type(3){left:-130px;top:42%}#passagem .risco:nth-of-type(4){left:-170px;top:55%}#passagem .risco:nth-of-type(5){left:-130px;top:68%}#passagem .fumo:nth-of-type(6){left:-18px;bottom:4%;width:46px;height:46px;opacity:0.95}#passagem .fumo:nth-of-type(7){left:-52px;bottom:1%;width:59px;height:59px;opacity:0.78}#passagem .fumo:nth-of-type(8){left:-86px;bottom:10%;width:72px;height:72px;opacity:0.61}#passagem .fumo:nth-of-type(9){left:-120px;bottom:7%;width:85px;height:85px;opacity:0.44}#passagem .fumo:nth-of-type(10){left:-154px;bottom:16%;width:98px;height:98px;opacity:0.27}
 #carregar{overflow:hidden;grid-template-columns:minmax(0,1fr);justify-items:center;background:#33166e}
 #carregar img:not([src]){visibility:hidden}
 #carregar .fundo{position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(26px) brightness(.55)}

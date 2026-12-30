@@ -100,6 +100,7 @@ export async function recortar(ficheiro, { largura, altura, caixaL, caixaA, base
 
 // como se ajusta cada tipo de imagem, conforme o que se está a trocar
 const AJUSTES = {
+  passagem: (f) => ajustarFoto(f, 900, 660, false),
   // os sons vão como estão; só se confirma o tamanho
   som: (f) => new Promise((ok, mal) => {
     if (f.size > 300_000) return mal(new Error('grande'));
@@ -291,7 +292,10 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           <div class="linha">${[['off', 'Desligado'], ['admin', 'Só eu'], ['alguns', 'Escolhidos'], ['todos', 'Todos']].map(([v, n]) => botao('adminCarrinha', n, r.carrinha.modo === v ? 'ouro' : '', `data-v="${v}"`)).join('')}</div>
           <textarea class="campo caixa-texto" id="carrinha-emails" rows="3" placeholder="Para «Escolhidos»: os emails das contas, um por linha" aria-label="Emails de quem pode experimentar">${esc(r.carrinha.emails.join('\n'))}</textarea>
           <img class="capa-admin" src="${esc(r.capas?.carrinha ?? 'img/jogo-carrinha.webp')}" alt="">
-          <div class="linha">${botao('adminCarrinhaEmails', 'Guardar emails', 'ouro')}<label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="carrinha" hidden></label>${r.capas?.carrinha ? botao('adminCapaOriginal', 'Foto original', '', 'data-v="carrinha"') : ''}</div></div>
+          <div class="linha">${botao('adminCarrinhaEmails', 'Guardar emails', 'ouro')}<label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="carrinha" hidden></label>${r.capas?.carrinha ? botao('adminCapaOriginal', 'Foto original', '', 'data-v="carrinha"') : ''}</div>
+          <small>A carrinha que passa quando se abre o mapa (fundo transparente, virada para a direita).</small>
+          <img class="capa-admin" style="object-fit:contain" src="${esc(r.capas?.passagem ?? 'carrinha/passagem.webp')}" alt="">
+          <div class="linha"><label class="mini ouro">📷 Escolher imagem<input type="file" accept="image/*" data-capa="passagem" hidden></label>${r.capas?.passagem ? botao('adminCapaOriginal', 'Imagem original', '', 'data-v="passagem"') : ''}</div></div>
         ${[['adultos', '🔞 Só para adultos', 'Picante, mas sem exageros'], ['semFiltros', '🔥 +18 Sem filtros', 'Muito mais atrevido']].map(([id, n, t]) => `<div class="linha-admin"><b>${n}</b><small>${r[id] ? 'Ligado' : 'Desligado'} · ${t}. Grátis, só para maiores de 18.</small>${botao('adminAdulto', r[id] ? 'Desligar' : 'Ligar', '', `data-v="${id}" data-on="${r[id] ? '' : '1'}"`)}</div>`).join('')}
         <b>Categorias do Farsante</b><div class="chips">${r.categorias.map((c) => `<button class="chip ${c.ativa ? 'on' : ''}" data-a="adminCategoria" data-v="${c.id}" data-on="${c.ativa ? '' : '1'}">${esc(c.nome)}</button>`).join('')}</div>`,
     },
