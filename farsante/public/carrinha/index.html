@@ -6,6 +6,8 @@
 <meta name="theme-color" content="#2a3170">
 <meta name="robots" content="noindex">
 <title>Carrinha Cheia · Jogatana</title>
+<meta property="og:type" content="website"><meta property="og:title" content="Carrinha Cheia: consegues melhor?"><meta property="og:description" content="Enche as carrinhas e leva toda a gente. Jogos para jogar com amigos.">
+<meta property="og:url" content="https://jogatana.com/carrinha/"><meta property="og:image" content="https://jogatana.com/img/partilha.png">
 <link rel="icon" href="../img/icon-192.png">
 <style>
 :root{--noite:#1c2147;--creme:#fff6e3;--ouro:#ffc531}
@@ -163,6 +165,42 @@ header button{font-family:inherit;width:42px;height:42px;border:0;border-radius:
 #painel .aj-d{display:grid;place-items:center;width:110px;height:110px;margin:2px auto 12px;border-radius:28px;background:linear-gradient(#ff9a5c,#e8642a)}#painel .aj-d svg{width:80px;height:80px;overflow:visible}
 #painel .kit{display:flex;justify-content:center;gap:10px;margin:0 0 6px;background:none}.kit span{position:relative;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(#5a63b8,#343a7e)}.kit svg{width:38px;height:38px;overflow:visible}.kit i{position:absolute;right:-4px;bottom:-6px;font-style:normal;font-size:12px;font-weight:900;background:var(--ouro);color:var(--noite);border-radius:10px;padding:1px 6px}
 .aj .t{fill:#fff;stroke:#1c2147;stroke-width:2.6;stroke-linejoin:round}.aj .t *{stroke:#1c2147;stroke-width:2.6}.aj path.t{fill:#fff}.aj .s{fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
+.topo #sair{position:relative;z-index:1}
+#mapa .comamigos{position:absolute;left:14px;right:14px;bottom:96px;z-index:3;border-radius:20px;padding:14px;font-size:18px;color:#fff;background:linear-gradient(#4cd67f,#22a355);box-shadow:0 5px 0 #17733b}
+body.duelo #menu,body.duelo #defs,body.duelo #vel,body.duelo #barra{visibility:hidden}
+#amigos{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;padding:18px;overflow-y:auto;background:#14102acc;text-align:center;color:var(--noite)}
+#amigos.on{display:flex}
+#amigos.cheio{background:linear-gradient(#2a3170,#4b3a86)}
+#amigos section{width:100%;max-width:360px;margin:auto;flex:none;background:var(--creme);border-radius:28px;padding:20px 18px;box-shadow:0 14px 30px #0008}
+#amigos img.capa{width:100%;max-width:360px;margin:auto auto 0;border-radius:20px}
+#amigos.cheio img.capa+section{margin-top:16px}
+#amigos h2{font-size:27px;line-height:1.1;margin-bottom:8px}
+#amigos p{margin:6px 0 12px;font-size:15px;font-weight:600}
+#amigos p.mau{color:#c3172f}
+#amigos button{display:block;width:100%;border:0;border-radius:18px;padding:14px;margin-top:10px;font-family:inherit;font-weight:800;font-size:18px;background:var(--ouro);color:var(--noite);box-shadow:0 4px 0 #c28d00}
+#amigos button.v{background:#2fc46a;color:#fff;box-shadow:0 4px 0 #1b8a47}
+#amigos button.z{background:#25d366;color:#fff;box-shadow:0 4px 0 #128c46}
+#amigos button.f{background:#eadfc6;box-shadow:none;font-size:16px}
+#amigos button:disabled{opacity:.5}
+#amigos ul{list-style:none;margin:8px 0;padding:0}
+#amigos li{display:flex;align-items:center;gap:10px;background:#fff;border-radius:16px;padding:8px 12px;margin-top:7px;font-weight:800;box-shadow:0 2px 0 #0002}
+#amigos li img{flex:none;width:38px;height:38px;border-radius:50%;background:#dcd4f5;object-fit:cover;object-position:top}
+#amigos li .n{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#amigos li.g{background:#ffe59a}
+#amigos li input{flex:1;min-width:0;border:0;background:none;font-family:inherit;font-weight:800;font-size:17px;color:var(--noite);outline:none}
+#amigos li button.x{width:34px;margin:0;padding:6px 0;background:none;box-shadow:none;font-size:16px}
+#amigos input.cod,#amigos span.cod{display:block;width:100%;border:0;background:#fff;border-radius:18px;padding:8px 0;margin:8px 0;font-family:inherit;font-weight:900;font-size:46px;letter-spacing:10px;text-align:center;text-transform:uppercase;color:var(--noite)}
+#amigos .t{display:block;font-size:54px;font-weight:900;margin:2px 0}
+#relogio{position:fixed;z-index:11;left:50%;transform:translateX(-50%);top:calc(62px + env(safe-area-inset-top));max-width:80vw;overflow:hidden;white-space:nowrap;background:var(--noite);color:#fff;border-radius:16px;padding:6px 16px;font-weight:900;font-size:17px}
+#relogio:empty{display:none}
+#relogio.conta{top:38%;font-size:72px;padding:6px 34px;border-radius:30px}
+#barras{position:fixed;z-index:11;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom));display:none;background:#14102ad9;border-radius:16px;padding:7px 10px;color:#fff;font-weight:800;font-size:12px;pointer-events:none}
+#barras.on{display:block}
+#barras span{display:flex;align-items:center;gap:8px;margin:2px 0}
+#barras em{font-style:normal;width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#barras i{flex:1;height:9px;border-radius:6px;background:#fff3;overflow:hidden}
+#barras i b{display:block;height:100%;transition:width 1s}
+#barras u{text-decoration:none;width:34px;text-align:right}
 </style>
 </head>
 <body>

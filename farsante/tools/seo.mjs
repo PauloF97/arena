@@ -206,6 +206,15 @@ async function capas(chave) {
 
 export async function gerar(saida, chave, hoje = new Date().toISOString().slice(0, 10)) {
   const escolhidas = await capas(chave), capasSite = {};
+  // a imagem que aparece no WhatsApp quando se manda um desafio da Carrinha Cheia: a capa do painel
+  if (escolhidas.carrinha) {
+    const r = await fetch(escolhidas.carrinha, { signal: AbortSignal.timeout(30000) }).catch(() => null);
+    if (r?.ok) {
+      const nome = `partilha-carrinha.${escolhidas.carrinha.split('.').pop()}`, f = join(saida, 'carrinha', 'index.html');
+      writeFileSync(join(saida, 'img', nome), Buffer.from(await r.arrayBuffer()));
+      writeFileSync(f, readFileSync(f, 'utf8').replace('/img/partilha.png', `/img/${nome}`));
+    }
+  }
   for (const j of JOGOS) {
     mkdirSync(join(saida, 'jogos', j.url), { recursive: true });
     let capa = null;

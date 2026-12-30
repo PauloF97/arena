@@ -1052,7 +1052,7 @@ async function abrir(v, s) {
 const abanar = (v) => animar(.34, (k) => { const q = v.obj.vibra; q.position.y = Math.abs(Math.sin(k * 34)) * .03; q.rotation.z = Math.sin(k * 42) * .035; if (k === 1) { q.position.y = 0; q.rotation.z = 0; } });
 
 async function tocar(v) {
-  if (S.fim || v.estado !== 'praca' || v.aBater) return;
+  if (S.fim || v.estado !== 'praca' || v.aBater || S.modo.duelo?.espera) return;
   if (S.heli) return levarDeHeli(v);
   if (trancada(v)) { nao(v, 0); return aviso('🔒 Está trancada: tira primeiro a carrinha da chave 🔑'); }
   const juntos = v.par === undefined ? [v] : [v, S.veiculos[v.par]];
@@ -1183,14 +1183,14 @@ function desmontar() {
   cena.children.filter((o) => o.userData.pessoa).forEach((o) => cena.remove(o));
 }
 function montar(modo, foto) {
-  const antigo = S?.nivelDados, semente = modo.diario ? modo.diario : modo.n;
+  const antigo = S?.nivelDados, semente = modo.diario ? modo.diario : modo.semente ?? modo.n;
   desmontar();
-  const n = foto && antigo ? antigo : gerar(modo.diario ? 14 : dificil(modo.n) ? modo.n + 7 : modo.n, semente, modo.diario ? semente % FORMAS.length : modo.n < 3 ? 0 : (modo.n - 3) % FORMAS.length);
+  const n = foto && antigo ? antigo : gerar(modo.diario ? 14 : dificil(modo.n) ? modo.n + 7 : modo.n, semente, modo.diario || modo.semente ? semente % FORMAS.length : modo.n < 3 ? 0 : (modo.n - 3) % FORMAS.length);
   S = {
     modo, semente, nivelDados: n, garagens: n.garagens, casas: [],
     veiculos: n.veiculos.map((v) => ({ ...v, estado: v.garagem > 0 ? 'garagem' : 'praca', dentro: 0, sentados: 0, passageiros: [] })),
     fila: (foto?.fila ?? n.fila).slice(), oculto: (foto?.oculto ?? n.oculto).slice(), total: n.fila.length, ordem: n.ordem,
-    lugares: Array(foto ? foto.lugares.length : LUGARES).fill(null), pessoas: [], fim: false, ocupado: false, saindo: 0, ajudas: foto?.ajudas ?? 0, heli: false, chegadas: foto?.chegadas ?? 0, inicio: foto?.inicio ?? performance.now(), antes: null, helis: [],
+    lugares: Array(foto ? foto.lugares.length : LUGARES).fill(null), pessoas: [], fim: false, ocupado: false, saindo: 0, ajudas: foto?.ajudas ?? 0, heli: false, chegadas: foto?.chegadas ?? 0, inicio: modo.duelo?.t0 ?? foto?.inicio ?? performance.now(), antes: null, helis: [],
   };
   montarMundo(cenarioDe(S));
   for (const v of S.veiculos) {
@@ -1208,7 +1208,8 @@ function montar(modo, foto) {
   desenharParque();
   S.garagens.forEach((_, i) => fazerGaragem(i));
   refazerFila();
-  $('#nivel').textContent = modo.diario ? 'Desafio do dia' : dificil(modo.n) ? `💀 Nível ${modo.n}` : `Nível ${modo.n}`;
+  document.body.classList.toggle('duelo', !!modo.duelo);
+  $('#nivel').textContent = modo.duelo ? modo.duelo.titulo : modo.diario ? 'Desafio do dia' : dificil(modo.n) ? `💀 Nível ${modo.n}` : `Nível ${modo.n}`;
   $('#painel').classList.remove('on'); mostrarExtras(); sujo = true;
   S.lugares.forEach((v) => v && etiqueta(v)); posEtiquetas(); pintarBarra(); ensinar();
 }
@@ -1394,7 +1395,7 @@ async function levarDeHeli(v) {
 }
 // a primeira paragem a mais é de graça; as outras duas custam um helicóptero cada
 function maisUm() {
-  if (S.fim || S.lugares.length >= MAX_LUGARES) return;
+  if (S.modo.duelo || S.fim || S.lugares.length >= MAX_LUGARES) return;
   if (S.lugares.length > LUGARES) { if (!tem('heli')) return semAjuda('heli'); gastar('heli'); } else S.ajudas++;
   S.lugares.push(null); mostrarExtras(); sujo = true; tom(660, .12); tom(880, .15, .1); pintarBarra();
 }
@@ -1416,6 +1417,8 @@ function avaliar() {
   if (preso) animar(.6, () => {}, s).then(() => {
     if (S !== s || s.fim) return;
     tom(200, .3, 0, 'sawtooth'); tom(150, .4, .2, 'sawtooth');
+    // nos duelos não há ajudas: recomeça o mesmo parque e o relógio não para
+    if (s.modo.duelo) return painel('Engarrafamento!', 'Recomeça o parque. O relógio continua a contar.', [['Recomeçar o parque', () => montar(s.modo)]]);
     const botoes = [];
     if (s.lugares.length < MAX_LUGARES && (s.lugares.length === LUGARES || tem('heli'))) botoes.push([s.lugares.length === LUGARES ? '＋1 paragem' : '＋1 paragem (🚁 1)', maisUm]);
     if (tem('ordenar')) botoes.push([`⇅ Ordenar a fila (${tem('ordenar')})`, ordenar]);
@@ -1455,6 +1458,7 @@ function ganhar() {
   vibrar([40, 60, 40, 60, 120]);
   tom(523, .15); tom(659, .15, .12); tom(784, .3, .24); confetes();
   const texto = () => `<span class="estrelas">${'★'.repeat(estrelas)}<s>${'★'.repeat(3 - estrelas)}</s></span><br>${seg} segundos · ${S.ajudas ? `${S.ajudas} ajuda${S.ajudas > 1 ? 's' : ''}` : 'sem ajudas'}${premio}`;
+  if (S.modo.duelo) return S.modo.duelo.acabou(seg);
   if (S.modo.diario) {
     const dia = S.modo.diario - 1000000;
     if (dados.diario.dia !== dia) {
@@ -1473,7 +1477,8 @@ function ganhar() {
   const nova = FEITIOS.findIndex(([, e]) => e > antes && e <= totalEstrelas());
   if (nova >= 0) { dados.feitios.push(nova); premio += `<br><b>🎉 Nova carrinha: ${FEITIOS[nova][0]}!</b>`; }
   guardar(true);
-  painel('Boa viagem!', texto(), [['Próximo nível', () => jogarNivel(n + 1)], ['Repetir', () => jogarNivel(n), true], ['Mapa de níveis', irMapa, true]]);
+  const semAjudas = S.ajudas === 0;
+  painel('Boa viagem!', texto(), [['Próximo nível', () => jogarNivel(n + 1)], ['⚔️ Desafiar um amigo', () => desafiar(n, semAjudas ? seg : 0)], ['Repetir', () => jogarNivel(n), true], ['Mapa de níveis', irMapa, true]]);
 }
 
 // avisa quando aparece uma novidade pela primeira vez
@@ -1615,7 +1620,7 @@ function desenharViagem(m, feito, ate) {
   m.classList.add('viagem');
   m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><b>⭐ ${totalEstrelas()}</b><span class="dir"><button class="voltar musica${musica ? '' : ' off'}" aria-label="Música">🎵</button><button class="voltar somb" aria-label="Som">${som ? '🔊' : '🔇'}</button></span></header>
     <div id="estrada"><div class="trilho" style="width:${W}px;height:${alto}px">${fotos.map((f, r) => `<img class="pedaco" src="${f}" alt="" style="top:${alto - (r + 1) * H}px;height:${H + SOBRA}px">`).join('')}${extras}${botoes}</div></div>
-    <nav><button class="diario"><i>${feito ? '✓' : '🔥'}</i>${feito ? 'Desafio feito' : 'Desafio do dia'}</button><button class="garagem"><i>🚐</i>Garagem</button><button class="podio"><i>🏆</i>Classificação</button>${window.CARRINHA.loja() ? '<button class="loja"><i>🛒</i>Ajudas</button>' : ''}</nav>`;
+    <button class="comamigos">👥 Jogar com amigos</button><nav><button class="diario"><i>${feito ? '✓' : '🔥'}</i>${feito ? 'Desafio feito' : 'Desafio do dia'}</button><button class="garagem"><i>🚐</i>Garagem</button><button class="podio"><i>🏆</i>Classificação</button>${window.CARRINHA.loja() ? '<button class="loja"><i>🛒</i>Ajudas</button>' : ''}</nav>`;
 }
 function abrirMapa() {
   const m = $('#mapa'), feito = dados.diario.dia === hoje(), ate = dados.max + 6;
@@ -1629,6 +1634,7 @@ function abrirMapa() {
   m.querySelector('.loja')?.addEventListener('click', lojaAjudas);
   m.querySelector('.diario').onclick = jogarDiario;
   m.querySelector('.garagem').onclick = () => passagem(() => abrirGaragem('v'));
+  m.querySelector('.comamigos').onclick = menuAmigos;
   m.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => jogarNivel(+b.dataset.n)));
   { const e = $('#estrada'), b = m.querySelector(`[data-n="${dados.max}"]`); if (b) e.scrollTop = b.offsetTop - e.clientHeight * .6; }
 }
@@ -1716,7 +1722,7 @@ async function abrirClassificacao(aba, mudar) {
   m.querySelector('#pais')?.addEventListener('change', (e) => e.target.value && abrirClassificacao('pais', { meuPais: e.target.value }));
   m.querySelectorAll('[data-c]').forEach((li) => (li.onclick = () => moderarJogador(li.dataset.c, li.querySelector('b span').textContent, aba)));
 }
-function moderarJogador(codigo, nome, aba) {
+function moderarJogador(codigo, nome, aba, depois) {
   const el = document.createElement('div');
   el.id = 'moderar-c';
   el.innerHTML = `<div><h2 translate="no">${limpar(nome)}</h2><p>Denunciar avisa o responsável, que responde em menos de 24 horas.</p>
@@ -1730,7 +1736,7 @@ function moderarJogador(codigo, nome, aba) {
     const bloquear = b.dataset.m === 'bloquear';
     const r = await window.CARRINHA.moderar(bloquear ? 'bloquear' : 'denunciar', codigo, bloquear ? undefined : b.dataset.m);
     aviso(!r ? 'Sem ligação à internet.' : r.erro ?? (bloquear ? 'Bloqueado.' : 'Denúncia enviada. Obrigado.'), 2500);
-    if (bloquear && r && !r.erro) abrirClassificacao(aba);
+    if (bloquear && r && !r.erro) (depois ?? (() => abrirClassificacao(aba)))();
   };
   document.body.append(el);
 }

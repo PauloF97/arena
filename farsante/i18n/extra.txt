@@ -269,3 +269,72 @@ Vamos! 🎉|Let's go! 🎉|¡Vamos! 🎉
 Bora! 🚐|All aboard! 🚐|¡Arrancando! 🚐
 Falta muito? 🤔|How much longer? 🤔|¿Falta mucho? 🤔
 Selfie! 🤳|Selfie! 🤳|¡Selfi! 🤳
+👥 Jogar com amigos|👥 Play with friends|👥 Jugar con amigos
+⏱️ Melhor tempo (um telemóvel)|⏱️ Best time (one phone)|⏱️ Mejor tiempo (un móvil)
+🏁 Corrida (cada um no seu)|🏁 Race (each on their own)|🏁 Carrera (cada uno en el suyo)
+⚔️ Desafiar por ligação|⚔️ Challenge by link|⚔️ Retar por enlace
+⏱️ Melhor tempo|⏱️ Best time|⏱️ Mejor tiempo
+Melhor tempo|Best time|Mejor tiempo
+Todos jogam o mesmo parque, um de cada vez. Ganha o mais rápido.|Everyone plays the same lot, one at a time. The fastest wins.|Todos juegan el mismo aparcamiento, de uno en uno. Gana el más rápido.
+Tirar|Remove|Quitar
+Falta o nome de alguém.|Someone's name is missing.|Falta el nombre de alguien.
++ Juntar jogador|+ Add player|+ Añadir jugador
+Começar|Start|Empezar
+Voltar|Back|Volver
+Sair|Exit|Salir
+Passa o telemóvel a|Pass the phone to|Pasa el móvil a
+fez|did it in|lo hizo en
+. Consegues melhor?|. Can you beat it?|. ¿Puedes mejorarlo?
+Quem começa és tu.|You go first.|Empiezas tú.
+Sair do duelo|Leave the duel|Salir del duelo
+🏆 Ganhou|🏆 Winner:|🏆 ¡Gana
+Desforra, outro parque|Rematch, another lot|Revancha, otro aparcamiento
+🏁 Corrida|🏁 Race|🏁 Carrera
+Corrida|Race|Carrera
+Cada um no seu telemóvel, o mesmo parque, ao mesmo tempo.|Each on their own phone, same lot, at the same time.|Cada uno en su móvil, el mismo aparcamiento, a la vez.
+Criar sala|Create room|Crear sala
+Entrar com código|Join with a code|Entrar con código
+Entrar|Join|Entrar
+Sala da corrida|Race room|Sala de la carrera
+Diz este código aos teus amigos:|Tell your friends this code:|Di este código a tus amigos:
+Partilhar no WhatsApp|Share on WhatsApp|Compartir en WhatsApp
+Começar a corrida|Start the race|Empezar la carrera
+À espera que a corrida comece…|Waiting for the race to start…|Esperando a que empiece la carrera…
+Sair da sala|Leave the room|Salir de la sala
+(tu)|(you)|(tú)
+🏁 Acabou o tempo|🏁 Time's up|🏁 Se acabó el tiempo
+🏁 Chegaste primeiro!|🏁 You finished first!|🏁 ¡Has llegado primero!
+chegou primeiro!|finished first!|¡ha llegado primero!
+ficou a|got to|se quedó en
+Outra corrida|Another race|Otra carrera
+Quem criou a sala pode começar outra.|The room's host can start another one.|Quien creó la sala puede empezar otra.
+Os outros ainda estão a caminho…|The others are still on their way…|Los demás aún están de camino…
+⚔️ Desafiar um amigo|⚔️ Challenge a friend|⚔️ Retar a un amigo
+Joga o nível|Play level|Juega el nivel
+sem ajudas. O teu tempo é o que o teu amigo tem de bater.|with no boosters. Your time is the one your friend has to beat.|sin ayudas. Tu tiempo es el que tu amigo tiene que superar.
+Feito!|Done!|¡Hecho!
+O teu tempo|Your time|Tu tiempo
+Mandar o desafio|Send the challenge|Enviar el reto
+Tentar outra vez|Try again|Intentar otra vez
+⚔️ A abrir o desafio…|⚔️ Opening the challenge…|⚔️ Abriendo el reto…
+⚔️ Desafio|⚔️ Challenge|⚔️ Reto
+O teu amigo|Your friend|Tu amigo
+O teu amigo desafia-te!|Your friend challenges you!|¡Tu amigo te reta!
+desafia-te!|challenges you!|¡te reta!
+O teu desafio|Your challenge|Tu reto
+Nível|Level|Nivel
+· tempo a bater|· time to beat|· tiempo a superar
+Aceitar o desafio|Accept the challenge|Aceptar el reto
+🎉 Ganhaste o desafio!|🎉 You won the challenge!|🎉 ¡Has ganado el reto!
+😅 Quase! Tenta outra vez|😅 So close! Try again|😅 ¡Casi! Inténtalo otra vez
+Cria a tua conta grátis para guardares os níveis e mandares o teu tempo de volta.|Create your free account to save your levels and send your time back.|Crea tu cuenta gratis para guardar los niveles y devolver tu tiempo.
+Criar conta grátis|Create free account|Crear cuenta gratis
+Mandar o teu tempo de volta|Send your time back|Devolver tu tiempo
+Recomeça o parque. O relógio continua a contar.|Restart the lot. The clock keeps running.|Reinicia el aparcamiento. El reloj sigue corriendo.
+Recomeçar o parque|Restart the lot|Reiniciar el aparcamiento
+Corrida na Carrinha Cheia! Entra com o código|Race me on Full Van! Join with code|¡Carrera en Furgo Llena! Entra con el código
+Fiz o nível {0} da Carrinha Cheia em {1}. Consegues melhor?|I did Full Van level {0} in {1}. Can you beat it?|He hecho el nivel {0} de Furgo Llena en {1}. ¿Puedes mejorarlo?
+A corrida já começou.|The race has already started.|La carrera ya ha empezado.
+A sala está cheia.|The room is full.|La sala está llena.
+Só quem criou a sala pode começar.|Only the room's host can start.|Solo quien creó la sala puede empezar.
+Espera que entre um amigo.|Wait for a friend to join.|Espera a que entre un amigo.

@@ -1,7 +1,7 @@
 // Liga a Carrinha Cheia à conta da Jogatana: confirma quem pode jogar, traz e guarda o progresso.
 import { API, CABECALHOS } from '../config.js';
 import { semSom, mudarSom } from '../sons.js';
-import { iniciar, lingua } from '../i18n.js';
+import { iniciar, lingua, t as traduzir } from '../i18n.js';
 import { NA_LOJA } from '../lojas.js';
 import { IMG } from '../images.js';
 import { aplicarProprios } from '../proprios.js';
@@ -62,8 +62,46 @@ async function enviar(extra) {
 }
 function fora(para) { location.replace(new URL(para, new URL('../', location.href))); }
 
+// o que o jogar com amigos precisa do servidor
+const comAmigos = () => ({
+  duelo: (corpo) => api(corpo, undefined, 'duelo'),
+  desafio: (de) => api({ de }, undefined, 'desafio'),
+  traduzir: (x) => traduzir(x),
+});
+function carregarJogo() {
+  const juntar = (src, depois) => {
+    const s = document.createElement('script');
+    s.src = src; s.onload = depois;
+    s.onerror = () => { document.querySelector('#recado').innerHTML = 'Não consegui carregar o jogo.<br><a href="../">Voltar</a>'; };
+    document.body.append(s);
+  };
+  window.CARRINHA.capa = document.querySelector('#carregar .capa')?.src;
+  // a capa vê-se sempre um instante, mesmo quando o jogo carrega depressa
+  juntar('jogo.js', () => juntar('amigos.js', () => setTimeout(() => document.querySelector('#carregar').remove(), Math.max(0, 1800 - performance.now()))));
+}
+// quem abre um desafio sem conta joga só esse nível: nada se guarda
+async function arrancarConvidado() {
+  const c = await api({}, undefined, 'config');
+  if (c && !c.erro) {
+    aplicarProprios(c);
+    const capa = (lingua !== 'pt' && c.capas?.['carrinha@' + lingua]) || c.capas?.carrinha;
+    if (capa) for (const i of document.querySelectorAll('#carregar img')) i.src = capa;
+  }
+  window.CARRINHA = {
+    ...comAmigos(), convidado: true, lingua, mudo: semSom(), mudarSom, recado: '',
+    dados: { max: 1, nivel: 1, estrelas: {}, ajudas: { ...AJUDAS }, diario: { dia: 0, serie: 0 }, feitios: [0, 1], vistos: {} },
+    loja: () => null, pagas: () => 0, usar() {}, guardar() {}, moderar: async () => null, classificacao: async () => null,
+    retrato, async sair(para) { fora(para); },
+  };
+  carregarJogo();
+}
+function retrato(avatar, eq) {
+  const src = IMG.extras[eq?.boneco] ?? IMG.avatares[avatar ?? 0] ?? IMG.avatares[0];
+  return src.startsWith('img/') ? `../${src}` : src;
+}
+
 async function arrancar() {
-  if (!sessao) return fora('./?jogo=carrinha');
+  if (!sessao) return new URLSearchParams(location.search).has('desafio') ? arrancarConvidado() : fora('./?jogo=carrinha');
   const compra = new URLSearchParams(location.search).get('compra');
   if (compra) {
     history.replaceState(null, '', location.pathname);
@@ -118,19 +156,13 @@ async function arrancar() {
       const r = await api({ aba, regiao, ...mudar });
       return r?.erro ? null : r;
     },
-    retrato(avatar, eq) {
-      const src = IMG.extras[eq?.boneco] ?? IMG.avatares[avatar ?? 0] ?? IMG.avatares[0];
-      return src.startsWith('img/') ? `../${src}` : src;
-    },
+    retrato,
+    ...comAmigos(),
+    nome: ler('conta')?.nome, eu: ler('conta') && { avatar: ler('conta').avatar, eq: ler('conta').eq },
     moderar: (op, codigo, motivo) => api({ codigo, motivo }, undefined, op),
     async sair(para) { await Promise.race([enviar({ keepalive: true }), new Promise((f) => setTimeout(f, 1200))]); fora(para); },
   };
-  const s = document.createElement('script');
-  s.src = 'jogo.js';
-  // a capa vê-se sempre um instante, mesmo quando o jogo carrega depressa
-  s.onload = () => setTimeout(() => document.querySelector('#carregar').remove(), Math.max(0, 1800 - performance.now()));
-  s.onerror = () => { document.querySelector('#recado').innerHTML = 'Não consegui carregar o jogo.<br><a href="../">Voltar</a>'; };
-  document.body.append(s);
+  carregarJogo();
 }
 addEventListener('pagehide', () => enviar({ keepalive: true }));
 // abre em ecrã inteiro no telemóvel, sem deixar o ecrã virar (como os outros jogos)

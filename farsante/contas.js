@@ -21,6 +21,7 @@ import { criarErros } from './erros.js';
 import { criarSugestoes } from './sugestoes.js';
 import { criarProdutos } from './produtos.js';
 import { criarCarrinha, podeJogar } from './carrinha.js';
+import { criarDuelo } from './duelo.js';
 import { anotar, JOGOS as COM_REGISTO } from './atividade.js';
 import { idade } from './idade.js';
 import { criarModeracao, temPalavrao, haBloqueio } from './moderacao.js';
@@ -431,6 +432,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     ...sugestoes.OPS,
     ...criarProdutos({ armazem, gestao, pag, utilizador, eAdmin, mutar, demais, publico }),
     ...criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, demais }),
+    ...criarDuelo({ armazem, gestao, utilizador, eAdmin, demais }),
     ...amigos.OPS,
     ...moderacao.OPS,
     ...notificacoes.OPS,
