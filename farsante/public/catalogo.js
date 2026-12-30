@@ -119,4 +119,4 @@ export const AJUDAS_PACKS = [
   { id: 'ajudas-5', nome: 'Pack de ajudas pequeno', n: 5, preco: 199 },
   { id: 'ajudas-15', nome: 'Pack de ajudas grande', n: 15, preco: 449 },
 ];
-export const AJUDA_TIPOS = ['desfazer', 'ordenar', 'heli'];
+export const AJUDA_TIPOS = ['desfazer', 'ordenar', 'heli', 'remix'];

@@ -174,7 +174,7 @@ Já não tens. Ganhas mais de 5 em 5 níveis e no desafio do dia ⭐|None left. 
 Ganhas +1 de cada de 5 em 5 níveis e no desafio do dia. Também podes comprar:|You get +1 of each every 5 levels and in the daily challenge. You can also buy:|Ganas +1 de cada cada 5 niveles y en el reto del día. También puedes comprar:
 Peço a entrega imediata e sei que perco o direito de livre resolução de 14 dias.|I ask for immediate delivery and know I lose the 14-day right of withdrawal.|Pido la entrega inmediata y sé que pierdo el derecho de desistimiento de 14 días.
 +{0} de cada ajuda|+{0} of each booster|+{0} de cada ayuda
-Desfazer, ordenar e levar. Pagamento seguro pela Stripe.|Undo, sort and airlift. Secure payment by Stripe.|Deshacer, ordenar y llevar. Pago seguro con Stripe.
+Desfazer, ordenar, remix e levar. Pagamento seguro pela Stripe.|Undo, sort, remix and airlift. Secure payment by Stripe.|Deshacer, ordenar, remix y llevar. Pago seguro con Stripe.
 Condições de compra|Terms of purchase|Condiciones de compra
 Obrigado! As ajudas já são tuas.|Thank you! The boosters are yours.|¡Gracias! Las ayudas ya son tuyas.
 O pagamento ainda não está confirmado. Volta a abrir o jogo daqui a pouco.|The payment isn't confirmed yet. Open the game again in a moment.|El pago aún no está confirmado. Vuelve a abrir el juego en un momento.

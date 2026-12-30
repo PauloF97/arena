@@ -1216,7 +1216,7 @@ function lojaAjudas() {
   p.innerHTML = `<div><h2>Ajudas</h2><p>Ganhas +1 de cada de 5 em 5 níveis e no desafio do dia. Também podes comprar:</p>
     <label class="aceito"><input type="checkbox"> <span>Peço a entrega imediata e sei que perco o direito de livre resolução de 14 dias.</span></label>
     ${venda.packs.map((k) => `<button class="pack" data-pack="${k.id}" disabled><b>+${k.n} de cada ajuda</b><span>${preco(k.preco)}</span></button>`).join('')}
-    <small>Desfazer, ordenar e levar. Pagamento seguro pela Stripe.</small>
+    <small>Desfazer, ordenar, remix e levar. Pagamento seguro pela Stripe.</small>
     <small><a href="../termos/" target="_blank" rel="noopener">Condições de compra</a></small>
     <small class="quem" translate="no">${String(`${venda.vendedor.nome} · ${venda.vendedor.contacto}`).replace(/[<>&"]/g, '')}</small>
     <button class="fraco">Fechar</button></div>`;
@@ -1251,7 +1251,7 @@ function ordenar() {
 // troca as cores entre veículos do mesmo tamanho, para os que estão livres servirem a fila
 function remix() {
   if (S.fim) return;
-  if (!tem('remix')) return aviso('Já não tens. Ganhas mais de 5 em 5 níveis e no desafio do dia ⭐', 2200); // não está à venda
+  if (!tem('remix')) return semAjuda();
   const praca = S.veiculos.filter((v) => v.estado === 'praca'), solto = (v) => !trancada(v) && v.par === undefined && livre(v) < 0;
   const vivos = new Set(praca.filter(solto).map((v) => v.cor)), trocados = new Set(), coresFila = [];
   for (const c of S.fila) if (!coresFila.includes(c)) coresFila.push(c);

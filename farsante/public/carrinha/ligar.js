@@ -9,7 +9,7 @@ await iniciar().catch(() => {});
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const escrever = (k, v) => { try { localStorage.setItem('jogatana.' + k, JSON.stringify(v)); } catch { /* sem espaço */ } };
 const sessao = ler('sessao'), quem = ler('conta')?.codigo ?? 'eu', CHAVE = `carrinha.${quem}`, SALDO = `${CHAVE}.saldo`;
-const TIPOS = ['desfazer', 'ordenar', 'heli'];
+const TIPOS = ['desfazer', 'ordenar', 'heli', 'remix'];
 const AJUDAS = { desfazer: 3, ordenar: 3, heli: 3, remix: 3 };
 
 async function api(corpo, extra, op = 'carrinha') {

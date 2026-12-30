@@ -61,9 +61,9 @@ test('ajudas compradas: entram uma vez, gastam-se no servidor e saem com o reemb
   const compra = { sessao: 'cs_teste_1', pack: 'ajudas-5', valor: 199 };
   assert.ok(eco.entregarPack(d, compra));
   assert.ok(!eco.entregarPack(d, compra), 'a mesma sessão só conta uma vez');
-  assert.deepEqual(d.compradas, { desfazer: 5, ordenar: 5, heli: 5 });
+  assert.deepEqual(d.compradas, { desfazer: 5, ordenar: 5, heli: 5, remix: 5 });
   assert.deepEqual(eco.retirarPack(d, compra), { valor: 199 });
-  assert.deepEqual(d.compradas, { desfazer: 0, ordenar: 0, heli: 0 });
+  assert.deepEqual(d.compradas, { desfazer: 0, ordenar: 0, heli: 0, remix: 0 });
   assert.equal(eco.retirarPack(d, compra), null);
   const e = {};
   eco.retirarPack(e, compra);
@@ -98,7 +98,7 @@ test('comprar ajudas: a Stripe recebe o preço certo e o aviso assinado entrega-
     assert.equal(await contas.aviso(corpo, assinatura), 200);
     assert.equal(await contas.aviso(corpo, assinatura), 200);
     const r = await carrinha(chefe);
-    assert.deepEqual(r.saldo.compradas, { desfazer: 15, ordenar: 15, heli: 15 });
+    assert.deepEqual(r.saldo.compradas, { desfazer: 15, ordenar: 15, heli: 15, remix: 15 });
     assert.deepEqual(r.venda.packs.map((p) => p.preco), [199, 449]);
     assert.ok((await armazem.porId(ids.Chefe)).dados.compras.length === 1);
   } finally {
