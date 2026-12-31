@@ -32,7 +32,7 @@ function limpo(q) {
     // para as conquistas e para saber que níveis são difíceis demais
     cheias: int(p.cheias, 0, 10_000_000), combo: int(p.combo, 0, 999), serie: Math.max(int(p.serie, 0, 100_000), int(p.diario?.serie, 0, 100_000)),
     falhas: Object.fromEntries(Object.entries(p.falhas && typeof p.falhas === 'object' ? p.falhas : {}).filter(([n, k]) => /^[1-9]\d{0,3}$/.test(n) && +n <= MAX_NIVEL && int(k, 1, 999, 0)).slice(0, MAX_NIVEL)),
-    vistos: ['misterio', 'garagem', 'ocultos', 'chave', 'par'].filter((k) => p.vistos?.[k] === true || p.vistos?.includes?.(k)),
+    vistos: ['misterio', 'garagem', 'ocultos', 'chave', 'par', 'ponta', 'ambulancia', 'cones', 'sinal'].filter((k) => p.vistos?.[k] === true || p.vistos?.includes?.(k)),
   };
 }
 // junta o que está na conta com o que vem do telemóvel: nunca se perde um nível já passado

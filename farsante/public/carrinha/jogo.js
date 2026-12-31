@@ -1138,11 +1138,15 @@ async function tocar(v) {
   if (S.heli) return levarDeHeli(v);
   if (trancada(v)) { nao(v, 0); return aviso('🔒 Está trancada: tira primeiro a carrinha da chave 🔑'); }
   const juntos = v.par === undefined ? [v] : [v, S.veiculos[v.par]];
+  const obra = juntos.find(cortado);
+  if (obra) { nao(obra, 0); return aviso(obra.cones - saidas() === 1 ? '🚧 Obras: falta sair 1' : `🚧 Obras: faltam sair ${obra.cones - saidas()}`); }
+  if (!S.verde && juntos.some((o) => o.sinal)) { nao(v, 0); return aviso('🚦 Espera pelo verde'); }
   for (const o of juntos) { const b = livre(o, juntos); if (b >= 0) return nao(o, b); }
   const vagas = S.lugares.map((x, i) => (x ? -1 : i)).filter((i) => i >= 0);
   if (vagas.length < juntos.length) { juntos.forEach((o) => nao(o, 0)); return aviso(juntos.length > 1 ? '🔗 Vão juntas: precisas de 2 paragens livres' : 'As paragens estão cheias'); }
   S.antes = tirarFoto(); vibrar(15); S.aponta = null; S.porApontar = []; $('#mao')?.remove();
   juntos.forEach((o, i) => sair(o, vagas[i]));
+  contarJogada();
 }
 // a carrinha sai do parque e vai até à paragem
 async function sair(v, i) {
@@ -1161,6 +1165,8 @@ async function sair(v, i) {
 // o que muda no parque quando uma carrinha sai: garagem, cadeados e surpresas
 function depoisDeSair(v) {
   if (v.garagem !== undefined) proximaDaGaragem(v.casa);
+  S.veiculos.forEach((o) => { if (o.cones && o !== v && o.estado === 'praca') marcar(o); });
+  if (v.urgente) { S.salvo = true; aviso('🚑 A ambulância saiu!'); pintarEspecial(); }
   S.veiculos.filter((o) => o.chave === v.id).forEach((o) => { if (o.estado === 'praca') marcar(o); tom(1200, .1, .1); tom(1500, .14, .18); });
   S.veiculos.forEach((o) => { if (o.misterio && o.estado === 'praca' && livre(o) < 0) revelar(o); });
 }
@@ -1176,6 +1182,9 @@ const APONTA = {
   ocultos: () => [-3.55, .5, -9.55],
   chave: () => ondeEsta(S.veiculos[S.veiculos.find((v) => v.chave !== undefined && v.estado === 'praca')?.chave]),
   par: () => ondeEsta(S.veiculos.find((v) => v.par !== undefined && v.estado === 'praca')),
+  ambulancia: () => ondeEsta(S.veiculos.find((v) => v.urgente && v.estado === 'praca')),
+  cones: () => ondeEsta(S.veiculos.find((v) => v.cones && v.estado === 'praca')),
+  sinal: () => ondeEsta(S.veiculos.find((v) => v.sinal && v.estado === 'praca')),
 };
 function ondeEsta(v) { if (!v) return null; const [x, z] = centro(v); return [x, .7, z]; }
 // uma coisa de cada vez: quando o dedo sai de uma, passa à seguinte
@@ -1282,6 +1291,7 @@ async function embarcar() {
 function tirarFoto() {
   return {
     chegou: S.veiculos.map((v) => v.chegou), chegadas: S.chegadas, inicio: S.inicio,
+    jogadas: S.jogadas,
     estados: S.veiculos.map((v) => (v.estado === 'a-caminho' ? 'parado' : v.estado)), dentro: S.veiculos.map((v) => v.dentro),
     lugares: S.lugares.map((v) => (v && v.estado !== 'foi' ? v.id : null)), fila: S.fila.slice(), oculto: S.oculto.slice(), vistas: S.veiculos.map((v) => !v.misterio), ajudas: S.ajudas,
   };
@@ -1302,6 +1312,7 @@ function desmontar() {
 }
 function montar(modo, foto) {
   const antigo = S?.nivelDados, semente = modo.diario ? modo.diario : modo.semente ?? modo.n;
+  const anterior = foto ? S : null;
   desmontar();
   const n = foto && antigo ? antigo : gerar(modo.diario ? 14 : dificil(modo.n) ? modo.n + 7 : modo.n, semente, modo.diario || modo.semente ? semente % FORMAS.length : modo.n < 3 ? 0 : (modo.n - 3) % FORMAS.length);
   S = {
@@ -1311,6 +1322,7 @@ function montar(modo, foto) {
     lugares: Array(foto ? foto.lugares.length : LUGARES).fill(null), pessoas: [], fim: false, ocupado: false, saindo: 0, ajudas: foto?.ajudas ?? 0, heli: false, chegadas: foto?.chegadas ?? 0, inicio: modo.duelo?.t0 ?? foto?.inicio ?? performance.now(), antes: null, helis: [],
   };
   montarMundo(cenarioDe(S));
+  porRegras(anterior, foto);
   for (const v of S.veiculos) {
     if (foto) { v.estado = foto.estados[v.id]; v.dentro = foto.dentro[v.id]; v.sentados = v.dentro; if (foto.vistas[v.id]) v.misterio = false; v.chegou = foto.chegou[v.id]; }
     if (v.estado === 'garagem' || v.estado === 'foi') continue;
@@ -1323,14 +1335,100 @@ function montar(modo, foto) {
     for (let j = 0; j < v.dentro; j++) { const p = pessoa3d(v.cor, j); delete p.userData.pessoa; articular(p); v.obj.corpo.add(p); p.position.copy(v.obj.bancos[j]); p.scale.setScalar(1.22); p.userData.pessoa = false; v.passageiros.push(p); }
   });
   S.veiculos.forEach((v) => { if (v.estado === 'praca') marcar(v); });
+  pintarEspecial();
   desenharParque();
   S.garagens.forEach((_, i) => fazerGaragem(i));
   refazerFila();
   document.body.classList.toggle('duelo', !!modo.duelo);
-  $('#nivel').textContent = modo.duelo ? modo.duelo.titulo : modo.diario ? 'Desafio do dia' : dificil(modo.n) ? `💀 Nível ${modo.n}` : `Nível ${modo.n}`;
+  $('#nivel').textContent = modo.duelo ? modo.duelo.titulo : modo.diario ? 'Desafio do dia' : S.especial === 'ponta' ? `⏱️ Nível ${modo.n}` : S.especial === 'ambulancia' ? `🚑 Nível ${modo.n}` : dificil(modo.n) ? `💀 Nível ${modo.n}` : `Nível ${modo.n}`;
   $('#painel').classList.remove('on'); mostrarExtras(); sujo = true;
   S.lugares.forEach((v) => v && etiqueta(v)); posEtiquetas(); pintarBarra(); ensinar();
 }
+
+// ---- níveis especiais (de 10 em 10) e obstáculos ----
+const especialDe = (modo) => (modo.n >= 10 && modo.n % 10 === 0 && !modo.duelo && !modo.diario && !modo.semente ? (modo.n % 20 === 10 ? 'ponta' : 'ambulancia') : null);
+const saidas = () => S.veiculos.filter((o) => !porSair(o)).length;
+// as obras só tapam enquanto houver outra carrinha que possa sair: assim o nível nunca fica sem saída
+function cortado(v) {
+  if (!v.cones || saidas() >= v.cones) return false;
+  return S.veiculos.some((o) => o !== v && o.estado === 'praca' && !(o.cones > saidas()) && !trancada(o) && livre(o, o.par === undefined ? [o] : [o, S.veiculos[o.par]]) < 0);
+}
+// escolhe pela ordem que resolve o nível: quem fica com uma regra continua a poder sair a tempo
+function porRegras(anterior, foto) {
+  const n = S.modo.diario || S.modo.duelo || S.modo.semente ? 0 : S.modo.n;
+  S.especial = especialDe(S.modo); S.verde = true; S.jogadas = foto?.jogadas ?? 0;
+  if (!n) return;
+  const boas = S.ordem.map((id, i) => ({ v: S.veiculos[id], i })).filter(({ v }) => v.garagem === undefined && v.par === undefined && v.chave === undefined && v.abre === undefined && !v.misterio);
+  // de preferência as que no início têm o caminho livre, para se notar a regra
+  const oc = (v) => { const c = new Set(S.veiculos.filter((o) => o !== v && !(o.garagem > 0)).flatMap(celulas).map(String)); return caminho(v).some((p) => c.has(String(p))); };
+  const duas = (min) => { const l = boas.filter((x) => x.i >= min), soltas = l.filter((x) => !oc(x.v)), de = soltas.length >= 2 ? soltas : l; return [...new Set([de[Math.floor(de.length * .2)], de[Math.floor(de.length * .7)]])].filter(Boolean); };
+  if (!S.especial && n >= 22 && n % 4 === 2) duas(4).forEach(({ v, i }, k) => (v.cones = Math.min(i, 4 + k * 4)));
+  if (!S.especial && n >= 34 && n % 4 === 3) duas(2).forEach(({ v }) => (v.sinal = true));
+  if (S.especial === 'ponta') { S.tempo = Math.round(30 + 3.5 * S.veiculos.length); S.resto = anterior?.resto ?? S.tempo; }
+  if (S.especial === 'ambulancia') {
+    const meio = Math.floor(S.ordem.length * .5), l = boas.filter((x) => x.i >= meio), de = [l.filter((x) => oc(x.v) && x.v.lot === 6), l.filter((x) => x.v.lot === 6), l, boas].find((a) => a.length);
+    const { v, i } = de[0];
+    v.urgente = true; if (v.lot === 6) v.tipo = 'ambulancia'; S.limite = i + 4;
+  }
+}
+function peca(v, geo, cor, x, y, z, brilho = 0) {
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: cor, roughness: .5, emissive: cor, emissiveIntensity: brilho }));
+  m.position.set(x, y, z); v.obj.g.add(m); v.marcas.push(m); return m;
+}
+const desenhos = new Map();
+// um desenho grande por cima da carrinha, que se percebe visto de cima
+function cartaz(v, chave, w, h, largura, desenhar) {
+  const t = desenhos.get(chave) ?? desenhos.set(chave, textura(w, h, desenhar)).get(chave);
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, toneMapped: false }));
+  m.scale.set(largura, largura * h / w, 1); m.position.set(0, 1.5, 0); m.renderOrder = 7; v.obj.g.add(m); v.marcas.push(m);
+}
+const caixaRedonda = (g, x, y, w, h, r, fundo, borda) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); g.fillStyle = fundo; g.fill(); g.strokeStyle = borda; g.lineWidth = 9; g.stroke(); };
+function porCones(v) {
+  const falta = v.cones - saidas();
+  cartaz(v, 'obra' + falta, 256, 160, 1.3, (g) => {
+    // dois cones e, no meio, quantas carrinhas faltam
+    for (const x of [46, 210]) { g.beginPath(); g.moveTo(x, 18); g.lineTo(x + 34, 134); g.lineTo(x - 34, 134); g.closePath(); g.fillStyle = '#ff7a12'; g.fill(); g.strokeStyle = '#1c2147'; g.lineWidth = 8; g.stroke(); g.fillStyle = '#fff'; g.fillRect(x - 18, 70, 36, 20); caixaRedonda(g, x - 42, 128, 84, 22, 8, '#ff7a12', '#1c2147'); }
+    caixaRedonda(g, 82, 34, 92, 96, 22, '#ffd23f', '#1c2147');
+    g.fillStyle = '#1c2147'; g.font = '900 68px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(falta), 128, 85);
+  });
+}
+function porSemaforo(v) {
+  cartaz(v, 'sinal' + S.verde, 120, 216, .62, (g) => {
+    caixaRedonda(g, 10, 8, 100, 200, 34, '#232838', '#fff');
+    [[62, !S.verde, '#ff3b30', '#4a1c1c'], [154, S.verde, '#2bff6a', '#173d24']].forEach(([y, acesa, sim, nao]) => { g.beginPath(); g.arc(60, y, 36, 0, 7); g.fillStyle = acesa ? sim : nao; g.shadowColor = sim; g.shadowBlur = acesa ? 28 : 0; g.fill(); g.shadowBlur = 0; });
+  });
+}
+function contarJogada() {
+  S.jogadas++;
+  if (S.especial !== 'ambulancia') return;
+  pintarEspecial();
+  if (S.jogadas >= S.limite && S.veiculos.some((v) => v.urgente && porSair(v))) perderEspecial('A ambulância ficou presa!', 'Tinha de sair em menos jogadas. Abre-lhe caminho mais cedo.');
+}
+function perderEspecial(titulo, texto) {
+  const s = S;
+  s.fim = true; tom(200, .3, 0, 'sawtooth'); tom(150, .4, .2, 'sawtooth');
+  if (!s.falhou) { s.falhou = true; (dados.falhas ??= {})[s.modo.n] = Math.min(999, (dados.falhas[s.modo.n] ?? 0) + 1); guardar(); }
+  setTimeout(() => { if (S === s) painel(titulo, texto, [['Tentar outra vez', () => montar(s.modo)], ['Ver níveis', irMapa, true]], 'mal'); }, 600);
+}
+function pintarEspecial() {
+  let e = $('#especial');
+  if (!S.especial) return e?.remove();
+  e ??= $('#nivel').parentNode.appendChild(Object.assign(document.createElement('em'), { id: 'especial' }));
+  const falta = S.especial === 'ponta' ? Math.max(0, Math.ceil(S.resto)) : Math.max(0, S.limite - S.jogadas);
+  const texto = S.especial === 'ponta' ? `Hora de ponta · ${Math.floor(falta / 60)}:${String(falta % 60).padStart(2, '0')}` : S.salvo || !S.veiculos.some((v) => v.urgente && porSair(v)) ? '🚑 A ambulância saiu!' : falta === 1 ? '🚨 Ambulância: 1 jogada' : `🚨 Ambulância: ${falta} jogadas`;
+  if (e.textContent !== texto) e.textContent = texto;
+  e.className = falta <= (S.especial === 'ponta' ? 15 : 3) && !S.salvo ? 'aperta' : '';
+}
+let relogioEspecial = performance.now(), semaforo = 0;
+setInterval(() => {
+  const agora = performance.now(), dt = Math.min(.5, (agora - relogioEspecial) / 1000); relogioEspecial = agora;
+  // o tempo para com uma janela aberta, no mapa ou com a aplicação escondida
+  if (!S || S.fim || document.hidden || $('#painel').classList.contains('on') || $('#mapa').classList.contains('on')) return;
+  if (S.veiculos.some((v) => v.sinal && v.estado === 'praca') && (semaforo += dt) >= 3) { semaforo = 0; S.verde = !S.verde; S.veiculos.forEach((v) => { if (v.sinal && v.estado === 'praca') marcar(v); }); }
+  if (S.especial !== 'ponta' || !S.fila.length) return;
+  S.resto -= dt; pintarEspecial();
+  if (S.resto <= 0) perderEspecial('Acabou o tempo!', 'Era hora de ponta. Tenta ser mais rápido.');
+}, 200);
 
 // ---- cadeados, chaves, carrinhas ligadas, surpresas e garagem ----
 const OUROS = ['#ffc531', '#c9d2e0'];
@@ -1346,6 +1444,10 @@ function marcar(v) {
   if (v.abre !== undefined && porSair(S.veiculos[v.abre])) poe('🔑', OUROS[v.cadeado]);
   if (v.misterio) poe('?', '#ffffff');
   if (v.par !== undefined && porSair(S.veiculos[v.par])) { poe('🔗', '#ffffff', .35); ligar(v); }
+  if (v.cones && !cortado(v)) v.cones = 0;
+  if (v.cones) porCones(v);
+  if (v.sinal) porSemaforo(v);
+  if (v.urgente) poe('🚨', '#ffffff');
   sujo = true;
 }
 function limparMarcas(v) { v.marcas?.forEach((m) => { v.obj.g.remove(m); m.material.dispose(); }); v.marcas = []; sujo = true; }
@@ -1496,7 +1598,7 @@ async function levarDeHeli(v) {
   if (v.par !== undefined) { const o = S.veiculos[v.par]; o.par = undefined; soltarPar(v); v.par = undefined; marcar(o); }
   s.lugares[i] = v; v.estado = 'a-caminho'; v.dentro = 0; v.chegou = ++s.chegadas;
   if (v.misterio) revelar(v);
-  limparMarcas(v); depoisDeSair(v);
+  limparMarcas(v); depoisDeSair(v); contarJogada();
   if (v.chave !== undefined && S.veiculos[v.chave].estado === 'praca') marcar(S.veiculos[v.chave]);
   const h = helicoptero(), g = v.obj.g, [x, z] = centro(v); cena.add(h.g); s.helis.push(h.g);
   const gira = (dt) => (h.helice.rotation.y += dt * 30), de = g.rotation.y, volta = Math.atan2(Math.sin(-de), Math.cos(-de));
@@ -1530,7 +1632,7 @@ function avaliar() {
   }
   // preso: ninguém parado serve a frente da fila e não há carrinha no parque que ainda caiba numa paragem
   const vagas = s.lugares.filter((x) => !x).length;
-  const podeSair = (v) => { const j = v.par === undefined ? [v] : [v, s.veiculos[v.par]]; return j.length <= vagas && j.every((o) => !trancada(o) && livre(o, j) < 0); };
+  const podeSair = (v) => { const j = v.par === undefined ? [v] : [v, s.veiculos[v.par]]; return j.length <= vagas && j.every((o) => !trancada(o) && !cortado(o) && livre(o, j) < 0); };
   const preso = s.lugares.every((v) => !v || (v.estado === 'parado' && v.cor !== s.fila[0])) && !s.veiculos.some((v) => v.estado === 'praca' && podeSair(v));
   if (preso) animar(.6, () => {}, s).then(() => {
     if (S !== s || s.fim) return;
@@ -1637,6 +1739,10 @@ const NOVIDADES = {
   ocultos: ['Bonecos escondidos', 'Os cinzentos só mostram a cor quando chegam à frente da fila.', () => S.oculto.some(Boolean)],
   chave: ['Cadeado 🔒', 'A carrinha trancada só sai depois de tirares a que tem a chave 🔑.', () => S.veiculos.some((v) => v.chave !== undefined)],
   par: ['Carrinhas ligadas 🔗', 'Saem as duas ao mesmo tempo: precisam do caminho livre e de 2 paragens.', () => S.veiculos.some((v) => v.par !== undefined)],
+  ponta: ['Hora de ponta ⏱️', 'Enche todas as carrinhas antes de o tempo acabar.', () => S.especial === 'ponta'],
+  ambulancia: ['Ambulância 🚑', 'A carrinha com a sirene tem de sair do parque antes de as jogadas acabarem.', () => S.especial === 'ambulancia'],
+  cones: ['Obras na estrada 🚧', 'A carrinha com cones só sai depois de saírem outras. O número diz quantas faltam.', () => S.veiculos.some((v) => v.cones)],
+  sinal: ['Semáforo 🚦', 'A carrinha com semáforo só sai com a luz verde. Espera pela tua vez.', () => S.veiculos.some((v) => v.sinal)],
 };
 function novidades() {
   const k = Object.keys(NOVIDADES).find((q) => !dados.vistos[q] && NOVIDADES[q][2]());
@@ -1776,7 +1882,7 @@ function desenharViagem(m, feito, ate) {
   }
   const botoes = Array.from({ length: total }, (_, i) => i + 1).map((n) => {
     const atual = n === dados.max, est = dados.estrelas[n] || 0;
-    return `<button data-n="${n}" ${n > dados.max ? 'disabled' : ''} class="no${atual ? ' atual' : dados.estrelas[n] ? ' feito' : ''}${dificil(n) ? ' dificil' : ''}" style="left:${px(n)}px;top:${py(n) - 12}px">${n}${est ? `<small>${[1, 2, 3].map((i) => `<s class="${i <= est ? 'on' : ''}">★</s>`).join('')}</small>` : ''}${atual ? `<img src="${carrinha}" alt=""><u aria-hidden="true"></u><u aria-hidden="true"></u><span class="ja ${px(n) > W / 2 ? 'esq' : 'dir'}">▶ <span>Jogar</span></span>` : ''}${n > dados.max ? '<span class="chave" aria-hidden="true">🔒</span>' : ''}</button>`;
+    return `<button data-n="${n}" ${n > dados.max ? 'disabled' : ''} class="no${atual ? ' atual' : dados.estrelas[n] ? ' feito' : ''}${dificil(n) ? ' dificil' : ''}" style="left:${px(n)}px;top:${py(n) - 12}px">${n}${especialDe({ n }) ? `<u class="esp">${especialDe({ n }) === 'ponta' ? '⏱️' : '🚑'}</u>` : ''}${est ? `<small>${[1, 2, 3].map((i) => `<s class="${i <= est ? 'on' : ''}">★</s>`).join('')}</small>` : ''}${atual ? `<img src="${carrinha}" alt=""><u aria-hidden="true"></u><u aria-hidden="true"></u><span class="ja ${px(n) > W / 2 ? 'esq' : 'dir'}">▶ <span>Jogar</span></span>` : ''}${n > dados.max ? '<span class="chave" aria-hidden="true">🔒</span>' : ''}</button>`;
   }).join('');
   m.classList.add('viagem');
   m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><b>⭐ ${totalEstrelas()}</b><span class="dir"><button class="voltar musica${musica ? '' : ' off'}" aria-label="Música">🎵</button><button class="voltar somb" aria-label="Som">${som ? '🔊' : '🔇'}</button></span></header>

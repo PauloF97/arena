@@ -340,6 +340,11 @@ header.topo{padding-top:calc(10px + var(--cima))}
 #mao.novo::before{content:'';position:absolute;left:50%;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;border:5px solid var(--ouro);box-shadow:0 0 0 3px #1c2147;animation:b-onda 1.2s ease-out infinite}
 .abas-c button{font-size:12px!important}
 #mapa p.sobre{font-size:13px;opacity:.85}
+/* níveis especiais */
+#especial{display:block;margin-top:5px;font-style:normal;font-size:13px;font-weight:800;color:#1c2147;background:linear-gradient(#ffe27a,#ffc531);border:2px solid #fff;border-radius:16px;padding:3px 10px;white-space:nowrap;text-shadow:none;box-shadow:0 3px 0 #0005}
+#especial.aperta{color:#fff;background:linear-gradient(#ff7a5c,#d93636);animation:aperta .8s ease-in-out infinite}
+@keyframes aperta{50%{scale:1.08}}
+.no u.esp{position:absolute;right:-16px;bottom:-12px;z-index:2;text-decoration:none;font-size:20px;filter:drop-shadow(0 2px 2px #0008)}
 </style>
 <script src="../camara.js"></script>
 </head>

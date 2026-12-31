@@ -363,3 +363,24 @@ Em cadeia|Chain reaction|En cadena
 Faz um combo de 4 carrinhas|Get a 4-van combo|Haz un combo de 4 furgos
 Semana seguida|A week in a row|Una semana seguida
 Faz o desafio do dia 7 dias seguidos|Do the daily challenge 7 days in a row|Haz el reto del día 7 días seguidos
+⏱️ Nível {0}|⏱️ Level {0}|⏱️ Nivel {0}
+🚑 Nível {0}|🚑 Level {0}|🚑 Nivel {0}
+🚧 Obras: faltam sair {0}|🚧 Road works: {0} more to leave|🚧 Obras: faltan por salir {0}
+🚦 Espera pelo verde|🚦 Wait for green|🚦 Espera a que se ponga en verde
+🚑 A ambulância saiu!|🚑 The ambulance is out!|🚑 ¡La ambulancia ha salido!
+Hora de ponta · {0}|Rush hour · {0}|Hora punta · {0}
+🚨 Ambulância: {0} jogadas|🚨 Ambulance: {0} moves|🚨 Ambulancia: {0} jugadas
+A ambulância ficou presa!|The ambulance got stuck!|¡La ambulancia se ha quedado atrapada!
+Tinha de sair em menos jogadas. Abre-lhe caminho mais cedo.|It had to get out in fewer moves. Clear its way sooner.|Tenía que salir en menos jugadas. Ábrele paso antes.
+Acabou o tempo!|Time's up!|¡Se acabó el tiempo!
+Era hora de ponta. Tenta ser mais rápido.|It was rush hour. Try to be quicker.|Era hora punta. Intenta ser más rápido.
+Hora de ponta ⏱️|Rush hour ⏱️|Hora punta ⏱️
+Enche todas as carrinhas antes de o tempo acabar.|Fill every van before time runs out.|Llena todas las furgos antes de que se acabe el tiempo.
+Ambulância 🚑|Ambulance 🚑|Ambulancia 🚑
+A carrinha com a sirene tem de sair do parque antes de as jogadas acabarem.|The van with the siren has to leave the lot before you run out of moves.|La furgo con la sirena tiene que salir del aparcamiento antes de que se acaben las jugadas.
+Obras na estrada 🚧|Road works 🚧|Obras en la calzada 🚧
+A carrinha com cones só sai depois de saírem outras. O número diz quantas faltam.|The van with cones only leaves after others have left. The number shows how many are still needed.|La furgo con conos solo sale después de que salgan otras. El número indica cuántas faltan.
+Semáforo 🚦|Traffic light 🚦|Semáforo 🚦
+A carrinha com semáforo só sai com a luz verde. Espera pela tua vez.|The van with the traffic light only leaves on green. Wait your turn.|La furgo con semáforo solo sale en verde. Espera tu turno.
+🚨 Ambulância: 1 jogada|🚨 Ambulance: 1 move|🚨 Ambulancia: 1 jugada
+🚧 Obras: falta sair 1|🚧 Road works: 1 more to leave|🚧 Obras: falta por salir 1
