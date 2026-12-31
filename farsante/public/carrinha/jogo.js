@@ -2101,7 +2101,11 @@ const extras = [4, 5, 6].map((i) => { const e = new THREE.Mesh(new THREE.PlaneGe
 // ---------- ciclo ----------
 let antes = 0, ralenti = 0;
 // ao abrir o mapa ou a garagem, a carrinha passa a fundo e a página nova destapa-se atrás dela
-const CARRINHA_QUE_PASSA = (() => { try { return JSON.parse(localStorage.getItem('jogatana.cfg')).capas.passagem; } catch { return null; } })() ?? 'passagem.webp';
+const CARRINHA_QUE_PASSA = (() => { try {
+  // se o painel tiver uma imagem só para esta língua, é essa
+  const c = JSON.parse(localStorage.getItem('jogatana.cfg')).capas, b = String(localStorage.getItem('jogatana.lingua') || navigator.languages?.[0] || navigator.language || 'pt').slice(0, 2).toLowerCase();
+  return (b !== 'pt' && c['passagem@' + (['es', 'ca', 'gl'].includes(b) ? 'es' : 'en')]) || c.passagem;
+} catch { return null; } })() ?? 'passagem.webp';
 new Image().src = CARRINHA_QUE_PASSA;
 let aPassar = false;
 function passagem(mudar) {

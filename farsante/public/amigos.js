@@ -167,7 +167,7 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
     const codigo = dados?.codigo ?? conta()?.codigo;
     const url = codigo ? ligacaoDe(codigo) : `${location.origin}/`;
     try {
-      if (navigator.share) await navigator.share({ title: 'Jogatana', text: 'Anda jogar comigo na Jogatana! Jogos para jogar com amigos, no telemóvel:', url });
+      if (navigator.share) await navigator.share({ title: 'Jogatana', text: t('Anda jogar comigo na Jogatana! Jogos para jogar com amigos, no telemóvel:'), url });
       else { await navigator.clipboard.writeText(url); aviso('Ligação copiada.'); }
     } catch (e) { if (e.name !== 'AbortError') aviso(url); }
   }

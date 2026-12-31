@@ -384,3 +384,43 @@ Semáforo 🚦|Traffic light 🚦|Semáforo 🚦
 A carrinha com semáforo só sai com a luz verde. Espera pela tua vez.|The van with the traffic light only leaves on green. Wait your turn.|La furgo con semáforo solo sale en verde. Espera tu turno.
 🚨 Ambulância: 1 jogada|🚨 Ambulance: 1 move|🚨 Ambulancia: 1 jugada
 🚧 Obras: falta sair 1|🚧 Road works: 1 more to leave|🚧 Obras: falta por salir 1
+Entra no meu jogo!|Join my game!|¡Entra en mi partida!
+Anda jogar comigo na Jogatana! Jogos para jogar com amigos, no telemóvel:|Come play with me on Jogatana! Party games to play with friends, on your phone:|¡Ven a jugar conmigo en Jogatana! Juegos para jugar con amigos, en el móvil:
+{0} cópias|{0} copies|{0} copias
+todos|all|todos
+12 categorias|12 categories|12 categorías
+12 baralhos|12 decks|12 mazos
+7 baralhos|7 decks|7 mazos
+mais temas nos 4 jogos|more themes in 4 games|más temas en los 4 juegos
+Palavra-passe (8 ou mais)|Password (8 or more)|Contraseña (8 o más)
+Palavra-passe nova (8 ou mais)|New password (8 or more)|Contraseña nueva (8 o más)
+ficar rico|get rich|hacerse rico
+adormeci no cinema|fell asleep at the cinema|me he dormido en el cine
+Fechar o jogo|Close the game|Cerrar el juego
+falta-te|you need it|te falta
+falta-lhe|they need it|le falta
+3 modos|3 modes|3 modos
+2 ou mais|2 or more|2 o más
+2 a 20|2 to 20|de 2 a 20
+2 jogadores|2 players|2 jugadores
+1 jogador|1 player|1 jugador
+duelo|duel|duelo
+para descontrair|to unwind|para relajarte
+o teu amigo|your friend|tu amigo
+quer trocar|wants to trade|quiere intercambiar
+{0} quer trocar|{0} wants to trade|{0} quiere intercambiar
+no jogo.|in the game.|en el juego.
+{0} desafios|{0} challenges|{0} retos
+palavra certa|word guessed|palabra acertada
+palavras certas|words guessed|palabras acertadas
+{0} palavra certa|{0} word guessed|{0} palabra acertada
+{0} palavras certas|{0} words guessed|{0} palabras acertadas
+acertou|got|ha acertado
+{0} acertou|{0} got|{0} ha acertado
+certa|right|acertada
+certas|right|acertadas
+o item pedido|the requested item|el objeto pedido
++{0} moedas e caixa de {1}|+{0} coins and a {1} chest|+{0} monedas y un cofre de {1}
+bronze e prata|bronze and silver|bronce y de plata
+bronze e ouro|bronze and gold|bronce y de oro
+prata e ouro|silver and gold|plata y de oro

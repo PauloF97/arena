@@ -19,7 +19,7 @@ import { figura, nomeTitulo } from './loja.js';
 import { ITEM, CATS_PREMIUM } from './catalogo.js';
 import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, LIMITES, descobertos, temUltima, pontosDaRonda, campeoes, maxImpostores, configurar, distribuir, papel, impostores, acertou } from './game.js';
 import { corpoRegras, botaoAjuda, botaoRegras } from './regras.js';
-import { iniciar as iniciarLingua, lingua, enumerar } from './i18n.js';
+import { iniciar as iniciarLingua, lingua, enumerar, t } from './i18n.js';
 
 // antes de desenhar: escolhe a língua do telemóvel
 await iniciarLingua();
@@ -762,7 +762,7 @@ const ACOES = {
   sairSala,
   convidar: async (d) => {
     try {
-      if (navigator.share) await navigator.share({ title: 'Jogatana', text: 'Entra no meu jogo!', url: d.url });
+      if (navigator.share) await navigator.share({ title: 'Jogatana', text: t('Entra no meu jogo!'), url: d.url });
       else { await navigator.clipboard.writeText(d.url); aviso('Ligação copiada.'); }
     } catch { /* partilha cancelada */ }
   },

@@ -19,7 +19,8 @@ export function criarTradutor(dicionario) {
     const fixo = partes.filter((_, i) => i % 2 === 0).join('');
     if (!/[A-Za-zÀ-ú]/.test(fixo)) continue; // só com marcadores apanhava tudo
     const nomes = partes.filter((_, i) => i % 2);
-    modelos.push({ re: new RegExp('^' + partes.map((p, i) => (i % 2 ? '(.*?)' : fugir(p))).join('') + '$', 's'), nomes, tr, peso: fixo.length });
+    modelos.push({ re: new RegExp('^' + partes.map((p, i) => (i % 2 ? '(.*?)' : fugir(p))).join('') + '$', 's'), nomes, tr, peso: fixo.length, // quantas das últimas lacunas têm de ser números
+      contagem: /\{\d+\} de \{\d+\}$/.test(pt) && fixo.trim() === 'de' ? 2 : /^\{\d+\} (cópias|desafios|palavras? certas?)$/.test(pt) ? 1 : 0 });
   }
   modelos.sort((a, b) => b.peso - a.peso);
   const feitos = new Map();
@@ -32,7 +33,8 @@ export function criarTradutor(dicionario) {
       if (r === null && fundo < 2) {
         for (const m of modelos) {
           const c = m.re.exec(limpo);
-          if (!c) continue;
+          // «{3} de {4}» e «{0} cópias» são só para números: senão partiam nomes e listas
+          if (!c || (m.contagem && c.slice(-m.contagem).some((v) => !/^\d+$/.test(v)))) continue;
           r = m.tr.replace(/\{(\d+)\}/g, (_, n) => { const v = c[m.nomes.indexOf(n) + 1] ?? ''; return v ? t(v, fundo + 1) : v; });
           break;
         }
@@ -41,7 +43,7 @@ export function criarTradutor(dicionario) {
       if (r === null) { const s = limpo.match(/^([^\p{L}\p{N}{]+ )(.+)$/u); if (s && exatos.has(s[2])) r = s[1] + exatos.get(s[2]); }
       // listas como «Corações, Comum»
       const junta = [', ', ' · '].find((j) => limpo.includes(j));
-      if (r === null && fundo < 2 && junta) { const p = limpo.split(junta), q = p.map((x) => t(x, 2)); if (q.some((x, i) => x !== p[i])) r = q.join(junta); }
+      if (r === null && fundo < 2 && junta) { const p = limpo.split(junta), q = p.map((x) => t(x, 1)); if (q.some((x, i) => x !== p[i])) r = q.join(junta); }
       if (feitos.size > 4000) feitos.clear();
       feitos.set(limpo, r);
     }
@@ -87,6 +89,8 @@ export async function iniciar() {
   t = criarTradutor(dicionario);
   await trocarConteudo(lingua);
   document.documentElement.lang = lingua;
+  // o nome e a descrição que o telemóvel mostra ao instalar
+  document.querySelector('link[rel=manifest]')?.setAttribute('href', `manifest-${lingua}.webmanifest`);
   document.title = t(document.title);
   no(document.body);
   new MutationObserver((l) => {

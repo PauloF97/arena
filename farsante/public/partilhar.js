@@ -74,7 +74,7 @@ export async function partilharResultado(dados, aviso) {
   catch { return aviso('Não consegui fazer a imagem.'); }
   const ficheiro = new File([blob], 'jogatana.png', { type: 'image/png' });
   try {
-    if (navigator.canShare?.({ files: [ficheiro] })) return await navigator.share({ files: [ficheiro], text: 'Joga comigo na Jogatana: https://jogatana.com' });
+    if (navigator.canShare?.({ files: [ficheiro] })) return await navigator.share({ files: [ficheiro], text: t('Joga comigo na Jogatana: https://jogatana.com') });
   } catch (e) { if (e.name === 'AbortError') return; }
   // sem partilha direta: descarrega a imagem
   const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(blob), download: 'jogatana.png' });
