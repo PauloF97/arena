@@ -59,14 +59,15 @@ function resolve({ veiculos, fila, ordem, garagens }) {
   }
   return true;
 }
-function gerar(n, semente = n, forma = n < 3 ? 0 : (n - 3) % FORMAS.length) {
-  for (let t = 0; t < 80; t++) { const nv = tentar(n, sorte(semente + t * 1009), forma); if (nv.veiculos.length >= 6 && resolve(nv)) return nv; }
+// n dá o tamanho do nível; grau é o nível de quem joga e decide que obstáculos já aparecem
+function gerar(n, semente = n, forma = n < 3 ? 0 : (n - 3) % FORMAS.length, grau = n) {
+  for (let t = 0; t < 80; t++) { const nv = tentar(n, sorte(semente + t * 1009), forma, grau); if (nv.veiculos.length >= 6 && resolve(nv)) return nv; }
   return tentar(1, sorte(1));
 }
-function tentar(n, r, f = 0) {
+function tentar(n, r, f = 0, grau = n) {
   const forma = FORMAS[f];
   const um = (l) => l[Math.floor(r() * l.length)], dentro = ([x, y]) => x >= 0 && y >= 0 && x < COLS && y < LINS;
-  const quantos = Math.min(10 + 3 * n, 40, Math.floor(forma.join('').split('#').length * .42)), ncores = Math.min(3 + Math.floor((n - 1) / 2), CORES.length), abertos = n < 3 ? 2 : n < 8 ? 3 : 4;
+  const quantos = Math.min(10 + 3 * n, 40, Math.floor(forma.join('').split('#').length * .42)), ncores = Math.min(3 + Math.floor((n - 1) / 3), CORES.length), abertos = n < 3 ? 2 : n < 12 ? 3 : 4;
   const ocup = new Set(), reservado = new Set(), veiculos = [], k = (c) => String(c);
   // o tipo decide os lugares: carro 4, carrinha 6, autocarro 10; polícia, ambulância e bombeiros são raros
   const raros = {};
@@ -93,7 +94,7 @@ function tentar(n, r, f = 0) {
   const cruza = (a, b) => { const c = new Set(celulas(b).map(k)); return caminho(a).some((p) => c.has(k(p))); };
   const juntos = (a, b) => { const c = new Set(celulas(b).map(k)); return celulas(a).some((p) => c.has(k(p))); };
   // garagens: uma na coluna do meio, ou duas em espelho; não se sabe o que lá está
-  const garagens = [], querG = n >= 4 && n % 3 !== 0 ? (n >= 11 && n % 2 === 1 ? 2 : 1) : 0;
+  const garagens = [], querG = grau >= 15 && n % 3 !== 0 ? (grau >= 25 && n % 2 === 1 ? 2 : 1) : 0;
   const reservas = () => { reservado.clear(); garagens.filter((g) => !g.cheia).forEach((g) => g.reserva.forEach((p) => reservado.add(p))); };
   const casaDe = (v) => { const [dx, dy] = DIRS[v.dir]; return [v.x - 2 * dx, v.y - 2 * dy]; };
   const serveGaragem = (v) => { const casa = casaDe(v), c = [...celulas(v), casa]; return cabe(c) && !c.some((p) => reservado.has(k(p))) && caminho(v).length >= 2 && !caminho(v).some((p) => ocup.has(k(p))); };
@@ -107,7 +108,7 @@ function tentar(n, r, f = 0) {
     const x = querG === 1 ? meio : Math.floor(r() * meio), y = Math.floor(r() * LINS);
     const v = { x, y, dir: querG === 1 ? um(['U', 'D']) : um(['U', 'R', 'D', 'L']), len: 2 };
     if (!serveGaragem(v)) continue;
-    const dentroDela = 2 + Math.floor(r() * (n < 8 ? 2 : 4));
+    const dentroDela = 2 + Math.floor(r() * (grau < 25 ? 2 : 4));
     if (querG === 1) { poeGaragem(v, dentroDela); continue; }
     const m = gemeo(v), cm = [...celulas(m), casaDe(m)], cv = new Set([...celulas(v), casaDe(v)].map(k));
     if (cm.some((p) => cv.has(k(p))) || caminho(v).some((p) => cm.some((q) => k(q) === k(p)))) continue;
@@ -138,9 +139,9 @@ function tentar(n, r, f = 0) {
   }
   const ordem = veiculos.map((v) => v.id).reverse(), semGaragem = (v) => v.garagem === undefined;
   // carrinhas ligadas: duas encostadas que saem uma a seguir à outra
-  if (n >= 12) {
+  if (grau >= 35) {
     let ligadas = 0;
-    for (let i = 0; i + 1 < ordem.length && ligadas < (n >= 20 ? 2 : 1); i++) {
+    for (let i = 0; i + 1 < ordem.length && ligadas < (grau >= 50 ? 2 : 1); i++) {
       const a = veiculos[ordem[i]], b = veiculos[ordem[i + 1]];
       if (!semGaragem(a) || !semGaragem(b) || a.par !== undefined || b.par !== undefined) continue;
       if (!celulas(a).some(([x, y]) => celulas(b).some(([u, w]) => Math.abs(x - u) + Math.abs(y - w) === 1))) continue;
@@ -148,9 +149,9 @@ function tentar(n, r, f = 0) {
     }
   }
   // cadeados: a carrinha só sai depois da que leva a chave
-  if (n >= 10) {
+  if (grau >= 30) {
     let feitos = 0;
-    for (let t = 0; t < 60 && feitos < (n >= 16 ? 2 : 1); t++) {
+    for (let t = 0; t < 60 && feitos < (grau >= 45 ? 2 : 1); t++) {
       const j = 3 + Math.floor(r() * Math.max(1, ordem.length - 3)), i = Math.floor(r() * (j - 1));
       const a = veiculos[ordem[j]], b = veiculos[ordem[i]];
       if (!a || !b || [a, b].some((v) => !semGaragem(v) || v.par !== undefined || v.chave !== undefined || v.abre !== undefined)) continue;
@@ -172,8 +173,8 @@ function tentar(n, r, f = 0) {
     if (!p.falta) parados.splice(parados.indexOf(p), 1);
   }
   // surpresas visuais
-  if (n >= 5) veiculos.forEach((v) => { const tapado = caminho(v).some((c) => veiculos.some((o) => o !== v && celulas(o).some((d) => k(d) === k(c)))); if (tapado && v.abre === undefined && v.par === undefined && r() < .28) v.misterio = true; });
-  const oculto = fila.map((_, j) => n >= 8 && j > 10 && r() < .16);
+  if (grau >= 20) veiculos.forEach((v) => { const tapado = caminho(v).some((c) => veiculos.some((o) => o !== v && celulas(o).some((d) => k(d) === k(c)))); if (tapado && v.abre === undefined && v.par === undefined && r() < .28) v.misterio = true; });
+  const oculto = fila.map((_, j) => grau >= 25 && j > 10 && r() < .16);
   return { veiculos, fila, ordem, garagens: garagens.map(({ casa, dir, ids }) => ({ casa, dir, ids })), oculto, forma: f };
 }
 
@@ -1314,7 +1315,7 @@ function montar(modo, foto) {
   const antigo = S?.nivelDados, semente = modo.diario ? modo.diario : modo.semente ?? modo.n;
   const anterior = foto ? S : null;
   desmontar();
-  const n = foto && antigo ? antigo : gerar(modo.diario ? 14 : dificil(modo.n) ? modo.n + 7 : modo.n, semente, modo.diario || modo.semente ? semente % FORMAS.length : modo.n < 3 ? 0 : (modo.n - 3) % FORMAS.length);
+  const n = foto && antigo ? antigo : gerar(modo.diario ? 14 : dificil(modo.n) ? modo.n + 7 : modo.n, semente, modo.diario || modo.semente ? semente % FORMAS.length : modo.n < 3 ? 0 : (modo.n - 3) % FORMAS.length, modo.diario ? 22 : modo.n);
   S = {
     modo, semente, nivelDados: n, garagens: n.garagens, casas: [],
     veiculos: n.veiculos.map((v) => ({ ...v, estado: v.garagem > 0 ? 'garagem' : 'praca', dentro: 0, sentados: 0, passageiros: [] })),
@@ -1346,7 +1347,7 @@ function montar(modo, foto) {
 }
 
 // ---- níveis especiais (de 10 em 10) e obstáculos ----
-const especialDe = (modo) => (modo.n >= 10 && modo.n % 10 === 0 && !modo.duelo && !modo.diario && !modo.semente ? (modo.n % 20 === 10 ? 'ponta' : 'ambulancia') : null);
+const especialDe = (modo) => (modo.n >= 30 && modo.n % 10 === 0 && !modo.duelo && !modo.diario && !modo.semente ? (modo.n % 20 === 10 ? 'ponta' : 'ambulancia') : null);
 const saidas = () => S.veiculos.filter((o) => !porSair(o)).length;
 // as obras só tapam enquanto houver outra carrinha que possa sair: assim o nível nunca fica sem saída
 function cortado(v) {
@@ -1362,8 +1363,8 @@ function porRegras(anterior, foto) {
   // de preferência as que no início têm o caminho livre, para se notar a regra
   const oc = (v) => { const c = new Set(S.veiculos.filter((o) => o !== v && !(o.garagem > 0)).flatMap(celulas).map(String)); return caminho(v).some((p) => c.has(String(p))); };
   const duas = (min) => { const l = boas.filter((x) => x.i >= min), soltas = l.filter((x) => !oc(x.v)), de = soltas.length >= 2 ? soltas : l; return [...new Set([de[Math.floor(de.length * .2)], de[Math.floor(de.length * .7)]])].filter(Boolean); };
-  if (!S.especial && n >= 22 && n % 4 === 2) duas(4).forEach(({ v, i }, k) => (v.cones = Math.min(i, 4 + k * 4)));
-  if (!S.especial && n >= 34 && n % 4 === 3) duas(2).forEach(({ v }) => (v.sinal = true));
+  if (!S.especial && n >= 40 && n % 4 === 2) duas(4).forEach(({ v, i }, k) => (v.cones = Math.min(i, 4 + k * 4)));
+  if (!S.especial && n >= 55 && n % 4 === 3) duas(2).forEach(({ v }) => (v.sinal = true));
   if (S.especial === 'ponta') { S.tempo = Math.round(30 + 3.5 * S.veiculos.length); S.resto = anterior?.resto ?? S.tempo; }
   if (S.especial === 'ambulancia') {
     const meio = Math.floor(S.ordem.length * .5), l = boas.filter((x) => x.i >= meio), de = [l.filter((x) => oc(x.v) && x.v.lot === 6), l.filter((x) => x.v.lot === 6), l, boas].find((a) => a.length);
