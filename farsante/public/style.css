@@ -917,3 +917,17 @@ body:has(#app .cortina) #conversa .bola { display: none; }
   .amostra .pv-titulo { font-size: 8.5px; padding: 3px 2px; }
   .inv-barra select { font-size: 12px; padding-inline: 6px; }
 }
+
+/* a barra de enviar a troca tapa o que passa por trás */
+footer.fixo.enviar-troca { margin-left: -16px; margin-right: -16px; bottom: 0; padding: 28px 16px calc(env(safe-area-inset-bottom) + 14px); background: linear-gradient(#1f1a4400, #1f1a44 34%); }
+footer.fixo.enviar-troca .btn:disabled { opacity: 1; filter: grayscale(1) brightness(.72); }
+/* o texto das regras não espreita à volta do «Percebi!» */
+.folha.regras .btn { box-shadow: 0 0 0 1px var(--tinta), 0 -6px 0 var(--tinta), 0 -16px 14px var(--tinta), 0 26px 0 var(--tinta), 0 52px 0 var(--tinta); }
+/* ao descer no ecrã, o que passa por baixo do ✕ fica desfocado */
+body.desceu:has(#fechar:not([hidden])):not(:has(.palco-testa))::after { content: ''; position: fixed; z-index: 7; left: 0; right: 0; top: 0; height: calc(var(--cima) + 76px); -webkit-backdrop-filter: blur(12px) brightness(.8); backdrop-filter: blur(12px) brightness(.8); -webkit-mask-image: linear-gradient(#000 62%, transparent); mask-image: linear-gradient(#000 62%, transparent); pointer-events: none; }
+/* telemóveis estreitos: o preço e os filtros cabem */
+@media (max-width: 340px) {
+  #preco { font-size: 14px; }
+  #preco::placeholder { font-size: 13px; }
+  .inv-barra select { font-size: 11.5px; padding-inline: 3px; }
+}

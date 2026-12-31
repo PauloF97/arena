@@ -102,6 +102,7 @@ function entrarNoJogo() {
   E.noJogo = true;
   document.body.classList.add('a-jogar');
   $('#fechar').hidden = false;
+  document.body.classList.toggle('desceu', scrollY > 20);
 }
 function abrirJogo(id) {
   // tem página própria, para só se descarregar quando alguém a abre
@@ -830,6 +831,8 @@ async function voltar() {
 // o botão "voltar" do Android anda para o ecrã anterior em vez de fechar a aplicação
 history.pushState(null, '');
 iniciarToque();
+// depois de descer, o que passa por baixo do ✕ desfoca (ver style.css)
+addEventListener('scroll', () => document.body.classList.toggle('desceu', scrollY > 20), { passive: true });
 addEventListener('popstate', () => {
   // na página principal o "voltar" sai da aplicação, como é normal
   if (E.ecra === 'hub' && !$('#dialogo').innerHTML) return history.back();

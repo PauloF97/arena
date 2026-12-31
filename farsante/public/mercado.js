@@ -140,7 +140,7 @@ export function criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, con
         ${tabuleiro('dou', 'Dás')}<p class="troca-seta">⇅</p>${tabuleiro('quero', 'Recebes')}
         <h2 class="centro">${troca.lado === 'dou' ? 'O teu inventário' : troca.deles ? `Inventário de ${quem}` : 'Todos os itens'}</h2>
         ${barra(filtroTroca)}<div id="grelha">${grelhaTroca()}</div>
-        <footer class="fixo">${botao('enviarTroca', troca.contra ? 'Enviar contraproposta' : 'Enviar proposta', 'claro', troca.dou.length && troca.quero.length ? '' : 'disabled')}</footer>`);
+        <footer class="fixo enviar-troca">${botao('enviarTroca', troca.contra ? 'Enviar contraproposta' : 'Enviar proposta', 'claro', troca.dou.length && troca.quero.length ? '' : 'disabled')}</footer>`);
       ligarBarra(filtroTroca, () => { $('#grelha').innerHTML = grelhaTroca(); });
       $('#codigoTroca')?.addEventListener('input', (e) => (troca.para = e.target.value));
     },
