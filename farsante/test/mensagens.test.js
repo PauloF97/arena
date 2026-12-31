@@ -74,3 +74,21 @@ test('visitas: contam-se sem identificar ninguém', async () => {
   assert.equal(r.hoje.abertura, 2);
   assert.equal(typeof r.online, 'number');
 });
+
+test('ajudas da Carrinha Cheia: só chegam a quem se escolhe, uma vez, ou a toda a gente', async () => {
+  const { admin, chefe, rui, op, entrar, armazem } = await montar();
+  const ana = await entrar('Ana', 'ana@exemplo.pt');
+  const idRui = (await armazem.porEmail('rui@exemplo.pt')).id;
+  assert.ok((await admin('darajudas', { tipos: [], n: 5, todos: true })).erro);
+  assert.ok((await admin('darajudas', { tipos: ['heli'], n: 500, todos: true })).erro);
+  assert.ok((await admin('darajudas', { tipos: ['heli'], n: 5, ids: [] })).erro);
+  assert.ok((await admin('darajudas', { tipos: ['heli', 'inventada'], n: 5, ids: [idRui] })).ok);
+  assert.equal((await op('mensagens', ana)).lista.length, 0, 'quem não foi escolhido não vê');
+  const [m] = (await op('mensagens', rui)).lista;
+  assert.deepEqual(m.oferta, { ajudas: { heli: 5 } });
+  await op('mensagemreceber', rui, { id: m.id });
+  assert.ok((await op('mensagemreceber', rui, { id: m.id })).erro);
+  assert.equal((await armazem.porId(idRui)).dados.compradas.heli, 5);
+  assert.ok((await admin('darajudas', { tipos: ['desfazer'], n: 2, todos: true })).ok);
+  assert.equal((await op('mensagens', ana)).lista.length, 1);
+});

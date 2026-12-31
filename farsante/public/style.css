@@ -931,3 +931,12 @@ body.desceu:has(#fechar:not([hidden])):not(:has(.palco-testa))::after { content:
   #preco::placeholder { font-size: 13px; }
   .inv-barra select { font-size: 11.5px; padding-inline: 3px; }
 }
+
+/* painel: dar ajudas sem listas sem fim */
+.painel-admin .achado { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; margin-bottom: 6px; padding: 8px 14px; border-radius: 16px; background: #0004; color: #fff; text-align: left; }
+.painel-admin .achado small { display: block; opacity: .75; font-size: 12px; overflow-wrap: anywhere; }
+.painel-admin .achado i { font-style: normal; font-size: 22px; }
+.painel-admin .escolhidos { display: flex; flex-wrap: wrap; gap: 6px; max-height: 150px; overflow-y: auto; }
+.painel-admin .escolhidos button { padding: 6px 12px; border-radius: 30px; background: #fff; color: var(--tinta); font-weight: 600; }
+.painel-admin #aj-dar .mini { width: 100%; }
+.painel-admin #aj-dar .mini:disabled { filter: grayscale(1) brightness(.75); }

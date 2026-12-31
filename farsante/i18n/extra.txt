@@ -424,3 +424,7 @@ o item pedido|the requested item|el objeto pedido
 bronze e prata|bronze and silver|bronce y de plata
 bronze e ouro|bronze and gold|bronce y de oro
 prata e ouro|silver and gold|plata y de oro
+Ordenar|Sort|Ordenar
+Remix|Remix|Remix
+Tens uma oferta 🎁|You've got a gift 🎁|Tienes un regalo 🎁
+Recebeste ajudas para a Carrinha Cheia.|You've received boosters for Full Van.|Has recibido ayudas para Furgo Llena.

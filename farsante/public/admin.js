@@ -140,6 +140,36 @@ const AJUSTES = {
 export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho, mudou }) {
   const abertos = new Set();
   let para = '';
+  // o bloco «Dar ajudas»: o que está marcado fica guardado enquanto se procura
+  const AJ = { aberto: false, tipos: [], n: 5, todos: false, q: '', achados: null, total: 0, quem: new Map() };
+  const AJUDAS_NOMES = [['desfazer', '↩️ Desfazer'], ['ordenar', '🗂️ Ordenar'], ['remix', '🔀 Remix'], ['heli', '🚁 Levar']];
+  const chip = (a, v, t, on) => `<button class="${on ? 'on' : ''}" data-a="${a}" data-v="${v}">${t}</button>`;
+  const resultados = () => (AJ.achados === null ? '' : AJ.achados.length
+    ? AJ.achados.slice(0, 5).map((c) => `<button class="achado" data-a="adminAjJuntar" data-v="${esc(c.id)}"><span><b>${esc(c.nome)}</b><small>${esc(c.email)}</small></span><i>${AJ.quem.has(c.id) ? '✓' : '+'}</i></button>`).join('') + (AJ.total > 5 ? `<p class="nota">Há mais ${AJ.total - 5}. Escreve mais letras.</p>` : '')
+    : '<p class="nota">Ninguém com esse nome ou email.</p>');
+  const botaoDar = () => botao('adminAjDar', AJ.todos ? 'Dar a toda a gente' : AJ.quem.size === 1 ? 'Dar a 1 pessoa' : `Dar a ${AJ.quem.size} pessoas`, 'ouro', AJ.tipos.length && (AJ.todos || AJ.quem.size) ? '' : 'disabled');
+  const corpoAjudas = () => `<b>Que ajudas?</b><div class="filtros">${chip('adminAjTipo', '', 'Todas', AJ.tipos.length === 4)}${AJUDAS_NOMES.map(([k, n]) => chip('adminAjTipo', k, n, AJ.tipos.includes(k))).join('')}</div>
+    <label class="linha"><span>Quantas de cada</span><input class="campo curto" id="aj-n" inputmode="numeric" maxlength="2" value="${AJ.n}"></label>
+    <b>A quem?</b><div class="filtros">${chip('adminAjModo', '', 'Escolher pessoas', !AJ.todos)}${chip('adminAjModo', '1', 'Toda a gente', AJ.todos)}</div>
+    ${AJ.todos ? '' : `${AJ.quem.size ? `<div class="escolhidos">${[...AJ.quem].map(([id, nome]) => `<button data-a="adminAjTirar" data-v="${esc(id)}" aria-label="Tirar ${esc(nome)}">${esc(nome)} ✕</button>`).join('')}</div>` : ''}
+    <input class="campo" id="aj-q" type="search" placeholder="Procurar por nome ou email" autocomplete="off" value="${esc(AJ.q)}"><div id="aj-achados">${resultados()}</div>`}
+    <div id="aj-dar">${botaoDar()}</div><p class="nota">Chega como oferta nas mensagens: a pessoa toca em «Receber».</p>`;
+  const blocoAjudas = () => `<details class="bloco" id="ajudas" ${AJ.aberto ? 'open' : ''}><summary>🎁 Dar ajudas · Carrinha Cheia</summary><div id="aj-corpo">${corpoAjudas()}</div></details>`;
+  let espera = 0;
+  function ligarAjudas() {
+    $('#aj-n')?.addEventListener('input', (e) => { AJ.n = Number(e.target.value) || 0; });
+    $('#aj-q')?.addEventListener('input', (e) => {
+      AJ.q = e.target.value.trim();
+      clearTimeout(espera);
+      espera = setTimeout(async () => {
+        const q = AJ.q, r = q.length >= 2 ? await pedir('jogadores', { q }) : null;
+        if (q !== AJ.q || !$('#aj-achados')) return;
+        AJ.achados = r ? r.contas : null; AJ.total = r?.total ?? 0;
+        $('#aj-achados').innerHTML = resultados();
+      }, 300);
+    });
+  }
+  const redesenharAjudas = () => { if (!$('#aj-corpo')) return; $('#aj-corpo').innerHTML = corpoAjudas(); ligarAjudas(); };
   const paraCampo = (t) => (t ? new Date(t - new Date(t).getTimezoneOffset() * 60_000).toISOString().slice(0, 16) : '');
   const doCampo = (id) => ($(id).value ? new Date($(id).value).getTime() : null);
   const mensagem = () => `${$('#p-texto').value.trim()} ${$('#p-link').value}`;
@@ -235,7 +265,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     },
     jogadores: {
       pedir: () => pedir('jogadores', { q: busca, salto }),
-      html: (r) => `<form class="linha" id="procurar"><input class="campo" name="q" placeholder="Nome ou email" value="${esc(busca)}">${botao('adminNada', 'Procurar', 'ouro', 'type="submit"')}</form>
+      html: (r) => `${blocoAjudas()}<form class="linha" id="procurar"><input class="campo" name="q" placeholder="Nome ou email" value="${esc(busca)}">${botao('adminNada', 'Procurar', 'ouro', 'type="submit"')}</form>
         <p class="nota">${r.total} contas</p>
         ${[...r.contas].sort((a, b) => b.ultima - a.ultima || String(b.visto ?? '').localeCompare(String(a.visto ?? ''))).map((c) => `<button class="linha-admin" data-a="adminJogador" data-v="${esc(c.id)}"><b>${esc(c.nome)}${c.bloqueado ? ' 🚫' : ''}</b><small>${esc(c.email)}</small><small>${c.jogos} ${c.jogos === 1 ? 'jogo acabado' : 'jogos acabados'} · visto ${data(c.visto)}</small>${c.quais?.length ? `<small>${c.quais.map((j) => NOMES_JOGOS[j]).join(' · ')}</small>` : ''}</button>`).join('')}
         <div class="linha">${salto ? botao('adminPagina', '‹ Anteriores', '', 'data-v="-20"') : ''}${salto + 20 < r.total ? botao('adminPagina', 'Seguintes ›', '', 'data-v="20"') : ''}</div>`,
@@ -395,6 +425,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       ${bloco('jogos', '🎮 O que jogou', jogos.length ? `<ul class="dados">${jogos.map(([j, x]) => `<li><span>${NOMES_JOGOS[j]}<small>${x.abriu ? `abriu ${x.abriu}×` : ''}${x.ultima ? ` · última ${quando(x.ultima)}` : ''}</small></span><b>${x.acabou}</b></li>`).join('')}</ul><p class="nota">O número é de jogos acabados.</p>` : '<p class="nota">Ainda não jogou nada.</p>', true)}
       ${bloco('historico', '🕒 Histórico', porDias(f.atividade) || '<p class="nota">O histórico começa a contar a partir de agora.</p>', true)}
       ${bloco('oferecer', '🎁 Oferecer', `<div class="linha"><input class="campo curto" id="moedas" inputmode="numeric" placeholder="Moedas">${botao('adminMoedas', 'Dar (ou tirar com −)', 'ouro')}</div>
+        <b>Carrinha Cheia</b><div class="linha">${botao('adminAjFicha', '🚚 Dar ajudas', 'ouro')}</div>
         <b>Caixa</b><div class="linha">${['bronze', 'prata', 'ouro'].map((c) => botao('adminCaixa', c, '', `data-v="${c}"`)).join('')}</div>
         <b>Desbloqueio completo</b><div class="linha">${botao('adminOferecer', 'Dar o Pack Tudo', 'ouro', 'data-v="tudo"')}</div>
         <b>Outro pack</b><div class="linha">${['arranque', 'noite', 'palavras'].map((p) => botao('adminOferecer', p, '', `data-v="${p}"`)).join('')}</div>`)}
@@ -428,6 +459,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
   function ligarFormulario() {
     // lembra as secções abertas quando o ecrã se volta a desenhar
     document.querySelectorAll('#app .grupo-img').forEach((d) => d.addEventListener('toggle', () => (d.open ? abertos.add(d.dataset.g) : abertos.delete(d.dataset.g))));
+    $('#ajudas')?.addEventListener('toggle', (e) => { AJ.aberto = e.target.open; });
+    ligarAjudas();
     $('#procurar')?.addEventListener('submit', (e) => { e.preventDefault(); busca = e.target.q.value.trim(); salto = 0; desenhar(); });
     document.querySelectorAll('#app [data-capa]').forEach((campo) => campo.addEventListener('change', async () => {
       const ficheiro = campo.files[0];
@@ -448,6 +481,18 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
 
   const ACOES = {
     adminNada: () => {},
+    adminAjTipo: (d) => { AJ.tipos = !d.v ? (AJ.tipos.length === 4 ? [] : AJUDAS_NOMES.map(([k]) => k)) : AJ.tipos.includes(d.v) ? AJ.tipos.filter((k) => k !== d.v) : [...AJ.tipos, d.v]; redesenharAjudas(); },
+    adminAjModo: (d) => { AJ.todos = !!d.v; redesenharAjudas(); },
+    adminAjJuntar: (d) => { const c = AJ.achados?.find((x) => x.id === d.v); if (!c) return; if (AJ.quem.has(c.id)) AJ.quem.delete(c.id); else if (AJ.quem.size < 100) AJ.quem.set(c.id, c.nome); redesenharAjudas(); },
+    adminAjTirar: (d) => { AJ.quem.delete(d.v); redesenharAjudas(); },
+    adminAjFicha: () => { AJ.quem = new Map([[ficha.id, ficha.nome]]); AJ.todos = false; AJ.aberto = true; ficha = null; aba = 'jogadores'; desenhar(); scrollTo(0, 0); },
+    adminAjDar: async () => {
+      const nomes = AJUDAS_NOMES.filter(([k]) => AJ.tipos.includes(k)).map(([, n]) => n).join(', ');
+      if (!(await confirmar(`Dar ${AJ.n} de cada (${nomes}) a ${AJ.todos ? 'toda a gente' : [...AJ.quem.values()].slice(0, 3).join(', ') + (AJ.quem.size > 3 ? ` e mais ${AJ.quem.size - 3}` : '')}?`))) return;
+      if (!(await pedir('darajudas', { tipos: AJ.tipos, n: AJ.n, ids: [...AJ.quem.keys()], todos: AJ.todos }))) return;
+      Object.assign(AJ, { tipos: [], todos: false, q: '', achados: null, total: 0, quem: new Map() });
+      aviso('Oferta enviada.'); redesenharAjudas();
+    },
     adminEnviarMensagem: async () => {
       const quem = $('#m-para').value.trim(), moedas = Number($('#m-moedas').value) || 0;
       if (!(await confirmar(quem ? `Enviar a ${quem}?` : 'Enviar a toda a gente?'))) return;

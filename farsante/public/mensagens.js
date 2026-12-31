@@ -1,10 +1,11 @@
 // Caixa de mensagens da Jogatana: avisos e ofertas enviados pelo administrador.
-import { lingua, LOCAIS } from './i18n.js';
+import { lingua, LOCAIS, t } from './i18n.js';
 import { ITEM, CAIXAS } from './catalogo.js';
 import { IMG } from './images.js';
 
 const esc = (s) => String(s).replace(/[&<>"]/g, (x) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[x]);
-export const textoOferta = (o) => [o?.moedas && `🪙 ${o.moedas} moedas`, o?.caixa && `🎁 ${CAIXAS[o.caixa]?.nome ?? o.caixa}`, o?.item && `✨ ${ITEM[o.item]?.nome ?? o.item}`].filter(Boolean).join(' + ');
+export const NOMES_AJUDAS = { desfazer: 'Desfazer', ordenar: 'Ordenar', heli: 'Levar', remix: 'Remix' };
+export const textoOferta = (o) => [o?.moedas && `🪙 ${o.moedas} moedas`, o?.caixa && `🎁 ${CAIXAS[o.caixa]?.nome ?? o.caixa}`, o?.item && `✨ ${ITEM[o.item]?.nome ?? o.item}`, ...Object.entries(o?.ajudas ?? {}).map(([k, n]) => `🚚 ${t(NOMES_AJUDAS[k] ?? k)} ×${n}`)].filter(Boolean).join(' + ');
 
 export function criarMensagensJogador({ E, ecra, ir, aviso, confirmar, api, cabecalho, conta, definir, aoMudar }) {
   let lista = [], carregada = false;
