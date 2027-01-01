@@ -78,3 +78,31 @@ test('o Stop vem sem tempo e o anfitrião pode acabar a ronda', () => {
   assert.equal(mensagem(s, eu(s, 'a'), { t: 'avancar' }, ctx), true);
   assert.equal(s.m.fase, 'parou');
 });
+
+test('no placar do Stop passa-se à ronda seguinte quando todos estão prontos', () => {
+  const s = sala(), ctx = { agora: 1000, efeitos: [] };
+  const diz = (id, msg) => { const r = mensagem(s, eu(s, id), msg, ctx); if (r) avancar(s, ctx); return r; };
+  comecar(s, ctx);
+  tempo(s, ctx); tempo(s, ctx);
+  s.m.fase = 'parou'; tempo(s, ctx);
+  while (s.m.fase === 'validar') tempo(s, ctx);
+  assert.equal(s.m.fase, 'parcial');
+  assert.equal(diz('a', { t: 'pronto' }), true);
+  assert.equal(diz('a', { t: 'pronto' }), false);
+  diz('b', { t: 'pronto' });
+  assert.equal(vista(s, 'a').prontos, 2);
+  assert.equal(s.m.fase, 'parcial');
+  diz('c', { t: 'pronto' });
+  assert.equal(s.m.fase, 'letra');
+  assert.equal(s.m.n, 2);
+});
+
+test('o Stop guarda o ícone escolhido para uma categoria criada', () => {
+  const s = sala(), ctx = { agora: 1, efeitos: [] };
+  s.opc = opcoes({ stop: { cats: ['+Cidade|lugares', '+Clube|nada', 'nome'], rondas: 3 } });
+  assert.deepEqual(s.opc.stop.cats, ['+Cidade|lugares', '+Clube', 'nome']);
+  comecar(s, ctx);
+  const v = vista(s, 'a');
+  assert.deepEqual(v.cats, ['Cidade', 'Clube', 'Nome']);
+  assert.deepEqual(v.icones, ['lugares', null, null]);
+});

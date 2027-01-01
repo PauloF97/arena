@@ -489,3 +489,12 @@ Sem tempo|No limit|Sin tiempo
 Acabar a ronda|End the round|Terminar la ronda
 ✋ Ronda acabada!|✋ Round over!|✋ ¡Ronda terminada!
 Não há tempo limite, a não ser que o anfitrião escolha um. Sem tempo, o anfitrião também pode acabar a ronda.|There is no time limit unless the host picks one. With no limit, the host can also end the round.|No hay límite de tiempo, salvo que el anfitrión elija uno. Sin límite, el anfitrión también puede terminar la ronda.
+Informação|Information|Información
+Ronda|Round|Ronda
+{0} de {1} prontos|{0} of {1} ready|{0} de {1} listos
+👍 Vale|👍 Counts|👍 Vale
+{0} de {1} categorias|{0} of {1} categories|{0} de {1} categorías
+Categorias criadas|Custom categories|Categorías creadas
+Ícone (se quiseres)|Icon (optional)|Icono (opcional)
+Mudar o ícone|Change icon|Cambiar icono
+Sem ícone|No icon|Sin icono

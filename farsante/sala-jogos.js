@@ -1,4 +1,4 @@
-import { STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, STOP_MIN_LETRAS, LETRAS, LETRAS_DE, nomeCat, respostaServe } from './public/stop.js';
+import { STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, STOP_MIN_LETRAS, LETRAS, LETRAS_DE, ICONES_CAT, iconeCat, nomeCat, respostaServe } from './public/stop.js';
 import { censurar } from './moderacao.js';
 // Os jogos de sala em que cada um joga no seu telemóvel: Eu Nunca, Quem É Mais Provável,
 // Na Testa e Adivinha o Número. Funções puras sobre o estado da sala, como em sala.js.
@@ -19,8 +19,8 @@ const catsStop = (l) => {
   for (const x of ids(l, STOP_MAX)) {
     let cat = Object.hasOwn(STOP_CATS, x) ? x : null;
     if (!cat && x[0] === '+') {
-      const nome = censurar(linha(x.slice(1), STOP_LETRAS_CAT));
-      if (nome.length >= 2) cat = `+${nome}`;
+      const nome = censurar(linha(x.slice(1).split('|')[0], STOP_LETRAS_CAT)), icone = iconeCat(x);
+      if (nome.length >= 2) cat = `+${nome}${ICONES_CAT.includes(icone) ? `|${icone}` : ''}`;
     }
     if (!cat || vistas.has(simples(nomeCat(cat)))) continue;
     vistas.add(simples(nomeCat(cat))); c.push(cat);
@@ -122,7 +122,7 @@ function fecharCategoria(s, ctx) {
   const m = s.m;
   for (const x of avaliar(s)) { m.pontos[x.id] += x.pts; m.ronda[x.id] += x.pts; }
   m.cat++; m.vetos = {}; m.vistos = [];
-  if (m.cat >= m.cats.length) { m.fase = 'parcial'; s.fim = null; } else s.fim = ctx.agora + MS_VALIDAR;
+  if (m.cat >= m.cats.length) { m.fase = 'parcial'; m.prontos = []; s.fim = null; } else s.fim = ctx.agora + MS_VALIDAR;
 }
 function pararStop(s, quem, ms, ctx) { s.m.fase = 'parou'; s.m.parou = quem; s.fim = ctx.agora + ms; }
 
@@ -179,7 +179,9 @@ export function avancar(s, ctx) {
     if (m.fase === 'responder' && !faltam.length) revelar(s);
   } else if (m.jogo === 'testa' && m.fase !== 'resumo' && !ligado(s, m.quem)) vezTesta(s, m.turno + 1, ctx);
   else if (m.jogo === 'stop' && m.fase === 'validar' && ativos(s).every((id) => m.vistos.includes(id))) fecharCategoria(s, ctx);
+  else if (m.jogo === 'stop' && m.fase === 'parcial' && ativos(s).every((id) => m.prontos?.includes(id))) depoisDoPlacar(s, ctx);
 }
+function depoisDoPlacar(s, ctx) { if (s.m.n >= s.m.total) terminar(s, ctx); else rondaStop(s, ctx); }
 
 export function tempo(s, ctx) {
   const m = s.m;
@@ -229,11 +231,12 @@ export function mensagem(s, j, msg, ctx) {
       }
       if (msg.t === 'visto' && !m.vistos.includes(j.id)) { m.vistos.push(j.id); return true; }
     }
+    if (msg.t === 'pronto' && m.fase === 'parcial' && i >= 0 && !m.prontos?.includes(j.id)) { (m.prontos ??= []).push(j.id); return true; }
     if (msg.t === 'avancar' && manda) {
       // sem tempo, se ninguém conseguir preencher tudo o anfitrião acaba a ronda
       if (m.fase === 'escrever' && !m.tempo) { pararStop(s, null, MS_ACABAR, ctx); return true; }
       if (m.fase === 'validar') { fecharCategoria(s, ctx); return true; }
-      if (m.fase === 'parcial') { if (m.n >= m.total) terminar(s, ctx); else rondaStop(s, ctx); return true; }
+      if (m.fase === 'parcial') { depoisDoPlacar(s, ctx); return true; }
     }
   } else {
     const minha = i === m.vez;
@@ -274,9 +277,10 @@ export function vista(s, id, agora) {
     if (m.fase === 'resumo' || (m.fase === 'jogar' && !eleAdivinha)) v.saidas = m.saidas;
     v.certas = m.saidas.filter((x) => x.certo).length;
   } else if (m.jogo === 'stop') {
-    v.letra = m.letra; v.semTempo = !m.tempo; v.cats = m.cats.map(nomeCat); v.pontos = m.ids.map((x) => m.pontos[x]); v.ronda = m.ids.map((x) => m.ronda[x]);
+    v.letra = m.letra; v.semTempo = !m.tempo; v.tempo = m.tempo; v.msValidar = MS_VALIDAR; v.cats = m.cats.map(nomeCat); v.icones = m.cats.map(iconeCat); v.pontos = m.ids.map((x) => m.pontos[x]); v.ronda = m.ids.map((x) => m.ronda[x]);
     // enquanto se escreve, cada um só recebe o que é seu
     if (m.fase === 'escrever' || m.fase === 'parou') { v.minhas = m.resp[id] ?? []; v.parou = m.parou ? m.ids.indexOf(m.parou) : null; }
+    if (m.fase === 'parcial') { v.quantos = ativos(s).length; v.prontos = ativos(s).filter((x) => m.prontos?.includes(x)).length; v.euPronto = !!m.prontos?.includes(id); }
     if (m.fase === 'validar') {
       v.cat = m.cat; v.quantos = ativos(s).length; v.vistos = ativos(s).filter((x) => m.vistos.includes(x)).length; v.euVi = m.vistos.includes(id);
       v.itens = avaliar(s).map((x, k) => ({ j: k, texto: x.texto, pts: x.pts, motivo: x.motivo, podeVetar: x.serve, vetei: x.vetos.includes(id) }));

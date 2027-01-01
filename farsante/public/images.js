@@ -10,6 +10,8 @@ export const IMG = {
   categorias: Object.fromEntries(CATS.map((id) => [id, webp(`cat-${id}`)])),
   jogos: { farsante: webp('jogo-farsante'), testa: webp('jogo-testa'), nunca: webp('jogo-nunca'), provavel: webp('jogo-provavel'), numero: 'img/jogo-numero.svg', stop: 'img/jogo-stop.svg' },
   mao: 'img/mao.svg',
+  // o ícone de cada categoria do Stop; «outra» é o das categorias criadas por quem joga
+  stop: Object.fromEntries(Object.entries({ nome: 'avatar1', animal: 'cat-animais', pais: 'cat-lugares', comida: 'cat-comida', objeto: 'cat-festa', profissao: 'cat-profissoes', cor: 'cat-passatempos', marca: 'cat-marcas', filme: 'cat-cinema', desporto: 'cat-atletas', corpo: 'cat-namoro', famoso: 'cat-celebridades', outra: 'cat-personagens' }).map(([id, n]) => [id, webp(n)])),
   logo: 'img/logo.webp',
   // só têm imagem se for escolhida no painel; sem ela fica o emoji
   baralhos: {},
@@ -27,7 +29,7 @@ export function trocarBonecos(capas = {}) {
 }
 
 // o resto das imagens trocadas no painel (logótipo, introdução, modos, categorias, mão, baralhos e packs)
-const ORIGEM = { logo: IMG.logo, mao: IMG.mao, intro: [...IMG.intro], modos: { ...IMG.modos }, categorias: { ...IMG.categorias } };
+const ORIGEM = { logo: IMG.logo, mao: IMG.mao, intro: [...IMG.intro], modos: { ...IMG.modos }, categorias: { ...IMG.categorias }, stop: { ...IMG.stop } };
 export function trocarImagens(capas = {}) {
   IMG.logo = capas.logo ?? ORIGEM.logo;
   IMG.cartao = capas.cartao ?? null;
@@ -37,6 +39,7 @@ export function trocarImagens(capas = {}) {
   Object.entries(ORIGEM.modos).forEach(([id, src]) => (IMG.modos[id] = capas[`modo-${id}`] ?? src));
   const com = (prefixo) => Object.fromEntries(Object.entries(capas).filter(([k]) => k.startsWith(prefixo)).map(([k, v]) => [k.slice(prefixo.length), v]));
   IMG.categorias = { ...ORIGEM.categorias, ...com('cat-') };
+  IMG.stop = { ...ORIGEM.stop, ...com('stop-') };
   IMG.baralhos = com('baralho-');
   IMG.packs = com('pack-');
   IMG.colecoes = com('colecao-');

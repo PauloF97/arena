@@ -1,4 +1,5 @@
 // Ações do painel de administração. Quem chama já confirmou que é o administrador.
+import { STOP_CATS } from './public/stop.js';
 import { Buffer } from 'node:buffer';
 import * as eco from './economia.js';
 import { MODOS, fisicaDe, novoCodigo } from './produtos.js';
@@ -13,7 +14,7 @@ import { SONS } from './public/sons.js';
 const erro = (msg) => ({ erro: msg });
 const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'noite'];
 // o que pode ter uma imagem escolhida no painel
-const IDS_FOTOS = [...IDS_JOGOS, 'carrinha', 'passagem', ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
+const IDS_FOTOS = [...IDS_JOGOS, 'carrinha', 'passagem', ...[...Object.keys(STOP_CATS), 'outra'].map((id) => `stop-${id}`), ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
   // os 8 bonecos de origem e os que saem em caixas e packs
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `boneco-${n}`),
   // itens das caixas e packs com imagem (os títulos são texto)
