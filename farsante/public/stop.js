@@ -5,7 +5,9 @@ import { lingua } from './i18n.js';
 
 export const STOP_CATS = { nome: 'Nome', animal: 'Animal', pais: 'País ou cidade', comida: 'Comida', objeto: 'Objeto', profissao: 'Profissão', cor: 'Cor', marca: 'Marca', filme: 'Filme ou série', desporto: 'Desporto', corpo: 'Parte do corpo', famoso: 'Famoso' };
 export const STOP_DEFEITO = ['nome', 'animal', 'pais', 'comida', 'objeto', 'profissao'];
-export const STOP_MIN = 3, STOP_MAX = 8, STOP_LETRAS_CAT = 24;
+// quem joga não tem limite; o máximo é só uma proteção do servidor
+export const STOP_MIN = 3, STOP_MAX = 200, STOP_LETRAS_CAT = 24;
+export const STOP_MINHAS = 150;
 // as categorias criadas por quem joga vão como «+Nome»; as de origem pelo id
 export const nomeCat = (c) => (c[0] === '+' ? c.slice(1) : STOP_CATS[c]);
 // sem K, Q, W, X, Y e Z: quase não há respostas em português

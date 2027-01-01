@@ -2,7 +2,7 @@
 // (o anfitrião escolhe qual jogar e pode mudar sem sair), há conversa e reações, e aqui estão
 // os ecrãs do Eu Nunca, Quem É Mais Provável, Na Testa e Adivinha o Número (o Stop está em stop.js).
 import { enumerar } from './i18n.js';
-import { criarStop, nomeCat, STOP_CATS, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT } from './stop.js';
+import { criarStop, nomeCat, STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, STOP_MINHAS } from './stop.js';
 import { tocar } from './sons.js';
 import { botaoAjuda } from './regras.js';
 import { IMG } from './images.js';
@@ -48,7 +48,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   }
 
   /* ---------- categorias do Stop: as de origem e as criadas neste telemóvel ---------- */
-  const MINHAS_CATS = 'jogatana.stop.cats', MAX_MINHAS = 30;
+  const MINHAS_CATS = 'jogatana.stop.cats', MAX_MINHAS = STOP_MINHAS;
   const minhasCats = () => { try { return JSON.parse(localStorage.getItem(MINHAS_CATS)).filter((x) => typeof x === 'string'); } catch { return []; } };
   const guardarCats = (l) => { try { localStorage.setItem(MINHAS_CATS, JSON.stringify(l.slice(-MAX_MINHAS))); } catch { /* sem espaço */ } };
   let novaCat = '';
@@ -56,11 +56,15 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   function categoriasStop(o) {
     const chip = (v, n) => `<button class="chip ${o.cats.includes(v) ? 'on' : ''}" data-a="onlineStopCat" data-v="${esc(v)}">${esc(n)}</button>`;
     const minhas = [...new Set([...minhasCats().map((n) => `+${n}`), ...o.cats.filter((c) => c[0] === '+')])];
-    return `<p class="centro">Categorias (${o.cats.length} de ${STOP_MAX}, mínimo ${STOP_MIN})</p>
+    const todas = todasCats(o.cats).every((c) => o.cats.includes(c));
+    return `<p class="centro">Categorias (${o.cats.length} escolhidas, mínimo ${STOP_MIN})</p>
+      <button class="chip" data-a="onlineStopTodas">${todas ? '↺ Voltar às de origem' : '✓ Selecionar todas'}</button>
       <div class="chips">${Object.entries(STOP_CATS).map(([id, n]) => chip(id, n)).join('')}</div>
       ${minhas.length ? `<p class="centro nota">As tuas categorias</p><div class="chips">${minhas.map((c) => `<span class="st-minha">${chip(c, nomeCat(c))}<button class="st-apagar" data-a="onlineStopApagar" data-v="${esc(c)}" aria-label="Apagar ${esc(nomeCat(c))}">✕</button></span>`).join('')}</div>` : ''}
       <form class="enviar" data-envio="categoria"><input class="campo" id="novaCat" maxlength="${STOP_LETRAS_CAT}" autocomplete="off" placeholder="Criar categoria (ex.: Cidade)" aria-label="Nova categoria" value="${esc(novaCat)}"><button class="btn claro" aria-label="Acrescentar">＋</button></form>`;
   }
+  // as de origem e todas as criadas, incluindo as que estão na sala
+  const todasCats = (atuais) => [...new Set([...Object.keys(STOP_CATS), ...minhasCats().map((n) => `+${n}`), ...atuais])];
   function criarCategoria(texto) {
     const nome = texto.replace(/\s+/g, ' ').trim().slice(0, STOP_LETRAS_CAT), igual = (a, b) => a.localeCompare(b, 'pt', { sensitivity: 'base' }) === 0;
     if (nome.length < 2) return aviso('Escreve o nome da categoria.');
@@ -70,7 +74,6 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     const v = origem ?? `+${guardada ?? nome}`, atuais = sala().opc.stop.cats;
     novaCat = '';
     if (atuais.includes(v)) return espera();
-    if (atuais.length >= STOP_MAX) { espera(); return aviso(`Já tens ${STOP_MAX}. Tira uma para escolher esta.`); }
     opcao((o) => (o.cats = [...atuais, v]));
   }
 
@@ -301,8 +304,11 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     onlineStopCat: (d) => {
       const atuais = sala().opc.stop.cats, tem = atuais.includes(d.v);
       if (tem && atuais.length <= STOP_MIN) return aviso(`São precisas pelo menos ${STOP_MIN} categorias.`);
-      if (!tem && atuais.length >= STOP_MAX) return aviso(`No máximo ${STOP_MAX} categorias.`);
       opcao((o) => (o.cats = tem ? atuais.filter((x) => x !== d.v) : [...atuais, d.v]));
+    },
+    onlineStopTodas: () => {
+      const atuais = sala().opc.stop.cats, todas = todasCats(atuais);
+      opcao((o) => (o.cats = todas.every((c) => atuais.includes(c)) ? [...STOP_DEFEITO] : todas));
     },
     onlineStopApagar: (d) => {
       guardarCats(minhasCats().filter((n) => `+${n}` !== d.v));

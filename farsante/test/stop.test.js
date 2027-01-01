@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { comecar, mensagem, tempo, avancar, vista, opcoes } from '../sala-jogos.js';
-import { STOP_DEFEITO } from '../public/stop.js';
+import { STOP_CATS, STOP_DEFEITO } from '../public/stop.js';
 
 const sala = () => ({ jogo: 'stop', opc: opcoes({ stop: { cats: ['nome', 'animal', 'cor'], rondas: 3 } }), noite: {}, anfitriao: 'a', jogadores: ['a', 'b', 'c'].map((id) => ({ id, nome: id.toUpperCase(), ligado: true, conta: `c${id}`, chave: id })) });
 const eu = (s, id) => s.jogadores.find((j) => j.id === id);
@@ -51,4 +51,9 @@ test('o Stop aceita categorias criadas, limpas e sem repetições', () => {
   s.opc = opcoes({ stop: { cats } });
   comecar(s, ctx);
   assert.deepEqual(vista(s, 'a').cats, ['Cidade', 'Animal', 'Clube de futebol']);
+});
+
+test('o Stop não limita as categorias: vão todas, as de origem e as criadas', () => {
+  const pedidas = [...Object.keys(STOP_CATS), ...Array.from({ length: 30 }, (_, i) => `+Minha ${i + 1}`)];
+  assert.equal(opcoes({ stop: { cats: pedidas } }).stop.cats.length, pedidas.length);
 });

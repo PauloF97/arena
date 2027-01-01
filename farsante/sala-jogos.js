@@ -12,11 +12,11 @@ export const simples = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-
 // 3, 2 e 1 pontos para o placar da noite; quem fez zero não pontua
 export const pontuar = (brutos) => brutos.map((v) => (v > 0 ? Math.max(0, 3 - brutos.filter((o) => o > v).length) : 0));
 const um = (v, lista, defeito) => (lista.includes(v) ? v : defeito);
-const ids = (l) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string' && x.length <= 40).slice(0, 20) : []);
+const ids = (l, max = 20) => (Array.isArray(l) ? l.filter((x) => typeof x === 'string' && x.length <= 40).slice(0, max) : []);
 
 const catsStop = (l) => {
   const vistas = new Set(), c = [];
-  for (const x of ids(l)) {
+  for (const x of ids(l, STOP_MAX)) {
     let cat = Object.hasOwn(STOP_CATS, x) ? x : null;
     if (!cat && x[0] === '+') {
       const nome = censurar(linha(x.slice(1), STOP_LETRAS_CAT));

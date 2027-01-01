@@ -84,7 +84,6 @@ O primeiro a acertar no seu número.|The first to guess their own number.|El pri
 Fazer mais pontos, escrevendo palavras que começam pela letra sorteada.|Score the most points by writing words that start with the drawn letter.|Haz más puntos escribiendo palabras que empiecen por la letra sorteada.
 2 a 20 pessoas, cada uma no seu telemóvel. Juntas ou em casas diferentes.|2 to 20 people, each on their own phone. Together or in different homes.|De 2 a 20 personas, cada una con su móvil. Juntas o en casas distintas.
 Um cria a sala e os outros entram com o código ou o QR.|One creates the room and the others join with the code or QR.|Uno crea la sala y los demás entran con el código o el QR.
-O anfitrião escolhe as categorias (de 3 a 8), as rondas e o tempo máximo.|The host chooses the categories (3 to 8), the rounds and the time limit.|El anfitrión elige las categorías (de 3 a 8), las rondas y el tiempo máximo.
 Pode criar categorias próprias (Cidade, Clube, Coisas que há no frigorífico…): ficam guardadas no telemóvel.|You can create your own categories (City, Club, Things in the fridge…): they're saved on the phone.|Puedes crear tus propias categorías (Ciudad, Club, Cosas que hay en la nevera…): quedan guardadas en el móvil.
 Sai uma letra, igual para todos.|A letter comes up, the same for everyone.|Sale una letra, igual para todos.
 Cada um preenche as categorias com palavras que começam por essa letra.|Each fills the categories with words starting with that letter.|Cada uno rellena las categorías con palabras que empiecen por esa letra.
@@ -478,3 +477,7 @@ Não tens moedas suficientes.|You don't have enough coins.|No tienes monedas suf
 Já trocaste uma ajuda hoje. Amanhã há mais.|You already exchanged a power-up today. More tomorrow.|Ya has cambiado una ayuda hoy. Mañana hay más.
 Não existe.|It doesn't exist.|No existe.
 Ainda não está disponível.|Not available yet.|Todavía no está disponible.
+O anfitrião escolhe as categorias (pelo menos 3, todas as que quiser), as rondas e o tempo máximo.|The host chooses the categories (at least 3, as many as you like), the rounds and the time limit.|El anfitrión elige las categorías (al menos 3, todas las que quiera), las rondas y el tiempo máximo.
+Categorias ({0} escolhidas, mínimo {1})|Categories ({0} selected, minimum {1})|Categorías ({0} elegidas, mínimo {1})
+✓ Selecionar todas|✓ Select all|✓ Seleccionar todas
+↺ Voltar às de origem|↺ Back to the default ones|↺ Volver a las de origen
