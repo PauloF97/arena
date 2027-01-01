@@ -37,7 +37,13 @@ function novoBot(grande) {
   return { nome: um(NOMES.filter((n) => !usados.has(n))) ?? 'Papão', cor: qual(), bolas: [bola(p.x, p.y, grande ? sorte(80, 400) : sorte(10, 60))], ax: 0, ay: 0, pensa: 0, medo: sorte(.6, 1) };
 }
 
+// no telemóvel e no tablet tira as barras do navegador; no computador enche o monitor
+function ecraCheio() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+}
+
 function comecar() {
+  ecraCheio();
   doces = Array.from({ length: DOCES }, novoDoce);
   virus = Array.from({ length: VIRUS }, () => ({ ...sitio(), m: MASSA_VIRUS, vx: 0, vy: 0, cheio: 0 }));
   tiros = []; donos = []; relogio = 0;
@@ -49,7 +55,7 @@ function comecar() {
 }
 
 // quanto maior, mais longe se vê
-const escala = () => Math.min(larg, alt) / 390 * Math.max(.28, Math.pow(27 / raio(eu ? massa(eu) || 20 : 20), .45));
+const escala = () => Math.pow(Math.min(larg, alt) / 390, .7) * Math.max(.28, Math.pow(27 / raio(eu ? massa(eu) || 20 : 20), .45));
 
 // divide cada bola em duas, e a metade nova salta para a frente
 function dividir(d, dx, dy) {
@@ -249,21 +255,21 @@ function mostrar(titulo, texto, extra, botao) {
 // ---------- desenho ----------
 function desenharBola(b, d) {
   const r = raio(b.m), t = performance.now() / 260;
-  g.fillStyle = '#0006'; g.beginPath(); g.ellipse(b.x + r * .12, b.y + r * .92, r * .95, r * .34, 0, 0, 7); g.fill();
+  g.fillStyle = '#0006'; g.beginPath(); g.ellipse(b.x + r * .14, b.y + r * .22, r, r * .98, 0, 0, 7); g.fill();
   // inclina-se para onde vai e respira
-  const v = Math.hypot(b.vx, b.vy), incl = v ? b.vx / v * .13 : 0, mole = .025 * Math.sin(t + b.x / 60);
+  const v = Math.hypot(b.vx, b.vy), incl = v ? b.vx / v * .13 : 0, mole = .006 * Math.sin(t + b.x / 60);
   const img = imagens.papoes[d.cor][b.boca > relogio ? 1 : 0], L = r * 2 * MARGEM;
   g.save(); g.translate(b.x, b.y); g.rotate(incl); g.scale(1 + mole, 1 - mole); g.drawImage(img, -L / 2, -L / 2, L, L); g.restore();
-  if (d.escudo > 0) { g.strokeStyle = '#fff'; g.globalAlpha = .35 + .25 * Math.sin(t * 2); g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, r * 1.4, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  if (d.escudo > 0) { g.strokeStyle = '#fff'; g.globalAlpha = .35 + .25 * Math.sin(t * 2); g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, r * 1.18, 0, 7); g.stroke(); g.globalAlpha = 1; }
   const tam = Math.max(12 / cam.z, r * .3), escreve = (txt, y, s, cor) => {
     g.font = `700 ${s}px Fredoka, sans-serif`; g.lineWidth = s * .24; g.strokeStyle = '#1b1240'; g.strokeText(txt, b.x, y); g.fillStyle = cor; g.fillText(txt, b.x, y);
   };
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  escreve(String(Math.round(b.m)), b.y + r * .68, Math.max(11 / cam.z, r * .34), '#fff');
-  escreve(d.nome, b.y + r * 1.18 + tam * .5, tam, d === eu ? '#ffd23f' : '#fff');
+  escreve(String(Math.round(b.m)), b.y + r * .64, Math.max(11 / cam.z, r * .34), '#fff');
+  escreve(d.nome, b.y + r * 1.04 + tam * .6, tam, d === eu ? '#ffd23f' : '#fff');
 }
 function desenharVirus(v) {
-  const L = raio(v.m) * 2 * MARGEM * .92;
+  const L = raio(v.m) * 2 * MARGEM;
   g.save(); g.translate(v.x, v.y); g.rotate(performance.now() / 5000 + v.x); g.drawImage(imagens.espinhoso, -L / 2, -L / 2, L, L); g.restore();
 }
 
@@ -284,10 +290,10 @@ function desenhar(dt) {
   const visto = (x, y, r) => Math.abs(x - cam.x) < meiaL + r && Math.abs(y - cam.y) < meiaA + r;
   for (const c of doces) {
     if (!visto(c.x, c.y, 12)) continue;
-    g.globalAlpha = .18; g.drawImage(imagens.doces[c.cor], c.x - 19, c.y - 19, 38, 38);
-    g.globalAlpha = 1; g.drawImage(imagens.doces[c.cor], c.x - 13, c.y - 13, 26, 26);
+    g.globalAlpha = .18; g.drawImage(imagens.doces[c.cor], c.x - 15, c.y - 15, 30, 30);
+    g.globalAlpha = 1; g.drawImage(imagens.doces[c.cor], c.x - 9, c.y - 9, 18, 18);
   }
-  for (const t of tiros) g.drawImage(imagens.doces[t.cor], t.x - 20, t.y - 20, 40, 40);
+  for (const t of tiros) g.drawImage(imagens.doces[t.cor], t.x - 14, t.y - 14, 28, 28);
   // os espinhosos tapam as bolas pequenas e ficam por baixo das grandes
   const coisas = (aJogar ? [eu, ...donos] : donos).flatMap((d) => d.bolas.map((b) => ({ m: b.m, x: b.x, y: b.y, pinta: () => desenharBola(b, d) })))
     .concat(virus.map((v) => ({ m: v.m, x: v.x, y: v.y, pinta: () => desenharVirus(v) }))).sort((a, b) => a.m - b.m);
@@ -358,7 +364,7 @@ async function entrar() {
   try { await document.fonts.load('700 20px Fredoka'); imagens = fotografar(); }
   catch (e) { console.error(e); janela.innerHTML = '<div class="cartao"><h1>Papões</h1><p>Este telemóvel não conseguiu desenhar o jogo em 3D.</p><a class="btn" href="../">Voltar à Jogatana</a></div>'; return; }
   recorde = Number(ler('papoes.recorde2')) || 0;
-  mostrar('Papões', 'Come as bolinhas para crescer. Papa as bolas mais pequenas e foge das maiores.', `<p>Arrasta o dedo para escolher a direção.</p>${recorde ? `<p>O teu recorde: ${recorde}</p>` : ''}`, 'Jogar ▶');
+  mostrar('Papões', 'Come as bolinhas para crescer. Papa as bolas mais pequenas e foge das maiores.', `<p>${matchMedia('(pointer: fine)').matches ? 'Mexe o rato para andar. Espaço divide e W atira.' : 'Arrasta o dedo para escolher a direção.'}</p>${recorde ? `<p>O teu recorde: ${recorde}</p>` : ''}`, 'Jogar ▶');
   requestAnimationFrame(volta);
 }
 entrar();

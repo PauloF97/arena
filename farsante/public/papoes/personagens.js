@@ -1,8 +1,8 @@
 // Os papões são modelados em 3D e fotografados uma vez para imagens; no jogo desenham-se essas imagens.
 export const CORES = ['#ffc21c', '#2f9bff', '#3ed66a', '#a45cff', '#ff5fb4', '#ff7a2f', '#f0405a', '#17cfc4'];
-export const MARGEM = 1.5;   // o que a imagem tem para além do corpo (cornos, orelhas…)
+export const MARGEM = 1.06;  // o boneco é uma bola: a imagem quase não tem borda
 
-export function fotografar(lado = 384) {
+export function fotografar(lado = 512) {
   const T = window.THREE;
   const render = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
   render.setSize(lado, lado); render.outputEncoding = T.sRGBEncoding;
@@ -35,27 +35,20 @@ export function fotografar(lado = 384) {
     esfera(c, BRANCO, [x * .96 - r * .22, y + r * .3, z + r * 1.2], r * .15);
   };
 
+  // redondos: o feitio de cada um está só na cara
   function papao(i, aberta) {
-    const c = cena(), corpo = mat(CORES[i]), escuro = mat('#' + new T.Color(CORES[i]).multiplyScalar(.62).getHexString());
+    const c = cena(), corpo = mat(CORES[i]);
     esfera(c, corpo, [0, 0, 0], 1);
-    for (const s of [-1, 1]) {
-      esfera(c, escuro, [s * .45, -.93, .35], .27, [1, .62, 1.15]);            // pés
-      esfera(c, corpo, [s * 1.02, -.25, .15], .2, [.85, 1.25, 1]);             // braços
-    }
-    // cada um tem o seu feitio
-    if (i === 3) olho(c, 0, .28, .82, .44);
-    else if (i === 2) for (const s of [-1, 1]) { esfera(c, corpo, [s * .45, .78, .35], .4); olho(c, s * .45, .84, .62, .27); }
+    const argola = (x, y, z, r, grosso, m) => por(c, new T.TorusGeometry(r, grosso, 12, 48), m, [x, y, z]);
+    const barra = (x, y, z, comp, grosso, incl, m) => { const o = por(c, new T.CylinderGeometry(grosso, grosso, comp, 16), m, [x, y, z]); o.rotation.z = Math.PI / 2 + incl; return o; };
+    if (i === 3) olho(c, 0, .28, .82, .42);
+    else if (i === 7) { olho(c, -.34, .22, .8, .28); esfera(c, PRETO, [.34, .24, .9], .24, [1, 1, .4]); barra(.08, .5, .9, 1.15, .035, -.38, PRETO); }
     else for (const s of [-1, 1]) olho(c, s * .34, .22, .8, .28);
-    if (i === 0) for (const s of [-1, 1]) bico(c, OSSO, [s * .55, .85, .1], .2, .55);
-    if (i === 1) for (const s of [-1, 1]) { bico(c, escuro, [s * .4, 1, 0], .06, .5, .9); esfera(c, OURO, [s * .54, 1.33, 0], .14); }
-    if (i === 3) bico(c, OSSO, [0, 1, .15], .17, .45);
-    if (i === 4) for (const s of [-1, 1]) { bico(c, corpo, [s * .7, .72, 0], .34, .55, .72); bico(c, LINGUA, [s * .68, .72, .22], .18, .38, .8); }
-    if (i === 5) for (const [x, h] of [[-.35, .45], [0, .62], [.35, .45]]) bico(c, escuro, [x, 1, .1], .16, h, .85);
-    if (i === 6) {
-      const fita = por(c, new T.TorusGeometry(.93, .11, 16, 64), PRETO, [0, .52, 0]); fita.rotation.x = Math.PI / 2 - .12;
-      for (const s of [-1, 1]) bico(c, PRETO, [-1, .55 + s * .3, -.2], .14, .55, .95);
-    }
-    if (i === 7) { bico(c, OURO, [0, 1, .35], .17, .65); for (const s of [-1, 1]) esfera(c, corpo, [s * .72, .68, 0], .27); }
+    if (i === 1) { for (const s of [-1, 1]) argola(s * .34, .22, 1.12, .32, .045, PRETO); barra(0, .25, 1.12, .12, .04, 0, PRETO); }
+    if (i === 2) for (const s of [-1, 1]) barra(s * .34, .57, .82, .4, .06, s * .36, PRETO);
+    if (i === 4) for (const s of [-1, 1]) for (const k of [0, 1, 2]) barra(s * (.5 + k * .07), .5 - k * .09, .86, .2, .032, s * (.85 - k * .33), PRETO);
+    if (i === 5 && !aberta) for (const s of [-1, 1]) { const o = esfera(c, PRETO, [s * .2, -.1, 1], .19, [1.25, .5, .5]); o.rotation.z = -s * .28; }
+    if (i === 6) { const fita = argola(0, .5, 0, .86, .09, PRETO); fita.rotation.x = Math.PI / 2 - .1; }
     if (aberta) {
       esfera(c, BOCA, [0, -.27, .86], .4, [1.15, .8, .45]);
       esfera(c, LINGUA, [0, -.43, .98], .22, [1.2, .6, .5]);
@@ -69,10 +62,10 @@ export function fotografar(lado = 384) {
   }
   function espinhoso() {
     const c = cena(), m = mat('#7dff4a', { emissive: cor('#1f7a10'), emissiveIntensity: .55 });
-    esfera(c, m, [0, 0, 0], .82);
+    esfera(c, m, [0, 0, 0], .78);
     for (let k = 0; k < 46; k++) {
       const y = 1 - (k + .5) * 2 / 46, q = Math.sqrt(1 - y * y), a = k * 2.39996;
-      bico(c, m, [Math.cos(a) * q, y, Math.sin(a) * q], .17, .42, .7);
+      bico(c, m, [Math.cos(a) * q, y, Math.sin(a) * q], .16, .38, .66);
     }
     return c;
   }
