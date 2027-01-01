@@ -22,7 +22,7 @@ export const REGRAS = {
     ['Quem joga', '2 ou mais pessoas, num só telemóvel. Sozinhos, à procura do recorde, ou em 2 a 4 equipas.'],
     ['À distância', 'Numa sala, quem adivinha não vê a palavra: os outros veem-na e dão pistas por chamada ou pela conversa. Acertas a escrever, ou alguém toca em «Acertou». Os baralhos que o anfitrião criou também aparecem.'],
     ['Preparar', ['Escolham um ou vários baralhos.', 'Escolham o tempo por ronda e as equipas.']],
-    ['Como se joga', ['Quem adivinha põe o telemóvel deitado na testa, com o ecrã virado para os outros.', 'Os outros dão pistas, fazem mímica ou imitam, sem dizer a palavra nem partes dela.', 'Acertaste: inclina o ecrã para o teto.', 'Não sabes: inclina o ecrã para o chão para passar.', 'Volta à testa e aparece a palavra seguinte.']],
+    ['Como se joga', ['Quem adivinha põe o telemóvel deitado na testa, com o ecrã virado para os outros.', 'Os outros dão pistas, fazem mímica ou imitam, sem dizer a palavra nem partes dela.', 'Acertaste: inclina o ecrã para o teto.', 'Não sabes: inclina o ecrã para o chão para passar.', 'No computador, quem adivinha senta-se de costas para o ecrã e os outros usam as setas ⬆ e ⬇.', 'Volta à testa e aparece a palavra seguinte.']],
     ['Fim da ronda', 'Quando o tempo acaba, veem a lista. Se o telemóvel contou mal, toquem na palavra para corrigir.'],
     ['Quem ganha', 'Com equipas, ganha a que somar mais palavras certas. Sem equipas, tentem bater o recorde.'],
     ['Sem sensores?', 'Aparecem os botões «Passar» e «Acertou» no ecrã.'],

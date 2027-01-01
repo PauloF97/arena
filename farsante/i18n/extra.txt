@@ -534,3 +534,8 @@ A Carrinha Cheia está em manutenção.|Full Van is under maintenance.|Furgo Lle
 🛠️ Em manutenção|🛠️ Under maintenance|🛠️ En mantenimiento
 Só tu|Only you|Solo tú
 Em breve|Coming soon|Próximamente
+Quem adivinha senta-se de costas para o ecrã. Os outros dão as pistas.|The guesser sits with their back to the screen. The others give the clues.|Quien adivina se sienta de espaldas a la pantalla. Los demás dan las pistas.
+Tecla ⬆: acertou|⬆ key: correct|Tecla ⬆: acierto
+Tecla ⬇: passa|⬇ key: pass|Tecla ⬇: paso
+De costas!|Turn your back!|¡De espaldas!
+No computador, quem adivinha senta-se de costas para o ecrã e os outros usam as setas ⬆ e ⬇.|On a computer, the guesser sits with their back to the screen and the others use the ⬆ and ⬇ arrows.|En el ordenador, quien adivina se sienta de espaldas a la pantalla y los demás usan las flechas ⬆ y ⬇.

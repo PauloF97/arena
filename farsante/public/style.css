@@ -432,9 +432,10 @@ details.painel { display: block; } .painel summary { font-weight: 700; cursor: p
 .palco-testa small { font-size: 18px; opacity: .85; }
 .toques { display: flex; gap: 16px; width: 100%; max-width: 620px; }
 .toques button { flex: 1; min-height: 64px; border-radius: 32px; font-size: 24px; font-weight: 700; background: #0004; border: 3px solid #fff8; }
-@media (orientation: portrait) {
+@media (orientation: portrait) and (pointer: coarse) {
   .palco-testa { inset: auto; top: 50%; left: 50%; width: 100vh; width: 100dvh; height: 100vw; height: 100dvw; transform: translate(-50%, -50%) rotate(90deg); }
   .palco-testa p { font-size: clamp(48px, 17vw, 120px); } .palco-testa p.longa { font-size: clamp(36px, 12vw, 80px); }
+  .palco-testa.virado { transform: translate(-50%, -50%) rotate(-90deg); }
 }
 body:has(.palco-testa) #fechar { z-index: 9; }
 .toques[hidden] { display: none; }
@@ -1220,3 +1221,13 @@ button.sl-amigo { min-height: 26px; cursor: pointer; }
 .estados .on.desligado { background: #8b86a3; color: #fff; }
 
 .noite-cartao { position: relative; }
+
+/* Na Testa no computador: botões com a tecla */
+.toques kbd { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .toques kbd { display: inline-block; min-width: 36px; margin-right: 8px; padding: 2px 8px; border-radius: 10px; background: #fff; color: #2a1650; font: inherit; }
+  .palco-testa p { font-size: clamp(56px, 13vmin, 180px); }
+  .palco-testa p.longa { font-size: clamp(40px, 9vmin, 120px); }
+  .palco-testa b { font-size: 56px; }
+}
+.no-pc { text-align: center; font-size: clamp(48px, 10vmin, 96px); line-height: 1.4; }

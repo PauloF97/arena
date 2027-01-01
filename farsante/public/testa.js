@@ -11,6 +11,22 @@ const guardar = (k, v) => { try { localStorage.setItem('jogatana.testa.' + k, JS
 export const baralhar = (l) => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // quanto o ecrã olha para o teto (1) ou para o chão (-1); na vertical dá 0, deitado ou de pé
 export const paraCima = (beta, gamma) => Math.cos((beta * Math.PI) / 180) * Math.cos((gamma * Math.PI) / 180);
+// de que lado está o alto, com o telemóvel de lado: > 0 é o lado direito do ecrã, < 0 o esquerdo
+export const ladoDeCima = (beta, gamma) => -Math.cos((beta * Math.PI) / 180) * Math.sin((gamma * Math.PI) / 180);
+// o que fazer com cada leitura do sensor: só responde depois de voltar à testa, e só com uma palavra no ecrã
+export function inclinou(ronda, z) {
+  // o sensor só conta depois de o telemóvel estar de pé na testa: assim um portátil ou um tablet pousado ficam com os botões
+  ronda.z = z;
+  if (Math.abs(z) < 0.35) ronda.temSensor = true;
+  if (!ronda.aberta) { ronda.armado = false; return null; }
+  if (Math.abs(z) < 0.35) ronda.armado = true;
+  else if (ronda.armado && Math.abs(z) > 0.7) { ronda.armado = false; return z > 0; }
+  return null;
+}
+// quando aparece a palavra: se o telemóvel já está na testa, o movimento seguinte conta logo
+export function abrir(ronda) { ronda.aberta = true; ronda.armado = Math.abs(ronda.z ?? 1) < 0.35; }
+// computador: rato e teclado, ninguém o põe na testa
+const computador = () => !!globalThis.matchMedia?.('(hover: hover) and (pointer: fine)').matches;
 // palavras ainda não saídas primeiro; quando acabam, recomeça
 export function fila(palavras, usadas, mistura = baralhar) {
   const novas = palavras.filter((p) => !usadas.includes(p));
@@ -30,12 +46,14 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
   const escolhidos = () => (marcados().length || !partida?.noite ? marcados() : gratis().slice(0, 1));
 
   /* ---------- sensores, ecrã ligado, limpeza ---------- */
-  let timers = [], ouvinte = null, trava = null, turno = 0;
+  let timers = [], ouvinte = null, tecla = null, trava = null, turno = 0;
   function parar() {
     turno++;
     timers.forEach(clearTimeout); timers.forEach(clearInterval); timers = [];
     if (ouvinte) removeEventListener('deviceorientation', ouvinte);
     ouvinte = null;
+    if (tecla) removeEventListener('keydown', tecla);
+    tecla = null;
     trava?.release?.().catch(() => {}); trava = null;
     screen.orientation?.lock?.('portrait')?.catch(() => {});
   }
@@ -77,15 +95,17 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
       const eq = partida.equipas;
       const marcador = eq ? `<ul class="marcador">${eq.map((p, i) => `<li class="${i === partida.vez ? 'on' : ''}"><span>${EQUIPAS[i]}</span><b>${p}</b></li>`).join('')}</ul>` : partida.recorde ? `<p class="centro">Recorde: <b>${partida.recorde}</b></p>` : '';
       ecra(null, 'grelha testa-pronto', `${cabecalho(partida.noite ? `Vez de ${esc(partida.noite.nomes[partida.noite.i])}` : eq ? `Vez dos ${EQUIPAS[partida.vez]}` : 'Prontos?', botaoSom())}
-        <div class="na-testa">📱<span>🙂</span></div>
+        ${computador() ? `<div class="no-pc">🖥️ 👥</div>
+        <p class="centro grande">Quem adivinha senta-se de costas para o ecrã. Os outros dão as pistas.</p>
+        <p class="centro grande"><b class="ok">Tecla ⬆: acertou</b><br><b class="nao">Tecla ⬇: passa</b></p>` : `<div class="na-testa">📱<span>🙂</span></div>
         <p class="centro grande">Põe o telemóvel na testa, deitado, com o ecrã virado para os outros.</p>
-        <p class="centro"><b class="ok">⬆ para o teto: acertei</b><br><b class="nao">⬇ para o chão: passo</b></p>
+        <p class="centro"><b class="ok">⬆ para o teto: acertei</b><br><b class="nao">⬇ para o chão: passo</b></p>`}
         ${marcador}
         <footer>${botao('testaComecar', 'Começar', 'claro')}${eq && eq.some((p) => p > 0) ? botao('testaTerminar', 'Terminar jogo', 'fantasma') : ''}<button class="ligacao" data-a="regras" data-v="testa">Como se joga?</button></footer>`);
     },
     testaJogo() {
       ecra('testa-jogo', 'testa-jogo', `<div class="palco-testa" id="palco"><b id="tempo"></b><p id="palavra"></p><small id="pontos"></small>
-        <div class="toques" id="toques" hidden><button data-a="testaPassar">Passar</button><button data-a="testaCerto">Acertou</button></div></div>`);
+        <div class="toques" id="toques" hidden><button data-a="testaPassar"><kbd>↓</kbd> <span>Passar</span></button><button data-a="testaCerto"><kbd>↑</kbd> <span>Acertou</span></button></div></div>`);
     },
     testaFim() {
       const certas = ronda.saidas.filter((s) => s.certo).length;
@@ -141,7 +161,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     if (E.ecra !== 'testaPronto') return;
     ir('testaJogo');
     const meu = turno;
-    screen.orientation?.lock?.('landscape').catch(() => {});
+    if (!computador()) screen.orientation?.lock?.('landscape').catch(() => {});
     navigator.wakeLock?.request('screen').then((t) => { if (meu === turno) trava = t; else t.release(); }).catch(() => {});
 
     const usadas = ler('usadas', []);
@@ -150,12 +170,20 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
 
     ouvinte = (e) => {
       if (e.beta == null) return;
-      ronda.temSensor = true;
-      $('#toques').hidden = true;
-      const z = paraCima(e.beta, e.gamma);
-      if (Math.abs(z) < 0.35) ronda.armado = true;
-      else if (ronda.armado && Math.abs(z) > 0.7) { ronda.armado = false; responder(z > 0); }
+      const certo = inclinou(ronda, paraCima(e.beta, e.gamma));
+      if (ronda.temSensor) $('#toques').hidden = true;
+      // sem rodar o ecrã (rotação bloqueada), a palavra vira-se para o lado certo
+      const lado = ladoDeCima(e.beta, e.gamma);
+      if (Math.abs(lado) > 0.5) $('#palco').classList.toggle('virado', lado < 0);
+      if (certo !== null) responder(certo);
     };
+    // no computador: seta para cima acertou, seta para baixo passa
+    tecla = (e) => {
+      if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+      e.preventDefault();
+      if (!e.repeat) responder(e.key === 'ArrowUp');
+    };
+    addEventListener('keydown', tecla);
     addEventListener('deviceorientation', ouvinte);
 
     let n = 3;
@@ -171,11 +199,11 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
         if (s !== antes) { antes = s; $('#tempo').textContent = s; if (s <= 5 && s > 0) tocar('tique'); }
         if (s === 0) acabar();
       };
-      ronda.aberta = true; seguinte(); relogio();
+      abrir(ronda); seguinte(); relogio();
       timers.push(setInterval(relogio, 200));
     };
     // primeiro dá tempo para levar o telemóvel à testa
-    palavra.textContent = 'Na testa!'; palavra.classList.add('longa');
+    palavra.textContent = computador() ? 'De costas!' : 'Na testa!'; palavra.classList.add('longa');
     timers.push(setTimeout(conta, 1800));
   }
 
@@ -199,7 +227,7 @@ export function criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar
     palco.classList.add(certo ? 'certo' : 'passou');
     $('#palavra').textContent = certo ? 'Certo!' : 'Passo';
     $('#palavra').classList.remove('longa');
-    timers.push(setTimeout(() => { palco.classList.remove('certo', 'passou'); ronda.aberta = true; seguinte(); }, 700));
+    timers.push(setTimeout(() => { palco.classList.remove('certo', 'passou'); abrir(ronda); seguinte(); }, 700));
   }
 
   function acabar() {
