@@ -962,3 +962,27 @@ body.desceu:has(#fechar:not([hidden])):not(:has(.palco-testa))::after { content:
 .linha-troca { min-height: 58px; width: 100%; text-align: left; }
 .linha-troca small { display: block; font-size: 14px; opacity: .7; }
 .linha-troca > b { flex: none; font-size: 18px; white-space: nowrap; }
+
+/* tablet: ocupa o ecrã todo, com mais colunas (a ampliação vem do index.html) */
+[data-tablet] #app { max-width: none; padding-inline: max(20px, calc(50% - 300px)); }
+[data-tablet] #app.hub:has(.jogos), [data-tablet] #app.hub:has(.casas), [data-tablet] #app.perfil-novo.com-nav { padding-inline: 20px; }
+[data-tablet] #app.revelar { padding: 0 max(0px, calc(50% - 300px)); }
+[data-tablet] #fechar { right: max(16px, calc(50% - 300px)); }
+[data-tablet] .cortina .voltar { margin-left: max(0px, calc(50% - 280px)); }
+[data-tablet] .barra-nav { width: min(100%, 640px); }
+[data-tablet] .folha { max-width: 600px; }
+[data-tablet] #app.hub:has(.jogos) .hub-topo h1.logo img { max-width: 320px; }
+[data-tablet] #app.hub:has(.jogos) .prenda, [data-tablet] #app.hub:has(.jogos) .noite-cartao, [data-tablet] #app.hub:has(.jogos) .recado { width: 100%; max-width: 600px; align-self: center; flex: none; }
+[data-tablet] #app.hub:has(.jogos) .jogos.grelha-jogos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px 16px; }
+[data-tablet] #app.com-nav > .topo, [data-tablet] #app.com-nav > .abas, [data-tablet] #app.com-nav > .filtros, [data-tablet] #app.com-nav > details, [data-tablet] #app.com-nav > h2, [data-tablet] #app.com-nav .pack, [data-tablet] #app.com-nav .caixas { width: 100%; max-width: 600px; align-self: center; }
+[data-tablet] #app.hub:has(.casas) > :not(.casas, :has(.casas), .confetis) { width: 100%; max-width: 600px; align-self: center; }
+[data-tablet] #app.perfil-novo > * { width: 100%; max-width: 600px; align-self: center; }
+@media (orientation: landscape) {
+  [data-tablet] #app.hub:has(.jogos) .jogos.grelha-jogos { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  [data-tablet] #app.perfil-novo { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 420px); justify-content: center; align-content: start; align-items: start; column-gap: 24px; }
+  [data-tablet] #app.perfil-novo > * { grid-column: 1; }
+  [data-tablet] #app.perfil-novo > .topo { grid-column: 1 / -1; justify-self: center; }
+  [data-tablet] #app.perfil-novo > .menu { grid-column: 2; grid-row: 2 / span 2; }
+  [data-tablet] #app.perfil-novo > .btn.ouro { grid-column: 2; grid-row: 4 / span 2; align-self: start; }
+  [data-tablet] .intro .arte { height: 36dvh; }
+}
