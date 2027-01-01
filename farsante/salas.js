@@ -1,5 +1,6 @@
 // Guarda as salas, aplica as mensagens (sala.js) e avisa cada telemóvel no seu canal secreto.
 // Cada gravação confirma a versão: se dois telemóveis mexerem ao mesmo tempo, um repete.
+import { catsDe } from './economia.js';
 import { randomBytes, randomInt } from 'node:crypto';
 import { novaSala, entrar, mensagem, tempo, vista } from './sala.js';
 import { temPalavrao } from './moderacao.js';
@@ -40,7 +41,7 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
   const comBaralhos = (painel) => (s, jogo) => {
     const g = contas.gestao, dono = s.jogadores.find((x) => x.id === s.anfitriao);
     const adultos = s.jogadores.length && s.jogadores.every((x) => x.adulto);
-    const origem = [...g.visiveis(painel, 'gratis'), ...(dono?.cats?.length ? g.visiveis(painel, 'pago') : []), ...(adultos ? g.adultos(painel) : [])];
+    const origem = [...g.visiveis(painel, 'gratis'), ...g.visiveis(painel, 'pago').filter((b) => (dono?.pack ?? !!dono?.cats?.length) || dono?.soltos?.includes(b.id)), ...(adultos ? g.adultos(painel) : [])];
     return [...traduzirBaralhos(origem, painel, s.lingua), ...meusDaSala(s, jogo)].filter((b) => (b.jogo ?? 'testa') === jogo);
   };
 
@@ -104,7 +105,7 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
       if (m.t === 'criar') {
         if (await demais(`sala|${ip}`, 30, 60 * 60_000)) return erro('Muitas tentativas. Espera um pouco.');
         for (let k = 0; k < 20; k++) {
-          const s = novaSala(String(randomInt(1000, 10000)), id, m.cfg, conta?.dados?.cats, painel, jogo, m.lingua);
+          const s = novaSala(String(randomInt(1000, 10000)), id, m.cfg, catsDe(conta?.dados), painel, jogo, m.lingua);
           entrar(s, quem, { agora: Date.now(), painel, baralhos: comBaralhos(painel) });
           if (!(await armazem.salaCriar(s.codigo, s))) continue;
           contas.gestao.contar('sala');

@@ -458,3 +458,23 @@ Cada um vota em segredo em quem acha que teve outra pergunta. Não é preciso te
 Se o impostor for apanhado, ainda pode tentar adivinhar a palavra.|If the impostor is caught, they can still try to guess the word.|Si pillan al impostor, todavía puede intentar adivinar la palabra.
 Antes de votar|Before voting|Antes de votar
 Se o impostor já souber a palavra, pode arriscar. Se falhar, ganham os outros.|If the impostor already knows the word, they can take a guess. If they miss, the others win.|Si el impostor ya sabe la palabra, puede arriesgar. Si falla, ganan los demás.
+🪙 Comprar com moedas|🪙 Buy with coins|🪙 Comprar con monedas
+Um baralho à escolha|A deck of your choice|Una baraja a elegir
+Uma categoria ou baralho pago, para sempre|A paid category or deck, forever|Una categoría o baraja de pago, para siempre
+🪙 {0} · Escolher|🪙 {0} · Choose|🪙 {0} · Elegir
+Já tens todos ✓|You have them all ✓|Ya las tienes todas ✓
+Uma ajuda|A power-up|Una ayuda
+Carrinha Cheia · 1 por dia|Full Van · 1 a day|Furgo Llena · 1 al día
+Amanhã há mais|More tomorrow|Mañana hay más
+Escolhe um baralho|Choose a deck|Elige una baraja
+Fica teu para sempre.|Yours forever.|Tuya para siempre.
+Escolhe uma ajuda|Choose a power-up|Elige una ayuda
+Podes trocar uma por dia.|You can exchange one a day.|Puedes cambiar una al día.
+Faltam-te {0} moedas.|You need {0} more coins.|Te faltan {0} monedas.
+Trocar {0} moedas por «{1}»?|Exchange {0} coins for “{1}”?|¿Cambiar {0} monedas por «{1}»?
+Já é teu!|It's yours!|¡Ya es tuya!
+Já tens este baralho.|You already have this deck.|Ya tienes esta baraja.
+Não tens moedas suficientes.|You don't have enough coins.|No tienes monedas suficientes.
+Já trocaste uma ajuda hoje. Amanhã há mais.|You already exchanged a power-up today. More tomorrow.|Ya has cambiado una ayuda hoy. Mañana hay más.
+Não existe.|It doesn't exist.|No existe.
+Ainda não está disponível.|Not available yet.|Todavía no está disponible.

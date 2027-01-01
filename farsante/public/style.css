@@ -953,3 +953,12 @@ body.desceu:has(#fechar:not([hidden])):not(:has(.palco-testa))::after { content:
 /* o «?» fica ao lado do texto, mesmo quando este passa para duas linhas */
 .pilula.opc > span:first-child { position: relative; padding-right: 30px; flex: 0 1 auto; margin-right: auto; }
 .pilula.opc > span:first-child .duvida { position: absolute; right: 0; top: 50%; margin: -11px 0 0; }
+
+/* comprar com moedas, na Loja */
+.pack.troca { display: grid; grid-template-columns: 64px 1fr; gap: 12px; align-items: center; text-align: left; }
+.pack.troca > img { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; }
+.pack.troca > div { display: grid; }
+.pack.troca > .btn { grid-column: 1 / -1; }
+.linha-troca { min-height: 58px; width: 100%; text-align: left; }
+.linha-troca small { display: block; font-size: 14px; opacity: .7; }
+.linha-troca > b { flex: none; font-size: 18px; white-space: nowrap; }

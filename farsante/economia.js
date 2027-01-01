@@ -1,6 +1,6 @@
 // Regras de moedas, caixas, missões e compras. Funções puras sobre os "dados" de uma conta.
 import { randomInt } from 'node:crypto';
-import { ITENS, ITEM, TIPOS, CAIXAS, VENDA, MISSOES, CATS_PREMIUM, COLECOES, conteudoDoPack, AJUDAS_PACKS, AJUDA_TIPOS } from './public/catalogo.js';
+import { ITENS, ITEM, TIPOS, CAIXAS, VENDA, MISSOES, CATS_PREMIUM, COLECOES, conteudoDoPack, AJUDAS_PACKS, AJUDA_TIPOS, PRECO_BARALHO, PRECO_AJUDA } from './public/catalogo.js';
 
 export const PONTOS_CAIXA = 6;       // ronda = 1 ponto, vitória = 2
 export const RONDAS_DIA = 20;        // rondas por dia que contam para as caixas
@@ -172,6 +172,30 @@ export function retirarPack(d, { sessao, pack }, agora = Date.now()) {
   d.cats = d.cats.filter((id) => !c?.cats.includes(id) || ficam.some((o) => o.cats.includes(id)));
   if (!ficam.some((o) => o.tudo)) delete d.tudo;
   return { valor };
+}
+
+// O que se troca por moedas fica à parte do que foi pago com dinheiro: uma categoria
+// trocada não abre os baralhos do Pack Palavras nem impede de o comprar.
+export const comMoedas = (d) => ({ cats: d?.comMoedas?.cats ?? [], baralhos: d?.comMoedas?.baralhos ?? [] });
+export const catsDe = (d) => [...new Set([...(d?.cats ?? []), ...comMoedas(d).cats])];
+
+// devolve a mensagem de erro, ou null se a troca se fez
+export function trocarBaralho(d, tipo, id, agora = Date.now()) {
+  estado(d, agora);
+  const meus = comMoedas(d), lista = tipo === 'cat' ? meus.cats : meus.baralhos;
+  if (lista.includes(id) || (tipo === 'cat' ? d.cats.includes(id) : d.cats.length)) return 'Já tens este baralho.';
+  if (d.moedas < PRECO_BARALHO) return 'Não tens moedas suficientes.';
+  d.moedas -= PRECO_BARALHO; lista.push(id); d.comMoedas = meus;
+  return null;
+}
+export function trocarAjuda(d, tipo, agora = Date.now()) {
+  estado(d, agora);
+  if (!AJUDA_TIPOS.includes(tipo)) return 'Não existe.';
+  if (d.hoje.ajuda) return 'Já trocaste uma ajuda hoje. Amanhã há mais.';
+  if (d.moedas < PRECO_AJUDA) return 'Não tens moedas suficientes.';
+  d.moedas -= PRECO_AJUDA; d.hoje.ajuda = true;
+  d.compradas ??= {}; d.compradas[tipo] = (d.compradas[tipo] ?? 0) + 1;
+  return null;
 }
 
 // pagamento confirmado pela Stripe; a mesma sessão só conta uma vez

@@ -29,7 +29,7 @@ const VENDAS = [
   `<p>Menores de 18 anos só podem comprar com autorização de quem tem a sua guarda.</p>`,
 ];
 const GERAIS = [
-  `<p>As caixas e as moedas ganham-se a jogar. Não se compram, não se vendem e não valem dinheiro. No mercado e nas trocas só se usam moedas e itens saídos das caixas; é proibido vendê-los por dinheiro, e podemos fechar contas que o façam ou que usem contas falsas para acumular itens.</p>`,
+  `<p>As caixas e as moedas ganham-se a jogar. Não se compram, não se vendem e não valem dinheiro. No mercado e nas trocas só se usam moedas e itens saídos das caixas; é proibido vendê-los por dinheiro, e podemos fechar contas que o façam ou que usem contas falsas para acumular itens.</p><p>Na Loja, as moedas também podem ser trocadas por um baralho ou por uma ajuda da Carrinha Cheia. O que se troca por moedas não se vende, não se passa a outra conta e não é reembolsável.</p>`,
   `<p>Aplica-se a lei portuguesa. Podes reclamar no <a href="https://www.livroreclamacoes.pt" target="_blank" rel="noopener">Livro de Reclamações eletrónico</a> ou recorrer a uma entidade de resolução de litígios de consumo (lista em <a href="https://www.consumidor.gov.pt" target="_blank" rel="noopener">consumidor.gov.pt</a>).</p>`,
 ];
 

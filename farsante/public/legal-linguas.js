@@ -30,7 +30,7 @@ export default {
       `<p>Under-18s may only buy with their guardian’s permission.</p>`,
     ],
     gerais: [
-      `<p>Boxes and coins are earned by playing. They cannot be bought or sold and are worth no money. The market and trades only use coins and items from boxes; selling them for money is forbidden, and we may close accounts that do so or that use fake accounts to pile up items.</p>`,
+      `<p>Boxes and coins are earned by playing. They cannot be bought or sold and are worth no money. The market and trades only use coins and items from boxes; selling them for money is forbidden, and we may close accounts that do so or that use fake accounts to pile up items.</p><p>In the Shop, coins can also be exchanged for a deck or for a Carrinha Cheia power-up. What you exchange for coins cannot be sold, moved to another account or refunded.</p>`,
       `<p>Portuguese law applies. You can complain in the <a href="https://www.livroreclamacoes.pt" target="_blank" rel="noopener">electronic complaints book</a> or turn to a consumer dispute resolution body (list at <a href="https://www.consumidor.gov.pt" target="_blank" rel="noopener">consumidor.gov.pt</a>).</p>`,
     ],
     fisicos: [
@@ -68,7 +68,7 @@ export default {
       `<p>Los menores de 18 años solo pueden comprar con permiso de su tutor.</p>`,
     ],
     gerais: [
-      `<p>Las cajas y las monedas se ganan jugando. No se compran, no se venden y no valen dinero. En el mercado y en los intercambios solo se usan monedas y objetos salidos de las cajas; está prohibido venderlos por dinero, y podemos cerrar las cuentas que lo hagan o que usen cuentas falsas para acumular objetos.</p>`,
+      `<p>Las cajas y las monedas se ganan jugando. No se compran, no se venden y no valen dinero. En el mercado y en los intercambios solo se usan monedas y objetos salidos de las cajas; está prohibido venderlos por dinero, y podemos cerrar las cuentas que lo hagan o que usen cuentas falsas para acumular objetos.</p><p>En la Tienda, las monedas también se pueden cambiar por una baraja o por una ayuda de Carrinha Cheia. Lo que se cambia por monedas no se vende, no se pasa a otra cuenta y no se reembolsa.</p>`,
       `<p>Se aplica la ley portuguesa. Puedes reclamar en el <a href="https://www.livroreclamacoes.pt" target="_blank" rel="noopener">libro de reclamaciones electrónico</a> o acudir a una entidad de resolución de litigios de consumo (lista en <a href="https://www.consumidor.gov.pt" target="_blank" rel="noopener">consumidor.gov.pt</a>).</p>`,
     ],
     fisicos: [

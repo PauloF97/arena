@@ -4,7 +4,7 @@ import { NA_LOJA } from './lojas.js';
 import { IMG } from './images.js';
 import { criarMercado, abasLoja, mostrarProdutos, mostrarPacks } from './mercado.js';
 import { criarFisica, verFisica } from './fisica.js';
-import { ITENS, ITEM, TIPOS, RARIDADES, CAIXAS, MISSOES, PACKS, CATS_PREMIUM, conteudoDoPack, precoPara } from './catalogo.js';
+import { ITENS, ITEM, TIPOS, RARIDADES, CAIXAS, MISSOES, PACKS, CATS_PREMIUM, conteudoDoPack, precoPara, PRECO_BARALHO, PRECO_AJUDA, AJUDA_TIPOS } from './catalogo.js';
 
 export const figura = (avatar, eq) => IMG.extras[eq?.boneco] ?? IMG.avatares[avatar ?? 0];
 export const nomeTitulo = (eq) => ITEM[eq?.titulo]?.nome ?? '';
@@ -18,7 +18,7 @@ export function previa(item) {
   return `<span class="pv-festa">${item.imagem ? `<img class="festa-img" src="${item.imagem.replace(/"/g, '&quot;')}" alt="">` : item.emoji}</span>`;
 }
 
-export function criarLoja({ E, fotoCaixa, foto, modoFisica, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas }) {
+export function criarLoja({ E, fotoCaixa, foto, modoFisica, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, trancados, podeCarrinha }) {
   let loja = null, aAbrir = false;
 
   const aplicar = (r) => { if (r.erro) { aviso(r.erro); return false; } if (r.conta) definir(r.conta); return true; };
@@ -26,13 +26,36 @@ export function criarLoja({ E, fotoCaixa, foto, modoFisica, $, ecra, ir, aviso, 
 
   const mercado = criarMercado({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa });
 
-  mostrarPacks(() => !NA_LOJA || PACKS.some((p) => { const c = conta(), q = conteudoDoPack(p.id); return !!c && p.ativo !== false && q.itens.every((x) => c.inv.includes(x)) && q.cats.every((x) => c.cats.includes(x)); }));
+  mostrarPacks(() => true); // há sempre o que se compra com moedas, mesmo sem packs à venda
   const fisica = criarFisica({ E, $, ecra, ir, aviso, confirmar, botao, api, conta, definir, nav, cabecalho, moedas, previa, abas: abasLoja, foto, modo: modoFisica });
   const verProdutos = () => verFisica(modoFisica(), conta());
   mostrarProdutos(verProdutos);
 
   // a imagem escolhida no painel, ou o baú desenhado
   const desenhoCaixa = (id) => (fotoCaixa(id) ? `<img class="bau-foto" src="${fotoCaixa(id).replace(/"/g, '&quot;')}" alt="${CAIXAS[id].nome}">` : '<span class="bau"><i></i></span>');
+
+  // o que se pode trocar por um baralho: categorias do Farsante e baralhos pagos dos outros jogos que a conta não tem
+  const DE_JOGO = { testa: 'Na Testa', nunca: 'Eu Nunca', provavel: 'Mais Provável' };
+  const AJUDAS = { desfazer: ['↩️', 'Desfazer'], ordenar: ['🔃', 'Ordenar'], heli: ['🚁', 'Levar'], remix: ['🔀', 'Remix'] };
+  const porTrocar = () => {
+    const c = conta(), tenho = [...c.cats, ...(c.comMoedas?.cats ?? [])];
+    return [...CATS_PREMIUM.filter((x) => !tenho.includes(x.id)).map((x) => ({ tipo: 'cat', id: x.id, nome: x.nome, jogo: 'Farsante' })),
+      ...trancados().map((b) => ({ tipo: 'baralho', id: b.id, nome: b.nome, jogo: DE_JOGO[b.jogo] ?? b.jogo }))];
+  };
+  function comMoedas() {
+    const c = conta();
+    const cartao = (img, nome, texto, botaoTexto, acao, pode) => `<div class="pack troca"><img src="${img}" alt=""><div><b>${nome}</b><small>${texto}</small></div><button class="btn ${pode ? 'ouro' : 'fantasma'}" data-a="${acao}" ${pode ? '' : 'disabled'}>${botaoTexto}</button></div>`;
+    const ha = porTrocar().length > 0;
+    const baralho = cartao('img/jogo-farsante.webp', 'Um baralho à escolha', 'Uma categoria ou baralho pago, para sempre', ha ? `🪙 ${PRECO_BARALHO} · Escolher` : 'Já tens todos ✓', 'verBaralhos', ha);
+    const ajuda = !podeCarrinha() ? '' : cartao('img/jogo-carrinha.webp', 'Uma ajuda', 'Carrinha Cheia · 1 por dia', c.hoje.ajuda ? 'Amanhã há mais' : `🪙 ${PRECO_AJUDA} · Escolher`, 'verAjudas', !c.hoje.ajuda);
+    return `<h2>🪙 Comprar com moedas</h2>${baralho}${ajuda}`;
+  }
+  function folhaTroca(titulo, texto, linhas) {
+    document.body.classList.add('preso');
+    $('#folha').innerHTML = `<div class="veu" data-a="fecharRegras"></div><div class="folha duvidas"><h2>${titulo}</h2><p>${texto}</p>${linhas}${botao('fecharRegras', 'Agora não', 'fantasma')}</div>`;
+  }
+  const linhaTroca = (tipo, id, nome, detalhe, preco) => `<button class="pilula opc linha-troca" data-a="trocarMoedas" data-t="${tipo}" data-v="${id}" data-nome="${nome.replace(/[<>&"]/g, '')}"><span>${nome.replace(/[<>&"]/g, '')}${detalhe ? `<small>${detalhe}</small>` : ''}</span><b>🪙 ${preco}</b></button>`;
+  const fecharTroca = () => { $('#folha').innerHTML = ''; document.body.classList.remove('preso'); };
 
   const ECRAS = {
     caixas() {
@@ -68,10 +91,9 @@ export function criarLoja({ E, fotoCaixa, foto, modoFisica, $, ecra, ir, aviso, 
         <b>Pago (uma vez, sem mensalidades)</b><ul>${linha('Pack Tudo', 'tudo o que há hoje (expansões futuras à parte, a metade do preço para quem o tem)')}${linha('Pack Palavras', 'mais temas nos 4 jogos')}${linha('Aspeto', 'bonecos, molduras, cortinas e títulos exclusivos')}</ul></details>`;
       if (NA_LOJA) {
         const meus = PACKS.map((p) => cartaoPack(p.id)).join('');
-        if (!meus) return ir('mercado');
-        return ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}<p class="centro nota">Troca e vende os teus itens no Mercado e nas Trocas, só com moedas.</p>${meus}${nav('loja')}`);
+                return ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}${comMoedas()}<p class="centro nota">Troca e vende os teus itens no Mercado e nas Trocas, só com moedas.</p>${meus}${nav('loja')}`);
       }
-      ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}${guia}${cartaoPack('tudo')}
+      ecra(null, 'hub com-nav', `${cabecalho('Loja', moedas())}${abasLoja('loja')}${comMoedas()}<h2>Packs</h2>${guia}${cartaoPack('tudo')}
         <h2>Mais jogo</h2>${cartaoPack('palavras')}
         <h2>O teu aspeto</h2>${cartaoPack('arranque')}${cartaoPack('noite')}
         <button class="ligacao" data-a="termos">Condições de compra</button>${nav('loja')}`);
@@ -102,6 +124,15 @@ export function criarLoja({ E, fotoCaixa, foto, modoFisica, $, ecra, ir, aviso, 
     abrirCaixa: (d) => abrir(d.v),
     fecharCaixa,
     equiparNovo: async (d) => { aplicar(await api('equipar', { tipo: d.tipo, id: d.id })); fecharCaixa(); },
+    verBaralhos: () => folhaTroca('Escolhe um baralho', 'Fica teu para sempre.', porTrocar().map((x) => linhaTroca(x.tipo, x.id, x.nome, x.jogo, PRECO_BARALHO)).join('')),
+    verAjudas: () => folhaTroca('Escolhe uma ajuda', 'Podes trocar uma por dia.', AJUDA_TIPOS.map((k) => linhaTroca('ajuda', k, `${AJUDAS[k][0]} ${AJUDAS[k][1]}`, '', PRECO_AJUDA)).join('')),
+    trocarMoedas: async (d) => {
+      const preco = d.t === 'ajuda' ? PRECO_AJUDA : PRECO_BARALHO;
+      if (conta().moedas < preco) return aviso(`Faltam-te ${preco - conta().moedas} moedas.`);
+      fecharTroca();
+      if (!(await confirmar(`Trocar ${preco} moedas por «${d.nome}»?`))) return;
+      if (aplicar(await api('trocar', { tipo: d.t, id: d.v }))) { tocar('caixa'); aviso('Já é teu!'); redesenhar('loja'); }
+    },
     missao: async (d) => { const r = await api('missao', { id: d.v }); if (aplicar(r)) { aviso(`+${r.premio.moedas} moedas`); redesenhar('caixas'); } },
     prenda: async () => { const r = await api('prenda'); if (aplicar(r)) { aviso(`Prenda: +${r.premio.moedas} moedas e uma caixa de ${r.premio.caixas[0]}`); redesenhar('hub'); } },
     pack: async (d) => {

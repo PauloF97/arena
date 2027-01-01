@@ -87,6 +87,9 @@ export const CAIXAS = {
 // moedas: só se ganham a jogar, e devagar. Nunca se compram nem se vendem por dinheiro.
 export const VENDA = { com: 5, rar: 15, epi: 50, len: 200 };   // o que a loja paga por um item
 export const PRECOS = { com: [10, 100], rar: [30, 300], epi: [100, 800], len: [300, 3000] };   // limites no mercado
+// o que também se pode trocar por moedas na Loja
+export const PRECO_BARALHO = 2000;    // um baralho ou categoria paga, à escolha
+export const PRECO_AJUDA = 150;       // uma ajuda da Carrinha Cheia, no máximo uma por dia
 export const TAXA = 0.1;              // parte de cada venda no mercado que desaparece
 export const RONDAS_MERCADO = 10;     // rondas jogadas antes de poder usar o mercado e as trocas
 export const MAX_ANUNCIOS = 5;

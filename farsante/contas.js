@@ -9,7 +9,7 @@ import { dirname } from 'node:path';
 import * as eco from './economia.js';
 import * as pag from './pagamentos.js';
 import * as correio from './correio.js';
-import { PACKS, ITEM, conteudoDoPack, precoPara, MAX_FAVORITOS, AJUDAS_PACKS } from './public/catalogo.js';
+import { PACKS, ITEM, conteudoDoPack, precoPara, MAX_FAVORITOS, AJUDAS_PACKS, CATS_PREMIUM } from './public/catalogo.js';
 import * as mercado from './mercado.js';
 import { criarAmigos } from './amigos.js';
 import { criarNotificacoes } from './notificacoes.js';
@@ -255,7 +255,7 @@ const resumoCarrinha = (p) => p && { cheias: p.cheias ?? 0, combo: p.combo ?? 0,
 function publico(c) {
   const { moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, compras, fixo, troc, xp, stats, tot, favoritos } = eco.estado(structuredClone(c.dados ?? {}));
   return { carrinha: resumoCarrinha(c.dados?.carrinha), desde: c.criado ?? null, fixo, troc, xp, stats, tot, favoritos, codigo: mercado.codigoDe(c.id), porAtivar: !!c.dados?.ativar, admin: eAdmin(c), nome: c.nome, email: c.email, avatar: c.avatar, jogos: c.jogos, vitorias: c.vitorias, impostor: c.impostor,
-    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, priv: privacidade(c.dados), nAmigos: c.dados?.amigos?.length ?? 0, nPedidos: c.dados?.pedidos?.length ?? 0, nConvites: (c.dados?.convites ?? []).filter((x) => Date.now() - x.quando < 15 * 60_000).length, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })) };
+    moedas, inv, eq, caixas, pontos, seguidas, prenda, hoje, cats, comMoedas: eco.comMoedas(c.dados), priv: privacidade(c.dados), nAmigos: c.dados?.amigos?.length ?? 0, nPedidos: c.dados?.pedidos?.length ?? 0, nConvites: (c.dados?.convites ?? []).filter((x) => Date.now() - x.quando < 15 * 60_000).length, temData: !!c.dados?.nasc, temTudo: !!c.dados?.tudo, adulto: idade(c.dados?.nasc) >= 18, compras: compras.map(({ pack, valor, quando, devolvida }) => ({ pack, valor, quando, ...(devolvida !== undefined && { devolvida }) })) };
 }
 const erro = (msg) => ({ erro: msg });
 
@@ -538,6 +538,21 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     vender: ({ sessao, id }) => jogo(sessao, (d) => eco.vender(d, id), 'Não tens nenhuma cópia que possas vender.'),
     favorito: ({ sessao, id }) => jogo(sessao, (d) => eco.favorito(d, id, MAX_FAVORITOS) || null, `Só podes ter ${MAX_FAVORITOS} favoritos.`),
     equipar: ({ sessao, tipo, id }) => jogo(sessao, (d) => eco.equipar(d, tipo, id) || null, 'Ainda não tens esse item.'),
+    // moedas por um baralho pago ou por uma ajuda da Carrinha Cheia
+    async trocar({ sessao, tipo, id }) {
+      const c = await utilizador(sessao);
+      if (!c) return erro('Volta a entrar na tua conta.');
+      const cfg = await gestao.ler();
+      if (tipo === 'ajuda') { if (!podeJogar(cfg, c, eAdmin(c))) return erro('Ainda não está disponível.'); }
+      else if (tipo === 'cat') { if (!CATS_PREMIUM.some((x) => x.id === id)) return erro('Não existe.'); }
+      else if (tipo !== 'baralho' || !gestao.visiveis(cfg, 'pago').some((b) => b.id === id)) return erro('Não existe.');
+      let falha = null;
+      const m = await mutar(c.id, (d) => {
+        falha = tipo === 'ajuda' ? eco.trocarAjuda(d, id) : eco.trocarBaralho(d, tipo, id);
+        return !falha;
+      });
+      return falha ? erro(falha) : { conta: publico({ ...c, ...m.c }) };
+    },
     // ronda jogada num só telemóvel (o servidor não a vê, por isso há intervalo mínimo e limite diário)
     async atividade({ sessao, jogo: qual }) {
       const c = await utilizador(sessao);
@@ -564,11 +579,12 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
     nascimento: ({ sessao, nasc }) => jogo(sessao, (d) => (d.nasc || idade(nasc) === null ? null : (d.nasc = nasc)), 'Essa data não é válida.'),
     async palavras({ sessao, loja, lingua }) {
       const c = await jogador(sessao);
-      const cats = c?.dados?.cats ?? [], cfg = await gestao.ler();
+      const cats = c?.dados?.cats ?? [], cfg = await gestao.ler(), todas = eco.catsDe(c?.dados), soltos = eco.comMoedas(c?.dados).baralhos;
+      const pagos = gestao.visiveis(cfg, 'pago').filter((b) => cats.length || soltos.includes(b.id));
       return {
-        categorias: PREMIUM.filter((x) => cats.includes(x.id)).map((x) => traduzido(x, TRADUCOES[lingua]?.farsante)),
-        testa: traduzirBaralhos([...(!loja && idade(c?.dados?.nasc) >= 18 ? gestao.adultos(cfg) : []), ...(cats.length ? gestao.visiveis(cfg, 'pago') : [])], cfg, lingua),
-        trancados: c ? traduzirBaralhos(gestao.trancados(cfg, cats.length > 0).map((b) => ({ ...b })), cfg, lingua) : [],
+        categorias: PREMIUM.filter((x) => todas.includes(x.id)).map((x) => traduzido(x, TRADUCOES[lingua]?.farsante)),
+        testa: traduzirBaralhos([...(!loja && idade(c?.dados?.nasc) >= 18 ? gestao.adultos(cfg) : []), ...pagos], cfg, lingua),
+        trancados: c ? traduzirBaralhos(gestao.trancados(cfg, cats.length > 0).filter((b) => !soltos.includes(b.id)).map((b) => ({ ...b })), cfg, lingua) : [],
       };
     },
     async loja() { return { aberta: pag.ligados() && (await gestao.ler()).loja, vendedor: pag.vendedor() }; },

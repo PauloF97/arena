@@ -1,6 +1,7 @@
 // Regras das salas com vários telemóveis. Funções puras sobre o estado (JSON) de uma sala:
 // quem guarda o estado e quem avisa os telemóveis está em salas.js. Nada aqui usa relógios:
 // os prazos ficam em s.fim e são aplicados por tempo(), sempre que alguém fala com a sala.
+import { catsDe, comMoedas } from './economia.js';
 import { censurar } from './moderacao.js';
 import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, votoFixo, acertou, descobertos, temUltima, pontosDaRonda, campeoes } from './public/game.js';
 import { CATEGORIAS } from './public/words.js';
@@ -171,7 +172,7 @@ export function entrar(s, { id, nome, conta, chave, adulto }, ctx) {
   if (!j) {
     if (s.jogadores.length >= MAX_JOGADORES) return 'A sala está cheia.';
     if (s.jogadores.some((x) => x.nome.toLowerCase() === nome.toLowerCase())) return 'Já há alguém com esse nome.';
-    j = { id, nome, pronto: false, avatar: conta?.avatar ?? null, eq: conta?.dados?.eq ?? {}, cats: conta?.dados?.cats ?? [], conta: conta?.id ?? null };
+    j = { id, nome, pronto: false, avatar: conta?.avatar ?? null, eq: conta?.dados?.eq ?? {}, cats: catsDe(conta?.dados), pack: !!conta?.dados?.cats?.length, soltos: comMoedas(conta?.dados).baralhos, conta: conta?.id ?? null };
     s.jogadores.push(j);
   }
   Object.assign(j, { chave, ligado: true, visto: ctx.agora, adulto: !!adulto, bloqueios: meus });

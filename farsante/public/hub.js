@@ -67,7 +67,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     else if (ler('chave') !== chaveDe(c)) carregarPalavras();
   }
   // o último número muda quando há jogos novos, para voltar a pedir os baralhos
-  const chaveDe = (c) => `${NA_LOJA}|${c.email}|${c.cats.length}|${!!c.adulto}|${!!c.porAtivar}|${cfg.v}|${lingua}|9`;
+  const chaveDe = (c) => `${NA_LOJA}|${c.email}|${c.cats.length}.${c.comMoedas?.cats.length ?? 0}.${c.comMoedas?.baralhos.length ?? 0}|${!!c.adulto}|${!!c.porAtivar}|${cfg.v}|${lingua}|9`;
   async function carregarPalavras() {
     const r = await api('palavras', { loja: NA_LOJA });
     if (r.categorias) { premium = r.categorias; baralhos = r.testa ?? []; trancados = r.trancados ?? []; guardar('trancados', trancados); guardar('premium', premium); guardar('baralhos', baralhos); guardar('chave', chaveDe(conta)); if (E.ecra === 'testa' || E.ecra === 'grupo') ir(E.ecra); }
@@ -121,7 +121,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     return `<button class="${id === atual ? 'on' : ''}" data-a="nav" data-v="${id}"><span>${ic}${marca}</span>${n}</button>`;
   }).join('')}</nav>`;
   const instalada = () => matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone;
-  const loja = criarLoja({ E, fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], foto: (k) => cfg.capas?.[k], modoFisica: () => cfg.fisica ?? 'off', $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas });
+  const loja = criarLoja({ E, fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], foto: (k) => cfg.capas?.[k], modoFisica: () => cfg.fisica ?? 'off', $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas, trancados: () => trancados, podeCarrinha: () => podeCarrinha() });
 
   const amigos = criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api, cabecalho, definir, conta: () => (conta?.porAtivar ? null : conta),
     aoMudar: () => { if (E.ecra === 'hub') refrescar(); }, entrarNaSala: entrarPorConvite, nomeTitulo, trocar: (t) => loja.abrirTroca(t) });
