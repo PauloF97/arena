@@ -17,7 +17,7 @@ import { criarHub } from './hub.js';
 import { criarTesta } from './testa.js';
 import { figura, nomeTitulo } from './loja.js';
 import { ITEM, CATS_PREMIUM } from './catalogo.js';
-import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, LIMITES, descobertos, temUltima, pontosDaRonda, campeoes, maxImpostores, configurar, distribuir, papel, impostores, acertou } from './game.js';
+import { MODOS, MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, REVIRAVOLTAS, LIMITES, descobertos, temUltima, pontosDaRonda, campeoes, maxImpostores, quantosVota, configurar, distribuir, papel, impostores, acertou } from './game.js';
 import { corpoRegras, botaoAjuda, botaoRegras } from './regras.js';
 import { iniciar as iniciarLingua, lingua, enumerar, t } from './i18n.js';
 
@@ -464,10 +464,10 @@ function ecraConversa() {
   }
 }
 
-function grelhaVoto(nomesL, k, eu = -1) {
+function grelhaVoto(nomesL, k, eu = -1, max = k) {
   // igual para toda a gente, impostor incluído: quem espreitar não percebe quem é
   const titulo = k > 1 ? `Escolhe os ${k} impostores` : 'Quem é o impostor?';
-  return `<p class="centro grande">${titulo}</p><div class="votos">${nomesL.map((n, i) => (i === eu ? '' : `<button class="voto ${moldura(i)} ${E.escolhas.includes(i) ? 'on' : ''}" data-a="escolher" data-i="${i}" data-k="${k}"><img src="${avatar(i)}" alt=""><b>${esc(n)}</b></button>`)).join('')}</div>`;
+  return `<p class="centro grande">${titulo}</p><div class="votos">${nomesL.map((n, i) => (i === eu ? '' : `<button class="voto ${moldura(i)} ${E.escolhas.includes(i) ? 'on' : ''}" data-a="escolher" data-i="${i}" data-k="${max}"><img src="${avatar(i)}" alt=""><b>${esc(n)}</b></button>`)).join('')}</div>`;
 }
 // cada um vota em segredo, um de cada vez (o impostor também, para disfarçar)
 function ecraVoto() {
@@ -478,8 +478,8 @@ function ecraVoto() {
       <footer>${botao('souEu', `Sou ${esc(quem)}, votar`, 'claro')}${passo}</footer>`);
     return;
   }
-  ecra(null, 'grelha', `${topo(esc(quem), botaoAjuda('farsante'))}${grelhaVoto(n, r.impostores, E.vez)}${mural(r.modo, n, r.pergunta, E.entregas)}
-    <footer class="fixo">${botao('confirmarVoto', 'Confirmar voto', 'claro', E.escolhas.length === r.impostores ? '' : 'disabled')}${passo}</footer>`);
+  ecra(null, 'grelha', `${topo(esc(quem), botaoAjuda('farsante'))}${grelhaVoto(n, r.impostores, E.vez, quantosVota(r, E.vez))}${mural(r.modo, n, r.pergunta, E.entregas)}
+    <footer class="fixo">${botao('confirmarVoto', 'Confirmar voto', 'claro', E.escolhas.length === quantosVota(r, E.vez) ? '' : 'disabled')}${passo}</footer>`);
   pintarTela(E.riscos);
 }
 
@@ -702,8 +702,8 @@ function ecraSala() {
   }
   if (s.fase === 'voto') {
     const votaram = s.votou.filter(Boolean).length;
-    const rodape = `<footer>${s.votou[s.eu] ? '' : botao('enviarVoto', 'Votar', 'claro', E.escolhas.length === s.impostores ? '' : 'disabled')}<small>${votaram}/${total} votaram</small>${forcar('Fechar a votação')}</footer>`;
-    ecra(null, 'grelha', `${cab('Votação')}${s.votou[s.eu] ? '<p class="centro grande">Voto entregue!</p>' : grelhaVoto(n, s.impostores, s.eu)}${listaPistas(n, s.pistas)}${mural(s.modo, n, s.pergunta, s.respostas)}${rodape}`);
+    const rodape = `<footer>${s.votou[s.eu] ? '' : botao('enviarVoto', 'Votar', 'claro', E.escolhas.length === (s.quantos ?? s.impostores) ? '' : 'disabled')}<small>${votaram}/${total} votaram</small>${forcar('Fechar a votação')}</footer>`;
+    ecra(null, 'grelha', `${cab('Votação')}${s.votou[s.eu] ? '<p class="centro grande">Voto entregue!</p>' : grelhaVoto(n, s.impostores, s.eu, s.quantos ?? s.impostores)}${listaPistas(n, s.pistas)}${mural(s.modo, n, s.pergunta, s.respostas)}${rodape}`);
     pintarTela(s.riscos ?? []);
     return;
   }
@@ -778,7 +778,7 @@ const ACOES = {
     const y = window.scrollY; chaveAtual = ''; desenhar(); window.scrollTo(0, y);
   },
   confirmarVoto: () => {
-    if (E.escolhas.length !== E.ronda.impostores) return;
+    if (E.escolhas.length !== quantosVota(E.ronda, E.vez)) return;
     E.votos[E.vez] = [...E.escolhas]; E.escolhas = []; E.aVotar = false; vibrar(30);
     if (E.vez < E.ronda.n - 1) { E.vez++; return desenhar(); }
     if (temUltima(E.ronda, E.votos)) return ir('ultima');

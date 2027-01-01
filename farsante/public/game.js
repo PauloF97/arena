@@ -134,6 +134,10 @@ export function campeoes(totais, limite) {
 }
 
 
+// em quantos vota cada um: o impostor não vota em si próprio, por isso marca menos um (pelo menos 1). Nas
+// reviravoltas vota-se como sempre, para não as denunciar
+export const quantosVota = (ronda, i) => (ronda.imp[i] && !ronda.reviravolta ? Math.max(1, ronda.impostores - 1) : ronda.impostores);
+
 export function limparEscolhas(escolhas, n, k, eu = -1) {
   if (!Array.isArray(escolhas)) return null;
   const l = [...new Set(escolhas)].filter((v) => Number.isInteger(v) && v >= 0 && v < n && v !== eu);

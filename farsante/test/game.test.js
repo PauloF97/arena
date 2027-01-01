@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIAS } from '../public/words.js';
-import { distribuir, papel, impostores, contar, apanhados, configurar, maxImpostores, acertou } from '../public/game.js';
+import { quantosVota, limparEscolhas as limpar, distribuir, papel, impostores, contar, apanhados, configurar, maxImpostores, acertou } from '../public/game.js';
 import { PREMIUM } from '../premium.js';
 import { IMG } from '../public/images.js';
 import { existsSync } from 'node:fs';
@@ -70,4 +70,15 @@ test('dica difícil: todas as palavras têm uma, diferente da normal', () => {
     assert.equal(imp.dica, dificil ? x.dd : x.d);
     assert.equal(imp.categoria, dificil ? null : todas[0].nome);
   }
+});
+
+test('o impostor vota em menos um (não conta ele próprio); nas reviravoltas vota como todos', () => {
+  const r = { n: 6, impostores: 2, imp: [false, true, false, true, false, false] };
+  assert.equal(quantosVota(r, 0), 2);
+  assert.equal(quantosVota(r, 1), 1);
+  assert.equal(quantosVota({ ...r, impostores: 1 }, 1), 1);
+  assert.equal(quantosVota({ ...r, impostores: 3 }, 1), 2);
+  assert.equal(quantosVota({ ...r, reviravolta: 'todos' }, 1), 2);
+  assert.deepEqual(limpar([3], 6, quantosVota(r, 1), 1), [3]);
+  assert.equal(limpar([1], 6, 1, 1), null, 'nunca em si próprio');
 });
