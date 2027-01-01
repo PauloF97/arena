@@ -108,24 +108,37 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
   }
   setTimeout(() => { if (conta()?.nConvites || conta()?.nPedidos) carregar(); }, 800);
 
+  let procura = '', achados = null;
   function desenhar() {
     const c = conta();
     if (!c) return ir('hub');
     const linha = (p, botoes) => `<li>${boneco(p)}<b>${esc(p.nome)}</b><span>${botoes}</span></li>`;
     const amigoLinha = (p) => `<li class="ver"><button data-a="amigoVer" data-v="${p.codigo}">${boneco(p)}<b>${esc(p.nome)}<small>${sinal(p)}${visto(p)}</small></b><em>›</em></button></li>`;
     const ligados = dados?.amigos.filter((p) => p.online).length ?? 0;
+    const achadoLinha = (p) => `<li>${boneco(p)}<b>${esc(p.nome)}<small>Nível ${p.nivel}</small></b><span>${{
+      amigo: '<button class="mini" disabled>✓ Amigo</button>',
+      pedido: '<button class="mini" disabled>Pedido enviado</button>',
+      recebido: `<button class="mini ouro" data-a="achadoPedir" data-v="${p.n}">Aceitar amigo</button>`,
+      pode: `<button class="mini ouro" data-a="achadoPedir" data-v="${p.n}">+ Amigo</button>`,
+    }[p.estado]}<button class="mini" data-a="achadoDenunciar" data-v="${p.n}" data-n="${esc(p.nome)}" aria-label="Denunciar ou bloquear">⚑</button></span></li>`;
     const y = scrollY;
     ecra(null, 'hub', `${cabecalho('Amigos')}
       ${estadoPush === 'desligado' ? `<div class="painel trazer"><b>🔔 Notificações</b><p>Sabe logo quando um amigo te chama para jogar ou te propõe uma troca.</p>${botao('pushLigar', 'Ligar notificações', 'claro')}</div>` : ''}
       <div class="painel trazer"><b>🎁 Traz um amigo</b><p>Quando ele criar conta pela tua ligação e jogar a primeira vez, ganhas uma <b>caixa de prata</b> e ele uma de bronze. Ficam logo amigos.</p>
         ${botao('amigoPartilhar', 'Partilhar a minha ligação', 'ouro')}<small>O teu código: <b>${esc(dados?.codigo ?? c.codigo)}</b>${dados?.trazidos ? ` · já trouxeste ${dados.trazidos}` : ''}</small></div>
-      <div class="linha"><input class="campo codigo-amigo" id="codigoAmigo" maxlength="8" autocomplete="off" autocapitalize="characters" placeholder="Código do amigo">${botao('amigoAdicionar', 'Adicionar', 'claro')}</div>
+      <div class="linha procurar"><input class="campo" id="codigoAmigo" maxlength="14" autocomplete="off" enterkeyhint="search" placeholder="Nome ou código do amigo" aria-label="Nome ou código do amigo" value="${esc(procura)}"><button class="mini claro" data-a="amigoAdicionar">🔍 Procurar</button></div>
+      ${achados === null ? '' : achados.length ? `<ul class="amigos achados">${achados.map(achadoLinha).join('')}</ul>` : '<p class="centro nota">Não encontrei ninguém. Podes partilhar a tua ligação.</p>'}
       ${dados?.pedidos.length ? `<h2>Pedidos</h2><ul class="amigos">${dados.pedidos.map((p) => linha(p, `<button class="mini ouro" data-a="amigoAceitar" data-v="${p.codigo}">Aceitar</button><button class="mini" data-a="amigoRecusar" data-v="${p.codigo}">Não</button><button class="mini" data-a="denunciar" data-v="${p.codigo}" data-n="${esc(p.nome)}" aria-label="Denunciar ${esc(p.nome)}">🚩</button>`)).join('')}</ul>` : ''}
       <h2>Os teus amigos${dados?.amigos.length ? ` <small>(${ligados} online)</small>` : ''}</h2>
       ${!dados ? '<p class="centro">A carregar…</p>' : dados.amigos.length ? `<ul class="amigos">${dados.amigos.map(amigoLinha).join('')}</ul>` : '<p class="centro nota">Ainda não tens amigos aqui. Partilha a tua ligação ou pede o código a alguém.</p>'}
       <p class="centro nota">Para os convidares, cria uma sala (em qualquer jogo) e toca em «Convidar um amigo».</p>
       ${botao('definicoes', '⚙️ Privacidade e notificações', 'fantasma')}`);
     scrollTo(0, y);
+    const campo = $('#codigoAmigo');
+    if (campo) {
+      campo.oninput = () => { procura = campo.value; };
+      campo.onkeydown = (e) => { if (e.key === 'Enter') ACOES.amigoAdicionar(); };
+    }
   }
 
   let folhaSala = null;
@@ -193,7 +206,8 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
         ${s('online', 'Mostrar quando estou online', 'Os amigos veem se estás na aplicação.')}
         ${s('soAmigos', 'Trocas só de amigos', 'Quem só tem o teu código não te pode propor trocas.')}
         ${s('jogo', 'Mostrar o que estou a jogar', 'Os amigos veem o jogo em que estás.')}
-        ${s('pedidos', 'Aceitar pedidos de amizade', 'Desligado, ninguém te pode pedir.')}</div>
+        ${s('pedidos', 'Aceitar pedidos de amizade', 'Desligado, ninguém te pode pedir.')}
+        ${s('pesquisa', 'Aparecer na pesquisa', 'Qualquer jogador te pode encontrar pelo nome.')}</div>
       <h2>Notificações</h2><div class="opcoes-lista">${aparelho}
         ${s('n_convites', 'Convites para jogar', 'Quando um amigo te chama para uma sala.')}
         ${s('n_amigos', 'Amigos', 'Pedidos de amizade e amigos novos.')}
@@ -237,7 +251,7 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
   }
 
   const ACOES = {
-    amigos: () => { ir('amigos'); carregar(); verPush().then(() => { if (E.ecra === 'amigos') desenhar(); }); },
+    amigos: () => { procura = ''; achados = null; ir('amigos'); carregar(); verPush().then(() => { if (E.ecra === 'amigos') desenhar(); }); },
     amigoVer: (d) => ver(d.v),
     amigoTroca: () => trocar({ para: amigo.codigo, nome: amigo.nome, deles: amigo.itens, volta: 'amigo' }),
     amigoPedirItem: (d) => trocar({ para: amigo.codigo, nome: amigo.nome, deles: amigo.itens, quero: [d.id], volta: 'amigo' }),
@@ -250,7 +264,19 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
     pushDesligar: () => mudarPush(push.desligar),
     pushTestar: async () => { const r = await api('pushtestar'); aviso(r.erro ?? 'Enviada. Deve aparecer daqui a uns segundos.'); },
     amigoPartilhar: partilharLigacao,
-    amigoAdicionar: async () => { const v = $('#codigoAmigo').value.trim(); if (!/^[0-9a-f]{8}$/i.test(v)) return aviso('O código tem 8 letras e números.'); if (receber(await api('amigopedir', { codigo: v }))) desenhar(); },
+    // 8 letras e números é um código; o resto é um nome
+    amigoAdicionar: async () => {
+      const v = $('#codigoAmigo').value.trim();
+      procura = v;
+      if (/^[0-9a-f]{8}$/i.test(v)) { if (receber(await api('amigopedir', { codigo: v }))) { procura = ''; achados = null; desenhar(); } return; }
+      if (v.length < 3) return aviso('Escreve pelo menos 3 letras.');
+      const r = await api('amigoprocurar', { nome: v });
+      if (r.erro) return aviso(r.erro);
+      achados = r.achados; $('#codigoAmigo')?.blur(); desenhar();
+    },
+    achadoPedir: async (d) => { const r = await api('amigoachado', { n: Number(d.v) }); if (r.achados) achados = r.achados; if (receber(r)) desenhar(); },
+    achadoDenunciar: (d) => moderar({ nome: d.n, aviso, denunciar: (motivo) => api('amigoachado', { n: Number(d.v), acao: 'denunciar', motivo }),
+      bloquear: async () => { const r = await api('amigoachado', { n: Number(d.v), acao: 'bloquear' }); if (r.achados) { achados = r.achados; if (receber(r)) desenhar(); } return r; } }),
     amigoAceitar: async (d) => { if (receber(await api('amigoresponder', { codigo: d.v, aceito: true }))) desenhar(); },
     amigoRecusar: async (d) => { if (receber(await api('amigoresponder', { codigo: d.v, aceito: false }))) desenhar(); },
     amigoTirar: async (d) => { if (await confirmar(`Deixar de ser amigo de ${d.n}?`) && receber(await api('amigoremover', { codigo: d.v }))) { amigo = null; ir('amigos'); } },

@@ -3,7 +3,7 @@
 import * as eco from './economia.js';
 import { haBloqueio } from './moderacao.js';
 import { codigoDe } from './mercado.js';
-import { privacidade, presenca, PRIVACIDADE, JOGOS_PRESENCA } from './privacidade.js';
+import { privacidade, presenca, semAcentos, PRIVACIDADE, JOGOS_PRESENCA } from './privacidade.js';
 import { ITEM, nivel } from './public/catalogo.js';
 
 export const MAX_AMIGOS = 50, MAX_PEDIDOS = 30, CONVITE_MS = 15 * 60_000;
@@ -11,7 +11,7 @@ export const PREMIOS_CONVITE = 10, PREMIOS_CONVITE_DIA = 2;
 const erro = (msg) => ({ erro: msg });
 const limparCodigo = (x) => String(x ?? '').trim().toUpperCase();
 
-export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico, notificar = () => {} }) {
+export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico, notificar = () => {}, moderacao }) {
   const MUITAS = erro('Muitas tentativas. Espera um pouco.');
   const SEM = erro('Volta a entrar na tua conta.');
 
@@ -88,7 +88,38 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
     return c ? fn(c, args, ip) : SEM;
   };
 
+  // procurar pelo nome: nunca saem códigos nem ids, só a posição na lista que ficou guardada
+  async function achados(eu, ids) {
+    const l = await Promise.all((ids ?? []).map((id) => armazem.porId(id)));
+    return l.map((x, n) => {
+      const estado = relacao(eu, x);
+      return x && estado && { n, nome: x.nome, avatar: x.avatar, eq: x.dados?.eq ?? {}, nivel: nivel(x.dados?.xp), estado };
+    }).filter(Boolean);
+  }
+
   const OPS = {
+    amigoprocurar: comConta(async (c, { nome }) => {
+      const q = semAcentos(nome).slice(0, 14);
+      if (q.length < 3) return erro('Escreve pelo menos 3 letras.');
+      if (await demais('procurar|' + c.id, 40, 60 * 60_000)) return MUITAS;
+      const ordem = (x) => (semAcentos(x.nome) === q ? 0 : semAcentos(x.nome).startsWith(q) ? 1 : 2);
+      const ids = (await armazem.procurar(q))
+        .filter((x) => x.id !== c.id && !x.dados?.bloqueado && !x.dados?.ativar && privacidade(x.dados).pesquisa && !haBloqueio(c, x) && (privacidade(x.dados).pedidos || c.dados?.amigos?.includes(x.id)))
+        .sort((a, b) => ordem(a) - ordem(b) || a.nome.localeCompare(b.nome, 'pt'))
+        .slice(0, 10).map((x) => x.id);
+      await mutar(c.id, (d) => { d.achados = ids; return true; });
+      return { achados: await achados(await armazem.porId(c.id), ids) };
+    }),
+    // o que se faz a quem apareceu na pesquisa: pedir amizade, denunciar ou bloquear
+    amigoachado: comConta(async (c, { n, acao, motivo }) => {
+      const id = c.dados?.achados?.[n], alvo = id && await armazem.porId(id);
+      if (!alvo) return erro('Procura outra vez.');
+      if (acao === 'denunciar') return moderacao.denunciar(c, id, { motivo });
+      if (acao === 'bloquear') { const r = await moderacao.bloquear(c, id); return r.erro ? r : { ...(await vista(c.id)), achados: await achados(await armazem.porId(c.id), c.dados.achados) }; }
+      if (await demais('amigo|' + c.id, 30, 60 * 60_000)) return MUITAS;
+      const r = await pedir(c, alvo);
+      return r.erro ? r : { ...(await vista(c.id)), achados: await achados(await armazem.porId(c.id), c.dados.achados), aviso: r.amigos ? 'Agora são amigos!' : 'Pedido enviado.' };
+    }),
     // o aviso de que alguém recusou só se mostra uma vez
     amigos: comConta(async (c) => {
       const v = await vista(c.id);

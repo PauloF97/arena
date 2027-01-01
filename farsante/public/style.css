@@ -1231,3 +1231,10 @@ button.sl-amigo { min-height: 26px; cursor: pointer; }
   .palco-testa b { font-size: 56px; }
 }
 .no-pc { text-align: center; font-size: clamp(48px, 10vmin, 96px); line-height: 1.4; }
+.linha.procurar { align-items: center; }
+.linha.procurar .campo { min-width: 0; text-transform: none; letter-spacing: 0; }
+.linha.procurar button { flex: none; }
+.amigos.achados li b small { display: block; }
+.linha.procurar { flex-wrap: nowrap; }
+.amigos.achados li { flex-wrap: wrap; justify-content: flex-end; }
+.amigos.achados li b { min-width: 6em; overflow-wrap: break-word; }

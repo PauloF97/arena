@@ -14,7 +14,7 @@ import * as mercado from './mercado.js';
 import { criarAmigos } from './amigos.js';
 import { criarNotificacoes } from './notificacoes.js';
 import { criarMensagens, emManutencao, SEM_MANUTENCAO } from './mensagens.js';
-import { privacidade } from './privacidade.js';
+import { privacidade, semAcentos } from './privacidade.js';
 import { criarGestao } from './gestao.js';
 import { criarAdministracao } from './administracao.js';
 import { criarErros } from './erros.js';
@@ -59,6 +59,7 @@ export function emMemoria(ficheiro = null) {
     async porEmail(email) { return copia(porEmail(email)); },
     async porId(id) { return copia(contas.get(id)); },
     async porCodigo(codigo) { return copia([...contas.values()].find((c) => mercado.codigoDe(c.id) === codigo)); },
+    async procurar(q) { return [...contas.values()].filter((c) => semAcentos(c.nome).includes(q)).slice(0, 200).map(copia); },
     async gravarDados(id, dados, versao) {
       const c = contas.get(id);
       if (!c || (c.versao ?? 0) !== versao) return false;
@@ -191,6 +192,7 @@ export function noSupabase({ url, chave, segredo }) {
     gravarPass: (id, pass) => rpc('gravar_pass', { p_id: id, p_pass: pass }),
     porId: (id) => rpc('por_id', { p_id: id }),
     porCodigo: (codigo) => rpc('por_codigo', { p_codigo: codigo }),
+    procurar: async (q) => (await rpc('procurar', { p_q: q })) ?? [],
     gravarDados: (id, dados, versao) => rpc('gravar_dados', { p_id: id, p_dados: dados, p_versao: versao }),
     gravar: (id, { nome, avatar, sessoes }) => rpc('gravar', { p_id: id, p_nome: nome, p_avatar: avatar, p_sessoes: sessoes }),
     online: () => rpc('online'),
@@ -396,7 +398,7 @@ export function criarContas(armazem = emMemoria(), email = correio, { adiar = (p
 
   const notificacoes = criarNotificacoes({ armazem, utilizador, mutar, demais, gestao, adiar, enviar: enviarPush });
   const { notificar } = notificacoes;
-  const amigos = criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico, notificar });
+  const amigos = criarAmigos({ armazem, utilizador, mutar, demais, gestao, publico, notificar, moderacao: { denunciar: (...a) => moderacao.denunciar(...a), bloquear: (...a) => moderacao.bloquear(...a) } });
   // um aviso no telemóvel do dono, no máximo um de 10 em 10 minutos por assunto
   async function avisarDonos(chave, aviso) {
     if (await demais(chave, 1, 10 * 60_000)) return;

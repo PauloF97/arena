@@ -539,3 +539,12 @@ Tecla ⬆: acertou|⬆ key: correct|Tecla ⬆: acierto
 Tecla ⬇: passa|⬇ key: pass|Tecla ⬇: paso
 De costas!|Turn your back!|¡De espaldas!
 No computador, quem adivinha senta-se de costas para o ecrã e os outros usam as setas ⬆ e ⬇.|On a computer, the guesser sits with their back to the screen and the others use the ⬆ and ⬇ arrows.|En el ordenador, quien adivina se sienta de espaldas a la pantalla y los demás usan las flechas ⬆ y ⬇.
+Nome ou código do amigo|Friend's name or code|Nombre o código del amigo
+🔍 Procurar|🔍 Search|🔍 Buscar
+Não encontrei ninguém. Podes partilhar a tua ligação.|No one found. You can share your link.|No he encontrado a nadie. Puedes compartir tu enlace.
+Pedido enviado|Request sent|Solicitud enviada
+Denunciar ou bloquear|Report or block|Denunciar o bloquear
+Escreve pelo menos 3 letras.|Type at least 3 letters.|Escribe al menos 3 letras.
+Procura outra vez.|Search again.|Busca otra vez.
+Aparecer na pesquisa|Show in search|Aparecer en la búsqueda
+Qualquer jogador te pode encontrar pelo nome.|Any player can find you by name.|Cualquier jugador puede encontrarte por tu nombre.
