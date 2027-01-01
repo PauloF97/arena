@@ -31,7 +31,7 @@ const guardar = (k, v) => { try { v == null ? localStorage.removeItem('jogatana.
 // «Entrar» numa sala é «Join»; na conta é «Sign in»
 const INICIAR_SESSAO = () => ({ en: 'Sign in', es: 'Iniciar sesión' }[lingua] ?? 'Entrar');
 
-export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, entrarPorConvite, juntar }) {
+export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, entrarPorConvite, aceitarConvite, jogoAtual, ocupado, capaDe, redesenharSala, juntar }) {
   let vendedor = null; // quem vende, para as condições e a privacidade
   const quemVende = () => [vendedor?.nome, vendedor?.contacto].filter(Boolean).join(' · ');
   async function lerVendedor(nomeEcra) {
@@ -124,7 +124,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
   const loja = criarLoja({ E, fotoCaixa: (id) => cfg.capas?.[`caixa-${id}`], foto: (k) => cfg.capas?.[k], modoFisica: () => cfg.fisica ?? 'off', $, ecra, ir, aviso, confirmar, botao, api, conta: () => conta, definir, nav, cabecalho, moedas, trancados: () => trancados, podeCarrinha: () => podeCarrinha() });
 
   const amigos = criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api, cabecalho, definir, conta: () => (conta?.porAtivar ? null : conta),
-    aoMudar: () => { if (E.ecra === 'hub') refrescar(); }, entrarNaSala: entrarPorConvite, nomeTitulo, trocar: (t) => loja.abrirTroca(t) });
+    aoMudar: () => { if (E.ecra === 'hub') refrescar(); }, entrarNaSala: aceitarConvite, jogoAtual, ocupado, capaDe, redesenharSala, nomeTitulo, trocar: (t) => loja.abrirTroca(t) });
 
   const caixaCorreio = criarMensagensJogador({ E, ecra, ir, aviso, confirmar, api, cabecalho, definir, conta: () => (conta?.porAtivar ? null : conta), aoMudar: () => { if (E.ecra === 'hub' || E.ecra === 'perfil') refrescar(); } });
   const estado = criarEstado({ api, config: () => cfg, conta: () => conta, reler: () => { lerConfig(); caixaCorreio.atualizar(); } });

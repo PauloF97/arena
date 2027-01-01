@@ -505,3 +505,17 @@ Letras|Letters|Letras
 Toca para tirar ou pôr|Tap to remove or add|Toca para quitar o poner
 ▶ Começar|▶ Start|▶ Empezar
 Plurais e letras dobradas contam como a mesma palavra.|Plurals and doubled letters count as the same word.|Los plurales y las letras dobles cuentan como la misma palabra.
++ Amigo|+ Friend|+ Amigo
+✓ Amigo|✓ Friend|✓ Amigo
+Aceitar amigo|Accept friend|Aceptar amigo
+convidou-te|invited you|te ha invitado
+para jogar|to play|para jugar a
+✓ Aceitar|✓ Accept|✓ Aceptar
+✕ Recusar|✕ Decline|✕ Rechazar
+recusou o teu convite|declined your invite|ha rechazado tu invitación
+Recusou ✕|Declined ✕|Rechazó ✕
+a jogar|playing|jugando a
+Mostrar o que estou a jogar|Show what I'm playing|Mostrar a qué juego
+Os amigos veem o jogo em que estás.|Friends can see which game you are in.|Los amigos ven en qué juego estás.
+A pessoa recebe o convite esteja onde estiver. Vale 15 minutos.|They get the invite wherever they are. It lasts 15 minutes.|La invitación les llega estén donde estén. Dura 15 minutos.
+Esse pedido já não existe.|That request no longer exists.|Esa solicitud ya no existe.

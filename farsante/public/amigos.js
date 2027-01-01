@@ -7,19 +7,82 @@ import * as push from './notificacoes.js';
 
 const ligacaoDe = (codigo) => `${location.origin}/?amigo=${codigo}`;
 
-export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api, conta, definir, cabecalho, aoMudar, entrarNaSala, trocar, nomeTitulo }) {
+export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api, conta, definir, cabecalho, aoMudar, entrarNaSala, trocar, nomeTitulo, jogoAtual, ocupado, capaDe, redesenharSala }) {
   let dados = null, convidados = new Set(), amigo = null, estadoPush = null, renovado = false;
   const filtro = filtroNovo();
   const boneco = (p) => `<span class="moldura ${p.eq?.moldura ?? ''}"><img src="${figura(p.avatar, p.eq)}" alt=""></span>`;
   const convites = () => dados?.convites ?? [];
-  const visto = (p) => (p.online ? 'online' : p.ha === null || p.ha === undefined ? 'offline' : p.ha < 60 ? `visto há ${p.ha} min` : p.ha < 1440 ? `visto há ${Math.floor(p.ha / 60)} h` : `visto há ${Math.floor(p.ha / 1440)} dias`);
+  const NOMES = { farsante: 'Farsante', nunca: 'Eu Nunca', provavel: 'Quem É Mais Provável', testa: 'Na Testa', numero: 'Adivinha o Número', stop: 'Stop', noite: 'Noite de Jogos', carrinha: 'Carrinha Cheia' };
+  const visto = (p) => (p.jogo ? `<span>a jogar</span> <strong class="a-jogar-jogo">${NOMES[p.jogo]}</strong>` : p.online ? 'online' : p.ha === null || p.ha === undefined ? 'offline' : p.ha < 60 ? `visto há ${p.ha} min` : p.ha < 1440 ? `visto há ${Math.floor(p.ha / 60)} h` : `visto há ${Math.floor(p.ha / 1440)} dias`);
   const sinal = (p) => `<i class="bola ${p.online ? 'on' : ''}"></i>`;
 
-  // sinal de «estou aqui», para os amigos verem quem está online
-  const presente = () => { if (conta() && document.visibilityState === 'visible') api('presente'); };
-  setInterval(presente, 60_000);
-  setTimeout(presente, 1500);
-  document.addEventListener('visibilitychange', presente);
+  // sinal de «estou aqui»: diz em que jogo estou e pergunta o que há de novo.
+  // Quem tem amigos ou pedidos pergunta de 10 em 10 segundos; os outros de minuto a minuto.
+  let ultimoSinal = 0, ultimoJogo = null, assinatura = '', temGente = false;
+  async function presente(ja) {
+    const c = conta();
+    if (!c || document.visibilityState !== 'visible') return;
+    const jogo = jogoAtual(), agora = Date.now();
+    temGente ||= !!(c.nAmigos || c.nPedidos || c.nConvites);
+    if (!ja && jogo === ultimoJogo && agora - ultimoSinal < (temGente || jogo ? 9000 : 59_000)) return;
+    ultimoSinal = agora; ultimoJogo = jogo;
+    const r = await api('presente', { jogo });
+    if (r.erro) return;
+    temGente = !!(r.amigos || r.pedidos);
+    const nova = JSON.stringify([r.convites, r.amigos, r.pedidos]);
+    if (r.recusas || (nova !== assinatura && (r.convites.length || assinatura))) await carregar();
+    assinatura = nova;
+  }
+  setInterval(() => { presente(); mostrarConvite(); verSala(); }, 2000);
+  setTimeout(() => presente(true), 1500);
+  document.addEventListener('visibilitychange', () => presente(true));
+
+  // o convite aparece por cima de qualquer ecrã, menos a meio de uma ronda (espera que acabe)
+  const popup = document.createElement('div');
+  popup.id = 'convite-pop';
+  popup.hidden = true;
+  document.body.append(popup);
+  function mostrarConvite() {
+    const c = !ocupado() && conta() ? convites().find((x) => x.sala !== E.sala?.codigo) : null;
+    const chave = c ? `${c.de}${c.sala}${c.jogo}` : '';
+    if (popup.dataset.chave === chave) return;
+    popup.dataset.chave = chave;
+    popup.hidden = !c;
+    popup.innerHTML = !c ? '' : `<div role="alertdialog" aria-label="Convite">${capaDe(c.jogo) ? `<img src="${esc(capaDe(c.jogo))}" alt="">` : ''}
+      <h2><b>${esc(c.nome)}</b> <span>convidou-te</span></h2><p><span>para jogar</span> <b>${NOMES[c.jogo] ?? 'Jogatana'}</b></p>
+      <button class="sim" data-a="chamadaEntrar" data-v="${c.sala}" data-de="${c.de}">✓ Aceitar</button>
+      <button class="nao" data-a="chamadaFechar" data-de="${c.de}">✕ Recusar</button></div>`;
+  }
+
+  // quem recusou: aviso no cimo e o botão fica «Recusou» nessa sala
+  const recusados = new Set();
+  function avisarRecusas(lista) {
+    for (const x of lista) {
+      recusados.add(x.sala + x.de); convidados.delete(x.sala + x.de);
+      const el = document.createElement('div');
+      el.className = 'aviso-recusa';
+      el.innerHTML = `😕 <b>${esc(x.nome)}</b> <span>recusou o teu convite</span>`;
+      document.body.append(el);
+      setTimeout(() => el.remove(), 5000);
+    }
+  }
+
+  // na sala de espera: o que cada jogador é para mim
+  let naSala = { sala: null, quem: '', lista: [], quando: 0, aPedir: false };
+  const quemEsta = () => E.sala.jogadores.map((j) => j.nome).join('|');
+  async function verSala() {
+    if (E.ecra !== 'sala' || E.sala?.fase !== 'sala' || !conta() || naSala.aPedir || document.visibilityState !== 'visible') return;
+    const sala = E.sala.codigo, quem = quemEsta(), igual = naSala.sala === sala && naSala.quem === quem;
+    if (igual && Date.now() - naSala.quando < 10_000) return;
+    naSala.aPedir = true;
+    const r = await api('salaamigos', { sala });
+    naSala = { sala, quem, lista: r.jogadores ?? [], quando: Date.now(), aPedir: false };
+    if (!r.erro && E.sala?.codigo === sala) redesenharSala();
+  }
+  function amigoNaSala(i, nome) {
+    const x = naSala.sala === E.sala?.codigo ? naSala.lista[i] : null;
+    return x?.nome === nome ? x.estado : null;
+  }
   const verPush = async () => {
     estadoPush = await push.estado().catch(() => 'sem');
     if (estadoPush === 'ligado' && !renovado && conta()) { renovado = true; push.renovar(api); }
@@ -29,7 +92,7 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
   function receber(r) {
     if (r.erro) { aviso(r.erro); return false; }
     if (r.conta) definir(r.conta);
-    if (r.amigos) dados = r;
+    if (r.amigos) { dados = r; temGente ||= !!(r.amigos.length || r.pedidos.length); avisarRecusas(r.recusas ?? []); }
     if (r.aviso) aviso(r.aviso);
     return true;
   }
@@ -41,9 +104,8 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
     if (JSON.stringify(convites()) !== antes) aoMudar();
     if (E.ecra === 'amigos' && !$('#folha').innerHTML && document.activeElement?.id !== 'codigoAmigo') desenhar();
     if ($('.folha.convidar')) folhaConvidar(folhaSala);
+    mostrarConvite();
   }
-  // convites para salas: pergunta de vez em quando, só a quem tem amigos e está na aplicação
-  setInterval(() => { if (conta()?.nAmigos && document.visibilityState === 'visible' && ['hub', 'amigos'].includes(E.ecra)) carregar(); }, 15_000);
   setTimeout(() => { if (conta()?.nConvites || conta()?.nPedidos) carregar(); }, 800);
 
   function desenhar() {
@@ -71,7 +133,7 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
     folhaSala = sala;
     document.body.classList.add('preso');
     $('#folha').innerHTML = `<div class="veu" data-a="fecharRegras"></div><div class="folha regras convidar"><h2>Convidar um amigo</h2>
-      ${!dados ? '<p>A carregar…</p>' : dados.amigos.length ? `<ul class="amigos">${dados.amigos.map((p) => `<li>${boneco(p)}<b>${esc(p.nome)}<small>${sinal(p)}${visto(p)}</small></b><span><button class="mini ${convidados.has(sala + p.codigo) ? '' : 'ouro'}" data-a="amigoConvidar" data-v="${p.codigo}" ${convidados.has(sala + p.codigo) ? 'disabled' : ''}>${convidados.has(sala + p.codigo) ? 'Enviado ✓' : 'Convidar'}</button></span></li>`).join('')}</ul><p>O convite aparece na página principal da aplicação dele, durante 15 minutos.</p>` : '<p>Ainda não tens amigos. Adiciona-os no teu perfil, em «Amigos», ou partilha o código da sala.</p>'}
+      ${!dados ? '<p>A carregar…</p>' : dados.amigos.length ? `<ul class="amigos">${dados.amigos.map((p) => `<li>${boneco(p)}<b>${esc(p.nome)}<small>${sinal(p)}${visto(p)}</small></b><span><button class="mini ${recusados.has(sala + p.codigo) ? 'recusou' : convidados.has(sala + p.codigo) ? '' : 'ouro'}" data-a="amigoConvidar" data-v="${p.codigo}" ${convidados.has(sala + p.codigo) ? 'disabled' : ''}>${recusados.has(sala + p.codigo) ? 'Recusou ✕' : convidados.has(sala + p.codigo) ? 'Enviado ✓' : 'Convidar'}</button></span></li>`).join('')}</ul><p>A pessoa recebe o convite esteja onde estiver. Vale 15 minutos.</p>` : '<p>Ainda não tens amigos. Adiciona-os no teu perfil, em «Amigos», ou partilha o código da sala.</p>'}
       ${botao('fecharRegras', 'Fechar', 'claro')}</div>`;
   }
 
@@ -130,6 +192,7 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
         ${s('inventario', 'Inventário visível', 'Os amigos veem os teus itens e a tua montra.')}
         ${s('online', 'Mostrar quando estou online', 'Os amigos veem se estás na aplicação.')}
         ${s('soAmigos', 'Trocas só de amigos', 'Quem só tem o teu código não te pode propor trocas.')}
+        ${s('jogo', 'Mostrar o que estou a jogar', 'Os amigos veem o jogo em que estás.')}
         ${s('pedidos', 'Aceitar pedidos de amizade', 'Desligado, ninguém te pode pedir.')}</div>
       <h2>Notificações</h2><div class="opcoes-lista">${aparelho}
         ${s('n_convites', 'Convites para jogar', 'Quando um amigo te chama para uma sala.')}
@@ -161,7 +224,8 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
   // aviso na página principal quando um amigo nos chama
   const faixa = () => convites().map((c) => `<div class="chamada"><span>🎮 <b>${esc(c.nome)}</b> convida-te para a sala <b>${c.sala}</b></span><button class="mini ouro" data-a="chamadaEntrar" data-v="${c.sala}" data-de="${c.de}">Entrar</button><button class="mini" data-a="chamadaFechar" data-de="${c.de}" aria-label="Recusar">✕</button></div>`).join('');
 
-  const fechar = async (de) => { if (dados) dados.convites = convites().filter((c) => c.de !== de); await api('convitefechar', { de }); };
+  const tirar = (de) => { if (dados) dados.convites = convites().filter((c) => c.de !== de); mostrarConvite(); };
+  const fechar = async (de) => { tirar(de); await api('convitefechar', { de }); };
 
   async function partilharLigacao() {
     const codigo = dados?.codigo ?? conta()?.codigo;
@@ -190,16 +254,24 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
     amigoAceitar: async (d) => { if (receber(await api('amigoresponder', { codigo: d.v, aceito: true }))) desenhar(); },
     amigoRecusar: async (d) => { if (receber(await api('amigoresponder', { codigo: d.v, aceito: false }))) desenhar(); },
     amigoTirar: async (d) => { if (await confirmar(`Deixar de ser amigo de ${d.n}?`) && receber(await api('amigoremover', { codigo: d.v }))) { amigo = null; ir('amigos'); } },
-    amigoConvidar: async (d) => { if (receber(await api('convitesala', { codigo: d.v, sala: folhaSala }))) { convidados.add(folhaSala + d.v); folhaConvidar(folhaSala); } },
+    amigoConvidar: async (d) => { if (receber(await api('convitesala', { codigo: d.v, sala: folhaSala }))) { recusados.delete(folhaSala + d.v); convidados.add(folhaSala + d.v); folhaConvidar(folhaSala); } },
     chamadaEntrar: (d) => { fechar(d.de); entrarNaSala(d.v); },
-    chamadaFechar: async (d) => { await fechar(d.de); aoMudar(); },
+    chamadaFechar: async (d) => { tirar(d.de); aoMudar(); await api('conviterecusar', { de: d.de }); },
+    salaAmigo: async (d) => {
+      const sala = E.sala.codigo, r = await api('amigosala', { sala, n: Number(d.i) });
+      if (r.erro) return aviso(r.erro);
+      aviso(r.aviso);
+      naSala = { sala, quem: quemEsta(), lista: r.jogadores, quando: Date.now(), aPedir: false };
+      redesenharSala();
+      temGente = true;
+    },
   };
 
   return {
-    ECRAS: { amigos: desenhar, amigo: ecraAmigo, definicoes: ecraDefinicoes }, ACOES, faixa,
+    ECRAS: { amigos: desenhar, amigo: ecraAmigo, definicoes: ecraDefinicoes }, ACOES, faixa, amigoNaSala,
     desligarAparelho: () => push.desligar(api).catch(() => {}),
     convidarPara: (sala) => { folhaConvidar(sala); carregar(); },
-    esquecer: () => { dados = null; amigo = null; renovado = false; convidados = new Set(); },
+    esquecer: () => { naSala = { sala: null, quem: '', lista: [], quando: 0, aPedir: false }; assinatura = ''; temGente = false; recusados.clear(); popup.hidden = true; popup.dataset.chave = ''; dados = null; amigo = null; renovado = false; convidados = new Set(); },
     // chegou por uma ligação de alguém e já tem conta
     async chegou(codigo) {
       const r = await api('amigoligacao', { codigo });

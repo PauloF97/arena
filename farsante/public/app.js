@@ -126,9 +126,10 @@ function abrirJogo(id) {
   if (!E.nomes[0]?.trim()) E.nomes[0] = hub.conta().nome;
   ir(ler('intro', false) ? 'jogadores' : 'intro', { passo: 0 });
 }
+// a meio de uma ronda (não se sai sem perguntar, nem se mostram convites por cima)
+const aMeioDeUmaRonda = () => (E.ecra === 'sala' && E.sala && !['sala', 'fim'].includes(E.sala.fase)) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto', 'ultima', 'testaJogo'].includes(E.ecra) || grupo.aMeio() || numero.aMeio() || !!noite.aCorrer();
 async function fecharJogo() {
-  const aMeio = (E.ecra === 'sala' && E.sala && !['sala', 'fim'].includes(E.sala.fase)) || ['passar', 'entrega', 'desenhar', 'adivinhar', 'conversa', 'voto', 'ultima', 'testaJogo'].includes(E.ecra) || grupo.aMeio() || numero.aMeio() || !!noite.aCorrer();
-  if (aMeio && !(await confirmar('Sair do jogo? A ronda perde-se.'))) return;
+  if (aMeioDeUmaRonda() && !(await confirmar('Sair do jogo? A ronda perde-se.'))) return;
   if (E.sala) { ligacao.sair(); E.sala = null; }
   folha(null, false);
   noite.parar();
@@ -903,6 +904,21 @@ function entrarPorConvite(codigo) {
   ir('entrar', { codigoEntrar: codigo, separador: 'multi', salaDe: 'jogadores' });
   entrarNaSala('entrar');
 }
+// aceitou um convite: sai do que estiver a fazer e entra na sala
+function aceitarConvite(codigo) {
+  if (E.sala) { ligacao.sair(); E.sala = null; }
+  noite.parar();
+  folha(null, false);
+  document.getElementById('st-folha')?.remove();
+  E.noJogo = false;
+  entrarPorConvite(codigo);
+}
+// o jogo em que estou, para os amigos verem
+const jogoAtual = () => (E.sala ? E.sala.jogo : E.noJogo && !['entrar', 'online'].includes(E.ecra) ? E.jogo : null);
+function redesenharSala() {
+  if (E.ecra !== 'sala') return;
+  E.suave = true; desenhar(); E.suave = false;
+}
 // tocou numa notificação: abre o sítio certo
 async function abrirAviso(para, sala) {
   if (!hub.conta()) return;
@@ -924,7 +940,7 @@ async function abrirAviso(para, sala) {
   ir('hub');
 }
 navigator.serviceWorker?.addEventListener('message', (e) => { if (e.data?.abrir) abrirAviso(e.data.abrir, e.data.sala); });
-const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, entrarPorConvite, juntar: (a) => Object.assign(ACOES, a) });
+const hub = criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, abrirJogo, retomar, entrarPorConvite, aceitarConvite, jogoAtual, ocupado: () => aMeioDeUmaRonda(), capaDe: (j) => hub.capaJogo(j) ?? IMG.jogos[j], redesenharSala, juntar: (a) => Object.assign(ACOES, a) });
 Object.assign(ACOES, hub.ACOES);
 testa = criarTesta({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, gratis: () => hub.gratis(), premiados: () => hub.baralhos('testa'), trancados: () => hub.trancados('testa'), ganhar: (v) => hub.ronda(v, 'testa'), partilhar, fimNoite: (b) => noite.receber(b) });
 Object.assign(ACOES, testa.ACOES);
@@ -941,7 +957,7 @@ noite = criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, partil
     novaRonda();
   } });
 Object.assign(ACOES, noite.ACOES, criarInstalar({ E, $, aviso, esbater }).ACOES);
-online = criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar: (m) => ligacao.perguntar(m), ligado: (j) => hub.ligado(j), qr: qrSvg, correr, partilhar, farsante: opcoesFarsante, capaJogo: (j) => hub.capaJogo(j) });
+online = criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar: (m) => ligacao.perguntar(m), ligado: (j) => hub.ligado(j), qr: qrSvg, correr, partilhar, farsante: opcoesFarsante, amigoNaSala: (i, n) => hub.amigos.amigoNaSala(i, n), capaJogo: (j) => hub.capaJogo(j) });
 Object.assign(ACOES, online.ACOES);
 const ECRAS = { online: ecraOnline, ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, ...noite.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 

@@ -19,7 +19,7 @@ export const JOGOS_ONLINE = {
 };
 const REACOES = ['😂', '😮', '🔥', '👏', '🤔', '😈', '❤️', '💀'];
 
-export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar, ligado, qr, correr, partilhar, farsante, capaJogo }) {
+export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar, ligado, qr, correr, partilhar, farsante, capaJogo, amigoNaSala }) {
   const sala = () => E.sala;
   const manda = () => sala().eu === sala().anfitriao;
   const boneco = (j, i) => figura(j?.avatar ?? i % IMG.avatares.length, j?.eq ?? {});
@@ -120,9 +120,14 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     if (s.jogo === 'stop') return caixaSala('Partida', linha('Rondas', 'rondas', [[3, '3'], [5, '5'], [8, '8']]) + linha('Tempo máximo', 'tempo', [[0, 'Sem tempo'], [60, '60 s'], [90, '90 s'], [120, '120 s']]));
     return caixaSala('Partida', linha('Números de 1 até', 'max', [[50, '50'], [100, '100'], [1000, '1000']]));
   }
+  const BOTOES_AMIGO = { pode: '+ Amigo', recebido: 'Aceitar amigo', pedido: 'Pedido enviado', amigo: '✓ Amigo' };
+  function botaoAmigo(i, nome) {
+    const e = i === sala().eu ? null : amigoNaSala(i, nome);
+    return !e ? '' : e === 'pode' || e === 'recebido' ? `<button class="sl-amigo" data-a="salaAmigo" data-i="${i}">${BOTOES_AMIGO[e]}</button>` : `<span class="sl-amigo feito">${BOTOES_AMIGO[e]}</span>`;
+  }
   function espera() {
     const s = sala(), jogo = JOGOS_ONLINE[s.jogo], url = `${location.origin}${location.pathname}?sala=${s.codigo}`;
-    const gente = s.jogadores.map((j, i) => `<div class="sl-j ${j.ligado ? '' : 'off'}"><span class="sl-boneco moldura ${j.eq?.moldura ?? ''}"><img src="${boneco(j, i)}" alt=""></span>${i === s.anfitriao ? '<em>⭐</em>' : ''}${i !== s.eu ? `<button class="quem" data-a="onlineModerar" data-n="${esc(j.nome)}">${esc(j.nome)}</button>` : `<b>${esc(j.nome)}</b>`}${j.noite ? `<small>${j.noite}⭐</small>` : ''}${manda() && i !== s.eu ? `<button class="tirar" data-a="onlineExpulsar" data-v="${i}" aria-label="Retirar ${esc(j.nome)}">✕</button>` : ''}</div>`).join('');
+    const gente = s.jogadores.map((j, i) => `<div class="sl-j ${j.ligado ? '' : 'off'}"><span class="sl-boneco moldura ${j.eq?.moldura ?? ''}"><img src="${boneco(j, i)}" alt=""></span>${i === s.anfitriao ? '<em>⭐</em>' : ''}${i !== s.eu ? `<button class="quem" data-a="onlineModerar" data-n="${esc(j.nome)}">${esc(j.nome)}</button>` : `<b>${esc(j.nome)}</b>`}${j.noite ? `<small>${j.noite}⭐</small>` : ''}${manda() && i !== s.eu ? `<button class="tirar" data-a="onlineExpulsar" data-v="${i}" aria-label="Retirar ${esc(j.nome)}">✕</button>` : ''}${botaoAmigo(i, j.nome)}</div>`).join('');
     const capa = (id) => esc(capaJogo(id) ?? IMG.jogos[id]);
     const jogos = Object.entries(JOGOS_ONLINE).filter(([id]) => (manda() ? ligado(id) : id === s.jogo)).map(([id, x]) => `<button class="sl-jogo ${id === s.jogo ? 'on' : ''}" ${manda() ? `data-a="onlineJogo" data-v="${id}"` : 'disabled'}><img src="${capa(id)}" alt=""><span>${x.nome}</span></button>`).join('');
     const n = s.jogadores.filter((j) => j.ligado).length;

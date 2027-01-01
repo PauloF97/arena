@@ -3,7 +3,7 @@
 import * as eco from './economia.js';
 import { haBloqueio } from './moderacao.js';
 import { codigoDe } from './mercado.js';
-import { privacidade, presenca, PRIVACIDADE } from './privacidade.js';
+import { privacidade, presenca, PRIVACIDADE, JOGOS_PRESENCA } from './privacidade.js';
 import { ITEM, nivel } from './public/catalogo.js';
 
 export const MAX_AMIGOS = 50, MAX_PEDIDOS = 30, CONVITE_MS = 15 * 60_000;
@@ -25,6 +25,32 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
     await mutar(b, (d) => { d.amigos = [...new Set([...(d.amigos ?? []), a])].slice(-MAX_AMIGOS); d.pedidos = (d.pedidos ?? []).filter((x) => x !== a); return true; });
   }
 
+  // os convites que ainda valem: dentro do prazo e com a sala aberta (o anfitrião pode ter mudado de jogo)
+  async function convitesDe(d, agora) {
+    const l = (d.convites ?? []).filter((x) => agora - x.quando < CONVITE_MS);
+    const salas = await Promise.all(l.map((x) => armazem.salaLer(x.sala)));
+    return l.flatMap((x, i) => { const jogo = salas[i]?.estado.jogo ?? x.jogo; return salas[i] ? [{ de: x.de, nome: x.nome, sala: x.sala, ...(jogo && { jogo }) }] : []; });
+  }
+  const recusasDe = (d, agora) => (d.recusas ?? []).filter((x) => agora - x.quando < CONVITE_MS);
+
+  // a sala onde estou, se estou mesmo lá
+  async function minhaSala(c, sala) {
+    const g = /^\d{4}$/.test(String(sala)) ? await armazem.salaLer(String(sala)) : null;
+    return g?.estado.jogadores.some((j) => j.conta === c.id) ? g.estado : null;
+  }
+  // o que cada jogador da sala é para mim
+  function relacao(eu, outro) {
+    if (!outro || outro.id === eu.id || outro.dados?.bloqueado || haBloqueio(eu, outro)) return null;
+    if (eu.dados?.amigos?.includes(outro.id)) return 'amigo';
+    if (eu.dados?.pedidos?.includes(outro.id)) return 'recebido';
+    if (outro.dados?.pedidos?.includes(eu.id)) return 'pedido';
+    return privacidade(outro.dados).pedidos ? 'pode' : null;
+  }
+  async function estadosDaSala(id, s) {
+    const eu = await armazem.porId(id);
+    return Promise.all(s.jogadores.map(async (j) => ({ nome: j.nome, estado: j.conta ? relacao(eu, await armazem.porId(j.conta)) : null })));
+  }
+
   async function vista(id) {
     const c = await armazem.porId(id), d = c?.dados ?? {};
     const [amigos, pedidos] = await Promise.all([cartoes(d.amigos ?? []), cartoes(d.pedidos ?? [])]);
@@ -34,7 +60,8 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
       // quem está online primeiro
       amigos: amigos.map((x) => ({ ...cartao(x), ...presenca(x.dados, agora) })).sort((x, y) => y.online - x.online || x.nome.localeCompare(y.nome, 'pt')),
       pedidos: pedidos.map(cartao),
-      convites: (d.convites ?? []).filter((x) => agora - x.quando < CONVITE_MS).map(({ de, nome, sala }) => ({ de, nome, sala })),
+      convites: await convitesDe(d, agora),
+      recusas: recusasDe(d, agora).map(({ de, nome, sala }) => ({ de, nome, sala })),
       trazidos: d.trazidos ?? 0,
     };
   }
@@ -62,7 +89,36 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
   };
 
   const OPS = {
-    amigos: comConta(async (c) => vista(c.id)),
+    // o aviso de que alguém recusou só se mostra uma vez
+    amigos: comConta(async (c) => {
+      const v = await vista(c.id);
+      if (v.recusas.length) await mutar(c.id, (d) => { d.recusas = []; return true; });
+      return v;
+    }),
+    // quem está na sala comigo: a quem posso pedir amizade
+    salaamigos: comConta(async (c, { sala }) => {
+      const s = await minhaSala(c, sala);
+      return s ? { jogadores: await estadosDaSala(c.id, s) } : erro('Essa sala já não existe.');
+    }),
+    amigosala: comConta(async (c, { sala, n }) => {
+      if (await demais('amigo|' + c.id, 30, 60 * 60_000)) return MUITAS;
+      const s = await minhaSala(c, sala);
+      if (!s) return erro('Essa sala já não existe.');
+      const j = s.jogadores[n];
+      if (!j?.conta) return erro('Esse jogador já não está na sala.');
+      const r = await pedir(c, await armazem.porId(j.conta));
+      return r.erro ? r : { jogadores: await estadosDaSala(c.id, s), aviso: r.amigos ? 'Agora são amigos!' : 'Pedido enviado.' };
+    }),
+    conviterecusar: comConta(async (c, { de }) => {
+      const codigo = limparCodigo(de), convite = (c.dados?.convites ?? []).find((x) => x.de === codigo);
+      await mutar(c.id, (d) => { d.convites = (d.convites ?? []).filter((x) => x.de !== codigo); return true; });
+      const outro = convite && Date.now() - convite.quando < CONVITE_MS ? await porCodigo(codigo) : null;
+      if (!outro || !(outro.dados?.amigos ?? []).includes(c.id) || haBloqueio(c, outro)) return { ok: true };
+      const meu = codigoDe(c.id);
+      await mutar(outro.id, (d) => { d.recusas = [...(d.recusas ?? []).filter((x) => x.de !== meu), { de: meu, nome: c.nome, sala: convite.sala, quando: Date.now() }].slice(-5); return true; });
+      if (!(await demais(`pr|${c.id}|${outro.id}`, 1, 60_000))) notificar(outro.id, 'convites', { titulo: 'Convite recusado', corpo: `${c.nome} recusou o teu convite.`, abrir: 'amigos', validade: 900 });
+      return { ok: true };
+    }),
     amigopedir: comConta(async (c, { codigo }) => {
       if (await demais('amigo|' + c.id, 30, 60 * 60_000)) return MUITAS;
       const r = await pedir(c, await porCodigo(codigo));
@@ -89,8 +145,8 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
       const g = /^\d{4}$/.test(String(sala)) ? await armazem.salaLer(String(sala)) : null;
       if (!g?.estado.jogadores.some((j) => j.conta === c.id)) return erro('Essa sala já não existe.');
       const de = codigoDe(c.id);
-      await mutar(outro.id, (d) => { d.convites = [...(d.convites ?? []).filter((x) => x.de !== de), { de, nome: c.nome, sala: String(sala), quando: Date.now() }].slice(-5); return true; });
-      if (!(await demais(`pc|${c.id}|${outro.id}`, 1, 60_000))) notificar(outro.id, 'convites', { titulo: `${c.nome} está a chamar-te`, corpo: `Entra na sala ${sala} para jogar.`, abrir: 'sala', sala: String(sala), validade: 900 });
+      await mutar(outro.id, (d) => { d.convites = [...(d.convites ?? []).filter((x) => x.de !== de), { de, nome: c.nome, sala: String(sala), jogo: g.estado.jogo, quando: Date.now() }].slice(-5); return true; });
+      if (!(await demais(`pc|${c.id}|${outro.id}`, 1, 60_000))) notificar(outro.id, 'convites', { titulo: `${c.nome} convidou-te`, corpo: `Para jogar ${JOGOS_PRESENCA[g.estado.jogo] ?? 'Jogatana'}. Entra na sala ${sala}.`, abrir: 'sala', sala: String(sala), validade: 900 });
       return { ok: true };
     }),
     // o perfil de um amigo: o inventário só se ele o deixar ver
@@ -102,10 +158,14 @@ export function criarAmigos({ armazem, utilizador, mutar, demais, gestao, public
       const favoritos = itens ? d.favoritos.filter((id) => d.inv.includes(id)) : [];
       return { amigo: { ...cartao(outro), ...presenca(d), nivel: nivel(d.xp), itens, favoritos } };
     }),
-    // sinal de que a aplicação está aberta
-    presente: comConta(async (c) => {
-      if (Date.now() - (c.dados?.online ?? 0) > 40_000) await mutar(c.id, (d) => { d.online = Date.now(); return true; });
-      return { ok: true };
+    // sinal de que a aplicação está aberta (e em que jogo); responde com o que há de novo
+    presente: comConta(async (c, { jogo }) => {
+      const j = Object.hasOwn(JOGOS_PRESENCA, jogo) ? jogo : null, d = c.dados ?? {}, agora = Date.now();
+      if (agora - (d.online ?? 0) > 40_000 || (d.jogo ?? null) !== j) await mutar(c.id, (x) => { x.online = agora; x.jogo = j; return true; });
+      return {
+        ok: true, amigos: d.amigos?.length ?? 0, pedidos: d.pedidos?.length ?? 0,
+        convites: (d.convites ?? []).filter((x) => agora - x.quando < CONVITE_MS).map((x) => `${x.de}${x.quando}`), recusas: recusasDe(d, agora).length,
+      };
     }),
     definicoes: comConta(async (c, { priv }) => {
       const novas = Object.entries(priv && typeof priv === 'object' ? priv : {}).filter(([k, v]) => Object.hasOwn(PRIVACIDADE, k) && typeof v === 'boolean');

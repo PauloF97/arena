@@ -1174,3 +1174,20 @@ body.no-stop #fechar, body:has(#app.sl) #fechar { right: 16px; }
 /* na sala as opções do Impostor têm menos largura */
 .sl-caixa .pilula { padding-inline: 12px; gap: 8px; font-size: 17px; }
 .sl-caixa .pilula b { white-space: nowrap; }
+/* amigos: botão na sala, convite por cima, recusa e jogo atual */
+.sl-amigo { display: block; max-width: 100%; margin: 4px auto 0; padding: 4px 8px; border: 0; border-radius: 12px; font: 700 11px/1.2 inherit; font-family: inherit; background: var(--ouro); color: #2a1650; box-shadow: 0 2px 0 #0005; }
+button.sl-amigo { min-height: 26px; cursor: pointer; }
+.sl-amigo.feito { background: #ffffff1f; color: #fff; box-shadow: none; }
+.a-jogar-jogo { color: #ffd54a; }
+#convite-pop { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 20px; background: #12092ad9; overflow-y: auto; }
+#convite-pop[hidden] { display: none; }
+#convite-pop > div { width: min(100%, 380px); padding: 20px; border: 3px solid var(--ouro); border-radius: 32px; background: #2b1a63; text-align: center; color: #fff; }
+#convite-pop img { width: min(60%, 200px); max-height: 30dvh; object-fit: cover; border-radius: 20px; }
+#convite-pop h2 { margin: 12px 0 2px; font-size: 24px; overflow-wrap: anywhere; }
+#convite-pop p { margin: 0 0 16px; font-size: 18px; }
+#convite-pop button { width: 100%; padding: 14px; border: 0; border-radius: 30px; font: 700 20px inherit; font-family: inherit; cursor: pointer; }
+#convite-pop .sim { background: #35d07f; color: #08301c; }
+#convite-pop .nao { margin-top: 10px; background: #ffffff22; color: #fff; font-size: 18px; }
+@media (max-height: 480px) { #convite-pop img { display: none; } }
+.aviso-recusa { position: fixed; z-index: 61; top: calc(env(safe-area-inset-top) + 64px); left: 50%; translate: -50% 0; width: min(100% - 32px, 420px); padding: 14px; border-radius: 22px; background: #fff; color: #2a1650; font-size: 17px; text-align: center; box-shadow: 0 8px 24px #0008; }
+.folha.convidar .mini.recusou { background: #e23b5a; }

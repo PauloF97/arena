@@ -58,8 +58,10 @@ const T = [
   ['{0} quer ser teu amigo.', '{0} wants to be your friend.', '{0} quiere ser tu amigo.'],
   ['Novo amigo', 'New friend', 'Nuevo amigo'],
   ['Tu e {0} já são amigos.', 'You and {0} are now friends.', '{0} y tú ya sois amigos.'],
-  ['{0} está a chamar-te', '{0} is calling you', '{0} te está llamando'],
-  ['Entra na sala {0} para jogar.', 'Join room {0} to play.', 'Entra en la sala {0} para jugar.'],
+  ['{0} convidou-te', '{0} invited you', '{0} te ha invitado'],
+  ['Para jogar {0}. Entra na sala {1}.', 'To play {0}. Join room {1}.', 'Para jugar a {0}. Entra en la sala {1}.'],
+  ['Convite recusado', 'Invite declined', 'Invitación rechazada'],
+  ['{0} recusou o teu convite.', '{0} declined your invite.', '{0} ha rechazado tu invitación.'],
   ['O teu amigo já joga!', 'Your friend is playing now!', '¡Tu amigo ya está jugando!'],
   ['{0} entrou pela tua ligação.', '{0} joined through your link.', '{0} ha entrado por tu enlace.'],
 ];
