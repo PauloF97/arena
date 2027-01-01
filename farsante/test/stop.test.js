@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { comecar, mensagem, tempo, avancar, vista, opcoes } from '../sala-jogos.js';
+import { comecar, mensagem, tempo, avancar, vista, opcoes , formas } from '../sala-jogos.js';
 import { STOP_CATS, STOP_DEFEITO } from '../public/stop.js';
 
 const sala = () => ({ jogo: 'stop', opc: opcoes({ stop: { cats: ['nome', 'animal', 'cor'], rondas: 3 } }), noite: {}, anfitriao: 'a', jogadores: ['a', 'b', 'c'].map((id) => ({ id, nome: id.toUpperCase(), ligado: true, conta: `c${id}`, chave: id })) });
@@ -118,4 +118,10 @@ test('o Stop deixa acrescentar letras raras e repete quando já saíram todas', 
     s.m.fase = 'parcial';
     mensagem(s, eu(s, 'a'), { t: 'avancar' }, ctx);
   }
+});
+
+test('o Stop junta plurais e letras dobradas, mas não palavras diferentes', () => {
+  const igual = (a, b) => [...formas(a)].some((x) => formas(b).has(x));
+  for (const [a, b] of [['Girafa', 'Girrafa'], ['Girafa', 'girafas'], ['Flor', 'Flores'], ['Leão', 'Leões'], ['Animal', 'Animais'], ['Homem', 'Homens'], ['Cão', 'cao'], ['Tomate', 'Tomates']]) assert.ok(igual(a, b), `${a} = ${b}`);
+  for (const [a, b] of [['Gato', 'Galo'], ['Porto', 'Porco'], ['Carla', 'Carlo'], ['Mar', 'Mas'], ['Cais', 'Cal'], ['Rato', 'Rata']]) assert.ok(!igual(a, b), `${a} ≠ ${b}`);
 });

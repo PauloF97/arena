@@ -504,3 +504,4 @@ Partida|Match|Partida
 Letras|Letters|Letras
 Toca para tirar ou pôr|Tap to remove or add|Toca para quitar o poner
 ▶ Começar|▶ Start|▶ Empezar
+Plurais e letras dobradas contam como a mesma palavra.|Plurals and doubled letters count as the same word.|Los plurales y las letras dobles cuentan como la misma palabra.

@@ -110,6 +110,14 @@ function rondaStop(s, ctx) {
 }
 const respostas = (m, lista) => m.cats.map((_, i) => censurar(String(Array.isArray(lista) ? lista[i] ?? '' : '').replace(/\s+/g, ' ').trim().slice(0, 30)));
 
+// as formas de uma palavra: como foi escrita e no singular, sem letras dobradas.
+// Duas respostas são a mesma quando têm uma forma em comum («Girafa», «Girafas», «Girrafa»).
+const PLURAIS = [[/(oes|aes)$/, 'ao', 5], [/ais$/, 'al', 5], [/eis$/, 'el', 5], [/ois$/, 'ol', 5], [/uis$/, 'ul', 5], [/ns$/, 'm', 4], [/([rz])es$/, '$1', 5], [/s$/, '', 4]];
+export function formas(texto) {
+  const t = simples(texto);
+  const todas = [t, ...PLURAIS.filter(([re, , min]) => t.length >= min && re.test(t)).map(([re, por]) => t.replace(re, por))];
+  return new Set(todas.map((x) => x.replace(/([a-z])\1+/g, '$1')));
+}
 // quanto vale cada resposta da categoria que se está a ver
 function avaliar(s) {
   const m = s.m, todas = m.ids.map((id) => {
@@ -118,7 +126,9 @@ function avaliar(s) {
     const recusada = serve && outros > 0 && vetos.filter((x) => x !== id).length > outros / 2;
     return { id, texto, vetos, serve, motivo: !texto ? 'vazio' : !serve ? 'letra' : recusada ? 'recusada' : null };
   });
-  return todas.map((x) => ({ ...x, pts: x.motivo ? 0 : todas.filter((o) => !o.motivo && simples(o.texto) === simples(x.texto)).length > 1 ? 5 : 10 }));
+  const f = todas.map((x) => formas(x.texto));
+  const igual = (a, b) => [...f[a]].some((x) => f[b].has(x));
+  return todas.map((x, i) => ({ ...x, pts: x.motivo ? 0 : todas.some((o, k) => k !== i && !o.motivo && igual(i, k)) ? 5 : 10 }));
 }
 function fecharCategoria(s, ctx) {
   const m = s.m;
