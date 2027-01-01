@@ -37,9 +37,12 @@ function novoBot(grande) {
   return { nome: um(NOMES.filter((n) => !usados.has(n))) ?? 'Papão', cor: qual(), bolas: [bola(p.x, p.y, grande ? sorte(80, 400) : sorte(10, 60))], ax: 0, ay: 0, pensa: 0, medo: sorte(.6, 1) };
 }
 
-// no telemóvel e no tablet tira as barras do navegador; no computador enche o monitor
-function ecraCheio() {
-  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.({ navigationUI: 'hide' })?.catch(() => {});
+// no telemóvel e no tablet tira as barras do navegador e deita o ecrã; no computador só enche o monitor
+async function ecraCheio() {
+  try {
+    if (!document.fullscreenElement) await document.documentElement.requestFullscreen?.({ navigationUI: 'hide' });
+    if (matchMedia('(pointer: coarse)').matches) await screen.orientation?.lock?.('landscape');
+  } catch { /* o navegador não deixa (iPhone): joga-se na mesma */ }
 }
 
 function comecar() {
@@ -364,7 +367,7 @@ async function entrar() {
   try { await document.fonts.load('700 20px Fredoka'); imagens = fotografar(); }
   catch (e) { console.error(e); janela.innerHTML = '<div class="cartao"><h1>Papões</h1><p>Este telemóvel não conseguiu desenhar o jogo em 3D.</p><a class="btn" href="../">Voltar à Jogatana</a></div>'; return; }
   recorde = Number(ler('papoes.recorde2')) || 0;
-  mostrar('Papões', 'Come as bolinhas para crescer. Papa as bolas mais pequenas e foge das maiores.', `<p>${matchMedia('(pointer: fine)').matches ? 'Mexe o rato para andar. Espaço divide e W atira.' : 'Arrasta o dedo para escolher a direção.'}</p>${recorde ? `<p>O teu recorde: ${recorde}</p>` : ''}`, 'Jogar ▶');
+  mostrar('Papões', 'Come as bolinhas para crescer. Papa as bolas mais pequenas e foge das maiores.', `<p>${matchMedia('(pointer: fine)').matches ? 'Mexe o rato para andar. Espaço divide e W atira.' : 'Arrasta o dedo para escolher a direção.'}</p><p class="virar">📱↻ Joga-se melhor com o telemóvel deitado.</p>${recorde ? `<p>O teu recorde: ${recorde}</p>` : ''}`, 'Jogar ▶');
   requestAnimationFrame(volta);
 }
 entrar();
