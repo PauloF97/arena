@@ -117,3 +117,14 @@ test('reembolso de um pack já gasto não come a compra seguinte', async () => {
   entregarPack(d, { sessao: 'b', pack: 'ajudas-5', valor: 199 });
   assert.equal(saldo(), 5);
 });
+
+test('sem confirmar o email joga-se na mesma, mas não se aparece na classificação mundial', async () => {
+  const { armazem, admin, rui, ids, carrinha } = await montar();
+  await admin('guardarcarrinha', { modo: 'todos' });
+  const c = await armazem.porId(ids.Rui);
+  await armazem.gravarDados(ids.Rui, { ...c.dados, emailOk: false, ativar: { h: '', ate: 0, n: 0 } }, c.versao);
+  const r = await carrinha(rui, { prog: { max: 3, e: '33', t: 1 }, ganhou: true });
+  assert.ok(!r.erro, r.erro);
+  assert.equal(r.prog.max, 3);
+  assert.equal((await carrinha(rui, { aba: 'mundo' })).ranking?.lista.some((x) => x.eu) ?? false, false);
+});

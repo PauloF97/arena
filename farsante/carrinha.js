@@ -97,7 +97,8 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
   }
   return {
     async carrinha({ sessao, prog, ganhou, abriu, usadas, aba, regiao, meuPais, ocultar }) {
-      const c = await utilizador(sessao);
+      // joga-se sem confirmar o email (a classificação é que só mostra contas confirmadas)
+      const c = await utilizador(sessao, true);
       if (!c) return { erro: 'Volta a entrar na tua conta.' };
       const cfg = await gestao.ler();
       if (!podeJogar(cfg, c, eAdmin(c))) return { erro: 'Ainda não está disponível.', fechado: true };
