@@ -17,13 +17,13 @@ Modo Perguntas|Questions mode|Modo Preguntas
 Todos respondem a uma pergunta, mas o impostor recebe uma pergunta diferente, sem saber. Descubram quem respondeu a outra coisa.|Everyone answers a question, but the impostor gets a different one without knowing. Find out who answered something else.|Todos responden a una pregunta, pero el impostor recibe otra distinta sin saberlo. Descubrid quién respondió a otra cosa.
 Dica difícil|Hard hint|Pista difícil
 Com as dicas ligadas, podem escolher «Difícil»: o impostor não vê a categoria e a dica é muito mais indireta.|With hints on, you can choose “Hard”: the impostor doesn't see the category and the hint is much less direct.|Con las pistas activadas, podéis elegir «Difícil»: el impostor no ve la categoría y la pista es mucho más indirecta.
-Quando o tempo acaba (ou quando quiserem), cada um vota em segredo, um de cada vez, incluindo o impostor. No fim aparece quem votou em quem.|When time runs out (or whenever you like), each votes in secret, one at a time, impostor included. At the end you see who voted for whom.|Cuando se acaba el tiempo (o cuando queráis), cada uno vota en secreto, de uno en uno, incluido el impostor. Al final se ve quién votó a quién.
+Quando o tempo acaba (ou quando quiserem), cada um vota em segredo, um de cada vez, incluindo o impostor. O voto do impostor já vem marcado. No fim aparece quem votou em quem.|When time runs out (or whenever you like), each votes in secret, one at a time, impostor included. The impostor's vote comes already marked. At the end you see who voted for whom.|Cuando se acaba el tiempo (o cuando queráis), cada uno vota en secreto, de uno en uno, incluido el impostor. El voto del impostor ya viene marcado. Al final se ve quién votó a quién.
 Pontos|Points|Puntos
 Votaste no impostor: 1 ponto.|You voted for the impostor: 1 point.|Votaste al impostor: 1 punto.
 Falhaste: 0 pontos.|You missed: 0 points.|Fallaste: 0 puntos.
 Impostor que ninguém descobriu: 1 ponto.|Impostor nobody found: 1 point.|Impostor que nadie descubrió: 1 punto.
 Impostor descoberto tem uma última hipótese: se disser a palavra secreta, 1 ponto.|A caught impostor gets one last chance: say the secret word for 1 point.|El impostor descubierto tiene una última oportunidad: si dice la palabra secreta, 1 punto.
-O voto do impostor não lhe dá pontos; serve para disfarçar.|The impostor's vote earns no points; it's there to blend in.|El voto del impostor no le da puntos; sirve para disimular.
+O voto do impostor já vem marcado, nele e nos outros impostores, e não lhe dá pontos.|The impostor's vote comes already marked, on themselves and the other impostors, and earns no points.|El voto del impostor ya viene marcado, en él y en los otros impostores, y no le da puntos.
 Com vários impostores, cada um que acertares vale 1 ponto.|With several impostors, each one you get right is worth 1 point.|Con varios impostores, cada uno que aciertes vale 1 punto.
 Arriscar antes|Guessing early|Arriesgar antes
 Durante a conversa, o impostor que ache que sabe a palavra pode arriscar. Se acertar, ganha 1 ponto; se falhar, todos os outros ganham 1 ponto. A ronda acaba aí.|During the discussion, an impostor who thinks they know the word can guess. Right: 1 point; wrong: everyone else gets 1 point. The round ends there.|Durante la conversación, el impostor que crea saber la palabra puede arriesgarse. Si acierta, gana 1 punto; si falla, todos los demás ganan 1 punto. La ronda acaba ahí.
@@ -428,3 +428,4 @@ Ordenar|Sort|Ordenar
 Remix|Remix|Remix
 Tens uma oferta 🎁|You've got a gift 🎁|Tienes un regalo 🎁
 Recebeste ajudas para a Carrinha Cheia.|You've received boosters for Full Van.|Has recibido ayudas para Furgo Llena.
+És o impostor: o teu voto já está marcado|You're the impostor: your vote is already marked|Eres el impostor: tu voto ya está marcado

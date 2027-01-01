@@ -133,6 +133,9 @@ export function campeoes(totais, limite) {
   return limite && max >= limite ? totais.flatMap((t, i) => (t === max ? [i] : [])) : [];
 }
 
+// o voto do impostor já vem feito: ele próprio e os outros impostores (nas reviravoltas vota-se como sempre, para não as denunciar)
+export const votoFixo = (ronda, i) => (ronda.imp[i] && !ronda.reviravolta ? impostores(ronda) : null);
+
 export function limparEscolhas(escolhas, n, k, eu = -1) {
   if (!Array.isArray(escolhas)) return null;
   const l = [...new Set(escolhas)].filter((v) => Number.isInteger(v) && v >= 0 && v < n && v !== eu);

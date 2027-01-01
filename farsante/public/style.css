@@ -940,3 +940,7 @@ body.desceu:has(#fechar:not([hidden])):not(:has(.palco-testa))::after { content:
 .painel-admin .escolhidos button { padding: 6px 12px; border-radius: 30px; background: #fff; color: var(--tinta); font-weight: 600; }
 .painel-admin #aj-dar .mini { width: 100%; }
 .painel-admin #aj-dar .mini:disabled { filter: grayscale(1) brightness(.75); }
+
+/* voto do impostor: já marcado, o resto fica apagado */
+.voto:disabled { opacity: .35; }
+.voto.on:disabled { opacity: 1; }

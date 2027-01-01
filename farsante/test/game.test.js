@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { CATEGORIAS } from '../public/words.js';
-import { distribuir, papel, impostores, contar, apanhados, configurar, maxImpostores, acertou } from '../public/game.js';
+import { votoFixo, distribuir, papel, impostores, contar, apanhados, configurar, maxImpostores, acertou } from '../public/game.js';
 import { PREMIUM } from '../premium.js';
 import { IMG } from '../public/images.js';
 import { existsSync } from 'node:fs';
@@ -70,4 +70,11 @@ test('dica difícil: todas as palavras têm uma, diferente da normal', () => {
     assert.equal(imp.dica, dificil ? x.dd : x.d);
     assert.equal(imp.categoria, dificil ? null : todas[0].nome);
   }
+});
+
+test('o voto do impostor já vem marcado, só nos impostores', () => {
+  const r = { n: 5, impostores: 2, imp: [false, true, false, true, false] };
+  assert.deepEqual(votoFixo(r, 1), [1, 3]);
+  assert.equal(votoFixo(r, 0), null);
+  assert.equal(votoFixo({ ...r, reviravolta: 'todos' }, 1), null);
 });

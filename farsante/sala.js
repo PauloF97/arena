@@ -2,7 +2,7 @@
 // quem guarda o estado e quem avisa os telemóveis está em salas.js. Nada aqui usa relógios:
 // os prazos ficam em s.fim e são aplicados por tempo(), sempre que alguém fala com a sala.
 import { censurar } from './moderacao.js';
-import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, acertou, descobertos, temUltima, pontosDaRonda, campeoes } from './public/game.js';
+import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, votoFixo, acertou, descobertos, temUltima, pontosDaRonda, campeoes } from './public/game.js';
 import { CATEGORIAS } from './public/words.js';
 import { PREMIUM } from './premium.js';
 import { traduzido } from './public/traduzir.js';
@@ -57,7 +57,7 @@ export function vista(s, i, agora = Date.now()) {
   if (s.fase === 'pistas') { v.vez = s.vez; v.turno = s.turno; v.falta = Math.max(0, s.fim - agora); }
   if (s.fase === 'desenho') { v.vez = s.vez; v.turno = s.turno; v.falta = Math.max(0, s.fim - agora); }
   if (s.fase === 'conversa' || s.fase === 'ultima') v.falta = Math.max(0, s.fim - agora);
-  if (s.fase === 'voto') v.votou = s.jogadores.map((j) => !!j.voto);
+  if (s.fase === 'voto') { v.votou = s.jogadores.map((j) => !!j.voto); v.votoFixo = votoFixo(r, i); }
   if (s.fase === 'ultima') v.descobertos = descobertos(r, votosDe(s));
   if (s.fase === 'fim') v.resultado = { ...s.resultado, impostores: impostores(r), palavra: r.palavra ?? null, perguntaImp: r.perguntaImp ?? null, reviravolta: r.reviravolta ?? null, porJogador: r.porJogador ?? null };
   return v;
@@ -294,7 +294,7 @@ export function mensagem(s, chave, m, ctx) {
   } else if (m.t === 'zerar' && manda && (s.fase === 'fim' || s.fase === 'sala')) {
     s.placar = {};
   } else if (m.t === 'voto' && s.fase === 'voto' && naRonda) {
-    const e = limparEscolhas(m.escolhas, s.ronda.n, s.ronda.impostores, i);
+    const e = votoFixo(s.ronda, i) ?? limparEscolhas(m.escolhas, s.ronda.n, s.ronda.impostores, i);
     if (!e) return nada;
     j.voto = e;
   } else if (m.t === 'avancar' && manda) {
