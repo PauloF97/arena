@@ -19,6 +19,9 @@ export const iconeCat = (c) => (c[0] === '+' ? c.split('|')[1] ?? null : null);
 export const LETRAS = 'ABCDEFGHIJLMNOPRSTUV';
 // cada língua usa as letras em que há palavras que cheguem
 export const LETRAS_DE = { pt: LETRAS, en: 'ABCDEFGHIJKLMNOPRSTW', es: 'ABCDEFGHIJLMNOPRSTUV' };
+export const ABECEDARIO = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+// as que podem sair: as da língua, menos as que o anfitrião tirou, mais as que acrescentou
+export const letrasQuePodem = (lingua, o = {}) => { const base = LETRAS_DE[lingua] ?? LETRAS; return [...ABECEDARIO].filter((l) => (base.includes(l) ? !o.fora?.includes(l) : !!o.extra?.includes(l))); };
 
 const simples = (t) => String(t ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
 export const respostaServe = (texto, letra) => { const t = simples(texto); return t.length >= 2 && t.startsWith(simples(letra)); };
@@ -50,12 +53,12 @@ export function criarStop({ $, esc, botao, enviar, sala, manda, desenho, acabar,
   const fechar = () => document.getElementById('st-folha')?.remove();
   function folha(qual) {
     fechar();
-    const s = sala(), m = s.m, o = s.opc.stop, fora = o.fora ?? [];
+    const s = sala(), m = s.m, o = s.opc.stop;
     const corpo = qual === 'info'
       ? `<h2>Informação</h2>
         <div class="st-dados"><p><small>Ronda</small><b>${m.n}/${m.total}</b></p><p><small>Tempo máximo</small><b>${m.semTempo ? '∞' : `${m.tempo} s`}</b></p></div>
         <p class="centro nota">Letras que podem sair</p>
-        <p class="st-abc-lista">${[...(LETRAS_DE[lingua] ?? LETRAS)].filter((l) => !fora.includes(l)).map((l) => `<span>${l}</span>`).join('')}</p>
+        <p class="st-abc-lista">${letrasQuePodem(lingua, o).map((l) => `<span>${l}</span>`).join('')}</p>
         <div class="st-como">${ajuda()}</div>${manda() ? botao('onlineTerminar', 'Terminar o jogo', 'fantasma') : ''}`
       : `<h2>Jogadores</h2>${m.jogadores.map((j, i) => `<div class="st-j ${j.ligado ? '' : 'off'}"><img src="${boneco(j, i)}" alt="">
           ${i === m.eu ? `<b>${esc(j.nome)}</b>` : `<button class="quem" data-a="onlineModerar" data-n="${esc(j.nome)}">${esc(j.nome)}</button>`}<i>★ ${m.pontos[i]}</i></div>`).join('')}`;
@@ -91,7 +94,7 @@ export function criarStop({ $, esc, botao, enviar, sala, manda, desenho, acabar,
     roda = setInterval(() => {
       const el = $('#st-roda');
       if (!el) return clearInterval(roda);
-      if (Date.now() < paraEm) { const fora = sala()?.opc?.stop?.fora ?? [], abc = [...(LETRAS_DE[lingua] ?? LETRAS)].filter((l) => !fora.includes(l) || l === m.letra); el.textContent = abc[Math.floor(Math.random() * abc.length)]; return; }
+      if (Date.now() < paraEm) { const abc = [...new Set([...letrasQuePodem(lingua, sala()?.opc?.stop), m.letra])]; el.textContent = abc[Math.floor(Math.random() * abc.length)]; return; }
       clearInterval(roda);
       el.textContent = m.letra; el.classList.add('parou');
       $('#st-comeca').textContent = 'Prepara-te!';
@@ -200,7 +203,7 @@ export function criarStop({ $, esc, botao, enviar, sala, manda, desenho, acabar,
   return {
     desenhar() { const m = sala().m; return ({ letra, escrever, parou: escrever, validar, parcial })[m.fase](m); },
     // fora do Stop (ou já no fim) não fica nenhuma folha por cima
-    limpar() { fechar(); document.querySelector('.st-sinal')?.remove(); },
+    limpar(naSala) { if (!(naSala && document.querySelector('#st-folha[data-sala]'))) fechar(); document.querySelector('.st-sinal')?.remove(); },
     ACOES: {
       stopInfo: () => folha('info'),
       stopJogadores: () => folha('jogadores'),

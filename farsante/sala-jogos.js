@@ -1,4 +1,4 @@
-import { STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, STOP_MIN_LETRAS, LETRAS, LETRAS_DE, ICONES_CAT, iconeCat, nomeCat, respostaServe } from './public/stop.js';
+import { STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, STOP_MIN_LETRAS, letrasQuePodem, ICONES_CAT, iconeCat, nomeCat, respostaServe } from './public/stop.js';
 import { censurar } from './moderacao.js';
 // Os jogos de sala em que cada um joga no seu telemóvel: Eu Nunca, Quem É Mais Provável,
 // Na Testa e Adivinha o Número. Funções puras sobre o estado da sala, como em sala.js.
@@ -36,7 +36,7 @@ export function opcoes(o = {}) {
     provavel: { rondas: um(o.provavel?.rondas, [5, 10, 15, 20], 10), decks: ids(o.provavel?.decks) },
     testa: { dur: um(o.testa?.dur, [30, 60, 90], 60), voltas: um(o.testa?.voltas, [1, 2, 3], 1), decks: ids(o.testa?.decks) },
     numero: { max: um(o.numero?.max, [50, 100, 1000], 100) },
-    stop: { cats: catsStop(o.stop?.cats), fora: [...new Set(ids(o.stop?.fora, 30).filter((l) => /^[A-Z]$/.test(l)))], rondas: um(o.stop?.rondas, [3, 5, 8], 5), tempo: um(o.stop?.tempo, [0, 60, 90, 120], 0) },
+    stop: { cats: catsStop(o.stop?.cats), fora: [...new Set(ids(o.stop?.fora, 30).filter((l) => /^[A-Z]$/.test(l)))], extra: [...new Set(ids(o.stop?.extra, 30).filter((l) => /^[A-Z]$/.test(l)))], rondas: um(o.stop?.rondas, [3, 5, 8], 5), tempo: um(o.stop?.tempo, [0, 60, 90, 120], 0) },
   };
 }
 
@@ -96,10 +96,12 @@ const fimDaVez = (s) => { s.m.fase = 'resumo'; s.m.palavra = null; s.fim = null;
 
 /* ---------- Stop ---------- */
 function rondaStop(s, ctx) {
-  const m = s.m, todas = [...(LETRAS_DE[s.lingua] ?? LETRAS)];
-  // as letras que o anfitrião tirou não saem; se sobrarem poucas, ignora-se a escolha
-  const boas = todas.filter((l) => !m.fora.includes(l)), podem = boas.length >= STOP_MIN_LETRAS ? boas : todas;
-  const livres = podem.filter((l) => !m.letras.includes(l));
+  const m = s.m, boas = letrasQuePodem(s.lingua, m);
+  // se o anfitrião deixou poucas, ignora-se a escolha
+  const podem = boas.length >= STOP_MIN_LETRAS ? boas : letrasQuePodem(s.lingua);
+  let livres = podem.filter((l) => !m.letras.includes(l));
+  // já saíram todas: repetem-se, mas nunca a mesma duas vezes seguidas
+  if (!livres.length) livres = podem.filter((l) => l !== m.letra);
   m.letra = baralhar(livres)[0];
   m.letras.push(m.letra);
   m.n++; m.fase = 'letra'; m.resp = {}; m.parou = null; m.cat = 0; m.vetos = {}; m.vistos = [];
@@ -142,7 +144,7 @@ export function comecar(s, ctx) {
   if (jogo === 'nunca') { Object.assign(s.m, { total: o.rondas, vidas: Object.fromEntries(lista.map((id) => [id, o.vidas])) }); proximaCarta(s, ctx); }
   else if (jogo === 'provavel') { s.m.total = o.rondas; proximaCarta(s, ctx); }
   else if (jogo === 'testa') { s.m.voltas = o.voltas; s.m.dur = o.dur; vezTesta(s, 0, ctx); }
-  else if (jogo === 'stop') { Object.assign(s.m, { total: o.rondas, tempo: o.tempo, cats: [...o.cats], fora: [...o.fora], letras: [] }); rondaStop(s, ctx); }
+  else if (jogo === 'stop') { Object.assign(s.m, { total: o.rondas, tempo: o.tempo, cats: [...o.cats], fora: [...o.fora], extra: [...o.extra], letras: [] }); rondaStop(s, ctx); }
   else {
     const a = 1 + Math.floor(Math.random() * o.max), b = 1 + Math.floor(Math.random() * (o.max - 1));
     Object.assign(s.m, { max: o.max, numeros: [a, b >= a ? b + 1 : b], vez: Math.floor(Math.random() * 2), fase: 'perguntar', hist: [], falhados: [[], []], vencedor: null });

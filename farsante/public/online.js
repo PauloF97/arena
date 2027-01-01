@@ -2,7 +2,7 @@
 // (o anfitrião escolhe qual jogar e pode mudar sem sair), há conversa e reações, e aqui estão
 // os ecrãs do Eu Nunca, Quem É Mais Provável, Na Testa e Adivinha o Número (o Stop está em stop.js).
 import { enumerar, lingua } from './i18n.js';
-import { criarStop, nomeCat, STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, STOP_MINHAS, STOP_MIN_LETRAS, LETRAS, LETRAS_DE, ICONES_CAT, iconeCat } from './stop.js';
+import { criarStop, nomeCat, STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, STOP_MINHAS, STOP_MIN_LETRAS, LETRAS, LETRAS_DE, ABECEDARIO, letrasQuePodem, ICONES_CAT, iconeCat } from './stop.js';
 import { tocar } from './sons.js';
 import { botaoAjuda } from './regras.js';
 import { IMG } from './images.js';
@@ -19,7 +19,7 @@ export const JOGOS_ONLINE = {
 };
 const REACOES = ['😂', '😮', '🔥', '👏', '🤔', '😈', '❤️', '💀'];
 
-export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar, ligado, qr, correr, partilhar, farsante }) {
+export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar, ligado, qr, correr, partilhar, farsante, capaJogo }) {
   const sala = () => E.sala;
   const manda = () => sala().eu === sala().anfitriao;
   const boneco = (j, i) => figura(j?.avatar ?? i % IMG.avatares.length, j?.eq ?? {});
@@ -51,20 +51,23 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   const MINHAS_CATS = 'jogatana.stop.cats', MAX_MINHAS = STOP_MINHAS;
   const minhasCats = () => { try { return JSON.parse(localStorage.getItem(MINHAS_CATS)).filter((x) => typeof x === 'string'); } catch { return []; } };
   const guardarCats = (l) => { try { localStorage.setItem(MINHAS_CATS, JSON.stringify(l.slice(-MAX_MINHAS))); } catch { /* sem espaço */ } };
-  let novaCat = '';
-  document.addEventListener('input', (e) => { if (e.target.id === 'novaCat') novaCat = e.target.value; });
+  const caixaSala = (titulo, corpo, nota = '') => `<section class="sl-caixa"><h2><span>${titulo}</span>${nota ? `<small>${nota}</small>` : ''}</h2>${corpo}</section>`;
   function categoriasStop(o) {
-    const chip = (v, n) => `<button class="chip ${o.cats.includes(v) ? 'on' : ''}" data-a="onlineStopCat" data-v="${esc(v)}">${esc(n)}</button>`;
-    const minhas = asMinhas(o.cats);
-    const todas = todasCats(o.cats).every((c) => o.cats.includes(c));
-    return `<p class="centro">Categorias (${o.cats.length} escolhidas, mínimo ${STOP_MIN})</p>
-      <button class="chip" data-a="onlineStopTodas">${todas ? '↺ Voltar às de origem' : '✓ Selecionar todas'}</button>
-      <div class="chips">${Object.entries(STOP_CATS).map(([id, n]) => chip(id, n)).join('')}</div>
-      ${minhas.length ? `<p class="centro nota">As tuas categorias</p><div class="chips">${minhas.map((c) => `<span class="st-minha"><button class="st-trocar" data-a="onlineStopIcone" data-v="${esc(c)}" aria-label="Mudar o ícone">${desenhoCat(iconeCat(c))}</button>${chip(c, nomeCat(c))}<button class="st-apagar" data-a="onlineStopApagar" data-v="${esc(c)}" aria-label="Apagar ${esc(nomeCat(c))}">✕</button></span>`).join('')}</div>` : ''}
-      <form class="enviar" data-envio="categoria"><input class="campo" id="novaCat" maxlength="${STOP_LETRAS_CAT}" autocomplete="off" placeholder="Criar categoria (ex.: Cidade)" aria-label="Nova categoria" value="${esc(novaCat)}"><button class="btn claro" aria-label="Acrescentar">＋</button></form>
-      <p class="centro nota">Ícone (se quiseres)</p><div class="st-icones">${ICONES_CAT.map((id) => `<button class="${novoIcone === id ? 'on' : ''}" data-a="onlineStopNovoIcone" data-v="${id}" aria-pressed="${novoIcone === id}">${desenhoCat(id)}</button>`).join('')}</div>
-      <p class="centro">Letras que podem sair</p><p class="centro nota">Toca numa letra para a tirar.</p>
-      <div class="chips st-abc">${[...(LETRAS_DE[lingua] ?? LETRAS)].map((l) => `<button class="chip ${o.fora?.includes(l) ? 'fora' : 'on'}" data-a="onlineStopLetra" data-v="${l}" aria-pressed="${!o.fora?.includes(l)}">${l}</button>`).join('')}</div>`;
+    const cartao = (v, n) => { const on = o.cats.includes(v); return `<button class="sl-cat ${on ? 'on' : ''}" data-a="onlineStopCat" data-v="${esc(v)}" aria-pressed="${on}">${v[0] === '+' ? desenhoCat(iconeCat(v)) : `<img src="${esc(IMG.stop[v])}" alt="">`}<span>${esc(n)}</span></button>`; };
+    const minhas = asMinhas(o.cats).map((c) => `<div class="sl-minha">${cartao(c, nomeCat(c))}<button class="sl-trocar" data-a="onlineStopIcone" data-v="${esc(c)}" aria-label="Mudar o ícone">✎</button><button class="sl-apagar" data-a="onlineStopApagar" data-v="${esc(c)}" aria-label="Apagar ${esc(nomeCat(c))}">✕</button></div>`).join('');
+    const todas = todasCats(o.cats).every((c) => o.cats.includes(c)), podem = letrasQuePodem(lingua, o);
+    return caixaSala('Categorias', `<button class="sl-todas" data-a="onlineStopTodas">${todas ? '↺ Voltar às de origem' : '✓ Selecionar todas'}</button>
+        <div class="sl-cats">${Object.entries(STOP_CATS).map(([id, n]) => cartao(id, n)).join('')}${minhas}<button class="sl-cat nova" data-a="onlineStopCriar"><b>+</b><span>Criar</span></button></div>`, `${o.cats.length} escolhidas`)
+      + caixaSala('Letras', `<div class="sl-abc">${[...ABECEDARIO].map((l) => `<button class="${podem.includes(l) ? '' : 'fora'}" data-a="onlineStopLetra" data-v="${l}" aria-pressed="${podem.includes(l)}">${l}</button>`).join('')}</div>`, 'Toca para tirar ou pôr');
+  }
+  // criar uma categoria: numa folha por cima, que não se fecha quando a sala se redesenha
+  function folhaCriar() {
+    novoIcone = null;
+    document.getElementById('st-folha')?.remove();
+    document.body.insertAdjacentHTML('beforeend', `<div id="st-folha" data-sala><div><button class="st-x" data-a="stopFechar" aria-label="Fechar">✕</button><h2>Nova categoria</h2>
+      <form class="enviar" data-envio="categoria"><input class="campo" id="novaCat" maxlength="${STOP_LETRAS_CAT}" autocomplete="off" placeholder="Criar categoria (ex.: Cidade)" aria-label="Nova categoria"><button class="btn claro" aria-label="Acrescentar">＋</button></form>
+      <p class="centro nota">Ícone (se quiseres)</p><div class="st-icones">${ICONES_CAT.map((id) => `<button data-a="onlineStopNovoIcone" data-v="${id}" aria-pressed="false">${desenhoCat(id)}</button>`).join('')}</div></div></div>`);
+    $('#novaCat').focus();
   }
   // as de origem e todas as criadas, incluindo as que estão na sala
   const todasCats = (atuais) => [...new Set([...Object.keys(STOP_CATS), ...asMinhas(atuais), ...atuais])];
@@ -83,7 +86,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   const desenhoCat = (id) => `<img src="${esc(IMG.categorias[id] ?? IMG.stop.outra)}" alt="">`;
   function escolherIcone(cat) {
     const nome = nomeCat(cat);
-    document.body.insertAdjacentHTML('beforeend', `<div id="st-folha"><div><button class="st-x" data-a="stopFechar" aria-label="Fechar">✕</button><h2>${esc(nome)}</h2>
+    document.body.insertAdjacentHTML('beforeend', `<div id="st-folha" data-sala><div><button class="st-x" data-a="stopFechar" aria-label="Fechar">✕</button><h2>${esc(nome)}</h2>
       <div class="st-icones">${ICONES_CAT.map((id) => `<button class="${iconeCat(cat) === id ? 'on' : ''}" data-a="onlineStopPorIcone" data-v="${id}" data-c="${esc(cat)}">${desenhoCat(id)}</button>`).join('')}</div>
       <button class="btn fantasma" data-a="onlineStopPorIcone" data-v="" data-c="${esc(cat)}">Sem ícone</button></div></div>`);
   }
@@ -95,11 +98,11 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     if (!origem && !guardada) guardarCats([...minhasCats(), nome]);
     if (!origem && novoIcone) guardarIcone(guardada ?? nome, novoIcone);
     novoIcone = null;
+    document.getElementById('st-folha')?.remove();
     const atuais = sala().opc.stop.cats, ja = atuais.find((c) => c[0] === '+' && igual(nomeCat(c), nome));
     const v = origem ?? comIcone(guardada ?? nome);
     // a categoria já lá estava: só pode ter mudado o ícone
-    if (ja && ja !== v) { novaCat = ''; return opcao((o) => (o.cats = o.cats.map((c) => (c === ja ? v : c)))); }
-    novaCat = '';
+    if (ja && ja !== v) return opcao((o) => (o.cats = o.cats.map((c) => (c === ja ? v : c))));
     if (atuais.includes(v)) return espera();
     opcao((o) => (o.cats = [...atuais, v]));
   }
@@ -107,27 +110,35 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
   /* ---------- sala de espera ---------- */
   function opcoesDoJogo() {
     const s = sala(), o = s.opc?.[s.jogo];
-    if (s.jogo === 'farsante') return farsante();
+    if (s.jogo === 'farsante') { const f = farsante(); return f ? caixaSala('Partida', f) : ''; }
     if (!manda()) return '';
     const baralhos = !s.decks?.length ? '' : `<p class="centro">Baralhos</p><div class="chips">${s.decks.map((b, i) => `<button class="chip ${o.decks.includes(b.id) || (!o.decks.some((d) => s.decks.some((x) => x.id === d)) && !i) ? 'on' : ''}" data-a="onlineBaralho" data-v="${b.id}">${esc(b.emoji)} ${esc(b.nome)}</button>`).join('')}</div>`;
     const linha = (t, campo, valores) => `<p class="centro">${t}</p>${abas(valores, o[campo], `onlineOpcao" data-campo="${campo}`)}`;
-    if (s.jogo === 'nunca') return linha('Vidas de cada um', 'vidas', [[3, '3 ❤️'], [5, '5 ❤️'], [10, '10 ❤️']]) + linha('Frases', 'rondas', [[10, '10'], [20, '20'], [30, '30']]) + baralhos;
-    if (s.jogo === 'provavel') return linha('Perguntas', 'rondas', [[5, '5'], [10, '10'], [15, '15'], [20, '20']]) + baralhos;
-    if (s.jogo === 'testa') return linha('Tempo de cada vez', 'dur', [[30, '30 s'], [60, '60 s'], [90, '90 s']]) + linha('Voltas', 'voltas', [[1, '1'], [2, '2'], [3, '3']]) + baralhos;
-    if (s.jogo === 'stop') return categoriasStop(o) + linha('Rondas', 'rondas', [[3, '3'], [5, '5'], [8, '8']]) + linha('Tempo máximo', 'tempo', [[0, 'Sem tempo'], [60, '60 s'], [90, '90 s'], [120, '120 s']]);
-    return linha('Números de 1 até', 'max', [[50, '50'], [100, '100'], [1000, '1000']]);
+    if (s.jogo === 'nunca') return caixaSala('Partida', linha('Vidas de cada um', 'vidas', [[3, '3 ❤️'], [5, '5 ❤️'], [10, '10 ❤️']]) + linha('Frases', 'rondas', [[10, '10'], [20, '20'], [30, '30']]) + baralhos);
+    if (s.jogo === 'provavel') return caixaSala('Partida', linha('Perguntas', 'rondas', [[5, '5'], [10, '10'], [15, '15'], [20, '20']]) + baralhos);
+    if (s.jogo === 'testa') return caixaSala('Partida', linha('Tempo de cada vez', 'dur', [[30, '30 s'], [60, '60 s'], [90, '90 s']]) + linha('Voltas', 'voltas', [[1, '1'], [2, '2'], [3, '3']]) + baralhos);
+    if (s.jogo === 'stop') return caixaSala('Partida', linha('Rondas', 'rondas', [[3, '3'], [5, '5'], [8, '8']]) + linha('Tempo máximo', 'tempo', [[0, 'Sem tempo'], [60, '60 s'], [90, '90 s'], [120, '120 s']]));
+    return caixaSala('Partida', linha('Números de 1 até', 'max', [[50, '50'], [100, '100'], [1000, '1000']]));
   }
   function espera() {
     const s = sala(), jogo = JOGOS_ONLINE[s.jogo], url = `${location.origin}${location.pathname}?sala=${s.codigo}`;
-    const chips = s.jogadores.map((j, i) => `<span class="chip ${j.eq?.moldura ?? ''} ${j.ligado ? '' : 'off'}"><img src="${boneco(j, i)}" alt="">${i !== s.eu ? `<button class="quem" data-a="onlineModerar" data-n="${esc(j.nome)}">${esc(j.nome)}</button>` : esc(j.nome)}${i === s.anfitriao ? ' ★' : ''}${j.noite ? ` <b class="pts">${j.noite}⭐</b>` : ''}${manda() && i !== s.eu ? `<button class="tirar" data-a="onlineExpulsar" data-v="${i}" aria-label="Retirar ${esc(j.nome)}">✕</button>` : ''}</span>`).join('');
-    const escolher = manda() ? `<div class="chips jogos-sala">${Object.entries(JOGOS_ONLINE).filter(([id]) => ligado(id)).map(([id, x]) => `<button class="chip ${id === s.jogo ? 'on' : ''}" data-a="onlineJogo" data-v="${id}">${x.nome}</button>`).join('')}</div>` : '';
+    const gente = s.jogadores.map((j, i) => `<div class="sl-j ${j.ligado ? '' : 'off'}"><span class="sl-boneco moldura ${j.eq?.moldura ?? ''}"><img src="${boneco(j, i)}" alt=""></span>${i === s.anfitriao ? '<em>⭐</em>' : ''}${i !== s.eu ? `<button class="quem" data-a="onlineModerar" data-n="${esc(j.nome)}">${esc(j.nome)}</button>` : `<b>${esc(j.nome)}</b>`}${j.noite ? `<small>${j.noite}⭐</small>` : ''}${manda() && i !== s.eu ? `<button class="tirar" data-a="onlineExpulsar" data-v="${i}" aria-label="Retirar ${esc(j.nome)}">✕</button>` : ''}</div>`).join('');
+    const capa = (id) => esc(capaJogo(id) ?? IMG.jogos[id]);
+    const jogos = Object.entries(JOGOS_ONLINE).filter(([id]) => (manda() ? ligado(id) : id === s.jogo)).map(([id, x]) => `<button class="sl-jogo ${id === s.jogo ? 'on' : ''}" ${manda() ? `data-a="onlineJogo" data-v="${id}"` : 'disabled'}><img src="${capa(id)}" alt=""><span>${x.nome}</span></button>`).join('');
     const n = s.jogadores.filter((j) => j.ligado).length;
     levarBaralhos();
-    desenho(null, 'grelha', `${cab('Sala ' + s.codigo)}<div class="qr">${qr(url)}<b>${s.codigo}</b>${botao('convidar', 'Partilhar convite', 'fantasma', `data-url="${esc(url)}"`)}${botao('convidarAmigo', '👥 Convidar um amigo', 'fantasma')}</div>
-      <div class="chips">${chips}</div>
-      <p class="centro grande">${jogo.nome}</p><p class="centro nota">${jogo.lema}</p>${escolher}${opcoesDoJogo()}
-      <p class="centro nota">Longe uns dos outros? Falem pela conversa 💬 ou façam uma chamada de grupo.</p>
-      <footer>${manda() ? botao('iniciarSala', 'Começar', 'claro', n < jogo.min ? 'disabled' : '') : ''}<small>${manda() ? `Mínimo ${jogo.min} jogadores` : 'À espera que o anfitrião comece…'}</small></footer>`);
+    desenho(null, 'grelha sl', `${cab('Sala ' + s.codigo)}
+      <div class="sl-col">
+        <section class="sl-caixa sl-convite"><div class="qr">${qr(url)}</div><div><b class="sl-codigo">${s.codigo}</b>${botao('convidar', 'Partilhar convite', 'claro', `data-url="${esc(url)}"`)}${botao('convidarAmigo', '👥 Convidar um amigo', 'claro')}</div></section>
+        ${caixaSala('Jogadores', `<div class="sl-gente">${gente}<button class="sl-j mais" data-a="convidarAmigo"><span class="sl-boneco">+</span><b>Convidar</b></button></div>`, `Mínimo ${jogo.min} jogadores`)}
+        ${caixaSala('Jogo', `<div class="sl-jogos">${jogos}</div><p class="centro nota">${jogo.lema}</p>`)}
+        ${s.jogo === 'stop' ? opcoesDoJogo() : ''}
+      </div>
+      <div class="sl-col">
+        ${s.jogo === 'stop' ? (manda() ? categoriasStop(s.opc.stop) : '') : opcoesDoJogo()}
+        <p class="centro nota">Longe uns dos outros? Falem pela conversa 💬 ou façam uma chamada de grupo.</p>
+      </div>
+      <footer class="sl-pe">${manda() ? botao('iniciarSala', '▶ Começar', 'ouro', n < jogo.min ? 'disabled' : '') : ''}<small>${manda() ? `Mínimo ${jogo.min} jogadores` : 'À espera que o anfitrião comece…'}</small></footer>`);
   }
 
   /* ---------- Eu Nunca e Quem É Mais Provável ---------- */
@@ -271,7 +282,10 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     if (!sala()) enviados = '';
     manterAceso(!!s);
     caixa.hidden = !s;
-    if (!s || s.fase !== 'jogo' || s.jogo !== 'stop') { stop.limpar(); document.body.classList.remove('no-stop'); } else document.body.classList.add('no-stop');
+    const noStop = s?.fase === 'jogo' && s.jogo === 'stop';
+    // as folhas de preparar a sala ficam abertas enquanto se está a preparar
+    if (!noStop) stop.limpar(!!s && s.fase !== 'jogo' && s.fase !== 'fim' && s.jogo === 'stop');
+    document.body.classList.toggle('no-stop', noStop);
     document.body.classList.toggle('com-conversa', !!s);
     if (!s) { painel.hidden = true; visto = null; novas = 0; return marcar(); }
     const ultimo = s.chat.at(-1)?.n ?? 0;
@@ -337,16 +351,21 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
       opcao((o) => (o.cats = tem ? atuais.filter((x) => x !== d.v) : [...atuais, d.v]));
     },
     onlineStopLetra: (d) => {
-      const fora = sala().opc.stop.fora ?? [], sai = fora.includes(d.v);
-      const ficam = [...(LETRAS_DE[lingua] ?? LETRAS)].filter((l) => !fora.includes(l)).length;
-      if (!sai && ficam <= STOP_MIN_LETRAS) return aviso(`São precisas pelo menos ${STOP_MIN_LETRAS} letras.`);
-      opcao((o) => (o.fora = sai ? fora.filter((l) => l !== d.v) : [...fora, d.v]));
+      const o0 = sala().opc.stop, podem = letrasQuePodem(lingua, o0), sai = podem.includes(d.v);
+      if (sai && podem.length <= STOP_MIN_LETRAS) return aviso(`São precisas pelo menos ${STOP_MIN_LETRAS} letras.`);
+      // as da língua tiram-se e voltam-se a pôr; as raras (K, Q, W…) acrescentam-se
+      const campo = (LETRAS_DE[lingua] ?? LETRAS).includes(d.v) ? 'fora' : 'extra', lista = o0[campo] ?? [];
+      opcao((o) => (o[campo] = lista.includes(d.v) ? lista.filter((l) => l !== d.v) : [...lista, d.v]));
     },
     onlineStopTodas: () => {
       const atuais = sala().opc.stop.cats, todas = todasCats(atuais);
       opcao((o) => (o.cats = todas.every((c) => atuais.includes(c)) ? [...STOP_DEFEITO] : todas));
     },
-    onlineStopNovoIcone: (d) => { novoIcone = novoIcone === d.v ? null : d.v; espera(); },
+    onlineStopCriar: folhaCriar,
+    onlineStopNovoIcone: (d) => {
+      novoIcone = novoIcone === d.v ? null : d.v;
+      for (const b of document.querySelectorAll('#st-folha .st-icones button')) { const on = b.dataset.v === novoIcone; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); }
+    },
     onlineStopIcone: (d) => escolherIcone(d.v),
     onlineStopPorIcone: (d) => {
       const nome = nomeCat(d.c);

@@ -941,7 +941,7 @@ noite = criarNoite({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, partil
     novaRonda();
   } });
 Object.assign(ACOES, noite.ACOES, criarInstalar({ E, $, aviso, esbater }).ACOES);
-online = criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar: (m) => ligacao.perguntar(m), ligado: (j) => hub.ligado(j), qr: qrSvg, correr, partilhar, farsante: opcoesFarsante });
+online = criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, enviar, perguntar: (m) => ligacao.perguntar(m), ligado: (j) => hub.ligado(j), qr: qrSvg, correr, partilhar, farsante: opcoesFarsante, capaJogo: (j) => hub.capaJogo(j) });
 Object.assign(ACOES, online.ACOES);
 const ECRAS = { online: ecraOnline, ...hub.ECRAS, ...testa.ECRAS, ...grupo.ECRAS, ...numero.ECRAS, ...noite.ECRAS, intro: ecraIntro, jogadores: ecraJogadores, inicio: ecraInicio, opcoes: ecraOpcoes, passar: ecraPassar, entrega: ecraEntrega, desenhar: ecraDesenhar, adivinhar: ecraAdivinhar, conversa: ecraConversa, voto: ecraVoto, ultima: ecraUltima, fim: ecraFim, criar: ecraCriar, entrar: ecraEntrar, sala: ecraSala };
 

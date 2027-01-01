@@ -106,3 +106,16 @@ test('o Stop guarda o ícone escolhido para uma categoria criada', () => {
   assert.deepEqual(v.cats, ['Cidade', 'Clube', 'Nome']);
   assert.deepEqual(v.icones, ['lugares', null, null]);
 });
+
+test('o Stop deixa acrescentar letras raras e repete quando já saíram todas', () => {
+  const s = sala(), ctx = { agora: 1, efeitos: [] };
+  s.opc = opcoes({ stop: { cats: ['nome', 'animal', 'cor'], rondas: 8, fora: [...'ABCDEFGHIJLMNOPRSTUV'], extra: ['K', 'W', 'Y'] } });
+  comecar(s, ctx);
+  let antes = null;
+  for (let r = 0; r < 7; r++) {
+    assert.ok('KWY'.includes(s.m.letra) && s.m.letra !== antes, s.m.letra);
+    antes = s.m.letra;
+    s.m.fase = 'parcial';
+    mensagem(s, eu(s, 'a'), { t: 'avancar' }, ctx);
+  }
+});
