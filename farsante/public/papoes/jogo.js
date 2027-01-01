@@ -2,90 +2,156 @@
 import { API, CABECALHOS } from '../config.js';
 
 const $ = (s) => document.querySelector(s);
-const tela = $('#tela'), g = tela.getContext('2d'), janela = $('#janela'), turbo = $('#turbo');
-const LADO = 2600, DOCES = 900, BOTS = 20;
-const CORES = [['#ff8f8f', '#e5384f'], ['#7cc6ff', '#2a74e0'], ['#86eba9', '#1fa05c'], ['#ffe37a', '#f0a30a'], ['#c9a0ff', '#7a3fd6'], ['#ffb0da', '#e0489a'], ['#ffc07a', '#ee6c14'], ['#8df0e8', '#129e9a']];
-const NOMES = ['Zé Gordo', 'Marta', 'Pipo', 'Rita', 'Bia', 'Nuno', 'Tiago', 'Inês', 'Mimi', 'Gui', 'Lara', 'Rafa', 'Duda', 'Xico', 'Nina', 'Beto', 'Sara', 'Joca', 'Leo', 'Carol', 'Fred', 'Tita'];
-const GULOSEIMAS = ['🍩', '🍭', '🧁', '🍓'];
+const tela = $('#tela'), g = tela.getContext('2d'), janela = $('#janela'), botoes = $('#botoes');
+const LADO = 3600, DOCES = 1300, BOTS = 24, VIRUS = 16, MASSA_VIRUS = 100, MAX_PEDACOS = 16;
+const CORES = [['#ff5a6e', '#d93a50'], ['#3fa9ff', '#2586d6'], ['#3ed67c', '#27ab5e'], ['#ffb52e', '#e08f0a'], ['#a36bff', '#814ad9'], ['#ff6fc0', '#dc4a9d'], ['#ff8a3d', '#dd6a1f'], ['#22cfc4', '#14a49b']];
+const NOMES = ['Zé Gordo', 'Marta', 'Pipo', 'Rita', 'Bia', 'Nuno', 'Tiago', 'Inês', 'Mimi', 'Gui', 'Lara', 'Rafa', 'Duda', 'Xico', 'Nina', 'Beto', 'Sara', 'Joca', 'Leo', 'Carol', 'Fred', 'Tita', 'Manel', 'Kika', 'Vasco', 'Dani', 'Pedrocas', 'Mel'];
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const sorte = (a, b) => a + Math.random() * (b - a);
 const um = (l) => l[Math.floor(Math.random() * l.length)];
-const raio = (m) => 5 + Math.sqrt(m) * 3.4;
+const raio = (m) => Math.sqrt(m) * 6;
 
-let doces = [], papoes = [], eu = null, aJogar = false, recorde = 0, comidos = 0, maximo = 0, melhorLugar = 99, larg = 0, alt = 0, cam = { x: LADO / 2, y: LADO / 2, z: 1 };
-const dedo = { id: null, x: 0, y: 0, dx: 0, dy: 0 };
-const teclas = new Set();
-let aTurbo = false;
+// um jogador (tu ou o computador) pode ter várias bolas
+let doces = [], virus = [], tiros = [], donos = [], eu = null, aJogar = false, relogio = 0, recorde = 0, comidos = 0, maximo = 0, melhorLugar = 99, larg = 0, alt = 0, cam = { x: LADO / 2, y: LADO / 2, z: 1 };
+const dedo = { id: null, x: 0, y: 0 };
+const rumo = { x: 0, y: 0 };
 
-function novoDoce() {
-  const grande = Math.random() < .05;
-  return { x: sorte(20, LADO - 20), y: sorte(20, LADO - 20), m: grande ? 6 : 1, cor: um(CORES)[1], g: grande ? um(GULOSEIMAS) : null, a: sorte(0, 3.14) };
-}
-// longe do jogador, para ninguém aparecer em cima dele
+const massa = (d) => d.bolas.reduce((s, b) => s + b.m, 0);
+const centro = (d) => { const t = massa(d) || 1; return { x: d.bolas.reduce((s, b) => s + b.x * b.m, 0) / t, y: d.bolas.reduce((s, b) => s + b.y * b.m, 0) / t }; };
+const bola = (x, y, m) => ({ x, y, m, vx: 0, vy: 0, ix: 0, iy: 0, junta: 0, fora: false });
+
+const novoDoce = () => ({ x: sorte(15, LADO - 15), y: sorte(15, LADO - 15), cor: um(CORES)[0] });
+// longe de ti, para ninguém aparecer em cima
 function sitio() {
+  const meu = eu?.bolas.length ? centro(eu) : null;
   for (let i = 0; i < 30; i++) {
-    const p = { x: sorte(100, LADO - 100), y: sorte(100, LADO - 100) };
-    if (!eu || Math.hypot(p.x - eu.x, p.y - eu.y) > 600) return p;
+    const p = { x: sorte(150, LADO - 150), y: sorte(150, LADO - 150) };
+    if (!meu || Math.hypot(p.x - meu.x, p.y - meu.y) > 800) return p;
   }
-  return { x: 100, y: 100 };
+  return { x: 150, y: 150 };
 }
 function novoBot(grande) {
-  const usados = new Set(papoes.map((p) => p.nome));
-  return { ...sitio(), m: grande ? sorte(60, 260) : sorte(12, 55), vx: 0, vy: 0, cor: um(CORES), nome: um(NOMES.filter((n) => !usados.has(n))) ?? 'Papão', pensa: 0, ax: 0, ay: 0, boca: 0, medo: sorte(.6, 1) };
+  const usados = new Set(donos.map((d) => d.nome)), p = sitio();
+  return { nome: um(NOMES.filter((n) => !usados.has(n))) ?? 'Papão', cor: um(CORES), bolas: [bola(p.x, p.y, grande ? sorte(80, 400) : sorte(10, 60))], ax: 0, ay: 0, pensa: 0, medo: sorte(.6, 1) };
 }
 
 function comecar() {
   doces = Array.from({ length: DOCES }, novoDoce);
-  papoes = [];
-  eu = { x: LADO / 2, y: LADO / 2, m: 32, vx: 0, vy: 0, cor: CORES[3], nome: 'Tu', boca: 0, escudo: 3 };
-  for (let i = 0; i < BOTS; i++) papoes.push(novoBot(i < 4));
-  comidos = 0; maximo = 32; melhorLugar = 99; aJogar = true; eraMaior = false;
-  cam = { x: eu.x, y: eu.y, z: escala() };
-  janela.hidden = true; turbo.hidden = $('#peso').hidden = $('#maiores').hidden = false;
+  virus = Array.from({ length: VIRUS }, () => ({ ...sitio(), m: MASSA_VIRUS, vx: 0, vy: 0, cheio: 0 }));
+  tiros = []; donos = []; relogio = 0;
+  eu = { nome: 'Tu', cor: um(CORES), bolas: [bola(LADO / 2, LADO / 2, 20)], escudo: 3 };
+  for (let i = 0; i < BOTS; i++) donos.push(novoBot(i < 6));
+  comidos = 0; maximo = 20; melhorLugar = 99; aJogar = true; eraMaior = false; rumo.x = rumo.y = 0;
+  cam = { x: LADO / 2, y: LADO / 2, z: escala() };
+  janela.hidden = true; botoes.hidden = $('#peso').hidden = $('#maiores').hidden = false;
 }
 
-const escala = () => Math.min(larg, alt) / 390 * Math.max(.38, Math.pow(24 / raio(eu?.m ?? 20), .42)) * .95;
+// quanto maior, mais longe se vê
+const escala = () => Math.min(larg, alt) / 390 * Math.max(.28, Math.pow(27 / raio(eu ? massa(eu) || 20 : 20), .45));
 
-function pensar(b) {
-  let foge = null, caca = null, fd = 330 * b.medo, cd = 300;
-  for (const o of eu && aJogar ? [eu, ...papoes] : papoes) {
-    if (o === b) continue;
-    const d = Math.hypot(o.x - b.x, o.y - b.y) - raio(o.m);
-    if (o.m > b.m * 1.15 && d < fd) { fd = d; foge = o; }
-    else if (b.m > o.m * 1.15 && d < cd && !(o.escudo > 0)) { cd = d; caca = o; }
+// divide cada bola em duas, e a metade nova salta para a frente
+function dividir(d, dx, dy) {
+  const n = Math.hypot(dx, dy) || 1; dx /= n; dy /= n; if (!dx && !dy) dx = 1;
+  for (const b of [...d.bolas].sort((a, c) => c.m - a.m)) {
+    if (d.bolas.length >= MAX_PEDACOS || b.m < 36) continue;
+    b.m /= 2;
+    const f = bola(b.x + dx * raio(b.m), b.y + dy * raio(b.m), b.m);
+    f.ix = dx * 620; f.iy = dy * 620;
+    b.junta = f.junta = relogio + 12 + b.m * .02;
+    d.bolas.push(f);
+  }
+}
+function atirar() {
+  for (const b of eu.bolas) {
+    if (b.m < 35) continue;
+    const dx = rumo.x || (rumo.y ? 0 : 1), dy = rumo.y, n = Math.hypot(dx, dy), r = raio(b.m);
+    b.m -= 16;
+    tiros.push({ x: b.x + dx / n * (r + 14), y: b.y + dy / n * (r + 14), vx: dx / n * 620, vy: dy / n * 620, m: 13, cor: eu.cor[0] });
+  }
+}
+// bater num espinhoso parte uma bola grande em muitos pedaços
+function rebentar(d, b) {
+  b.m += MASSA_VIRUS;
+  const livres = MAX_PEDACOS - d.bolas.length, n = Math.min(livres, 7);
+  if (n <= 0) return;
+  const parte = b.m / (n + 1.6);
+  b.m -= parte * n; b.junta = relogio + 12 + b.m * .02;
+  for (let i = 0; i < n; i++) {
+    const a = i / n * 6.2832 + Math.random(), f = bola(b.x, b.y, parte);
+    f.ix = Math.cos(a) * 480; f.iy = Math.sin(a) * 480; f.junta = relogio + 12 + parte * .02;
+    d.bolas.push(f);
+  }
+}
+
+function pensar(d) {
+  const grande = d.bolas.reduce((a, b) => (b.m > a.m ? b : a));
+  let foge = null, caca = null, fd = 320 * d.medo, cd = 380;
+  for (const o of eu.bolas.length && aJogar ? [eu, ...donos] : donos) {
+    if (o === d) continue;
+    for (const b of o.bolas) {
+      const q = Math.hypot(b.x - grande.x, b.y - grande.y) - raio(b.m);
+      if (b.m > grande.m * 1.15 && q < fd) { fd = q; foge = b; }
+      else if (grande.m > b.m * 1.15 && q < cd && !(o.escudo > 0)) { cd = q; caca = b; }
+    }
   }
   let x = 0, y = 0;
-  if (foge) { x = b.x - foge.x; y = b.y - foge.y; }
-  else if (caca) { x = caca.x - b.x; y = caca.y - b.y; }
-  else {
+  if (foge) { x = grande.x - foge.x; y = grande.y - foge.y; }
+  else if (caca) {
+    x = caca.x - grande.x; y = caca.y - grande.y;
+    // de vez em quando salta para cima da presa
+    if (d.bolas.length === 1 && grande.m > caca.m * 2.7 && cd < 220 && Math.random() < .08) dividir(d, x, y);
+  } else {
     let perto = Infinity;
-    for (const d of doces) { const q = (d.x - b.x) ** 2 + (d.y - b.y) ** 2; if (q < perto) { perto = q; x = d.x - b.x; y = d.y - b.y; } }
+    for (const c of doces) { const q = (c.x - grande.x) ** 2 + (c.y - grande.y) ** 2; if (q < perto) { perto = q; x = c.x - grande.x; y = c.y - grande.y; } }
   }
-  const n = Math.hypot(x, y) || 1; x /= n; y /= n;
-  // encostado à parede, vira para dentro
-  if (b.x < 120) x += .9; else if (b.x > LADO - 120) x -= .9;
-  if (b.y < 120) y += .9; else if (b.y > LADO - 120) y -= .9;
-  const t = Math.hypot(x, y) || 1;
-  b.ax = x / t * (caca || foge ? .92 : .7); b.ay = y / t * (caca || foge ? .92 : .7);
+  let n = Math.hypot(x, y) || 1; x /= n; y /= n;
+  // os grandes desviam-se dos espinhosos
+  if (grande.m > MASSA_VIRUS * 1.15) for (const v of virus) { const dx = grande.x - v.x, dy = grande.y - v.y, q = Math.hypot(dx, dy); if (q < raio(grande.m) + 110) { x += dx / q * 1.3; y += dy / q * 1.3; } }
+  if (grande.x < 160) x += .9; else if (grande.x > LADO - 160) x -= .9;
+  if (grande.y < 160) y += .9; else if (grande.y > LADO - 160) y -= .9;
+  n = Math.hypot(x, y) || 1;
+  d.ax = x / n * (caca || foge ? .92 : .72); d.ay = y / n * (caca || foge ? .92 : .72);
 }
 
-function mover(p, ax, ay, dt, impulso = 1) {
-  const v = 215 * Math.pow(raio(p.m) / 20, -.38) * impulso, k = Math.min(1, dt * 7);
-  p.vx += (ax * v - p.vx) * k; p.vy += (ay * v - p.vy) * k;
-  const r = raio(p.m) * .6;
-  p.x = Math.max(r, Math.min(LADO - r, p.x + p.vx * dt));
-  p.y = Math.max(r, Math.min(LADO - r, p.y + p.vy * dt));
-  p.boca = Math.max(0, p.boca - dt);
-  if (p.escudo > 0) p.escudo -= dt;
-  // os grandes vão perdendo um bocadinho, para a partida não parar
-  if (p.m > 90) p.m -= (p.m - 90) * .006 * dt;
+function mover(d, ax, ay, dt) {
+  const c = d.bolas.length > 1 ? centro(d) : null, k = Math.min(1, dt * 7);
+  for (const b of d.bolas) {
+    const r = raio(b.m), v = 520 * Math.pow(r, -.32);
+    let tx = ax * v, ty = ay * v;
+    // os pedaços procuram-se, para andarem juntos e se voltarem a unir
+    if (c) { const dx = c.x - b.x, dy = c.y - b.y, q = Math.hypot(dx, dy), puxa = relogio > b.junta ? 110 : 45; if (q > 1) { tx += dx / q * puxa; ty += dy / q * puxa; } }
+    b.vx += (tx - b.vx) * k; b.vy += (ty - b.vy) * k;
+    b.x = Math.max(r * .6, Math.min(LADO - r * .6, b.x + (b.vx + b.ix) * dt));
+    b.y = Math.max(r * .6, Math.min(LADO - r * .6, b.y + (b.vy + b.iy) * dt));
+    const trava = Math.exp(-dt * 3.5); b.ix *= trava; b.iy *= trava;
+    if (b.m > 60) b.m -= (b.m - 60) * .0025 * dt;
+  }
+  // pedaços do mesmo jogador: juntam-se quando chega a hora, antes disso empurram-se
+  for (let i = 0; i < d.bolas.length; i++) for (let j = i + 1; j < d.bolas.length; j++) {
+    const a = d.bolas[i], b = d.bolas[j];
+    if (a.fora || b.fora) continue;
+    const dx = b.x - a.x, dy = b.y - a.y, q = Math.hypot(dx, dy) || .01, ra = raio(a.m), rb = raio(b.m);
+    if (relogio > a.junta && relogio > b.junta) {
+      if (q < Math.max(ra, rb)) { const [fica, vai] = a.m >= b.m ? [a, b] : [b, a]; fica.m += vai.m; vai.fora = true; }
+    } else if (q < ra + rb && Math.hypot(a.ix, a.iy) < 150 && Math.hypot(b.ix, b.iy) < 150) {
+      const e = (ra + rb - q) / 2; a.x -= dx / q * e; a.y -= dy / q * e; b.x += dx / q * e; b.y += dy / q * e;
+    }
+  }
+  d.bolas = d.bolas.filter((b) => !b.fora);
+  if (d.escudo > 0) d.escudo -= dt;
 }
 
-function comerDoces(p) {
-  const r = raio(p.m);
-  for (let i = 0; i < doces.length; i++) {
-    const d = doces[i];
-    if (Math.abs(d.x - p.x) < r && Math.abs(d.y - p.y) < r && Math.hypot(d.x - p.x, d.y - p.y) < r) { p.m += d.m; doces[i] = novoDoce(); }
+function comerDoces(d) {
+  for (const b of d.bolas) {
+    const r = raio(b.m);
+    for (let i = 0; i < doces.length; i++) {
+      const c = doces[i];
+      if (Math.abs(c.x - b.x) < r && Math.abs(c.y - b.y) < r && Math.hypot(c.x - b.x, c.y - b.y) < r) { b.m += 1; doces[i] = novoDoce(); }
+    }
+    for (let i = tiros.length - 1; i >= 0; i--) {
+      const t = tiros[i];
+      if (b.m > 16 && Math.hypot(t.x - b.x, t.y - b.y) < r - 6) { b.m += t.m; tiros.splice(i, 1); }
+    }
   }
 }
 
@@ -94,51 +160,67 @@ function gritar(t) { const el = $('#grito'); el.textContent = t; el.classList.ad
 let eraMaior = false;
 
 function passo(dt) {
-  if (aJogar) {
-    let ax = dedo.dx, ay = dedo.dy;
-    const tx = (teclas.has('ArrowRight') || teclas.has('d') ? 1 : 0) - (teclas.has('ArrowLeft') || teclas.has('a') ? 1 : 0);
-    const ty = (teclas.has('ArrowDown') || teclas.has('s') ? 1 : 0) - (teclas.has('ArrowUp') || teclas.has('w') ? 1 : 0);
-    if (tx || ty) { const n = Math.hypot(tx, ty); ax = tx / n; ay = ty / n; }
-    const liga = (aTurbo || teclas.has(' ')) && eu.m > 25 && (ax || ay);
-    if (liga) eu.m = Math.max(25, eu.m - eu.m * .06 * dt - dt);
-    mover(eu, ax, ay, dt, liga ? 1.75 : 1);
-    turbo.classList.toggle('sem', eu.m <= 25);
-    comerDoces(eu);
+  relogio += dt;
+  if (aJogar) { mover(eu, rumo.x, rumo.y, dt); comerDoces(eu); }
+  for (const d of donos) {
+    if ((d.pensa -= dt) <= 0) { d.pensa = sorte(.2, .4); pensar(d); }
+    mover(d, d.ax, d.ay, dt);
+    comerDoces(d);
   }
-  for (const b of papoes) {
-    if ((b.pensa -= dt) <= 0) { b.pensa = sorte(.2, .4); pensar(b); }
-    mover(b, b.ax, b.ay, dt);
-    comerDoces(b);
+  // os tiros abrandam; um espinhoso alimentado sete vezes lança outro
+  for (let i = tiros.length - 1; i >= 0; i--) {
+    const t = tiros[i], trava = Math.exp(-dt * 3);
+    t.x = Math.max(8, Math.min(LADO - 8, t.x + t.vx * dt)); t.y = Math.max(8, Math.min(LADO - 8, t.y + t.vy * dt));
+    const v = virus.find((v) => Math.hypot(v.x - t.x, v.y - t.y) < raio(v.m));
+    if (v) {
+      tiros.splice(i, 1);
+      if (++v.cheio >= 7) { v.cheio = 0; const n = Math.hypot(t.vx, t.vy) || 1; if (virus.length < VIRUS * 2) virus.push({ x: v.x, y: v.y, m: MASSA_VIRUS, vx: t.vx / n * 560, vy: t.vy / n * 560, cheio: 0 }); }
+      continue;
+    }
+    t.vx *= trava; t.vy *= trava;
   }
+  for (const v of virus) { const trava = Math.exp(-dt * 3); v.x = Math.max(60, Math.min(LADO - 60, v.x + v.vx * dt)); v.y = Math.max(60, Math.min(LADO - 60, v.y + v.vy * dt)); v.vx *= trava; v.vy *= trava; }
+  const vivos = aJogar ? [eu, ...donos] : [...donos];
+  // espinhosos
+  for (const d of vivos) for (const b of [...d.bolas]) {
+    if (b.m < MASSA_VIRUS * 1.15) continue;
+    const i = virus.findIndex((v) => Math.hypot(v.x - b.x, v.y - b.y) < raio(b.m) - raio(v.m) * .4);
+    if (i < 0) continue;
+    virus.splice(i, 1); rebentar(d, b);
+    if (d === eu) navigator.vibrate?.(60);
+  }
+  while (virus.length < VIRUS) virus.push({ ...sitio(), m: MASSA_VIRUS, vx: 0, vy: 0, cheio: 0 });
   // quem é maior papa quem apanha
-  const todos = (aJogar ? [eu, ...papoes] : [...papoes]).sort((a, b) => b.m - a.m), foi = new Set();
-  for (const a of todos) {
-    if (foi.has(a)) continue;
-    for (const o of todos) {
-      if (o === a || foi.has(o) || o.escudo > 0 || a.m < o.m * 1.15) continue;
+  const todas = vivos.flatMap((d) => d.bolas.map((b) => [b, d])).sort((a, c) => c[0].m - a[0].m);
+  for (const [a, da] of todas) {
+    if (a.fora) continue;
+    for (const [o, od] of todas) {
+      if (od === da || o.fora || od.escudo > 0 || a.m < o.m * 1.15) continue;
       if (Math.hypot(a.x - o.x, a.y - o.y) > raio(a.m) - raio(o.m) * .35) continue;
-      foi.add(o); a.m += o.m * .8; a.boca = .6;
-      if (a === eu) { comidos++; gritar(`Papaste ${o.nome}!`); navigator.vibrate?.(40); }
-      if (o === eu) acabou(a);
+      o.fora = true; a.m += o.m;
+      if (da === eu) { navigator.vibrate?.(30); if (od.bolas.every((b) => b.fora)) { comidos++; gritar(`Papaste ${od.nome}!`); } }
+      if (od === eu && eu.bolas.every((b) => b.fora)) acabou(da);
     }
   }
-  papoes = papoes.filter((p) => !foi.has(p));
-  while (papoes.length < BOTS) papoes.push(novoBot(Math.random() < .12));
-  if (aJogar) maximo = Math.max(maximo, eu.m);
+  for (const d of vivos) d.bolas = d.bolas.filter((b) => !b.fora);
+  donos = donos.filter((d) => d.bolas.length);
+  while (donos.length < BOTS) donos.push(novoBot(Math.random() < .15));
+  if (aJogar) maximo = Math.max(maximo, massa(eu));
 }
 
 function placar() {
-  const l = [eu, ...papoes].sort((a, b) => b.m - a.m), lugar = l.indexOf(eu) + 1;
+  const l = [eu, ...donos].sort((a, b) => massa(b) - massa(a)), lugar = l.indexOf(eu) + 1;
   melhorLugar = Math.min(melhorLugar, lugar);
-  const linhas = l.slice(0, 4).map((p, i) => [i + 1, p]);
-  if (lugar > 4) linhas[3] = [lugar, eu];
-  $('#maiores').replaceChildren(...[[null, 'OS MAIORES'], ...linhas].map(([n, p]) => {
+  const linhas = l.slice(0, 10).map((d, i) => [i + 1, d]);
+  if (lugar > 10) linhas[9] = [lugar, eu];
+  $('#maiores').replaceChildren(...[[null, 'OS MAIORES'], ...linhas].map(([n, d]) => {
     const li = document.createElement('li');
-    li.textContent = n ? `${n}. ${p.nome}` : p;
-    if (p === eu) li.className = 'eu';
+    li.textContent = n ? `${n}. ${d.nome}` : d;
+    if (d === eu) li.className = 'eu';
     return li;
   }));
-  $('#peso').textContent = `⚖️ ${Math.round(eu.m)}`;
+  $('#peso').textContent = `⚖️ ${Math.round(massa(eu))}`;
+  for (const id of ['#atirar', '#dividir']) $(id).classList.toggle('sem', !eu.bolas.some((b) => b.m >= 36));
   if (lugar === 1 && !eraMaior) gritar('És o maior! 👑');
   eraMaior = lugar === 1;
 }
@@ -146,9 +228,9 @@ function placar() {
 function acabou(quem) {
   aJogar = false;
   const m = Math.round(maximo), novo = m > recorde;
-  if (novo) { recorde = m; try { localStorage.setItem('jogatana.papoes.recorde', m); } catch { /* sem espaço */ } }
+  if (novo) { recorde = m; try { localStorage.setItem('jogatana.papoes.recorde2', m); } catch { /* sem espaço */ } }
   navigator.vibrate?.([80, 50, 120]);
-  turbo.hidden = $('#peso').hidden = $('#maiores').hidden = true; aTurbo = false; dedo.id = null; dedo.dx = dedo.dy = 0;
+  botoes.hidden = $('#peso').hidden = $('#maiores').hidden = true; dedo.id = null;
   mostrar('Foste papado!', `Pelo ${quem.nome} 😅`, `<div class="numeros"><div><b>${m}</b><small>Maior tamanho</small></div><div><b>${melhorLugar}.º</b><small>Melhor lugar</small></div><div><b>${comidos}</b><small>Papados</small></div></div><p>${novo ? '🎉 Novo recorde!' : `O teu recorde: ${recorde}`}</p>`, 'Jogar outra vez ▶');
 }
 
@@ -163,86 +245,85 @@ function mostrar(titulo, texto, extra, botao) {
 }
 
 // ---------- desenho ----------
-function desenharPapao(p, coroa) {
-  const r = raio(p.m), [claro, escuro] = p.cor, t = performance.now() / 260;
-  g.save(); g.translate(p.x, p.y);
-  g.fillStyle = '#0003'; g.beginPath(); g.ellipse(r * .1, r * .22, r, r * .96, 0, 0, 7); g.fill();
-  g.fillStyle = escuro;
-  for (const s of [-1, 1]) { g.beginPath(); g.moveTo(s * r * .65, -r * .6); g.lineTo(s * r * .74, -r * 1.22); g.lineTo(s * r * .2, -r * .9); g.fill(); }
-  const grad = g.createRadialGradient(-r * .35, -r * .4, r * .1, 0, 0, r * 1.15);
-  grad.addColorStop(0, claro); grad.addColorStop(1, escuro);
-  g.fillStyle = grad; g.strokeStyle = escuro; g.lineWidth = Math.max(2, r * .07);
+function desenharBola(b, d) {
+  const r = raio(b.m), [cor, borda] = d.cor, t = performance.now() / 300;
+  g.fillStyle = cor; g.strokeStyle = borda; g.lineWidth = Math.max(3, r * .08);
+  // a borda treme um pouco, como gelatina
   g.beginPath();
-  for (let i = 0; i <= 28; i++) { const a = i / 28 * 6.2832, q = r * (1 + .03 * Math.sin(a * 5 + t + p.nome.length)); g[i ? 'lineTo' : 'moveTo'](Math.cos(a) * q, Math.sin(a) * q); }
+  for (let i = 0; i <= 36; i++) { const a = i / 36 * 6.2832, q = r * (1 + .012 * Math.sin(a * 7 + t + b.x / 40)); g[i ? 'lineTo' : 'moveTo'](b.x + Math.cos(a) * q, b.y + Math.sin(a) * q); }
   g.fill(); g.stroke();
-  const n = Math.hypot(p.vx, p.vy) || 1, ox = p.vx / n, oy = p.vy / n, er = r * .27;
-  for (const s of [-1, 1]) {
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(s * r * .34, -r * .2, er, 0, 7); g.fill();
-    g.fillStyle = '#1b1240'; g.beginPath(); g.arc(s * r * .34 + ox * er * .4, -r * .2 + oy * er * .4, er * .55, 0, 7); g.fill();
-    g.fillStyle = '#fff'; g.beginPath(); g.arc(s * r * .34 + ox * er * .4 - er * .18, -r * .2 + oy * er * .4 - er * .2, er * .18, 0, 7); g.fill();
-  }
-  if (p.boca > 0) {
-    g.fillStyle = '#4a1030'; g.beginPath(); g.moveTo(-r * .55, r * .17); g.quadraticCurveTo(0, r * .07, r * .55, r * .17); g.quadraticCurveTo(r * .42, r * .82, 0, r * .82); g.quadraticCurveTo(-r * .42, r * .82, -r * .55, r * .17); g.fill();
-    g.fillStyle = '#fff'; for (const x of [-.4, .14]) { g.beginPath(); g.moveTo(r * x, r * .13); g.lineTo(r * (x + .13), r * .32); g.lineTo(r * (x + .26), r * .12); g.fill(); }
-  } else {
-    g.strokeStyle = '#4a1030'; g.lineWidth = Math.max(2, r * .09); g.lineCap = 'round';
-    g.beginPath(); g.moveTo(-r * .34, r * .3); g.quadraticCurveTo(0, r * .62, r * .34, r * .3); g.stroke();
-  }
-  if (p.escudo > 0) { g.strokeStyle = '#fff'; g.globalAlpha = .4 + .3 * Math.sin(t * 2); g.lineWidth = 3; g.beginPath(); g.arc(0, 0, r * 1.3, 0, 7); g.stroke(); g.globalAlpha = 1; }
-  if (coroa) { g.font = `${r * .7}px Fredoka`; g.textAlign = 'center'; g.fillText('👑', 0, -r * .95); }
-  const tam = Math.max(13 / cam.z, r * .3);
-  g.font = `700 ${tam}px Fredoka, sans-serif`; g.textAlign = 'center'; g.lineJoin = 'round';
-  g.lineWidth = tam * .25; g.strokeStyle = '#1b1240'; g.strokeText(p.nome, 0, r + tam * 1.05); g.fillStyle = '#fff'; g.fillText(p.nome, 0, r + tam * 1.05);
-  g.restore();
+  if (d.escudo > 0) { g.strokeStyle = '#1b1240'; g.globalAlpha = .25 + .2 * Math.sin(t * 2); g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, r * 1.3, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  // nome e quantidade dentro da bola
+  const tam = Math.max(11 / cam.z, r * .36), escreve = (txt, y, s) => {
+    g.font = `700 ${s}px Fredoka, sans-serif`; g.lineWidth = s * .2; g.strokeStyle = '#0009'; g.strokeText(txt, b.x, y); g.fillStyle = '#fff'; g.fillText(txt, b.x, y);
+  };
+  g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  escreve(d.nome, b.y - tam * .45, tam);
+  escreve(String(Math.round(b.m)), b.y + tam * .62, tam * .9);
+}
+function desenharVirus(v) {
+  const r = raio(v.m);
+  g.fillStyle = '#5be03a'; g.strokeStyle = '#37a81f'; g.lineWidth = 5;
+  g.beginPath();
+  for (let i = 0; i <= 44; i++) { const a = i / 44 * 6.2832, q = r * (i % 2 ? .88 : 1.08); g[i ? 'lineTo' : 'moveTo'](v.x + Math.cos(a) * q, v.y + Math.sin(a) * q); }
+  g.fill(); g.stroke();
 }
 
 function desenhar(dt) {
-  const d = window.devicePixelRatio > 1 ? Math.min(2, window.devicePixelRatio) : 1;
-  g.setTransform(d, 0, 0, d, 0, 0);
-  g.fillStyle = '#1a1445'; g.fillRect(0, 0, larg, alt);
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.fillStyle = '#d8e4ec'; g.fillRect(0, 0, larg, alt);
   if (!eu) return;
-  const k = Math.min(1, dt * 4);
-  if (aJogar) { cam.x = eu.x; cam.y = eu.y; cam.z += (escala() - cam.z) * k; }
+  if (aJogar) { const c = centro(eu); cam.x = c.x; cam.y = c.y; cam.z += (escala() - cam.z) * Math.min(1, dt * 3); }
   g.translate(larg / 2, alt / 2); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y);
-  g.fillStyle = '#2b2368'; g.fillRect(0, 0, LADO, LADO);
+  g.fillStyle = '#f4f9fc'; g.fillRect(0, 0, LADO, LADO);
   const meiaL = larg / 2 / cam.z + 40, meiaA = alt / 2 / cam.z + 40;
-  g.strokeStyle = '#ffffff14'; g.lineWidth = 2; g.beginPath();
-  for (let x = Math.max(0, Math.floor((cam.x - meiaL) / 60) * 60); x <= Math.min(LADO, cam.x + meiaL); x += 60) { g.moveTo(x, 0); g.lineTo(x, LADO); }
-  for (let y = Math.max(0, Math.floor((cam.y - meiaA) / 60) * 60); y <= Math.min(LADO, cam.y + meiaA); y += 60) { g.moveTo(0, y); g.lineTo(LADO, y); }
+  g.strokeStyle = '#1b12401a'; g.lineWidth = 2; g.beginPath();
+  for (let x = Math.max(0, Math.floor((cam.x - meiaL) / 50) * 50); x <= Math.min(LADO, cam.x + meiaL); x += 50) { g.moveTo(x, 0); g.lineTo(x, LADO); }
+  for (let y = Math.max(0, Math.floor((cam.y - meiaA) / 50) * 50); y <= Math.min(LADO, cam.y + meiaA); y += 50) { g.moveTo(0, y); g.lineTo(LADO, y); }
   g.stroke();
   g.strokeStyle = '#ff5d8f'; g.lineWidth = 10; g.strokeRect(0, 0, LADO, LADO);
   const visto = (x, y, r) => Math.abs(x - cam.x) < meiaL + r && Math.abs(y - cam.y) < meiaA + r;
-  g.textAlign = 'center'; g.textBaseline = 'alphabetic';
   for (const c of doces) {
-    if (!visto(c.x, c.y, 20)) continue;
-    if (c.g) { g.font = '24px sans-serif'; g.fillStyle = '#fff'; g.fillText(c.g, c.x, c.y + 8); continue; }
-    g.fillStyle = c.cor; g.beginPath(); g.ellipse(c.x, c.y, 8, 5, c.a, 0, 7); g.fill();
+    if (!visto(c.x, c.y, 12)) continue;
+    g.fillStyle = c.cor; g.beginPath(); g.arc(c.x, c.y, 8, 0, 7); g.fill();
   }
-  const todos = (aJogar ? [eu, ...papoes] : [...papoes]).sort((a, b) => a.m - b.m);
-  for (const p of todos) if (visto(p.x, p.y, raio(p.m) * 2)) desenharPapao(p, p === todos.at(-1));
-  g.setTransform(d, 0, 0, d, 0, 0);
+  for (const t of tiros) { g.fillStyle = t.cor; g.beginPath(); g.arc(t.x, t.y, 13, 0, 7); g.fill(); }
+  // os espinhosos tapam as bolas pequenas e ficam por baixo das grandes
+  const coisas = (aJogar ? [eu, ...donos] : donos).flatMap((d) => d.bolas.map((b) => ({ m: b.m, x: b.x, y: b.y, pinta: () => desenharBola(b, d) })))
+    .concat(virus.map((v) => ({ m: v.m, x: v.x, y: v.y, pinta: () => desenharVirus(v) }))).sort((a, b) => a.m - b.m);
+  for (const c of coisas) if (visto(c.x, c.y, raio(c.m) * 2)) c.pinta();
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (aJogar && dedo.id !== null) {
-    g.fillStyle = '#ffffff1f'; g.strokeStyle = '#ffffff66'; g.lineWidth = 3; g.beginPath(); g.arc(dedo.x, dedo.y, 54, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = '#ffffffd0'; g.beginPath(); g.arc(dedo.x + dedo.dx * 40, dedo.y + dedo.dy * 40, 25, 0, 7); g.fill();
+    g.fillStyle = '#1b124014'; g.strokeStyle = '#1b124040'; g.lineWidth = 3; g.beginPath(); g.arc(dedo.x, dedo.y, 54, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#1b124066'; g.beginPath(); g.arc(dedo.x + rumo.x * 40, dedo.y + rumo.y * 40, 24, 0, 7); g.fill();
   }
 }
 
 // ---------- comandos ----------
-// o comando aparece onde se pousa o dedo
-tela.addEventListener('pointerdown', (e) => { if (!aJogar || dedo.id !== null) return; dedo.id = e.pointerId; dedo.x = e.clientX; dedo.y = e.clientY; dedo.dx = dedo.dy = 0; tela.setPointerCapture(e.pointerId); });
+// arrasta para escolher a direção; ao largar, continua a andar para lá
+function apontar(x, y, cheio) {
+  const n = Math.hypot(x, y);
+  if (n < 8) return;
+  const f = Math.min(1, n / cheio);
+  rumo.x = x / n * f; rumo.y = y / n * f;
+}
+tela.addEventListener('pointerdown', (e) => { if (!aJogar || e.pointerType === 'mouse' || dedo.id !== null) return; dedo.id = e.pointerId; dedo.x = e.clientX; dedo.y = e.clientY; tela.setPointerCapture(e.pointerId); });
 tela.addEventListener('pointermove', (e) => {
+  // com rato, basta mexer: anda na direção do ponteiro
+  if (e.pointerType === 'mouse') return apontar(e.clientX - larg / 2, e.clientY - alt / 2, 100);
   if (e.pointerId !== dedo.id) return;
   let x = e.clientX - dedo.x, y = e.clientY - dedo.y; const n = Math.hypot(x, y);
-  // se o dedo foge muito, o comando vai atrás
-  if (n > 60) { dedo.x += x * (1 - 60 / n); dedo.y += y * (1 - 60 / n); x *= 60 / n; y *= 60 / n; }
-  dedo.dx = x / 60; dedo.dy = y / 60;
+  if (n > 40) { dedo.x += x * (1 - 40 / n); dedo.y += y * (1 - 40 / n); x *= 40 / n; y *= 40 / n; }
+  apontar(x, y, 32);
 });
-for (const t of ['pointerup', 'pointercancel']) tela.addEventListener(t, (e) => { if (e.pointerId === dedo.id) { dedo.id = null; dedo.dx = dedo.dy = 0; } });
-turbo.addEventListener('pointerdown', (e) => { e.preventDefault(); aTurbo = true; turbo.classList.add('on'); turbo.setPointerCapture(e.pointerId); });
-for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) turbo.addEventListener(t, () => { aTurbo = false; turbo.classList.remove('on'); });
-addEventListener('keydown', (e) => { teclas.add(e.key.length === 1 ? e.key.toLowerCase() : e.key); if (e.key.startsWith('Arrow')) e.preventDefault(); });
-addEventListener('keyup', (e) => teclas.delete(e.key.length === 1 ? e.key.toLowerCase() : e.key));
-addEventListener('blur', () => teclas.clear());
+for (const t of ['pointerup', 'pointercancel']) tela.addEventListener(t, (e) => { if (e.pointerId === dedo.id) dedo.id = null; });
+for (const [id, faz] of [['#dividir', () => dividir(eu, rumo.x, rumo.y)], ['#atirar', atirar]]) {
+  const b = $(id);
+  b.addEventListener('pointerdown', (e) => { e.preventDefault(); b.classList.add('on'); if (aJogar) faz(); });
+  for (const t of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(t, () => b.classList.remove('on'));
+}
+addEventListener('keydown', (e) => { if (!aJogar) return; if (e.key === ' ') { e.preventDefault(); if (!e.repeat) dividir(eu, rumo.x, rumo.y); } else if (e.key.toLowerCase() === 'w') atirar(); });
 addEventListener('contextmenu', (e) => e.preventDefault());
 
 function medir() {
@@ -272,8 +353,8 @@ async function entrar() {
     janela.innerHTML = '<div class="cartao"><h1>Papões</h1><p>Este jogo ainda está em testes.</p><p><small>É a tua conta de administrador? Volta a entrar nela na Jogatana.</small></p><a class="btn" href="../">Voltar à Jogatana</a></div>';
     return;
   }
-  recorde = Number(ler('papoes.recorde')) || 0;
-  mostrar('Papões', 'Come doces para crescer. Papa os mais pequenos e foge dos maiores.', `<p>Arrasta o dedo para andar.</p>${recorde ? `<p>O teu recorde: ${recorde}</p>` : ''}`, 'Jogar ▶');
+  recorde = Number(ler('papoes.recorde2')) || 0;
+  mostrar('Papões', 'Come as bolinhas para crescer. Papa as bolas mais pequenas e foge das maiores.', `<p>Arrasta o dedo para escolher a direção.</p>${recorde ? `<p>O teu recorde: ${recorde}</p>` : ''}`, 'Jogar ▶');
   requestAnimationFrame(volta);
 }
 entrar();
