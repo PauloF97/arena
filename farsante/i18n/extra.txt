@@ -485,3 +485,7 @@ Letras que podem sair|Letters that can come up|Letras que pueden salir
 Toca numa letra para a tirar.|Tap a letter to remove it.|Toca una letra para quitarla.
 São precisas pelo menos {0} letras.|At least {0} letters are needed.|Se necesitan al menos {0} letras.
 Também pode tirar as letras que não quer que saiam.|They can also remove the letters they don't want to come up.|También puede quitar las letras que no quiere que salgan.
+Sem tempo|No limit|Sin tiempo
+Acabar a ronda|End the round|Terminar la ronda
+✋ Ronda acabada!|✋ Round over!|✋ ¡Ronda terminada!
+Não há tempo limite, a não ser que o anfitrião escolha um. Sem tempo, o anfitrião também pode acabar a ronda.|There is no time limit unless the host picks one. With no limit, the host can also end the round.|No hay límite de tiempo, salvo que el anfitrión elija uno. Sin límite, el anfitrión también puede terminar la ronda.

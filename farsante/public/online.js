@@ -89,7 +89,7 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
     if (s.jogo === 'nunca') return linha('Vidas de cada um', 'vidas', [[3, '3 ❤️'], [5, '5 ❤️'], [10, '10 ❤️']]) + linha('Frases', 'rondas', [[10, '10'], [20, '20'], [30, '30']]) + baralhos;
     if (s.jogo === 'provavel') return linha('Perguntas', 'rondas', [[5, '5'], [10, '10'], [15, '15'], [20, '20']]) + baralhos;
     if (s.jogo === 'testa') return linha('Tempo de cada vez', 'dur', [[30, '30 s'], [60, '60 s'], [90, '90 s']]) + linha('Voltas', 'voltas', [[1, '1'], [2, '2'], [3, '3']]) + baralhos;
-    if (s.jogo === 'stop') return categoriasStop(o) + linha('Rondas', 'rondas', [[3, '3'], [5, '5'], [8, '8']]) + linha('Tempo máximo', 'tempo', [[60, '60 s'], [90, '90 s'], [120, '120 s']]);
+    if (s.jogo === 'stop') return categoriasStop(o) + linha('Rondas', 'rondas', [[3, '3'], [5, '5'], [8, '8']]) + linha('Tempo máximo', 'tempo', [[0, 'Sem tempo'], [60, '60 s'], [90, '90 s'], [120, '120 s']]);
     return linha('Números de 1 até', 'max', [[50, '50'], [100, '100'], [1000, '1000']]);
   }
   function espera() {

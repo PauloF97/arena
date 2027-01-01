@@ -65,14 +65,18 @@ export function criarStop({ $, esc, botao, enviar, sala, manda, cab, desenho, ac
     const novo = desenho(chave, 'grelha', `${cab(`Ronda ${m.n} de ${m.total}`)}<div id="st-aviso"></div>
       <div class="st-topo">${mini(m.letra)}<div class="cronometro pequeno" id="st-tempo"></div></div>
       ${m.cats.map((c, i) => `<label class="st-cat"><span>${esc(c)}</span><input data-stop="${i}" maxlength="30" autocomplete="off" enterkeyhint="next" placeholder="Começa por ${m.letra}" value="${esc(rasc[i])}" ${m.eu < 0 ? 'disabled' : ''}></label>`).join('')}
-      <footer>${m.eu < 0 ? '<small>Entras no próximo jogo.</small>' : '<button class="st-stop" data-a="stopParar">STOP!</button><small id="st-dica">Preenche tudo para poderes carregar</small>'}${acabar()}</footer>`);
-    if (novo) { ultimo = null; contar(m.ate); }
+      <footer>${m.eu < 0 ? '<small>Entras no próximo jogo.</small>' : '<button class="st-stop" data-a="stopParar">STOP!</button><small id="st-dica">Preenche tudo para poderes carregar</small>'}${m.semTempo && manda() && m.fase === 'escrever' ? botao('forcar', 'Acabar a ronda', 'fantasma st-acabar') : ''}${acabar()}</footer>`);
+    if (novo) {
+      ultimo = null;
+      if (m.semTempo && !parou) { clearInterval(relogio); $('#st-tempo').textContent = '∞'; }
+      else contar(m.ate);
+    }
     botaoStop(m);
     // alguém carregou em STOP (ou o tempo acabou): manda já o que está escrito e o que ainda vier
     if (parou && ultimo !== chave) {
       ultimo = chave;
       const quem = m.parou == null ? null : m.jogadores[m.parou];
-      $('#st-aviso').innerHTML = `<div class="st-aviso">${quem ? `✋ ${m.parou === m.eu ? 'Disseste' : `${esc(quem.nome)} disse`} STOP!` : '⏰ Tempo!'}<small>${quem ? 'Tens 5 segundos para acabar' : 'A guardar as respostas…'}</small></div>`;
+      $('#st-aviso').innerHTML = `<div class="st-aviso">${quem ? `✋ ${m.parou === m.eu ? 'Disseste' : `${esc(quem.nome)} disse`} STOP!` : m.semTempo ? '✋ Ronda acabada!' : '⏰ Tempo!'}<small>${quem ? 'Tens 5 segundos para acabar' : 'A guardar as respostas…'}</small></div>`;
       contar(m.ate);
       vibrar([120, 60, 120]); tocar('tempo');
       if (m.eu >= 0) { mandar(); setTimeout(mandar, Math.max(0, m.ate - Date.now() - 900)); }
@@ -83,6 +87,8 @@ export function criarStop({ $, esc, botao, enviar, sala, manda, cab, desenho, ac
     const b = $('.st-stop'), d = $('#st-dica');
     if (!b) return;
     b.hidden = d.hidden = m.fase === 'parou';
+    const fim = $('.st-acabar');
+    if (fim) fim.hidden = m.fase === 'parou';
     b.disabled = !cheio(m.letra);
     d.textContent = b.disabled ? 'Preenche tudo para poderes carregar' : 'Já podes!';
   }

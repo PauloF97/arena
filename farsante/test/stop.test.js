@@ -67,3 +67,14 @@ test('o Stop não sorteia as letras que o anfitrião tirou', () => {
     assert.ok('STUV'.includes(s.m.letra), s.m.letra);
   }
 });
+
+test('o Stop vem sem tempo e o anfitrião pode acabar a ronda', () => {
+  assert.equal(opcoes().stop.tempo, 0);
+  const s = sala(), ctx = { agora: 1, efeitos: [] };
+  comecar(s, ctx);
+  tempo(s, ctx);
+  assert.equal(s.m.fase, 'escrever');
+  assert.equal(s.fim, null);
+  assert.equal(mensagem(s, eu(s, 'a'), { t: 'avancar' }, ctx), true);
+  assert.equal(s.m.fase, 'parou');
+});

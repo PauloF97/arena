@@ -36,7 +36,7 @@ export function opcoes(o = {}) {
     provavel: { rondas: um(o.provavel?.rondas, [5, 10, 15, 20], 10), decks: ids(o.provavel?.decks) },
     testa: { dur: um(o.testa?.dur, [30, 60, 90], 60), voltas: um(o.testa?.voltas, [1, 2, 3], 1), decks: ids(o.testa?.decks) },
     numero: { max: um(o.numero?.max, [50, 100, 1000], 100) },
-    stop: { cats: catsStop(o.stop?.cats), fora: [...new Set(ids(o.stop?.fora, 30).filter((l) => /^[A-Z]$/.test(l)))], rondas: um(o.stop?.rondas, [3, 5, 8], 5), tempo: um(o.stop?.tempo, [60, 90, 120], 90) },
+    stop: { cats: catsStop(o.stop?.cats), fora: [...new Set(ids(o.stop?.fora, 30).filter((l) => /^[A-Z]$/.test(l)))], rondas: um(o.stop?.rondas, [3, 5, 8], 5), tempo: um(o.stop?.tempo, [0, 60, 90, 120], 0) },
   };
 }
 
@@ -185,7 +185,7 @@ export function tempo(s, ctx) {
   const m = s.m;
   if (m.jogo === 'testa') return fimDaVez(s);
   if (m.jogo !== 'stop') return revelar(s);
-  if (m.fase === 'letra') { m.fase = 'escrever'; s.fim = ctx.agora + m.tempo * 1000; }
+  if (m.fase === 'letra') { m.fase = 'escrever'; s.fim = m.tempo ? ctx.agora + m.tempo * 1000 : null; }
   else if (m.fase === 'escrever') pararStop(s, null, MS_GUARDAR, ctx);
   else if (m.fase === 'parou') { m.fase = 'validar'; s.fim = ctx.agora + MS_VALIDAR; }
   else if (m.fase === 'validar') fecharCategoria(s, ctx);
@@ -230,6 +230,8 @@ export function mensagem(s, j, msg, ctx) {
       if (msg.t === 'visto' && !m.vistos.includes(j.id)) { m.vistos.push(j.id); return true; }
     }
     if (msg.t === 'avancar' && manda) {
+      // sem tempo, se ninguém conseguir preencher tudo o anfitrião acaba a ronda
+      if (m.fase === 'escrever' && !m.tempo) { pararStop(s, null, MS_ACABAR, ctx); return true; }
       if (m.fase === 'validar') { fecharCategoria(s, ctx); return true; }
       if (m.fase === 'parcial') { if (m.n >= m.total) terminar(s, ctx); else rondaStop(s, ctx); return true; }
     }
@@ -272,7 +274,7 @@ export function vista(s, id, agora) {
     if (m.fase === 'resumo' || (m.fase === 'jogar' && !eleAdivinha)) v.saidas = m.saidas;
     v.certas = m.saidas.filter((x) => x.certo).length;
   } else if (m.jogo === 'stop') {
-    v.letra = m.letra; v.cats = m.cats.map(nomeCat); v.pontos = m.ids.map((x) => m.pontos[x]); v.ronda = m.ids.map((x) => m.ronda[x]);
+    v.letra = m.letra; v.semTempo = !m.tempo; v.cats = m.cats.map(nomeCat); v.pontos = m.ids.map((x) => m.pontos[x]); v.ronda = m.ids.map((x) => m.ronda[x]);
     // enquanto se escreve, cada um só recebe o que é seu
     if (m.fase === 'escrever' || m.fase === 'parou') { v.minhas = m.resp[id] ?? []; v.parou = m.parou ? m.ids.indexOf(m.parou) : null; }
     if (m.fase === 'validar') {
