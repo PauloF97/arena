@@ -1191,3 +1191,32 @@ button.sl-amigo { min-height: 26px; cursor: pointer; }
 @media (max-height: 480px) { #convite-pop img { display: none; } }
 .aviso-recusa { position: fixed; z-index: 61; top: calc(env(safe-area-inset-top) + 64px); left: 50%; translate: -50% 0; width: min(100% - 32px, 420px); padding: 14px; border-radius: 22px; background: #fff; color: #2a1650; font-size: 17px; text-align: center; box-shadow: 0 8px 24px #0008; }
 .folha.convidar .mini.recusou { background: #e23b5a; }
+/* jogo em manutenção */
+.obras .palco { position: relative; }
+.obras .palco img { filter: grayscale(1) brightness(.5); }
+.obras.so-eu .palco img { filter: brightness(.75); }
+.obras-selo { position: absolute; z-index: 1; left: 50%; top: 50%; translate: -50% -50%; white-space: nowrap; padding: 9px 12px; border-radius: 20px; background: #ffb41c; color: #2a1650; font: 700 clamp(11px, 3.4vw, 15px)/1 inherit; font-style: normal; font-family: inherit; box-shadow: 0 4px 12px #0008; }
+.jogo.obras:not(.so-eu) .jogar { background: #ffffff26; color: #fff; box-shadow: none; }
+.noite-cartao.obras { filter: grayscale(1) brightness(.75); }
+.noite-cartao.obras.so-eu { filter: none; border-style: dashed; }
+#obras-pop { position: fixed; inset: 0; z-index: 62; display: grid; place-items: center; padding: 20px; background: #12092ad9; overflow-y: auto; }
+#obras-pop > div { width: min(100%, 380px); padding: 22px; border: 3px solid #ffb41c; border-radius: 32px; background: #2b1a63; text-align: center; color: #fff; }
+#obras-pop img { width: min(60%, 200px); max-height: 28dvh; object-fit: cover; border-radius: 20px; filter: brightness(.8); }
+#obras-pop h2 { margin: 12px 0 4px; font-size: 23px; }
+#obras-pop p { margin: 0 0 12px; font-size: 17px; }
+#obras-pop .quando { font-size: 14px; opacity: .75; margin-top: -2px; }
+#obras-pop .conta { display: flex; gap: 8px; margin-bottom: 12px; }
+#obras-pop .conta div { flex: 1; min-width: 0; padding: 10px 0; border-radius: 18px; background: #0005; }
+#obras-pop .conta div[hidden] { display: none; }
+#obras-pop .conta b { display: block; font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; }
+#obras-pop .conta small { font-size: 11px; opacity: .75; }
+#obras-pop button { width: 100%; padding: 13px; border: 0; border-radius: 30px; background: #fff; color: #2a1650; font: 700 19px inherit; font-family: inherit; cursor: pointer; }
+@media (max-height: 480px) { #obras-pop img { display: none; } }
+/* painel: estado de cada jogo */
+.estados { display: flex; gap: 4px; width: 100%; padding: 4px; border-radius: 24px; background: #0004; }
+.estados button { flex: 1; min-width: 0; padding: 9px 2px; border: 0; border-radius: 20px; background: none; color: #ffffffb0; font: 700 12px inherit; font-family: inherit; cursor: pointer; }
+.estados .on.ligado { background: #35d07f; color: #08301c; }
+.estados .on.manut { background: #ffb41c; color: #2a1650; }
+.estados .on.desligado { background: #8b86a3; color: #fff; }
+
+.noite-cartao { position: relative; }

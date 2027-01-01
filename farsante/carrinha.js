@@ -9,8 +9,10 @@ import { AJUDAS_PACKS, AJUDA_TIPOS } from './public/catalogo.js';
 
 export const MODOS = ['off', 'admin', 'alguns', 'todos'];
 const MAX_NIVEL = 1000;
+import { emManutencaoJogo } from './gestao.js';
 export const carrinhaDe = (cfg) => ({ modo: 'admin', emails: [], ...cfg.carrinha });
 export function podeJogar(cfg, c, admin) {
+  if (!admin && emManutencaoJogo(cfg, 'carrinha')) return false;
   const { modo, emails } = carrinhaDe(cfg);
   if (modo === 'off') return false;
   // um email por confirmar pode não ser de quem o escreveu
@@ -101,7 +103,7 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
       const c = await utilizador(sessao, true);
       if (!c) return { erro: 'Volta a entrar na tua conta.' };
       const cfg = await gestao.ler();
-      if (!podeJogar(cfg, c, eAdmin(c))) return { erro: 'Ainda não está disponível.', fechado: true };
+      if (!podeJogar(cfg, c, eAdmin(c))) return { erro: emManutencaoJogo(cfg, 'carrinha') ? 'A Carrinha Cheia está em manutenção.' : 'Ainda não está disponível.', fechado: true };
       if (await demais('carr|' + c.id, 400, 60 * 60_000)) return { erro: 'Muitas tentativas. Espera um pouco.' };
       let eu = c;
       if (prog && typeof prog === 'object') eu = (await mutar(c.id, (d) => {

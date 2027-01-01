@@ -519,3 +519,18 @@ Mostrar o que estou a jogar|Show what I'm playing|Mostrar a qué juego
 Os amigos veem o jogo em que estás.|Friends can see which game you are in.|Los amigos ven en qué juego estás.
 A pessoa recebe o convite esteja onde estiver. Vale 15 minutos.|They get the invite wherever they are. It lasts 15 minutes.|La invitación les llega estén donde estén. Dura 15 minutos.
 Esse pedido já não existe.|That request no longer exists.|Esa solicitud ya no existe.
+Em manutenção|Under maintenance|En mantenimiento
+em manutenção|is under maintenance|en mantenimiento
+Volta em breve|Back soon|Vuelve pronto
+Jogar (só tu)|Play (only you)|Jugar (solo tú)
+Volta daqui a|Back in|Vuelve en
+dias|days|días
+horas|hours|horas
+minutos|minutes|minutos
+segundos|seconds|segundos
+Está bem|OK|Vale
+Esse jogo está em manutenção.|This game is under maintenance.|Este juego está en mantenimiento.
+A Carrinha Cheia está em manutenção.|Full Van is under maintenance.|Furgo Llena está en mantenimiento.
+🛠️ Em manutenção|🛠️ Under maintenance|🛠️ En mantenimiento
+Só tu|Only you|Solo tú
+Em breve|Coming soon|Próximamente

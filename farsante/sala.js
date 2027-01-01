@@ -1,6 +1,7 @@
 // Regras das salas com vários telemóveis. Funções puras sobre o estado (JSON) de uma sala:
 // quem guarda o estado e quem avisa os telemóveis está em salas.js. Nada aqui usa relógios:
 // os prazos ficam em s.fim e são aplicados por tempo(), sempre que alguém fala com a sala.
+import { emManutencaoJogo } from './gestao.js';
 import { catsDe, comMoedas } from './economia.js';
 import { censurar } from './moderacao.js';
 import { MIN_JOGADORES, MAX_JOGADORES, SEGUNDOS_DESENHO, CORES_TRACO, configurar, distribuir, papel, impostores, contar, apanhados, limparEscolhas, votoFixo, acertou, descobertos, temUltima, pontosDaRonda, campeoes } from './public/game.js';
@@ -162,7 +163,7 @@ export function atualizarBaralhos(s, ctx) {
   s.decks = ['farsante', 'numero', 'stop'].includes(s.jogo) || !ctx.baralhos ? [] : ctx.baralhos(s, s.jogo).map(({ id, nome, emoji }) => ({ id, nome, emoji }));
 }
 
-export function entrar(s, { id, nome, conta, chave, adulto }, ctx) {
+export function entrar(s, { id, nome, conta, chave, adulto, admin }, ctx) {
   // quem se bloqueou não se volta a encontrar
   const meus = conta?.dados?.bloqueios ?? [];
   if (s.jogadores.some((x) => x.id !== id && x.conta && (meus.includes(x.conta) || (conta && x.bloqueios?.includes(conta.id))))) return 'Não podes entrar nesta sala.';
@@ -175,7 +176,7 @@ export function entrar(s, { id, nome, conta, chave, adulto }, ctx) {
     j = { id, nome, pronto: false, avatar: conta?.avatar ?? null, eq: conta?.dados?.eq ?? {}, cats: catsDe(conta?.dados), pack: !!conta?.dados?.cats?.length, soltos: comMoedas(conta?.dados).baralhos, conta: conta?.id ?? null };
     s.jogadores.push(j);
   }
-  Object.assign(j, { chave, ligado: true, visto: ctx.agora, adulto: !!adulto, bloqueios: meus });
+  Object.assign(j, { chave, ligado: true, visto: ctx.agora, admin: !!admin, adulto: !!adulto, bloqueios: meus });
   passarAnfitriao(s);
   if (s.fase === 'sala') atualizarBaralhos(s, ctx);
   return null;
@@ -214,6 +215,7 @@ export function mensagem(s, chave, m, ctx) {
   const manda = j.id === s.anfitriao;
   const naRonda = s.ronda && i < s.ronda.n;
   const nada = { igual: !voltou };
+  const parado = (jogo) => !j.admin && emManutencaoJogo(ctx.painel, jogo ?? 'farsante');
 
   if (m.t === 'vivo') return nada;
   if (m.t === 'chat' || m.t === 'reagir') return conversar(s, i, m, ctx) ? {} : nada;
@@ -226,7 +228,7 @@ export function mensagem(s, chave, m, ctx) {
     return {};
   }
   if (m.t === 'jogo' && manda && (s.fase === 'sala' || s.fase === 'fim')) {
-    if (!Object.hasOwn(JOGOS_SALA, m.jogo) || ctx.painel.jogos?.[m.jogo] === false) return { erro: 'Esse jogo não está disponível.' };
+    if (!Object.hasOwn(JOGOS_SALA, m.jogo) || ctx.painel.jogos?.[m.jogo] === false || parado(m.jogo)) return { erro: 'Esse jogo não está disponível.' };
     s.jogo = m.jogo; mudar(s, 'sala', ctx); s.jogadores = s.jogadores.filter((x) => x.ligado);
     atualizarBaralhos(s, ctx);
     return {};
@@ -258,6 +260,7 @@ export function mensagem(s, chave, m, ctx) {
     s.pistas.push({ j: i, texto: censurar(texto) });
     pistaDe(s, s.turno + 1, ctx);
   } else if (m.t === 'config' && manda && s.fase === 'sala') s.cfg = configurar(m.cfg, MAX_JOGADORES, categoriasDe(s, ctx.painel));
+  else if (m.t === 'comecar' && manda && parado(s.jogo)) return { erro: 'Esse jogo está em manutenção.' };
   else if (m.t === 'comecar' && manda && (s.fase === 'sala' || s.fase === 'fim')) {
     const min = JOGOS_SALA[s.jogo ?? 'farsante'].min;
     if (ligados(s).length < min) return { erro: `São precisos pelo menos ${min} jogadores.` };

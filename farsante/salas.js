@@ -6,7 +6,7 @@ import { novaSala, entrar, mensagem, tempo, vista } from './sala.js';
 import { temPalavrao } from './moderacao.js';
 import { MAX_JOGADORES } from './public/game.js';
 import { JOGOS_SALA, meusDaSala } from './sala-jogos.js';
-import { traduzirBaralhos } from './gestao.js';
+import { traduzirBaralhos, emManutencaoJogo } from './gestao.js';
 import { idade } from './idade.js';
 
 const erro = (msg) => ({ erro: msg });
@@ -98,10 +98,11 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
       if (temPalavrao(nome)) return erro('Escolhe outro nome.');
       const conta = m.sessao ? await contas.jogador(m.sessao) : null;
       if (exigeConta && !conta) return erro('Entra na tua conta para jogar.');
+      const admin = !!conta && contas.eAdmin(conta);
       const painel = await contas.gestao.ler();
       const jogo = Object.hasOwn(JOGOS_SALA, m.jogo) ? m.jogo : 'farsante';
-      if (m.t === 'criar' && painel.jogos[jogo] === false) return erro(`${JOGOS_SALA[jogo].nome} está em manutenção.`);
-      const chave = novaChave(), quem = { id, nome, conta, chave, adulto: !m.loja && idade(conta?.dados?.nasc) >= 18 };
+      if (m.t === 'criar' && (painel.jogos[jogo] === false || (!admin && emManutencaoJogo(painel, jogo)))) return erro(`${JOGOS_SALA[jogo].nome} está em manutenção.`);
+      const chave = novaChave(), quem = { id, nome, conta, chave, admin, adulto: !m.loja && idade(conta?.dados?.nasc) >= 18 };
       if (m.t === 'criar') {
         if (await demais(`sala|${ip}`, 30, 60 * 60_000)) return erro('Muitas tentativas. Espera um pouco.');
         for (let k = 0; k < 20; k++) {
@@ -115,7 +116,11 @@ export function criarSalas({ armazem, contas, difundir, exigeConta = false, dema
       }
       // quem experimenta códigos à sorte é travado
       if (await demais(`entrar-sala|${ip}`, 60, 10 * 60_000)) return erro('Muitas tentativas. Espera um pouco.');
-      const x = /^\d{4}$/.test(String(m.codigo)) ? await alterar(String(m.codigo), (s, ctx) => { const msg = entrar(s, quem, ctx); return msg ? erro(msg) : {}; }) : null;
+      const x = /^\d{4}$/.test(String(m.codigo)) ? await alterar(String(m.codigo), (s, ctx) => {
+        const jogoDaSala = s.jogo ?? 'farsante';
+        if (!admin && emManutencaoJogo(painel, jogoDaSala)) return erro(`${JOGOS_SALA[jogoDaSala].nome} está em manutenção.`);
+        const msg = entrar(s, quem, ctx); return msg ? erro(msg) : {};
+      }) : null;
       if (!x) return erro('Não existe nenhuma sala com esse código.');
       if (x.r.erro) return x.r;
       await difundir(paineis(x.s, x.versao, chave));

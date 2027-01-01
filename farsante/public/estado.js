@@ -5,6 +5,41 @@ import { IMG } from './images.js';
 const ANTES = 48 * 3_600_000;
 const hora = (t) => new Date(t).toLocaleString('pt-PT', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
 
+// um jogo em manutenção: todos o veem, só o administrador entra
+export const emObras = (cfg, id, agora = Date.now()) => { const m = cfg?.manut?.[id]; return !!m && (!m.ate || m.ate > agora); };
+
+// a janela que aparece ao carregar no jogo, com a contagem até voltar
+export function janelaObras({ nome, capa, ate, locale, aoAcabar }) {
+  document.getElementById('obras-pop')?.remove();
+  const el = document.createElement('div');
+  el.id = 'obras-pop';
+  const quando = () => {
+    const d = new Date(ate), hoje = d.toDateString() === new Date().toDateString();
+    return d.toLocaleString(locale, { ...(!hoje && { day: 'numeric', month: 'long' }), hour: '2-digit', minute: '2-digit' });
+  };
+  const caixa = (id, rotulo) => `<div data-u="${id}"><b></b><small>${rotulo}</small></div>`;
+  el.innerHTML = `<div role="alertdialog" aria-label="Em manutenção">${capa ? `<img src="${capa}" alt="">` : ''}
+    <h2>🛠️ <b>${nome}</b> <span>em manutenção</span></h2>
+    ${ate ? `<p>Volta daqui a</p><div class="conta">${caixa('d', 'dias')}${caixa('h', 'horas')}${caixa('m', 'minutos')}${caixa('s', 'segundos')}</div><p class="quando">${quando()}</p>` : '<p>Volta em breve</p>'}
+    <button type="button">Está bem</button></div>`;
+  let timer = null;
+  const fechar = () => { clearInterval(timer); el.remove(); };
+  const contar = () => {
+    if (!el.isConnected) return clearInterval(timer);
+    const falta = Math.max(0, Math.ceil((ate - Date.now()) / 1000));
+    if (!falta) { fechar(); return aoAcabar?.(); }
+    const v = { d: Math.floor(falta / 86400), h: Math.floor(falta / 3600) % 24, m: Math.floor(falta / 60) % 60, s: falta % 60 };
+    for (const [u, n] of Object.entries(v)) {
+      const c = el.querySelector(`[data-u="${u}"]`);
+      c.hidden = u === 'd' && !v.d;
+      c.firstChild.textContent = String(n).padStart(2, '0');
+    }
+  };
+  el.querySelector('button').addEventListener('click', fechar);
+  document.body.append(el);
+  if (ate) { contar(); timer = setInterval(contar, 1000); }
+}
+
 export function criarEstado({ api, config, conta, reler }) {
   // só vale o que foi lido agora do servidor: sem internet os jogos continuam a abrir
   let man = null, passar = false, fechado = null;

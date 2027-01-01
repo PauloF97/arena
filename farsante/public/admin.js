@@ -185,6 +185,17 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     return r;
   }
   const botao = (a, t, cls = '', extra = '') => `<button class="mini ${cls}" data-a="${a}" ${extra}>${t}</button>`;
+  // ligado, em manutenção (com prazo ou sem) ou desligado
+  const dataHora = (ms) => { const d = new Date(ms - new Date(ms).getTimezoneOffset() * 60_000); return d.toISOString().slice(0, 16); };
+  const emObras = (r, id) => { const m = r.manut?.[id]; return m && (!m.ate || m.ate > Date.now()) ? m : null; };
+  function estados(r, id, opcoes = ['ligado', 'manut', 'desligado']) {
+    const m = emObras(r, id), atual = m ? 'manut' : r.jogos[id] === false ? 'desligado' : 'ligado';
+    const NOMES = { ligado: '🟢 Ligado', manut: '🛠️ Manutenção', desligado: '⚫ Desligado' };
+    return `<div class="estados">${opcoes.map((e) => `<button class="${e === atual ? `on ${e}` : ''}" data-a="adminEstado" data-v="${id}" data-e="${e}">${NOMES[e]}</button>`).join('')}</div>${m ? `
+      <small>${m.ate ? `Volta sozinho a ${new Date(m.ate).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })}. Só tu entras.` : 'Sem prazo. Só tu entras.'}</small>
+      <b>Volta daqui a:</b><div class="linha">${[[30, '30 min'], [60, '1 hora'], [120, '2 horas'], [1440, '1 dia'], [0, 'Sem prazo']].map(([min, n]) => botao('adminPrazo', n, !min && !m.ate ? 'on' : '', `data-v="${id}" data-min="${min}"`)).join('')}</div>
+      <div class="linha"><input class="campo" type="datetime-local" id="ate-${id}" value="${m.ate ? dataHora(m.ate) : ''}" aria-label="Dia e hora em que volta">${botao('adminAte', 'Guardar', 'ouro', `data-v="${id}"`)}</div>` : ''}`;
+  }
   const moldura = (corpo) => ecra(null, 'hub painel-admin', `${cabecalho('Administração')}<div class="grupos">${GRUPOS.map(([g, l]) => `<button class="${l.some(([id]) => id === aba) ? 'on' : ''}" data-a="adminAba" data-v="${l[0][0]}">${g}</button>`).join('')}</div><div class="filtros">${GRUPOS.find(([, l]) => l.some(([id]) => id === aba))[1].map(([id, n]) => `<button class="${aba === id ? 'on' : ''}" data-a="adminAba" data-v="${id}">${n}</button>`).join('')}</div>${corpo}`);
   const caixaNumero = (v, t) => `<div><b>${v}</b><small>${t}</small></div>`;
 
@@ -317,10 +328,10 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
         <div class="linha-admin"><b>Criar contas</b><small>${r.registos ? 'Abertas' : 'Fechadas'}</small>${botao('adminRegistos', r.registos ? 'Fechar registos' : 'Abrir registos')}</div>
         <div class="linha-admin"><b>Página principal</b><div class="linha">${[['grelha', 'Grelha'], ['lista', 'Lista']].map(([v, n]) => botao('adminDisposicao', n, r.disposicao === v ? 'on' : '', `data-v="${v}"`)).join('')}</div></div>
         <p class="nota">A foto aparece inteira, sem cortes. As deitadas enchem o espaço todo.</p>
-        ${[['farsante', 'Farsante'], ...Object.entries(JOGO), ['numero', 'Adivinha o Número'], ['stop', 'Stop'], ['noite', 'Noite de Jogos']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b><small>${r.jogos[id] === false ? 'Desligado' : 'Ligado'}</small>
+        ${[['farsante', 'Farsante'], ...Object.entries(JOGO), ['numero', 'Adivinha o Número'], ['stop', 'Stop'], ['noite', 'Noite de Jogos']].map(([id, n]) => `<div class="linha-admin"><b>${n}</b>${estados(r, id)}
           ${r.capas?.[id] || IMG.jogos[id] ? `<img class="capa-admin" src="${esc(r.capas?.[id] ?? IMG.jogos[id])}" alt="">` : ''}
-          <div class="linha"><label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="${id}" hidden></label>${r.capas?.[id] ? botao('adminCapaOriginal', 'Foto original', '', `data-v="${id}"`) : ''}${botao('adminJogo', r.jogos[id] === false ? 'Ligar' : 'Desligar', '', `data-v="${id}" data-on="${r.jogos[id] === false ? '1' : ''}"`)}</div></div>`).join('')}
-        <div class="linha-admin"><b>🚐 Carrinha Cheia</b><small>Quem vê o jogo na página principal e o pode jogar.</small>
+          <div class="linha"><label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="${id}" hidden></label>${r.capas?.[id] ? botao('adminCapaOriginal', 'Foto original', '', `data-v="${id}"`) : ''}</div></div>`).join('')}
+        <div class="linha-admin"><b>🚐 Carrinha Cheia</b>${estados(r, 'carrinha', ['ligado', 'manut'])}<small>Quem vê o jogo na página principal e o pode jogar.</small>
           <div class="linha">${[['off', 'Desligado'], ['admin', 'Só eu'], ['alguns', 'Escolhidos'], ['todos', 'Todos']].map(([v, n]) => botao('adminCarrinha', n, r.carrinha.modo === v ? 'ouro' : '', `data-v="${v}"`)).join('')}</div>
           <textarea class="campo caixa-texto" id="carrinha-emails" rows="3" placeholder="Para «Escolhidos»: os emails das contas, um por linha" aria-label="Emails de quem pode experimentar">${esc(r.carrinha.emails.join('\n'))}</textarea>
           <img class="capa-admin" src="${esc(r.capas?.carrinha ?? 'img/jogo-carrinha.webp')}" alt="">
@@ -577,7 +588,9 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
     adminDisposicao: (d) => guardar({ disposicao: d.v }),
     adminCapaOriginal: (d) => mandarCapa(d.v, null),
     adminRegistos: () => guardar({ registos: !dados.r.registos }),
-    adminJogo: (d) => guardar({ jogo: d.v, ativo: !!d.on }),
+    adminEstado: (d) => guardar({ jogo: d.v, estado: d.e }),
+    adminPrazo: (d) => guardar({ jogo: d.v, estado: 'manut', ate: +d.min ? Date.now() + d.min * 60_000 : null }),
+    adminAte: (d) => { const ate = doCampo(`#ate-${d.v}`); if (!ate || ate <= Date.now()) return aviso('Escolhe um dia e uma hora no futuro.'); guardar({ jogo: d.v, estado: 'manut', ate }); },
     adminCategoria: (d) => guardar({ categoria: d.v, ativo: !!d.on }),
     adminEsconder: (d) => guardar({ baralho: d.v, escondido: !!d.on }),
     adminBaralhoNovo: () => { editar = { nome: '', emoji: '', lema: '', acesso: 'gratis', cor: Math.floor(Math.random() * 8), palavras: [] }; mostrarBaralho(); scrollTo(0, 0); },

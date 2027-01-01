@@ -105,6 +105,7 @@ function entrarNoJogo() {
   document.body.classList.toggle('desceu', scrollY > 20);
 }
 function abrirJogo(id) {
+  if (hub.travado(id)) return;
   // tem página própria, para só se descarregar quando alguém a abre
   if (id === 'carrinha') return location.assign('carrinha/');
   if (!['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'noite'].includes(id)) return;
@@ -989,8 +990,10 @@ if (/^\d{4}$/.test(convite ?? '')) {
   if (abrir) abrirAviso(abrir, busca.get('codigo'));
   if (/^[0-9a-f]{8}$/i.test(amigo ?? '')) hub.ligacaoDeAmigo(amigo.toUpperCase());
   if (['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'carrinha'].includes(pedido)) {
-    if (!hub.conta()) hub.pedirConta(pedido);
-    else { history.pushState(null, ''); pedirEcra = true; abrirJogo(pedido); }
+    hub.configLida().then(() => {
+      if (!hub.conta()) { if (!hub.travado(pedido)) hub.pedirConta(pedido); }
+      else if (!hub.travado(pedido)) { history.pushState(null, ''); pedirEcra = true; abrirJogo(pedido); }
+    });
   }
 }
 // descodifica as imagens com o telemóvel parado, para os ecrãs abrirem sem atraso

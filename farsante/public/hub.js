@@ -12,7 +12,7 @@ import { criarLoja, figura, nomeTitulo } from './loja.js';
 import { PACKS } from './catalogo.js';
 import { criarAmigos } from './amigos.js';
 import { criarMensagensJogador } from './mensagens.js';
-import { criarEstado } from './estado.js';
+import { criarEstado, emObras, janelaObras } from './estado.js';
 import { BARALHOS } from './testa-palavras.js';
 import { CARTAS } from './grupo-cartas.js';
 
@@ -91,6 +91,13 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     guardar('carrinha-ok', r.fechado ? null : conta.codigo);
     if (antes !== ler('carrinha-ok')) refrescar();
   }
+  // quando um prazo acaba, o jogo volta sozinho à página
+  let acordar = null;
+  function vigiarObras() {
+    clearTimeout(acordar);
+    const prazos = Object.values(cfg.manut ?? {}).map((m) => m.ate).filter((a) => a > Date.now());
+    if (prazos.length) acordar = setTimeout(() => refrescar(), Math.min(Math.min(...prazos) - Date.now() + 500, 2 ** 31 - 1));
+  }
   async function lerConfig() {
     const r = await api('config');
     if (r.erro) return;
@@ -101,8 +108,8 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     refrescar();
     verCarrinha();
   }
-  async function atualizar() {
-    lerConfig();
+  async function atualizar(semConfig) {
+    if (semConfig !== true) lerConfig();
     if (!sessao) return;
     const r = await api('eu');
     if (r.erro) return;
@@ -136,14 +143,20 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     hub() {
       const grelha = cfg.disposicao !== 'lista';
       // a capa escolhida no painel já traz o nome e a frase: fica só a imagem, maior, e o botão
+      // em manutenção: o cartão fica à vista; só o administrador entra
+      const obras = (id) => emObras(cfg, id);
+      const selo = (id) => (obras(id) ? '<em class="obras-selo">🛠️ <span>Em manutenção</span></em>' : '');
+      const classe = (id) => (obras(id) ? `obras ${conta?.admin ? 'so-eu' : ''}` : '');
+      const dizer = (id) => (obras(id) ? (conta?.admin ? 'Jogar (só tu)' : 'Volta em breve') : conta || grelha ? 'Jogar' : 'Criar conta e jogar');
+      vigiarObras();
       const cartoes = JOGOS.filter((j) => cfg.jogos[j.id] !== false).map((j) => {
         const foto = cfg.capas?.[j.id];
         const texto = foto ? '' : `<b>${j.nome}</b><small>${j.lema}</small><span class="etiquetas">${j.etiquetas.map((t) => `<i>${t}</i>`).join('')}</span>`;
-        return `<button class="jogo ${foto ? 'com-foto' : ''}" data-a="jogar" data-id="${j.id}"><span class="palco"><img src="${esc(foto ?? j.capa)}" alt="${j.nome}"></span>${texto}<span class="jogar">${conta || grelha ? 'Jogar' : 'Criar conta e jogar'}</span></button>`;
+        return `<button class="jogo ${foto ? 'com-foto' : ''} ${classe(j.id)}" data-a="jogar" data-id="${j.id}"><span class="palco"><img src="${esc(foto ?? j.capa)}" alt="${j.nome}">${selo(j.id)}</span>${texto}<span class="jogar">${dizer(j.id)}</span></button>`;
       }).join('');
       // a Carrinha Cheia tem página própria e o administrador escolhe quem a vê
       const foto = cfg.capas?.carrinha;
-      const carrinha = podeCarrinha() ? `<button class="jogo ${foto ? 'com-foto' : ''}" data-a="jogar" data-id="carrinha"><span class="palco"><img src="${esc(foto ?? 'img/jogo-carrinha.webp')}" alt="Carrinha Cheia"></span>${foto ? '' : '<b>Carrinha Cheia</b><small>Esvazia o parque e relaxa</small><span class="etiquetas"><i>1 jogador</i><i>para descontrair</i></span>'}<span class="jogar">${conta || grelha ? 'Jogar' : 'Criar conta e jogar'}</span></button>` : '';
+      const carrinha = podeCarrinha() ? `<button class="jogo ${foto ? 'com-foto' : ''} ${classe('carrinha')}" data-a="jogar" data-id="carrinha"><span class="palco"><img src="${esc(foto ?? 'img/jogo-carrinha.webp')}" alt="Carrinha Cheia">${selo('carrinha')}</span>${foto ? '' : '<b>Carrinha Cheia</b><small>Esvazia o parque e relaxa</small><span class="etiquetas"><i>1 jogador</i><i>para descontrair</i></span>'}<span class="jogar">${dizer('carrinha')}</span></button>` : '';
       const hoje = new Date().toISOString().slice(0, 10);
       const prenda = conta && conta.prenda.dia !== hoje ? '<button class="prenda" data-a="prenda">🎁 <b>Prenda de hoje</b><span>Abrir</span></button>' : '';
       const ios = /iphone|ipad/i.test(navigator.userAgent);
@@ -151,7 +164,7 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       const recado = cfg.aviso ? `<p class="recado">📣 ${esc(cfg.aviso)}</p>` : '';
       ecra(null, `hub ${conta ? 'com-nav' : ''}`, `<header class="topo hub-topo"><h1 class="logo"><img src="${IMG.logo}" alt="Jogatana"></h1>
           ${conta ? `<button class="eu" data-a="nav" data-v="perfil" aria-label="A minha conta"><span class="moldura ${conta.eq.moldura ?? ''}"><img src="${figura(conta.avatar, conta.eq)}" alt=""></span>🪙 ${conta.moedas}</button>` : `<button class="eu" data-a="entrarConta">${INICIAR_SESSAO()}</button>`}</header>
-        <p class="lema">Jogos para jogar com amigos</p>${amigos.faixa()}${recado}${prenda}${cfg.jogos.noite === false ? '' : `<button class="noite-cartao ${cfg.capas?.noite ? 'com-foto' : ''}" data-a="jogar" data-id="noite">${cfg.capas?.noite ? `<img src="${esc(cfg.capas.noite)}" alt="Noite de Jogos">` : '<span>🌙</span><div><b>Noite de Jogos</b><small>Vários jogos, um campeão</small></div><i>Jogar</i>'}</button>`}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}${carrinha}
+        <p class="lema">Jogos para jogar com amigos</p>${amigos.faixa()}${recado}${prenda}${cfg.jogos.noite === false ? '' : `<button class="noite-cartao ${cfg.capas?.noite ? 'com-foto' : ''} ${classe('noite')}" data-a="jogar" data-id="noite">${cfg.capas?.noite ? `<img src="${esc(cfg.capas.noite)}" alt="Noite de Jogos">${selo('noite')}` : `<span>🌙</span><div><b>Noite de Jogos</b><small>${obras('noite') ? '🛠️ Em manutenção' : 'Vários jogos, um campeão'}</small></div><i>${obras('noite') ? (conta?.admin ? 'Só tu' : 'Em breve') : 'Jogar'}</i>`}</button>`}<div class="jogos ${grelha ? 'grelha-jogos' : ''}">${cartoes}${carrinha}
         <div class="jogo breve"><b>Mais jogos a caminho</b><small>Em breve</small></div></div>
         <footer>${dica}<p class="centro nota saber">Como se joga: <a href="/jogos/farsante/">Farsante</a> · <a href="/jogos/na-testa/">Na Testa</a> · <a href="/jogos/eu-nunca/">Eu Nunca</a> · <a href="/jogos/quem-e-mais-provavel/">Mais Provável</a> · <a href="/jogos/adivinha-o-numero/">Adivinha o Número</a> · <a href="/jogos/stop/">Stop</a></p><button class="ligacao" data-a="privacidade">Privacidade e condições</button></footer>${conta ? nav('hub') : ''}`);
     },
@@ -303,7 +316,8 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     pAtivar: () => ir('ativar'),
     admin: () => ir('admin'),
     pPersonalizar: () => ir('pPersonalizar'), pEstatisticas: () => ir('pEstatisticas'), pConquistas: () => ir('pConquistas'), pDefinicoes: () => ir('pDefinicoes'),
-    jogar: (d) => (conta ? abrirJogo(d.id) : pedirConta(d.id)),
+    // sem conta, um jogo em manutenção mostra logo a janela (não vale a pena pedir o registo)
+    jogar: (d) => (conta ? abrirJogo(d.id) : hub.travado(d.id) || pedirConta(d.id)),
     nav: (d) => { ir(d.v); if (d.v !== 'hub') atualizar(); },
     armario: () => ir('armario'),
     entrarConta: () => { aba = 'entrar'; ir('conta'); },
@@ -367,11 +381,19 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
     aviso('Obrigado! O pack já é teu.'); ir('armario');
   }
 
-  atualizar();
-  return {
+  const configLida = lerConfig();
+  atualizar(true);
+  const hub = {
     amigos,
     abriu: (jogo) => { if (sessao) api('atividade', { jogo }); },
-    ligado: (j) => cfg.jogos[j] !== false,
+    ligado: (j) => cfg.jogos[j] !== false && (!!conta?.admin || !emObras(cfg, j)),
+    // carregou num jogo em manutenção: mostra a janela e não deixa entrar (menos o administrador)
+    travado(id) {
+      if (!emObras(cfg, id) || conta?.admin) return false;
+      const j = JOGOS.find((x) => x.id === id);
+      janelaObras({ nome: j?.nome ?? (id === 'noite' ? 'Noite de Jogos' : 'Carrinha Cheia'), capa: esc(cfg.capas?.[id] ?? j?.capa ?? (id === 'carrinha' ? 'img/jogo-carrinha.webp' : '')), ate: cfg.manut[id].ate, locale: { en: 'en-GB', es: 'es-ES' }[lingua] ?? 'pt-PT', aoAcabar: refrescar });
+      return true;
+    },
     capaJogo: (j) => cfg.capas?.[j],
     // abriu a ligação de alguém: sem conta, fica guardada para o registo
     ligacaoDeAmigo: (codigo) => { if (conta) return amigos.chegou(codigo); guardar('convidado', codigo); pedirConta(null); },
@@ -388,5 +410,8 @@ export function criarHub({ E, $, ecra, ir, esc, botao, icone, aviso, confirmar, 
       return [...base.map((b) => meus.get(b.id) ?? b), ...doPainel.filter((b) => !base.some((o) => o.id === b.id))].filter((b) => !cfg.escondidos.includes(b.id));
     },
     escondidos: () => cfg.escondidos,
+    // quem chega por uma ligação espera (pouco) por saber se o jogo está em manutenção
+    configLida: () => Promise.race([configLida.catch(() => {}), new Promise((r) => setTimeout(r, 4000))]),
   };
+  return hub;
 }

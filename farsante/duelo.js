@@ -5,6 +5,7 @@ import { randomInt } from 'node:crypto';
 import { codigoDe } from './mercado.js';
 import { haBloqueio } from './moderacao.js';
 import { podeJogar, carrinhaDe } from './carrinha.js';
+import { emManutencaoJogo } from './gestao.js';
 
 const LETRAS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const CODIGO = /^[A-HJ-NP-Z2-9]{4}$/;
@@ -116,7 +117,7 @@ export function criarDuelo({ armazem, gestao, utilizador, eAdmin, demais }) {
     async desafio({ sessao, de }, ip) {
       if (await demais('desafio|' + ip, 120, 10 * 60_000)) return erro('Muitas tentativas. Espera um pouco.');
       const cfg = await gestao.ler(), c = sessao ? await utilizador(sessao) : null;
-      if (!(c ? podeJogar(cfg, c, eAdmin(c)) : carrinhaDe(cfg).modo === 'todos')) return { erro: 'Ainda não está disponível.', fechado: true };
+      if (!(c ? podeJogar(cfg, c, eAdmin(c)) : carrinhaDe(cfg).modo === 'todos' && !emManutencaoJogo(cfg, 'carrinha'))) return { erro: 'Ainda não está disponível.', fechado: true };
       const cod = String(de ?? '').toUpperCase();
       let outro = /^[0-9A-F]{8}$/.test(cod) ? await armazem.porCodigo(cod) : null;
       if (outro && (outro.dados?.bloqueado || (c && haBloqueio(c, outro)))) outro = null;

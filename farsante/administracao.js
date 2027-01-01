@@ -204,12 +204,14 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
     async definicoes() {
       const c = await gestao.ler();
       return {
-        carrinha: carrinhaDe(c), loja: c.loja, disposicao: c.disposicao, capas: c.capas, titulos: c.titulos, registos: c.registos, adultos: c.adultos, semFiltros: c.semFiltros, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
+        carrinha: carrinhaDe(c), manut: c.manut ?? {}, loja: c.loja, disposicao: c.disposicao, capas: c.capas, titulos: c.titulos, registos: c.registos, adultos: c.adultos, semFiltros: c.semFiltros, aviso: c.aviso, jogos: c.jogos, packs: gestao.packs(c),
         baralhos: gestao.baralhos(c).map((b) => ({ id: b.id, jogo: b.jogo ?? 'testa', nome: b.nome, emoji: b.emoji, acesso: b.acesso, palavras: b.palavras.length, escondido: c.escondidos.includes(b.id), criado: c.baralhos.some((x) => x.id === b.id) })),
         categorias: todasCategorias().map((x) => ({ id: x.id, nome: x.nome, ativa: !c.categorias.includes(x.id) })),
       };
     },
-    async guardar({ titulo, nomeTitulo, disposicao, adultos, semFiltros, loja, registos, aviso, jogo, ativo, pack, preco, nome, categoria, baralho: id, escondido }) {
+    async guardar({ titulo, nomeTitulo, disposicao, adultos, semFiltros, loja, registos, aviso, jogo, ativo, estado, ate, pack, preco, nome, categoria, baralho: id, escondido }) {
+      const prazo = ate === undefined || ate === null ? null : Number(ate);
+      if (prazo !== null && !(prazo > Date.now() && prazo < Date.now() + 366 * 86_400_000)) return erro('O prazo tem de ser no futuro (até um ano).');
       if (preco !== undefined && inteiro(preco, 50, 100_000) === null) return erro('O preço tem de ser pelo menos 0,50 €.');
       await gestao.gravar((c) => {
         if (['grelha', 'lista'].includes(disposicao)) c.disposicao = disposicao;
@@ -224,7 +226,13 @@ export function criarAdministracao({ armazem, gestao, mutar, esquecer, abertas, 
         if (typeof loja === 'boolean') c.loja = loja;
         if (typeof registos === 'boolean') c.registos = registos;
         if (typeof aviso === 'string') c.aviso = aviso.trim().slice(0, 140);
-        if (IDS_JOGOS.includes(jogo)) c.jogos = { ...c.jogos, [jogo]: ativo === true };
+        if (IDS_JOGOS.includes(jogo) && typeof ativo === 'boolean') c.jogos = { ...c.jogos, [jogo]: ativo };
+        // ligado, em manutenção (com ou sem prazo) ou desligado; a Carrinha só tem os dois primeiros (quem a vê escolhe-se à parte)
+        if ((IDS_JOGOS.includes(jogo) || jogo === 'carrinha') && ['ligado', 'manut', 'desligado'].includes(estado)) {
+          const { [jogo]: _, ...resto } = c.manut ?? {};
+          c.manut = estado === 'manut' ? { ...resto, [jogo]: { ate: prazo } } : resto;
+          if (jogo !== 'carrinha') c.jogos = { ...c.jogos, [jogo]: estado !== 'desligado' };
+        }
         if (gestao.packs(c).some((p) => p.id === pack)) {
           const p = { ...c.packs[pack] };
           if (preco !== undefined) p.preco = preco;
