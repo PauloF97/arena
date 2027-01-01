@@ -148,7 +148,7 @@ export function tempo(s, ctx) {
   if (s.fim && ctx.agora >= s.fim) {
     if (s.fase === 'jogo') jogos.tempo(s, ctx);
     else if (s.fase === 'pistas') pistaDe(s, s.turno + 1, ctx);
-    else if (s.fase === 'conversa') mudar(s, 'voto', ctx);
+    else if (s.fase === 'conversa') s.fim = null; // o tempo acabou: o anfitrião abre a votação, e o impostor ainda pode arriscar
     else if (s.fase === 'desenho') vezDe(s, s.turno + 1, ctx);
     else if (s.fase === 'ultima') mudar(s, 'fim', ctx);
     mudou = true;

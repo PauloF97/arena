@@ -10,7 +10,7 @@ export const REGRAS = {
     ['Modo Desenho', 'À vez, cada um acrescenta um traço ao mesmo desenho. O impostor tem de desenhar sem saber o quê.'],
     ['Modo Perguntas', 'Todos respondem a uma pergunta, mas o impostor recebe uma pergunta diferente, sem saber. Descubram quem respondeu a outra coisa.'],
     ['Dica difícil', 'Com as dicas ligadas, podem escolher «Difícil»: o impostor não vê a categoria e a dica é muito mais indireta.'],
-    ['Votar', 'Quando o tempo acaba (ou quando quiserem), cada um vota em segredo, um de cada vez, incluindo o impostor. O voto do impostor já vem marcado. No fim aparece quem votou em quem.'],
+    ['Votar', 'Quando o tempo acaba (ou quando quiserem), carreguem em «Votar»; o impostor ainda pode arriscar a palavra. Cada um vota em segredo, um de cada vez, incluindo o impostor, que já tem o voto marcado. No fim aparece quem votou em quem.'],
     ['Pontos', ['Votaste no impostor: 1 ponto.', 'Falhaste: 0 pontos.', 'Impostor que ninguém descobriu: 1 ponto.', 'Impostor descoberto tem uma última hipótese: se disser a palavra secreta, 1 ponto.', 'O voto do impostor já vem marcado, nele e nos outros impostores, e não lhe dá pontos.', 'Com vários impostores, cada um que acertares vale 1 ponto.']],
     ['Arriscar antes', 'Durante a conversa, o impostor que ache que sabe a palavra pode arriscar. Se acertar, ganha 1 ponto; se falhar, todos os outros ganham 1 ponto. A ronda acaba aí.'],
     ['Reviravolta surpresa', 'Opcional. Algumas rondas são diferentes (todos impostores, nenhum, ou palavras diferentes) e ninguém ganha pontos.'],

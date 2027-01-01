@@ -17,7 +17,7 @@ Modo Perguntas|Questions mode|Modo Preguntas
 Todos respondem a uma pergunta, mas o impostor recebe uma pergunta diferente, sem saber. Descubram quem respondeu a outra coisa.|Everyone answers a question, but the impostor gets a different one without knowing. Find out who answered something else.|Todos responden a una pregunta, pero el impostor recibe otra distinta sin saberlo. Descubrid quién respondió a otra cosa.
 Dica difícil|Hard hint|Pista difícil
 Com as dicas ligadas, podem escolher «Difícil»: o impostor não vê a categoria e a dica é muito mais indireta.|With hints on, you can choose “Hard”: the impostor doesn't see the category and the hint is much less direct.|Con las pistas activadas, podéis elegir «Difícil»: el impostor no ve la categoría y la pista es mucho más indirecta.
-Quando o tempo acaba (ou quando quiserem), cada um vota em segredo, um de cada vez, incluindo o impostor. O voto do impostor já vem marcado. No fim aparece quem votou em quem.|When time runs out (or whenever you like), each votes in secret, one at a time, impostor included. The impostor's vote comes already marked. At the end you see who voted for whom.|Cuando se acaba el tiempo (o cuando queráis), cada uno vota en secreto, de uno en uno, incluido el impostor. El voto del impostor ya viene marcado. Al final se ve quién votó a quién.
+Quando o tempo acaba (ou quando quiserem), carreguem em «Votar»; o impostor ainda pode arriscar a palavra. Cada um vota em segredo, um de cada vez, incluindo o impostor, que já tem o voto marcado. No fim aparece quem votou em quem.|When time runs out (or whenever you like), tap “Vote”; the impostor can still guess the word. Each player votes in secret, one at a time, including the impostor, whose vote is already marked. At the end you see who voted for whom.|Cuando se acaba el tiempo (o cuando queráis), pulsad «Votar»; el impostor todavía puede arriesgar la palabra. Cada uno vota en secreto, de uno en uno, incluido el impostor, que ya tiene el voto marcado. Al final se ve quién votó a quién.
 Pontos|Points|Puntos
 Votaste no impostor: 1 ponto.|You voted for the impostor: 1 point.|Votaste al impostor: 1 punto.
 Falhaste: 0 pontos.|You missed: 0 points.|Fallaste: 0 puntos.
@@ -429,3 +429,7 @@ Remix|Remix|Remix
 Tens uma oferta 🎁|You've got a gift 🎁|Tienes un regalo 🎁
 Recebeste ajudas para a Carrinha Cheia.|You've received boosters for Full Van.|Has recibido ayudas para Furgo Llena.
 És o impostor: o teu voto já está marcado|You're the impostor: your vote is already marked|Eres el impostor: tu voto ya está marcado
+O tempo acabou! À espera que o anfitrião abra a votação.|Time's up! Waiting for the host to open the vote.|¡Se acabó el tiempo! Esperando a que el anfitrión abra la votación.
+O tempo acabou! Está na hora de votar.|Time's up! Time to vote.|¡Se acabó el tiempo! Toca votar.
+O tempo acabou! Votem, ou o impostor diz a palavra.|Time's up! Vote, or the impostor says the word.|¡Se acabó el tiempo! Votad, o el impostor dice la palabra.
+Votar|Vote|Votar

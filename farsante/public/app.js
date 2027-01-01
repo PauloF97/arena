@@ -423,11 +423,17 @@ function correr(fim, aoAcabar) {
   };
   timer = setInterval(pintar, 250); pintar();
 }
+// acabado o tempo não se salta sozinho para a votação: vota-se, ou o impostor ainda arrisca a palavra
+function tempoAcabou(modo) {
+  const texto = $('#app .cronometro ~ p.centro'), botaoVotar = $('#app footer [data-a=votar], #app footer [data-a=forcar]');
+  if (botaoVotar) botaoVotar.textContent = 'Votar';
+  if (texto) texto.textContent = !botaoVotar ? 'O tempo acabou! À espera que o anfitrião abra a votação.' : modo === 'perguntas' ? 'O tempo acabou! Está na hora de votar.' : 'O tempo acabou! Votem, ou o impostor diz a palavra.';
+}
 function ecraConversa() {
   const r = E.ronda, palpite = r.modo === 'perguntas' ? '' : botao('irAdivinhar', 'Sou o impostor e sei a palavra', 'fantasma');
   if (ecra('conversa', 'grelha', `${topo(MODOS[r.modo].nome, botaoAjuda('farsante'))}${corpoConversa(r.modo, nomes(), r.comeca, r.pergunta, E.entregas)}<footer>${botao('votar', 'Votar agora', 'claro')}${palpite}</footer>`)) {
     pintarTela(E.riscos);
-    correr(E.fim, comecarVotacao);
+    correr(E.fim, () => tempoAcabou(r.modo));
   }
 }
 
@@ -663,7 +669,7 @@ function ecraSala() {
   }
   if (s.fase === 'conversa') {
     const corpo = s.pistas ? `${listaPistas(n, s.pistas)}<div class="cronometro" id="crono"></div><p class="centro">Discutam na conversa 💬 (ou por chamada). Quem está a fingir?</p>` : corpoConversa(s.modo, n, s.comeca, s.pergunta, s.respostas);
-    if (ecra(`conv${s.ronda}`, 'grelha', `${cab(MODOS[s.modo].nome)}${corpo}<footer>${forcar('Ir já para a votação')}${s.modo === 'perguntas' ? '' : botao('espreitar', 'Ver o meu segredo', 'fantasma') + podeAdivinhar}</footer>`)) { pintarTela(s.riscos ?? []); correr(Date.now() + s.falta); }
+    if (ecra(`conv${s.ronda}`, 'grelha', `${cab(MODOS[s.modo].nome)}${corpo}<footer>${forcar('Ir já para a votação')}${s.modo === 'perguntas' ? '' : botao('espreitar', 'Ver o meu segredo', 'fantasma') + podeAdivinhar}</footer>`)) { pintarTela(s.riscos ?? []); correr(Date.now() + s.falta, () => tempoAcabou(s.modo)); }
     return;
   }
   if (s.fase === 'voto') {
