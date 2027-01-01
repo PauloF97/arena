@@ -433,3 +433,28 @@ O tempo acabou! À espera que o anfitrião abra a votação.|Time's up! Waiting 
 O tempo acabou! Está na hora de votar.|Time's up! Time to vote.|¡Se acabó el tiempo! Toca votar.
 O tempo acabou! Votem, ou o impostor diz a palavra.|Time's up! Vote, or the impostor says the word.|¡Se acabó el tiempo! Votad, o el impostor dice la palabra.
 Votar|Vote|Votar
+Quantas pessoas não sabem a palavra. Ficam sempre pelo menos duas a saber.|How many people don't know the word. At least two always know it.|Cuántas personas no saben la palabra. Siempre hay al menos dos que la saben.
+O tempo que têm para dar pistas e discutir. Podem votar antes de acabar.|The time you have to give clues and discuss. You can vote before it ends.|El tiempo que tenéis para dar pistas y discutir. Podéis votar antes de que acabe.
+O jogo acaba quando alguém chegar a estes pontos. Sem limite, jogam até quererem parar.|The game ends when someone reaches these points. With no limit, play until you want to stop.|El juego acaba cuando alguien llegue a estos puntos. Sin límite, jugáis hasta que queráis parar.
+O impostor recebe uma pequena pista sobre a palavra, para conseguir disfarçar.|The impostor gets a small hint about the word, to be able to blend in.|El impostor recibe una pequeña pista sobre la palabra, para poder disimular.
+Sem dicas, só se pode guiar pelo que ouve.|With no hints, they can only go by what they hear.|Sin pistas, solo puede guiarse por lo que oye.
+Normal|Normal|Normal
+Difícil|Hard|Difícil
+O impostor vê a categoria e uma dica.|The impostor sees the category and a hint.|El impostor ve la categoría y una pista.
+Não vê a categoria e a dica ajuda menos.|No category, and the hint helps less.|No ve la categoría y la pista ayuda menos.
+De vez em quando (1 em cada 4 rondas) há uma partida escondida:|Now and then (1 in 4 rounds) there's a hidden twist:|De vez en cuando (1 de cada 4 rondas) hay un giro escondido:
+Todos são impostores|Everyone is an impostor|Todos son impostores
+Não há nenhum impostor|There's no impostor at all|No hay ningún impostor
+Cada um tem uma palavra diferente|Everyone has a different word|Cada uno tiene una palabra distinta
+Cada um tem uma pergunta diferente|Everyone has a different question|Cada uno tiene una pregunta distinta
+Só descobrem no fim. Nessa ronda ninguém ganha pontos.|You only find out at the end. Nobody scores in that round.|Solo se descubre al final. En esa ronda nadie gana puntos.
+Como acaba a ronda|How the round ends|Cómo acaba la ronda
+Como acaba a ronda?|How does the round end?|¿Cómo acaba la ronda?
+O que é isto?|What is this?|¿Qué es esto?
+1. Votar|1. Vote|1. Votar
+Cada um vota em segredo em quem acha que é. Não é preciso terem a certeza.|Each one secretly votes for who they think it is. You don't need to be sure.|Cada uno vota en secreto a quien cree que es. No hace falta estar seguro.
+Cada um vota em segredo em quem acha que teve outra pergunta. Não é preciso terem a certeza.|Each one secretly votes for who they think got another question. You don't need to be sure.|Cada uno vota en secreto a quien cree que tuvo otra pregunta. No hace falta estar seguro.
+2. Palavra|2. The word|2. La palabra
+Se o impostor for apanhado, ainda pode tentar adivinhar a palavra.|If the impostor is caught, they can still try to guess the word.|Si pillan al impostor, todavía puede intentar adivinar la palabra.
+Antes de votar|Before voting|Antes de votar
+Se o impostor já souber a palavra, pode arriscar. Se falhar, ganham os outros.|If the impostor already knows the word, they can take a guess. If they miss, the others win.|Si el impostor ya sabe la palabra, puede arriesgar. Si falla, ganan los demás.

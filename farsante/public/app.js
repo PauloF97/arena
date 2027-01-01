@@ -228,15 +228,39 @@ function abrirRegras(id) {
   $('#folha').innerHTML = `<div class="veu" data-a="fecharRegras"></div><div class="folha regras">${corpoRegras(id)}${botao('fecharRegras', 'Percebi!', 'claro')}</div>`;
 }
 
+/* ---------- os «?»: uma explicação curta no sítio onde surge a dúvida ---------- */
+const frase = (t) => `<p>${t}</p>`, forte = (t) => `<p><b>${t}</b></p>`;
+const DUVIDAS = {
+  nimp: () => ['Impostores', frase('Quantas pessoas não sabem a palavra. Ficam sempre pelo menos duas a saber.')],
+  dur: () => ['Duração', frase('O tempo que têm para dar pistas e discutir. Podem votar antes de acabar.')],
+  limite: () => ['Jogar até', frase('O jogo acaba quando alguém chegar a estes pontos. Sem limite, jogam até quererem parar.')],
+  dicas: () => ['Dicas para Impostores', frase('O impostor recebe uma pequena pista sobre a palavra, para conseguir disfarçar.') + frase('Sem dicas, só se pode guiar pelo que ouve.')],
+  dificil: () => ['Dica', forte('Normal') + frase('O impostor vê a categoria e uma dica.') + forte('Difícil') + frase('Não vê a categoria e a dica ajuda menos.')],
+  misterio: (modo) => ['Reviravolta surpresa', frase('De vez em quando (1 em cada 4 rondas) há uma partida escondida:')
+    + (modo === 'perguntas' ? '' : forte('Todos são impostores')) + forte('Não há nenhum impostor') + forte(modo === 'perguntas' ? 'Cada um tem uma pergunta diferente' : 'Cada um tem uma palavra diferente')
+    + frase('Só descobrem no fim. Nessa ronda ninguém ganha pontos.')],
+  fim: (modo) => ['Como acaba a ronda', modo === 'perguntas'
+    ? forte('Votar') + frase('Cada um vota em segredo em quem acha que teve outra pergunta. Não é preciso terem a certeza.')
+    : forte('1. Votar') + frase('Cada um vota em segredo em quem acha que é. Não é preciso terem a certeza.')
+      + forte('2. Palavra') + frase('Se o impostor for apanhado, ainda pode tentar adivinhar a palavra.')
+      + forte('Antes de votar') + frase('Se o impostor já souber a palavra, pode arriscar. Se falhar, ganham os outros.')],
+};
+const interrogacao = (v) => `<i class="duvida" role="button" tabindex="0" aria-label="O que é isto?" data-a="duvida" data-v="${v}">?</i>`;
+function abrirDuvida(v, modo) {
+  const [titulo, corpo] = DUVIDAS[v](modo);
+  document.body.classList.add('preso');
+  $('#folha').innerHTML = `<div class="veu" data-a="fecharRegras"></div><div class="folha duvidas"><h2>${titulo}</h2>${corpo}${botao('fecharRegras', 'Percebi!', 'claro')}</div>`;
+}
+
 /* ---------- opções ---------- */
 function controlos(n) {
   const c = E.cfg = configurar(E.cfg, n, hub.categorias());
-  const passo = (rot, a, valor, menos, mais) => `<div class="pilula opc"><span>${rot}</span><button data-a="${a}" data-d="-1" ${menos ? '' : 'disabled'} aria-label="Menos">−</button><b>${valor}</b><button data-a="${a}" data-d="1" ${mais ? '' : 'disabled'} aria-label="Mais">＋</button></div>`;
+  const passo = (rot, a, valor, menos, mais) => `<div class="pilula opc"><span>${rot}${interrogacao(a)}</span><button data-a="${a}" data-d="-1" ${menos ? '' : 'disabled'} aria-label="Menos">−</button><b>${valor}</b><button data-a="${a}" data-d="1" ${mais ? '' : 'disabled'} aria-label="Mais">＋</button></div>`;
   return passo('Impostores', 'nimp', c.impostores, c.impostores > 1, c.impostores < maxImpostores(n))
     + passo('Duração', 'dur', relogio(c.duracao), c.duracao > 30, c.duracao < 600)
     + passo('Jogar até', 'limite', c.pontos ? `${c.pontos} pontos` : 'Sem limite', c.pontos !== LIMITES[0], c.pontos !== LIMITES.at(-1))
-    + (c.modo === 'perguntas' ? '' : `<button class="pilula opc" data-a="dicas" role="switch" aria-checked="${c.dicas}"><span>Dicas para Impostores</span><i class="interruptor ${c.dicas ? 'on' : ''}"></i></button>${c.dicas ? `<div class="pilula opc"><span>Dica</span><div class="abas">${[['', 'Normal'], ['1', 'Difícil']].map(([v, n]) => `<button class="${c.dificil === !!v ? 'on' : ''}" data-a="dificil" data-v="${v}">${n}</button>`).join('')}</div></div>` : ''}`)
-    + `<button class="pilula opc" data-a="misterio" role="switch" aria-checked="${c.misterio}"><span>Reviravolta surpresa</span><i class="interruptor ${c.misterio ? 'on' : ''}"></i></button>`;
+    + (c.modo === 'perguntas' ? '' : `<button class="pilula opc" data-a="dicas" role="switch" aria-checked="${c.dicas}"><span>Dicas para Impostores${interrogacao('dicas')}</span><i class="interruptor ${c.dicas ? 'on' : ''}"></i></button>${c.dicas ? `<div class="pilula opc"><span>Dica${interrogacao('dificil')}</span><div class="abas">${[['', 'Normal'], ['1', 'Difícil']].map(([v, n]) => `<button class="${c.dificil === !!v ? 'on' : ''}" data-a="dificil" data-v="${v}">${n}</button>`).join('')}</div></div>` : ''}`)
+    + `<button class="pilula opc" data-a="misterio" role="switch" aria-checked="${c.misterio}"><span>Reviravolta surpresa${interrogacao('misterio')}</span><i class="interruptor ${c.misterio ? 'on' : ''}"></i></button>`;
 }
 const cabecalhoModo = () => `<div class="cab-modo"><img src="${IMG.modos[E.cfg.modo]}" alt="" class="${E.cfg.modo}"><h2>${MODOS[E.cfg.modo].titulo.replace(' ', '<br>')}</h2></div>`;
 function ecraOpcoes() {
@@ -408,9 +432,10 @@ function mural(modo, nomesL, pergunta, entregas) {
   return '';
 }
 const COMO_CONVERSAR = { classico: 'Cada um diz uma pista, à vez. Depois discutam quem está a fingir.', desenho: 'Vejam o desenho. Que traço é de quem não sabe a palavra?', perguntas: 'Esta era a pergunta do grupo. Quem respondeu a outra coisa?' };
+const botaoFim = (modo) => `<button class="btn fantasma como-acaba" data-a="duvida" data-v="fim" data-m="${modo}">Como acaba a ronda? <i class="duvida">?</i></button>`;
 function corpoConversa(modo, nomesL, comeca, pergunta, entregas) {
   return `${modo === 'classico' ? `<img class="boneco medio" src="${avatar(comeca)}" alt=""><div class="placa">Começa ${esc(nomesL[comeca])}</div>` : mural(modo, nomesL, pergunta, entregas)}
-    <div class="cronometro" id="crono"></div><p class="centro">${COMO_CONVERSAR[modo]}</p>`;
+    <div class="cronometro" id="crono"></div>${botaoFim(modo)}<p class="centro">${COMO_CONVERSAR[modo]}</p>`;
 }
 function correr(fim, aoAcabar) {
   let antes = null;
@@ -668,7 +693,7 @@ function ecraSala() {
     return;
   }
   if (s.fase === 'conversa') {
-    const corpo = s.pistas ? `${listaPistas(n, s.pistas)}<div class="cronometro" id="crono"></div><p class="centro">Discutam na conversa 💬 (ou por chamada). Quem está a fingir?</p>` : corpoConversa(s.modo, n, s.comeca, s.pergunta, s.respostas);
+    const corpo = s.pistas ? `${listaPistas(n, s.pistas)}<div class="cronometro" id="crono"></div>${botaoFim(s.modo)}<p class="centro">Discutam na conversa 💬 (ou por chamada). Quem está a fingir?</p>` : corpoConversa(s.modo, n, s.comeca, s.pergunta, s.respostas);
     if (ecra(`conv${s.ronda}`, 'grelha', `${cab(MODOS[s.modo].nome)}${corpo}<footer>${forcar('Ir já para a votação')}${s.modo === 'perguntas' ? '' : botao('espreitar', 'Ver o meu segredo', 'fantasma') + podeAdivinhar}</footer>`)) { pintarTela(s.riscos ?? []); correr(Date.now() + s.falta, () => tempoAcabou(s.modo)); }
     return;
   }
@@ -709,6 +734,7 @@ const ACOES = {
   ajuda: () => abrirRegras('farsante'),
   regras: (d) => abrirRegras(d.v),
   fecharRegras: () => folha(null, false),
+  duvida: (d) => abrirDuvida(d.v, d.m ?? (E.ecra === 'sala' ? E.sala?.cfg.modo : E.cfg.modo)),
   limite: (d) => { E.cfg.pontos = LIMITES[LIMITES.indexOf(E.cfg.pontos) + Number(d.d)] ?? E.cfg.pontos; atualizarCfg(); },
   souEu: () => { E.aVotar = true; E.escolhas = votoFixo(E.ronda, E.vez) ?? []; desenhar(); window.scrollTo(0, 0); },
   zerar: async () => { if (await confirmar('Zerar o placar?')) { zerarPlacar(); E.res.ganhos = E.res.ganhos.map(() => 0); desenhar(); } },

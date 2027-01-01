@@ -129,7 +129,7 @@ video { width: 100%; border-radius: 24px; }
 .opc { background: #1d153888; border: 2px solid #fff6; min-height: 74px; }
 .opc span { flex: 1; font-weight: 600; font-size: 18px; }
 .opc > button { width: 40px; height: 40px; border-radius: 50%; background: #fff3; font-size: 24px; font-weight: 700; }
-.opc > b { min-width: 62px; text-align: center; font-size: 25px; }
+.opc > b { min-width: 62px; text-align: center; font-size: 22px; white-space: nowrap; }
 .interruptor { width: 80px; height: 40px; flex: none; border-radius: 30px; background: #fff3; position: relative; transition: background .2s; }
 .interruptor::after { content: ''; position: absolute; top: 4px; left: 4px; width: 40px; height: 32px; border-radius: 30px; background: #fff; transition: left .2s; }
 .interruptor.on { background: #f59a0c; }
@@ -944,3 +944,12 @@ body.desceu:has(#fechar:not([hidden])):not(:has(.palco-testa))::after { content:
 /* voto do impostor: já marcado, o resto fica apagado */
 .voto:disabled { opacity: .35; }
 .voto.on:disabled { opacity: 1; }
+
+/* os «?» do Farsante */
+.duvida { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; margin-left: 6px; border-radius: 50%; background: var(--ouro); color: #2a1650; font: 700 14px/1 inherit; font-style: normal; font-family: inherit; vertical-align: middle; cursor: pointer; position: relative; }
+.duvida::after { content: ''; position: absolute; inset: -10px; }
+.como-acaba { align-self: center; width: auto; min-height: 40px; padding: 8px 16px; font-size: 16px; }
+.folha.duvidas > * { flex: none; }
+/* o «?» fica ao lado do texto, mesmo quando este passa para duas linhas */
+.pilula.opc > span:first-child { position: relative; padding-right: 30px; flex: 0 1 auto; margin-right: auto; }
+.pilula.opc > span:first-child .duvida { position: absolute; right: 0; top: 50%; margin: -11px 0 0; }
