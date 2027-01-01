@@ -270,7 +270,8 @@ function ecraSegredo(chave, i, nome, p, modo, depois) {
     if (visto) cortina.classList.add('visto');
   };
   cortina.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('button, input, textarea, canvas, .depois')) return;
+    // depois de visto, a zona de baixo também puxa: só os botões ficam de fora
+    if (e.target.closest('button, input, textarea, canvas')) return;
     y0 = e.clientY; cortina.classList.add('a-arrastar'); cortina.setPointerCapture(e.pointerId);
   });
   cortina.addEventListener('pointermove', (e) => {

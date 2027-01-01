@@ -30,7 +30,8 @@ test('sem dicas o impostor não recebe nada; perguntas não denunciam o impostor
 });
 
 test('limites das opções e contagem de votos com empate', () => {
-  assert.equal(configurar({ impostores: 9 }, 5).impostores, 2);
+  assert.equal(configurar({ impostores: 9 }, 5).impostores, 3);
+  assert.deepEqual([3, 4, 5, 6, 8].map(maxImpostores), [1, 2, 3, 4, 6]);
   assert.equal(configurar({ duracao: 5 }, 3).duracao, 30);
   const r = { n: 3, impostores: 1, imp: [false, true, false] };
   assert.ok(apanhados(r, contar(r, [[1], [0], [1]]).acusados));

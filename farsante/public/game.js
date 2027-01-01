@@ -13,7 +13,8 @@ export const SEGUNDOS_DESENHO = 20;
 export const CORES_TRACO = ['#241b3a', '#e4573d', '#2f7fd6', '#35a36b', '#f2a11f', '#8b3fd1', '#d92f7e', '#0b8a96', '#8a5a2b', '#7a8290'];
 // limite do placar; 0 = sem limite
 export const LIMITES = [0, 3, 5, 7, 10, 15, 20, 30, 50, 100];
-export const maxImpostores = (n) => Math.max(1, Math.min(MAX_IMPOSTORES, Math.floor((n - 1) / 2)));
+// ficam sempre pelo menos duas pessoas a saber a palavra
+export const maxImpostores = (n) => Math.max(1, Math.min(MAX_IMPOSTORES, n - 2));
 // reviravolta: com a opção ligada, 1 em cada 4 rondas (em média) é diferente
 const PROB_REVIRAVOLTA = 0.25;
 export const REVIRAVOLTAS = {
