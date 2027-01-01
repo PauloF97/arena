@@ -102,6 +102,12 @@ function retrato(avatar, eq) {
   return src.startsWith('img/') ? `../${src}` : src;
 }
 
+// os amigos veem que estou aqui (a Carrinha é uma página à parte)
+function presente() { if (sessao && document.visibilityState === 'visible') api({ jogo: 'carrinha' }, undefined, 'presente'); }
+setInterval(presente, 60_000);
+document.addEventListener('visibilitychange', presente);
+presente();
+
 async function arrancar() {
   if (!sessao) return new URLSearchParams(location.search).has('desafio') ? arrancarConvidado() : fora('./?jogo=carrinha');
   const compra = new URLSearchParams(location.search).get('compra');
