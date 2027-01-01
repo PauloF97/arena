@@ -53,3 +53,75 @@ html, body { width: 100%; height: 100%; overflow: hidden; overscroll-behavior: n
 }
 .cartao .virar { display: none; }
 @media (orientation: portrait) and (pointer: coarse) { .cartao .virar { display: block; } }
+
+/* ---------- menu, skins e classificação ---------- */
+#menu { position: fixed; z-index: 4; inset: 0; overflow-y: auto; display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top) + 66px) max(14px, env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + 20px) max(14px, env(safe-area-inset-left)); background: radial-gradient(circle at 50% 40%, #33278a, #15103a 75%); --u: 1; }
+#menu h1 { font-size: 56px; line-height: 1; text-shadow: 0 5px 0 #0007; }
+#menu h2 { position: absolute; top: calc(env(safe-area-inset-top) + 18px); left: 0; right: 0; text-align: center; font-size: 28px; pointer-events: none; }
+#menu .pill { position: absolute; top: calc(env(safe-area-inset-top) + 15px); background: #0008; border-radius: 20px; padding: 8px 14px; font-size: 16px; white-space: nowrap; }
+#menu .rec { left: 62px; } #menu .moedas { right: 12px; }
+#menu.m-skins .moedas, #menu.m-classificacao .moedas { z-index: 1; }
+#menu button, #menu .b { font: 700 16px Fredoka, sans-serif; color: #fff; cursor: pointer; text-decoration: none; }
+#menu .b { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 46px; padding: 8px 10px; border: 3px solid #fff; border-radius: 24px; box-shadow: 0 5px 0 #0006; }
+#menu .b:active { translate: 0 3px; box-shadow: none; }
+.b.roxo { background: #a45cff; } .b.azul { background: #2f9bff; } .b.verde { background: #3ed66a; }
+#menu .b.jogar { min-height: 84px; font-size: 32px; background: linear-gradient(#ffd23f, #ffa51c); color: #2a1650; }
+.entrada { margin: auto 0; width: 100%; max-width: 340px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.entrada .eu { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.entrada .eu img { width: 170px; height: 170px; }
+.entrada .eu .b { width: 190px; }
+.entrada .acoes { width: 100%; display: flex; flex-direction: column; gap: 14px; }
+.entrada .par { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.entrada .nome { position: relative; }
+.entrada .nome input { width: 100%; height: 50px; border: 0; border-radius: 26px; background: #fff; color: #1b1240; text-align: center; font: 700 20px Fredoka, sans-serif; padding: 0 40px; -webkit-user-select: text; user-select: text; }
+.entrada .nome span { position: absolute; right: 16px; top: 14px; pointer-events: none; }
+.entrada .virar { display: none; text-align: center; font-size: 14px; opacity: .8; }
+@media (orientation: portrait) and (pointer: coarse) { .entrada .virar { display: block; } }
+#menu .abas { display: flex; gap: 8px; width: 100%; max-width: 440px; flex: none; }
+#menu .abas button { flex: 1; height: 38px; border: 0; border-radius: 19px; background: #ffffff1c; font-size: 14px; }
+#menu .abas button.on { background: #fff; color: #1b1240; }
+.cartas { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; width: 100%; max-width: 900px; flex: none; }
+.carta { width: 146px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; background: #ffffff14; border: 3px solid #ffffff2a; border-radius: 24px; padding: 12px 10px; }
+.carta img { width: 100px; height: 100px; margin-bottom: 6px; }
+.carta small { font-size: 12px; color: #b9b2e8; }
+.carta .p, #menu .carta button.p { display: grid; place-items: center; width: 100%; height: 40px; margin-top: 8px; border: 0; border-radius: 20px; background: #ffc21c; color: #2a1650; box-shadow: 0 4px 0 #b57a00; font: 700 16px Fredoka, sans-serif; }
+.carta .usar { background: #3ed66a; color: #fff; box-shadow: 0 4px 0 #0006; }
+#menu .carta button.usar2 { background: #fff; box-shadow: 0 4px 0 #0006; }
+.carta .caixa { background: #a45cff; color: #fff; box-shadow: 0 4px 0 #0006; font-size: 13px; }
+#menu .nota { font-size: 14px; color: #b9b2e8; text-align: center; }
+.lista { list-style: none; width: 100%; max-width: 440px; display: flex; flex-direction: column; gap: 8px; }
+.lista li { display: flex; align-items: center; gap: 10px; background: #ffffff14; border-radius: 22px; padding: 7px 16px; }
+.lista li.eu { border: 2px solid #ffd23f; }
+.lista i { font-style: normal; width: 34px; } .lista img { width: 40px; height: 40px; }
+.lista span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .lista b { color: #ffd23f; font-size: 20px; }
+.cartao .liga { display: block; margin: 12px auto 0; border: 0; background: none; color: #4a47c9; font: 700 16px Fredoka, sans-serif; text-decoration: underline; cursor: pointer; }
+#grito { z-index: 6; }
+/* deitado: o boneco à esquerda, os botões ao meio */
+@media (orientation: landscape) {
+  .entrada { max-width: 640px; display: grid; grid-template-columns: 220px minmax(0, 320px); justify-content: center; align-items: center; column-gap: 40px; row-gap: 10px; }
+  .entrada h1 { grid-column: 1 / -1; text-align: center; }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #menu { padding-top: calc(env(safe-area-inset-top) + 56px); gap: 8px; }
+  #menu.m-entrada { padding-top: calc(env(safe-area-inset-top) + 44px); padding-bottom: 8px; }
+  #menu h1 { font-size: 42px; }
+  .entrada .eu img { width: 136px; height: 136px; }
+  .entrada .acoes { gap: 10px; }
+  .entrada .nome input { height: 42px; font-size: 18px; } .entrada .nome span { top: 10px; }
+  #menu .b { min-height: 40px; }
+  #menu .b.jogar { min-height: 66px; font-size: 28px; }
+  .carta { width: 140px; padding: 8px; } .carta img { width: 82px; height: 82px; }
+  .cartao .liga { margin-top: 6px; }
+}
+/* tablet e computador: maior */
+@media (min-width: 900px) and (min-height: 700px) {
+  #menu h1 { font-size: 84px; }
+  .entrada { max-width: 820px; grid-template-columns: 300px minmax(0, 400px); column-gap: 60px; row-gap: 24px; }
+  .entrada .eu img { width: 260px; height: 260px; }
+  #menu .b.jogar { min-height: 104px; font-size: 40px; }
+  .carta { width: 172px; } .carta img { width: 128px; height: 128px; }
+}
+/* ecrãs grandes com rato: tudo maior */
+@media (min-width: 1400px) and (min-height: 800px) and (pointer: fine) {
+  #menu { zoom: 1.4; }
+}

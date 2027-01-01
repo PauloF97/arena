@@ -1,4 +1,5 @@
 // Painel de administração. O servidor confirma em cada pedido que a conta é a do administrador.
+import { SKINS } from './papoes/skins.js';
 import { SONS, tocar, trocarSons, semSom } from './sons.js';
 import { IMG, BONECOS_ORIGEM } from './images.js';
 import { STOP_CATS } from './stop.js';
@@ -390,7 +391,8 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
       + grupo('Introdução do Farsante', 'Os três primeiros ecrãs.', [1, 2, 3].map((n) => cartao(`intro-${n}`, `Introdução ${n}`, `img/intro${n}.webp`)).join(''))
       + grupo('Modos do Farsante', 'Com fundo transparente.', Object.entries(modos).map(([id, n]) => cartao(`modo-${id}`, n, `img/modo-${id}.webp`)).join(''))
       + grupo('Categorias', 'Com fundo transparente.', cats.map((c) => cartao(`cat-${c.id}`, c.nome, IMG.categorias[c.id], '🖼️')).join(''))
-      + grupo('Stop', 'O ícone de cada categoria. Com fundo transparente.', Object.entries({ ...STOP_CATS, outra: 'Categorias criadas' }).map(([id, n]) => cartao(`stop-${id}`, n, IMG.stop[id], '🖼️')).join(''))
+      + grupo('Papões (skins)', 'As bolas do jogo Papões. Uma imagem quadrada, com a bola a encher tudo.', SKINS.map((k) => cartao(`papoes-${k.id}`, k.nome, `papoes/skins/${k.id}.webp`)).join(''))
+          + grupo('Stop', 'O ícone de cada categoria. Com fundo transparente.', Object.entries({ ...STOP_CATS, outra: 'Categorias criadas' }).map(([id, n]) => cartao(`stop-${id}`, n, IMG.stop[id], '🖼️')).join(''))
       + grupo('Baralhos', 'Substituem o emoji. Com fundo transparente.', r.baralhos.map((b) => cartao(`baralho-${b.id}`, `${b.nome} (${JOGO[b.jogo]})`, null, b.emoji)).join(''))
       + grupo('Packs da loja', 'Imagem ao largo no cimo de cada pack.', PACKS.map((p) => cartao(`pack-${p.id}`, r.packs?.find((x) => x.id === p.id)?.nome ?? p.nome, null, '📦')).join(''))
       + grupo('Cartão de partilha', 'O fundo da imagem que se partilha no fim dos jogos. Imagem ao alto.', cartao('cartao', 'Fundo do cartão', null, '🖼️'))

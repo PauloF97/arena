@@ -77,11 +77,39 @@ export function fotografar(lado = 512) {
     q.getContext('2d').drawImage(render.domElement, 0, 0, tam, tam);
     return q;
   };
+  // as texturas das skins, pintadas numa tela
+  let s = 3;
+  const dado = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const textura = (pinta) => { s = 3; const q = document.createElement('canvas'); q.width = 1024; q.height = 512; pinta(q.getContext('2d')); const t = new T.CanvasTexture(q); t.encoding = T.sRGBEncoding; return t; };
+  const fundo = (g, cor) => { g.fillStyle = cor; g.fillRect(0, 0, 1024, 512); };
+  const PINTAR = {
+    melancia: (g) => { fundo(g, '#2faa4a'); for (let x = 0; x < 1024; x += 85) { g.strokeStyle = '#14632a'; g.lineWidth = 30; g.beginPath(); for (let y = 0; y <= 512; y += 30) g.lineTo(x + Math.sin(y / 25 + x) * 14, y); g.stroke(); } },
+    bola: (g) => { fundo(g, '#f6f6fb'); for (let j = 0; j < 4; j++) for (let i = 0; i < 7; i++) { const x = i * 150 + (j % 2) * 75 + 60, y = j * 140 + 50; g.fillStyle = '#1b1240'; g.beginPath(); for (let k = 0; k < 5; k++) { const a = k * 1.2566 - 1.57; g.lineTo(x + Math.cos(a) * 44, y + Math.sin(a) * 44); } g.fill(); } },
+    jupiter: (g) => { const c = ['#ff9d3c', '#ffc46b', '#e8702a', '#ffd9a0', '#d95f20']; for (let y = 0, i = 0; y < 512; i++) { const h = 18 + dado() * 46; g.fillStyle = c[i % 5]; g.fillRect(0, y, 1024, h + 14); y += h; } for (let i = 0; i < 14; i++) { g.fillStyle = '#fff3'; g.beginPath(); g.ellipse(dado() * 1024, dado() * 512, 30 + dado() * 60, 8 + dado() * 10, 0, 0, 7); g.fill(); } },
+    arcoiris: (g) => ['#f0405a', '#ff7a2f', '#ffc21c', '#3ed66a', '#17cfc4', '#2f9bff', '#a45cff'].forEach((c, i) => { g.fillStyle = c; g.fillRect(0, i * 74, 1024, 75); }),
+    lava: (g) => { fundo(g, '#2a0f14'); for (let i = 0; i < 46; i++) { let x = dado() * 1024, y = dado() * 512; g.strokeStyle = i % 3 ? '#ff5a1f' : '#ffc21c'; g.lineWidth = 4 + dado() * 10; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += dado() * 90 - 45; y += dado() * 70 - 35; g.lineTo(x, y); } g.stroke(); } },
+    galaxia: (g) => { fundo(g, '#1a0b45'); for (let i = 0; i < 40; i++) { const x = dado() * 1024, y = 150 + dado() * 220, r = 30 + dado() * 90, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, ['#ff5fb4aa', '#7a4dffaa', '#17cfc4aa'][i % 3]); gr.addColorStop(1, '#0000'); g.fillStyle = gr; g.fillRect(x - r, y - r, 2 * r, 2 * r); } g.fillStyle = '#fff'; for (let i = 0; i < 300; i++) { g.beginPath(); g.arc(dado() * 1024, dado() * 512, dado() * 2.6, 0, 7); g.fill(); } },
+    discoteca: (g) => { fundo(g, '#6a6f99'); for (let y = 0; y < 512; y += 42) for (let x = 0; x < 1024; x += 42) { g.fillStyle = ['#dfe6ff', '#9fb2ff', '#ffd3f1', '#a8f0ff', '#8890c4'][Math.floor(dado() * 5)]; g.fillRect(x + 3, y + 3, 36, 36); } },
+  };
+  function cara(c, aberta) {
+    for (const s of [-1, 1]) olho(c, s * .34, .22, .8, .28);
+    if (aberta) { esfera(c, BOCA, [0, -.27, .86], .4, [1.15, .8, .45]); esfera(c, LINGUA, [0, -.43, .98], .22, [1.2, .6, .5]); }
+    else { const m = por(c, new T.TorusGeometry(.3, .055, 12, 40, Math.PI * .72), BOCA, [0, -.03, .98]); m.rotation.set(.22, 0, Math.PI * 1.14); }
+  }
+  function skin(id, aberta) {
+    const c = cena(), pinta = PINTAR[id];
+    const corpo = esfera(c, pinta ? mat('#ffffff', { map: textura(pinta), roughness: .3 }) : mat(id === 'rei' ? '#f0405a' : CORES[0]), [0, 0, 0], 1);
+    if (pinta) corpo.rotation.set(.35, .4, .12);
+    if (id === 'amarelo' || id === 'galaxia' || id === 'rei') cara(c, aberta);
+    if (id === 'rei') { por(c, new T.CylinderGeometry(.36, .33, .16, 32, 1, true), OURO, [0, .84, .5]); for (let k = -2; k <= 2; k++) por(c, new T.ConeGeometry(.09, .24, 12), OURO, [k * .15, 1.01, .5 + (2 - Math.abs(k)) * .04]); }
+    return c;
+  }
+
   const imagens = {
     papoes: CORES.map((_, i) => [foto(papao(i, false)), foto(papao(i, true))]),
     espinhoso: foto(espinhoso(), 256),
     doces: CORES.map((h) => foto(doce(h), 64)),
   };
-  render.dispose(); render.forceContextLoss();
+  imagens.skin = (id) => (id === 'amarelo' ? imagens.papoes[0] : [foto(skin(id, false)), foto(skin(id, true))]);
   return imagens;
 }

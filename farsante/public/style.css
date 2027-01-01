@@ -1037,7 +1037,7 @@ body.no-stop #fechar { top: calc(var(--cima) + 29px); right: 12px; }
 .st-lugar { width: 31%; max-width: 190px; text-align: center; }
 .st-lugar img { height: 112px; max-width: 100%; object-fit: contain; margin-bottom: -6px; filter: drop-shadow(0 8px 5px #0006); }
 .st-lugar.l1 img { height: 140px; }
-.st-lugar p { margin: 0 0 4px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.st-lugar p { margin: 0 0 4px; font-weight: 700; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; line-height: 1.15; }
 .st-lugar div { display: flex; flex-direction: column; align-items: center; border-radius: 18px 18px 0 0; padding: 6px 2px 4px; color: #2a1650; box-shadow: inset 0 3px 0 #fff8; background: linear-gradient(#eef1ff, #aab4d8); min-height: 82px; }
 .st-lugar.l1 div { background: linear-gradient(#ffe066, #ffb41c); min-height: 112px; }
 .st-lugar.l3 div { background: linear-gradient(#ffc08a, #e0823a); min-height: 66px; }
@@ -1097,7 +1097,7 @@ body.no-stop #fechar { top: calc(var(--cima) + 29px); right: 12px; }
 .sl-boneco img { width: 58px; height: 58px; object-fit: contain; }
 .sl-j.mais .sl-boneco { border: 3px dashed #fff7; font-size: 30px; }
 .sl-j em { position: absolute; top: -6px; right: 4px; font-style: normal; }
-.sl-j b, .sl-j .quem { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sl-j b, .sl-j .quem { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; line-height: 1.15; text-align: center; }
 .sl-j .quem { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; }
 .sl-j .tirar { position: absolute; top: -6px; left: 4px; width: 24px; height: 24px; border-radius: 50%; border: 0; background: #e0263f; color: #fff; font-size: 12px; padding: 0; }
 .sl-jogos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }
@@ -1171,3 +1171,6 @@ body.no-stop #fechar, body:has(#app.sl) #fechar { right: 16px; }
   .sl-pe { padding: 8px 0; }
   .sl-pe small { display: none; }
 }
+/* na sala as opções do Impostor têm menos largura */
+.sl-caixa .pilula { padding-inline: 12px; gap: 8px; font-size: 17px; }
+.sl-caixa .pilula b { white-space: nowrap; }

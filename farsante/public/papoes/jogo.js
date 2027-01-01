@@ -1,6 +1,7 @@
 // Papões: protótipo para uma pessoa, contra papões controlados pelo jogo. Só o administrador o vê.
 import { API, CABECALHOS } from '../config.js';
 import { fotografar, CORES, MARGEM } from './personagens.js';
+import { criarMenu } from './menu.js';
 
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela'), g = tela.getContext('2d'), janela = $('#janela'), botoes = $('#botoes');
@@ -10,11 +11,11 @@ const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + 
 const sorte = (a, b) => a + Math.random() * (b - a);
 const um = (l) => l[Math.floor(Math.random() * l.length)];
 const raio = (m) => Math.sqrt(m) * 6;
-let imagens = null;
+let imagens = null, menu = null;
 const qual = () => Math.floor(Math.random() * CORES.length);
 
 // um jogador (tu ou o computador) pode ter várias bolas
-let doces = [], virus = [], tiros = [], donos = [], eu = null, aJogar = false, relogio = 0, recorde = 0, comidos = 0, maximo = 0, melhorLugar = 99, larg = 0, alt = 0, cam = { x: LADO / 2, y: LADO / 2, z: 1 };
+let doces = [], virus = [], tiros = [], donos = [], eu = null, aJogar = false, relogio = 0, comidos = 0, maximo = 0, melhorLugar = 99, larg = 0, alt = 0, cam = { x: LADO / 2, y: LADO / 2, z: 1 };
 const dedo = { id: null, x: 0, y: 0 };
 const rumo = { x: 0, y: 0 };
 
@@ -50,11 +51,11 @@ function comecar() {
   doces = Array.from({ length: DOCES }, novoDoce);
   virus = Array.from({ length: VIRUS }, () => ({ ...sitio(), m: MASSA_VIRUS, vx: 0, vy: 0, cheio: 0 }));
   tiros = []; donos = []; relogio = 0;
-  eu = { nome: 'Tu', cor: 0, bolas: [bola(LADO / 2, LADO / 2, 20)], escudo: 3 };
+  eu = { nome: menu.nome(), cor: 0, bolas: [bola(LADO / 2, LADO / 2, 20)], escudo: 3 };
   for (let i = 0; i < BOTS; i++) donos.push(novoBot(i < 6));
   comidos = 0; maximo = 20; melhorLugar = 99; aJogar = true; eraMaior = false; rumo.x = rumo.y = 0;
   cam = { x: LADO / 2, y: LADO / 2, z: escala() };
-  janela.hidden = true; botoes.hidden = $('#peso').hidden = $('#maiores').hidden = false;
+  menu.fechar(); janela.hidden = true; botoes.hidden = $('#peso').hidden = $('#maiores').hidden = false;
 }
 
 // quanto maior, mais longe se vê
@@ -238,21 +239,23 @@ function placar() {
 
 function acabou(quem) {
   aJogar = false;
-  const m = Math.round(maximo), novo = m > recorde;
-  if (novo) { recorde = m; try { localStorage.setItem('jogatana.papoes.recorde2', m); } catch { /* sem espaço */ } }
+  const m = Math.round(maximo), novo = m > menu.recorde();
+  if (novo) menu.bateu(m);
   navigator.vibrate?.([80, 50, 120]);
   botoes.hidden = $('#peso').hidden = $('#maiores').hidden = true; dedo.id = null;
-  mostrar('Foste papado!', `Pelo ${quem.nome} 😅`, `<div class="numeros"><div><b>${m}</b><small>Maior tamanho</small></div><div><b>${melhorLugar}.º</b><small>Melhor lugar</small></div><div><b>${comidos}</b><small>Papados</small></div></div><p>${novo ? '🎉 Novo recorde!' : `O teu recorde: ${recorde}`}</p>`, 'Jogar outra vez ▶');
+  mostrar('Foste papado!', `Pelo ${quem.nome} 😅`, `<div class="numeros"><div><b>${m}</b><small>Maior tamanho</small></div><div><b>${melhorLugar}.º</b><small>Melhor lugar</small></div><div><b>${comidos}</b><small>Papados</small></div></div><p>${novo ? '🎉 Novo recorde!' : `O teu recorde: ${menu.recorde()}`}</p>`, 'Jogar outra vez ▶');
 }
 
 function mostrar(titulo, texto, extra, botao) {
-  janela.innerHTML = `<div class="cartao"><h1></h1><p class="frase"></p>${extra}<button class="btn" type="button">${botao}</button></div>`;
+  janela.innerHTML = `<div class="cartao"><h1></h1><p class="frase"></p>${extra}<button class="btn" type="button">${botao}</button><button class="liga" type="button">Voltar ao menu</button></div>`;
   janela.querySelector('h1').textContent = titulo;
   janela.querySelector('.frase').textContent = texto;
   janela.hidden = false;
   // espera um instante, para um toque de quem estava a jogar não saltar este ecrã
-  const b = janela.querySelector('.btn'); b.disabled = true; setTimeout(() => (b.disabled = false), 600);
+  const b = janela.querySelector('.btn'), volta = janela.querySelector('.liga');
+  b.disabled = volta.disabled = true; setTimeout(() => (b.disabled = volta.disabled = false), 600);
   b.onclick = comecar;
+  volta.onclick = () => { janela.hidden = true; menu.abrir(); };
 }
 
 // ---------- desenho ----------
@@ -261,7 +264,7 @@ function desenharBola(b, d) {
   g.fillStyle = '#0006'; g.beginPath(); g.ellipse(b.x + r * .14, b.y + r * .22, r, r * .98, 0, 0, 7); g.fill();
   // inclina-se para onde vai e respira
   const v = Math.hypot(b.vx, b.vy), incl = v ? b.vx / v * .13 : 0, mole = .006 * Math.sin(t + b.x / 60);
-  const img = imagens.papoes[d.cor][b.boca > relogio ? 1 : 0], L = r * 2 * MARGEM;
+  const img = (d === eu ? menu.meu() : imagens.papoes[d.cor])[b.boca > relogio ? 1 : 0], L = r * 2 * MARGEM;
   g.save(); g.translate(b.x, b.y); g.rotate(incl); g.scale(1 + mole, 1 - mole); g.drawImage(img, -L / 2, -L / 2, L, L); g.restore();
   if (d.escudo > 0) { g.strokeStyle = '#fff'; g.globalAlpha = .35 + .25 * Math.sin(t * 2); g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, r * 1.18, 0, 7); g.stroke(); g.globalAlpha = 1; }
   const tam = Math.max(12 / cam.z, r * .3), escreve = (txt, y, s, cor) => {
@@ -353,21 +356,26 @@ function volta(agora) {
   requestAnimationFrame(volta);
 }
 
-// só entra o administrador
-async function entrar() {
-  let conta = null;
+// só entra o administrador: é o servidor que o diz
+async function pedir(corpo = {}) {
   try {
-    const r = await fetch(`${API}/eu`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: JSON.stringify({ sessao: ler('sessao') }), signal: AbortSignal.timeout(15000) });
-    conta = (await r.json()).conta;
-  } catch { /* sem rede */ }
-  if (!conta?.admin) {
-    janela.innerHTML = '<div class="cartao"><h1>Papões</h1><p>Este jogo ainda está em testes.</p><p><small>É a tua conta de administrador? Volta a entrar nela na Jogatana.</small></p><a class="btn" href="../">Voltar à Jogatana</a></div>';
-    return;
-  }
+    const r = await fetch(`${API}/papoes`, { method: 'POST', headers: { 'content-type': 'application/json', ...CABECALHOS }, body: JSON.stringify({ sessao: ler('sessao'), ...corpo }), signal: AbortSignal.timeout(15000) });
+    return await r.json();
+  } catch { return null; }
+}
+const recado = (html) => { janela.innerHTML = `<div class="cartao"><h1>Papões</h1>${html}<a class="btn" href="../">Voltar à Jogatana</a></div>`; };
+
+async function entrar() {
+  const dados = await pedir();
+  if (!dados) return recado('<p>Sem ligação à internet. Tenta outra vez.</p>');
+  if (dados.fechado) return recado('<p>Este jogo ainda está em testes.</p><p><small>É a tua conta de administrador? Volta a entrar nela na Jogatana.</small></p>');
+  if (dados.erro) return recado(`<p>${dados.erro.replace(/[<>&]/g, '')}</p>`);
   try { await document.fonts.load('700 20px Fredoka'); imagens = fotografar(); }
-  catch (e) { console.error(e); janela.innerHTML = '<div class="cartao"><h1>Papões</h1><p>Este telemóvel não conseguiu desenhar o jogo em 3D.</p><a class="btn" href="../">Voltar à Jogatana</a></div>'; return; }
-  recorde = Number(ler('papoes.recorde2')) || 0;
-  mostrar('Papões', 'Come as bolinhas para crescer. Papa as bolas mais pequenas e foge das maiores.', `<p>${matchMedia('(pointer: fine)').matches ? 'Mexe o rato para andar. Espaço divide e W atira.' : 'Arrasta o dedo para escolher a direção.'}</p><p class="virar">📱↻ Joga-se melhor com o telemóvel deitado.</p>${recorde ? `<p>O teu recorde: ${recorde}</p>` : ''}`, 'Jogar ▶');
+  catch (e) { console.error(e); return recado('<p>Este telemóvel não conseguiu desenhar o jogo em 3D.</p>'); }
+  menu = criarMenu({ imagens, dados, pedir, jogar: () => { comecar(); }, avisar: gritar });
+  janela.hidden = true;
+  await menu.pronto;
+  menu.abrir();
   requestAnimationFrame(volta);
 }
 entrar();
