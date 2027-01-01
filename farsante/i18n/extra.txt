@@ -546,8 +546,4 @@ Escreve pelo menos 3 letras.|Type at least 3 letters.|Escribe al menos 3 letras.
 Procura outra vez.|Search again.|Busca otra vez.
 Aparecer na pesquisa|Show in search|Aparecer en la búsqueda
 Qualquer jogador te pode encontrar pelo nome.|Any player can find you by name.|Cualquier jugador puede encontrarte por tu nombre.
-O impostor não vota em si próprio: os outros impostores já vêm marcados. Não ganha pontos pelo voto.|The impostor doesn't vote for themselves: the other impostors come already marked. The vote earns no points.|El impostor no se vota a sí mismo: los demás impostores ya vienen marcados. El voto no le da puntos.
-És o impostor: não tens de votar em ninguém|You're the impostor: you don't have to vote for anyone|Eres el impostor: no tienes que votar a nadie
-És o impostor: os outros impostores já estão marcados|You're the impostor: the other impostors are already marked|Eres el impostor: los otros impostores ya están marcados
-És o impostor: o teu parceiro já está marcado|You're the impostor: your partner is already marked|Eres el impostor: tu compañero ya está marcado
-é o impostor|is the impostor|es el impostor
+O impostor vota como os outros, para ninguém perceber. O voto dele não dá pontos.|The impostor votes like everyone else, so nobody can tell. Their vote earns no points.|El impostor vota como los demás, para que nadie lo note. Su voto no da puntos.
