@@ -323,6 +323,7 @@ export function criarPainel({ $, ecra, ir, esc, aviso, confirmar, api, cabecalho
           <textarea class="campo caixa-texto" id="carrinha-emails" rows="3" placeholder="Para «Escolhidos»: os emails das contas, um por linha" aria-label="Emails de quem pode experimentar">${esc(r.carrinha.emails.join('\n'))}</textarea>
           <img class="capa-admin" src="${esc(r.capas?.carrinha ?? 'img/jogo-carrinha.webp')}" alt="">
           <div class="linha">${botao('adminCarrinhaEmails', 'Guardar emails', 'ouro')}<label class="mini ouro">📷 Escolher foto<input type="file" accept="image/*" data-capa="carrinha" hidden></label>${r.capas?.carrinha ? botao('adminCapaOriginal', 'Foto original', '', 'data-v="carrinha"') : ''}</div>
+          <a class="btn" href="papoes/">🟡 Experimentar Papões (protótipo, só tu)</a>
           <small>A carrinha que passa quando se abre o mapa (fundo transparente, virada para a direita).</small>
           <img class="capa-admin" style="object-fit:contain" src="${esc(r.capas?.passagem ?? 'carrinha/passagem.webp')}" alt="">
           <div class="linha"><label class="mini ouro">📷 Escolher imagem<input type="file" accept="image/*" data-capa="passagem" hidden></label>${r.capas?.passagem ? botao('adminCapaOriginal', 'Imagem original', '', 'data-v="passagem"') : ''}</div></div>
