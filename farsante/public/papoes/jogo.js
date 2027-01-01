@@ -1,15 +1,17 @@
 // Papões: protótipo para uma pessoa, contra papões controlados pelo jogo. Só o administrador o vê.
 import { API, CABECALHOS } from '../config.js';
+import { fotografar, CORES, MARGEM } from './personagens.js';
 
 const $ = (s) => document.querySelector(s);
 const tela = $('#tela'), g = tela.getContext('2d'), janela = $('#janela'), botoes = $('#botoes');
 const LADO = 3600, DOCES = 1300, BOTS = 24, VIRUS = 16, MASSA_VIRUS = 100, MAX_PEDACOS = 16;
-const CORES = [['#ff5a6e', '#d93a50'], ['#3fa9ff', '#2586d6'], ['#3ed67c', '#27ab5e'], ['#ffb52e', '#e08f0a'], ['#a36bff', '#814ad9'], ['#ff6fc0', '#dc4a9d'], ['#ff8a3d', '#dd6a1f'], ['#22cfc4', '#14a49b']];
 const NOMES = ['Zé Gordo', 'Marta', 'Pipo', 'Rita', 'Bia', 'Nuno', 'Tiago', 'Inês', 'Mimi', 'Gui', 'Lara', 'Rafa', 'Duda', 'Xico', 'Nina', 'Beto', 'Sara', 'Joca', 'Leo', 'Carol', 'Fred', 'Tita', 'Manel', 'Kika', 'Vasco', 'Dani', 'Pedrocas', 'Mel'];
 const ler = (k) => { try { return JSON.parse(localStorage.getItem('jogatana.' + k)); } catch { return null; } };
 const sorte = (a, b) => a + Math.random() * (b - a);
 const um = (l) => l[Math.floor(Math.random() * l.length)];
 const raio = (m) => Math.sqrt(m) * 6;
+let imagens = null;
+const qual = () => Math.floor(Math.random() * CORES.length);
 
 // um jogador (tu ou o computador) pode ter várias bolas
 let doces = [], virus = [], tiros = [], donos = [], eu = null, aJogar = false, relogio = 0, recorde = 0, comidos = 0, maximo = 0, melhorLugar = 99, larg = 0, alt = 0, cam = { x: LADO / 2, y: LADO / 2, z: 1 };
@@ -20,7 +22,7 @@ const massa = (d) => d.bolas.reduce((s, b) => s + b.m, 0);
 const centro = (d) => { const t = massa(d) || 1; return { x: d.bolas.reduce((s, b) => s + b.x * b.m, 0) / t, y: d.bolas.reduce((s, b) => s + b.y * b.m, 0) / t }; };
 const bola = (x, y, m) => ({ x, y, m, vx: 0, vy: 0, ix: 0, iy: 0, junta: 0, fora: false });
 
-const novoDoce = () => ({ x: sorte(15, LADO - 15), y: sorte(15, LADO - 15), cor: um(CORES)[0] });
+const novoDoce = () => ({ x: sorte(15, LADO - 15), y: sorte(15, LADO - 15), cor: qual() });
 // longe de ti, para ninguém aparecer em cima
 function sitio() {
   const meu = eu?.bolas.length ? centro(eu) : null;
@@ -32,14 +34,14 @@ function sitio() {
 }
 function novoBot(grande) {
   const usados = new Set(donos.map((d) => d.nome)), p = sitio();
-  return { nome: um(NOMES.filter((n) => !usados.has(n))) ?? 'Papão', cor: um(CORES), bolas: [bola(p.x, p.y, grande ? sorte(80, 400) : sorte(10, 60))], ax: 0, ay: 0, pensa: 0, medo: sorte(.6, 1) };
+  return { nome: um(NOMES.filter((n) => !usados.has(n))) ?? 'Papão', cor: qual(), bolas: [bola(p.x, p.y, grande ? sorte(80, 400) : sorte(10, 60))], ax: 0, ay: 0, pensa: 0, medo: sorte(.6, 1) };
 }
 
 function comecar() {
   doces = Array.from({ length: DOCES }, novoDoce);
   virus = Array.from({ length: VIRUS }, () => ({ ...sitio(), m: MASSA_VIRUS, vx: 0, vy: 0, cheio: 0 }));
   tiros = []; donos = []; relogio = 0;
-  eu = { nome: 'Tu', cor: um(CORES), bolas: [bola(LADO / 2, LADO / 2, 20)], escudo: 3 };
+  eu = { nome: 'Tu', cor: 0, bolas: [bola(LADO / 2, LADO / 2, 20)], escudo: 3 };
   for (let i = 0; i < BOTS; i++) donos.push(novoBot(i < 6));
   comidos = 0; maximo = 20; melhorLugar = 99; aJogar = true; eraMaior = false; rumo.x = rumo.y = 0;
   cam = { x: LADO / 2, y: LADO / 2, z: escala() };
@@ -66,7 +68,7 @@ function atirar() {
     if (b.m < 35) continue;
     const dx = rumo.x || (rumo.y ? 0 : 1), dy = rumo.y, n = Math.hypot(dx, dy), r = raio(b.m);
     b.m -= 16;
-    tiros.push({ x: b.x + dx / n * (r + 14), y: b.y + dy / n * (r + 14), vx: dx / n * 620, vy: dy / n * 620, m: 13, cor: eu.cor[0] });
+    tiros.push({ x: b.x + dx / n * (r + 14), y: b.y + dy / n * (r + 14), vx: dx / n * 620, vy: dy / n * 620, m: 13, cor: eu.cor });
   }
 }
 // bater num espinhoso parte uma bola grande em muitos pedaços
@@ -197,7 +199,7 @@ function passo(dt) {
     for (const [o, od] of todas) {
       if (od === da || o.fora || od.escudo > 0 || a.m < o.m * 1.15) continue;
       if (Math.hypot(a.x - o.x, a.y - o.y) > raio(a.m) - raio(o.m) * .35) continue;
-      o.fora = true; a.m += o.m;
+      o.fora = true; a.m += o.m; a.boca = relogio + .6;
       if (da === eu) { navigator.vibrate?.(30); if (od.bolas.every((b) => b.fora)) { comidos++; gritar(`Papaste ${od.nome}!`); } }
       if (od === eu && eu.bolas.every((b) => b.fora)) acabou(da);
     }
@@ -246,57 +248,57 @@ function mostrar(titulo, texto, extra, botao) {
 
 // ---------- desenho ----------
 function desenharBola(b, d) {
-  const r = raio(b.m), [cor, borda] = d.cor, t = performance.now() / 300;
-  g.fillStyle = cor; g.strokeStyle = borda; g.lineWidth = Math.max(3, r * .08);
-  // a borda treme um pouco, como gelatina
-  g.beginPath();
-  for (let i = 0; i <= 36; i++) { const a = i / 36 * 6.2832, q = r * (1 + .012 * Math.sin(a * 7 + t + b.x / 40)); g[i ? 'lineTo' : 'moveTo'](b.x + Math.cos(a) * q, b.y + Math.sin(a) * q); }
-  g.fill(); g.stroke();
-  if (d.escudo > 0) { g.strokeStyle = '#1b1240'; g.globalAlpha = .25 + .2 * Math.sin(t * 2); g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, r * 1.3, 0, 7); g.stroke(); g.globalAlpha = 1; }
-  // nome e quantidade dentro da bola
-  const tam = Math.max(11 / cam.z, r * .36), escreve = (txt, y, s) => {
-    g.font = `700 ${s}px Fredoka, sans-serif`; g.lineWidth = s * .2; g.strokeStyle = '#0009'; g.strokeText(txt, b.x, y); g.fillStyle = '#fff'; g.fillText(txt, b.x, y);
+  const r = raio(b.m), t = performance.now() / 260;
+  g.fillStyle = '#0006'; g.beginPath(); g.ellipse(b.x + r * .12, b.y + r * .92, r * .95, r * .34, 0, 0, 7); g.fill();
+  // inclina-se para onde vai e respira
+  const v = Math.hypot(b.vx, b.vy), incl = v ? b.vx / v * .13 : 0, mole = .025 * Math.sin(t + b.x / 60);
+  const img = imagens.papoes[d.cor][b.boca > relogio ? 1 : 0], L = r * 2 * MARGEM;
+  g.save(); g.translate(b.x, b.y); g.rotate(incl); g.scale(1 + mole, 1 - mole); g.drawImage(img, -L / 2, -L / 2, L, L); g.restore();
+  if (d.escudo > 0) { g.strokeStyle = '#fff'; g.globalAlpha = .35 + .25 * Math.sin(t * 2); g.lineWidth = 3; g.beginPath(); g.arc(b.x, b.y, r * 1.4, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  const tam = Math.max(12 / cam.z, r * .3), escreve = (txt, y, s, cor) => {
+    g.font = `700 ${s}px Fredoka, sans-serif`; g.lineWidth = s * .24; g.strokeStyle = '#1b1240'; g.strokeText(txt, b.x, y); g.fillStyle = cor; g.fillText(txt, b.x, y);
   };
   g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
-  escreve(d.nome, b.y - tam * .45, tam);
-  escreve(String(Math.round(b.m)), b.y + tam * .62, tam * .9);
+  escreve(String(Math.round(b.m)), b.y + r * .68, Math.max(11 / cam.z, r * .34), '#fff');
+  escreve(d.nome, b.y + r * 1.18 + tam * .5, tam, d === eu ? '#ffd23f' : '#fff');
 }
 function desenharVirus(v) {
-  const r = raio(v.m);
-  g.fillStyle = '#5be03a'; g.strokeStyle = '#37a81f'; g.lineWidth = 5;
-  g.beginPath();
-  for (let i = 0; i <= 44; i++) { const a = i / 44 * 6.2832, q = r * (i % 2 ? .88 : 1.08); g[i ? 'lineTo' : 'moveTo'](v.x + Math.cos(a) * q, v.y + Math.sin(a) * q); }
-  g.fill(); g.stroke();
+  const L = raio(v.m) * 2 * MARGEM * .92;
+  g.save(); g.translate(v.x, v.y); g.rotate(performance.now() / 5000 + v.x); g.drawImage(imagens.espinhoso, -L / 2, -L / 2, L, L); g.restore();
 }
 
 function desenhar(dt) {
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  g.fillStyle = '#d8e4ec'; g.fillRect(0, 0, larg, alt);
+  g.fillStyle = '#0b0824'; g.fillRect(0, 0, larg, alt);
   if (!eu) return;
   if (aJogar) { const c = centro(eu); cam.x = c.x; cam.y = c.y; cam.z += (escala() - cam.z) * Math.min(1, dt * 3); }
   g.translate(larg / 2, alt / 2); g.scale(cam.z, cam.z); g.translate(-cam.x, -cam.y);
-  g.fillStyle = '#f4f9fc'; g.fillRect(0, 0, LADO, LADO);
+  g.fillStyle = '#1d1650'; g.fillRect(0, 0, LADO, LADO);
   const meiaL = larg / 2 / cam.z + 40, meiaA = alt / 2 / cam.z + 40;
-  g.strokeStyle = '#1b12401a'; g.lineWidth = 2; g.beginPath();
-  for (let x = Math.max(0, Math.floor((cam.x - meiaL) / 50) * 50); x <= Math.min(LADO, cam.x + meiaL); x += 50) { g.moveTo(x, 0); g.lineTo(x, LADO); }
-  for (let y = Math.max(0, Math.floor((cam.y - meiaA) / 50) * 50); y <= Math.min(LADO, cam.y + meiaA); y += 50) { g.moveTo(0, y); g.lineTo(LADO, y); }
+  g.strokeStyle = '#ffffff10'; g.lineWidth = 2; g.beginPath();
+  for (let x = Math.max(0, Math.floor((cam.x - meiaL) / 70) * 70); x <= Math.min(LADO, cam.x + meiaL); x += 70) { g.moveTo(x, 0); g.lineTo(x, LADO); }
+  for (let y = Math.max(0, Math.floor((cam.y - meiaA) / 70) * 70); y <= Math.min(LADO, cam.y + meiaA); y += 70) { g.moveTo(0, y); g.lineTo(LADO, y); }
   g.stroke();
   g.strokeStyle = '#ff5d8f'; g.lineWidth = 10; g.strokeRect(0, 0, LADO, LADO);
   const visto = (x, y, r) => Math.abs(x - cam.x) < meiaL + r && Math.abs(y - cam.y) < meiaA + r;
   for (const c of doces) {
     if (!visto(c.x, c.y, 12)) continue;
-    g.fillStyle = c.cor; g.beginPath(); g.arc(c.x, c.y, 8, 0, 7); g.fill();
+    g.globalAlpha = .18; g.drawImage(imagens.doces[c.cor], c.x - 19, c.y - 19, 38, 38);
+    g.globalAlpha = 1; g.drawImage(imagens.doces[c.cor], c.x - 13, c.y - 13, 26, 26);
   }
-  for (const t of tiros) { g.fillStyle = t.cor; g.beginPath(); g.arc(t.x, t.y, 13, 0, 7); g.fill(); }
+  for (const t of tiros) g.drawImage(imagens.doces[t.cor], t.x - 20, t.y - 20, 40, 40);
   // os espinhosos tapam as bolas pequenas e ficam por baixo das grandes
   const coisas = (aJogar ? [eu, ...donos] : donos).flatMap((d) => d.bolas.map((b) => ({ m: b.m, x: b.x, y: b.y, pinta: () => desenharBola(b, d) })))
     .concat(virus.map((v) => ({ m: v.m, x: v.x, y: v.y, pinta: () => desenharVirus(v) }))).sort((a, b) => a.m - b.m);
   for (const c of coisas) if (visto(c.x, c.y, raio(c.m) * 2)) c.pinta();
   g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  // o fundo escurece nas bordas
+  const sombra = g.createRadialGradient(larg / 2, alt / 2, Math.min(larg, alt) * .35, larg / 2, alt / 2, Math.max(larg, alt) * .75);
+  sombra.addColorStop(0, '#0000'); sombra.addColorStop(1, '#0007'); g.fillStyle = sombra; g.fillRect(0, 0, larg, alt);
   if (aJogar && dedo.id !== null) {
-    g.fillStyle = '#1b124014'; g.strokeStyle = '#1b124040'; g.lineWidth = 3; g.beginPath(); g.arc(dedo.x, dedo.y, 54, 0, 7); g.fill(); g.stroke();
-    g.fillStyle = '#1b124066'; g.beginPath(); g.arc(dedo.x + rumo.x * 40, dedo.y + rumo.y * 40, 24, 0, 7); g.fill();
+    g.fillStyle = '#ffffff1a'; g.strokeStyle = '#ffffff55'; g.lineWidth = 3; g.beginPath(); g.arc(dedo.x, dedo.y, 54, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#ffffffc0'; g.beginPath(); g.arc(dedo.x + rumo.x * 40, dedo.y + rumo.y * 40, 24, 0, 7); g.fill();
   }
 }
 
@@ -353,6 +355,8 @@ async function entrar() {
     janela.innerHTML = '<div class="cartao"><h1>Papões</h1><p>Este jogo ainda está em testes.</p><p><small>É a tua conta de administrador? Volta a entrar nela na Jogatana.</small></p><a class="btn" href="../">Voltar à Jogatana</a></div>';
     return;
   }
+  try { await document.fonts.load('700 20px Fredoka'); imagens = fotografar(); }
+  catch (e) { console.error(e); janela.innerHTML = '<div class="cartao"><h1>Papões</h1><p>Este telemóvel não conseguiu desenhar o jogo em 3D.</p><a class="btn" href="../">Voltar à Jogatana</a></div>'; return; }
   recorde = Number(ler('papoes.recorde2')) || 0;
   mostrar('Papões', 'Come as bolinhas para crescer. Papa as bolas mais pequenas e foge das maiores.', `<p>Arrasta o dedo para escolher a direção.</p>${recorde ? `<p>O teu recorde: ${recorde}</p>` : ''}`, 'Jogar ▶');
   requestAnimationFrame(volta);
