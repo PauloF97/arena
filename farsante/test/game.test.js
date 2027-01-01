@@ -76,7 +76,9 @@ test('o impostor vota em menos um (não conta ele próprio); nas reviravoltas vo
   const r = { n: 6, impostores: 2, imp: [false, true, false, true, false, false] };
   assert.equal(quantosVota(r, 0), 2);
   assert.equal(quantosVota(r, 1), 1);
-  assert.equal(quantosVota({ ...r, impostores: 1 }, 1), 1);
+  assert.equal(quantosVota({ ...r, impostores: 1 }, 1), 0, 'o único impostor não vota em ninguém');
+  assert.deepEqual(limpar([], 6, 0, 1), []);
+  assert.equal(limpar([3], 6, 0, 1), null);
   assert.equal(quantosVota({ ...r, impostores: 3 }, 1), 2);
   assert.equal(quantosVota({ ...r, reviravolta: 'todos' }, 1), 2);
   assert.deepEqual(limpar([3], 6, quantosVota(r, 1), 1), [3]);

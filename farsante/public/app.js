@@ -479,7 +479,7 @@ function ecraVoto() {
     return;
   }
   ecra(null, 'grelha', `${topo(esc(quem), botaoAjuda('farsante'))}${grelhaVoto(n, r.impostores, E.vez, quantosVota(r, E.vez))}${mural(r.modo, n, r.pergunta, E.entregas)}
-    <footer class="fixo">${botao('confirmarVoto', 'Confirmar voto', 'claro', E.escolhas.length === quantosVota(r, E.vez) ? '' : 'disabled')}${passo}</footer>`);
+    <footer class="fixo">${botao('confirmarVoto', 'Confirmar voto', 'claro')}${passo}</footer>`);
   pintarTela(E.riscos);
 }
 
@@ -702,7 +702,7 @@ function ecraSala() {
   }
   if (s.fase === 'voto') {
     const votaram = s.votou.filter(Boolean).length;
-    const rodape = `<footer>${s.votou[s.eu] ? '' : botao('enviarVoto', 'Votar', 'claro', E.escolhas.length === (s.quantos ?? s.impostores) ? '' : 'disabled')}<small>${votaram}/${total} votaram</small>${forcar('Fechar a votação')}</footer>`;
+    const rodape = `<footer>${s.votou[s.eu] ? '' : botao('enviarVoto', 'Votar', 'claro')}<small>${votaram}/${total} votaram</small>${forcar('Fechar a votação')}</footer>`;
     ecra(null, 'grelha', `${cab('Votação')}${s.votou[s.eu] ? '<p class="centro grande">Voto entregue!</p>' : grelhaVoto(n, s.impostores, s.eu, s.quantos ?? s.impostores)}${listaPistas(n, s.pistas)}${mural(s.modo, n, s.pergunta, s.respostas)}${rodape}`);
     pintarTela(s.riscos ?? []);
     return;
@@ -774,11 +774,12 @@ const ACOES = {
   votar: comecarVotacao,
   escolher: (d) => {
     const i = Number(d.i), k = Number(d.k);
+    if (!k) return; // o único impostor não marca ninguém
     E.escolhas = E.escolhas.includes(i) ? E.escolhas.filter((x) => x !== i) : [...E.escolhas, i].slice(-k);
     const y = window.scrollY; chaveAtual = ''; desenhar(); window.scrollTo(0, y);
   },
   confirmarVoto: () => {
-    if (E.escolhas.length !== quantosVota(E.ronda, E.vez)) return;
+    if (E.escolhas.length !== quantosVota(E.ronda, E.vez)) return aviso('Escolhe primeiro em quem votas.');
     E.votos[E.vez] = [...E.escolhas]; E.escolhas = []; E.aVotar = false; vibrar(30);
     if (E.vez < E.ronda.n - 1) { E.vez++; return desenhar(); }
     if (temUltima(E.ronda, E.votos)) return ir('ultima');
@@ -818,7 +819,7 @@ const ACOES = {
   salaFeito: () => enviar({ t: 'feito' }),
   salaAdivinhar: () => { E.aAdivinhar = E.sala.ronda; desenhar(); },
   salaArriscar: () => { const texto = $('#palpite').value.trim(); if (texto) enviar({ t: 'adivinhar', texto }); else aviso('Escreve a palavra.'); },
-  enviarVoto: () => enviar({ t: 'voto', escolhas: E.escolhas }),
+  enviarVoto: () => (E.escolhas.length === (E.sala.quantos ?? E.sala.impostores) ? enviar({ t: 'voto', escolhas: E.escolhas }) : aviso('Escolhe primeiro em quem votas.')),
   forcar: () => enviar({ t: 'avancar' }),
   voltarSala: () => enviar({ t: 'sala' }),
   espreitar: () => {

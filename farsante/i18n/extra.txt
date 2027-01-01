@@ -546,4 +546,5 @@ Escreve pelo menos 3 letras.|Type at least 3 letters.|Escribe al menos 3 letras.
 Procura outra vez.|Search again.|Busca otra vez.
 Aparecer na pesquisa|Show in search|Aparecer en la búsqueda
 Qualquer jogador te pode encontrar pelo nome.|Any player can find you by name.|Cualquier jugador puede encontrarte por tu nombre.
-O impostor vota num ecrã igual ao dos outros, mas, como não vota em si próprio, com 2 impostores marca só 1. O voto dele não dá pontos.|The impostor votes on the same screen as everyone else but, since they don't vote for themselves, with 2 impostors they pick only 1. Their vote earns no points.|El impostor vota en una pantalla igual a la de los demás pero, como no se vota a sí mismo, con 2 impostores marca solo 1. Su voto no da puntos.
+O impostor vota num ecrã igual ao dos outros, mas não vota em si próprio: com 2 impostores marca só 1 e, se for o único, não marca ninguém. O voto dele não dá pontos.|The impostor votes on the same screen as everyone else but never for themselves: with 2 impostors they pick only 1 and, if they're the only one, nobody. Their vote earns no points.|El impostor vota en una pantalla igual a la de los demás, pero nunca a sí mismo: con 2 impostores marca solo 1 y, si es el único, a nadie. Su voto no da puntos.
+Escolhe primeiro em quem votas.|Pick who you're voting for first.|Elige primero a quién votas.

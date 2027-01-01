@@ -71,7 +71,7 @@ test('ronda completa em três telemóveis', async () => {
   a.enviar({ t: 'avancar' });
   await ate(() => todos.every((x) => x.sala.fase === 'voto'));
   const alvo = imps[0].sala.eu;
-  todos.forEach((x) => x.enviar({ t: 'voto', escolhas: [x === imps[0] ? (alvo + 1) % 3 : alvo] }));
+  todos.forEach((x) => x.enviar({ t: 'voto', escolhas: x === imps[0] ? [] : [alvo] }));
   // descoberto: última hipótese antes de revelar, sem a palavra à vista
   await ate(() => todos.every((x) => x.sala.fase === 'ultima'));
   assert.deepEqual(a.sala.descobertos, [alvo]);
