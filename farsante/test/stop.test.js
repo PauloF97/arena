@@ -57,3 +57,13 @@ test('o Stop não limita as categorias: vão todas, as de origem e as criadas', 
   const pedidas = [...Object.keys(STOP_CATS), ...Array.from({ length: 30 }, (_, i) => `+Minha ${i + 1}`)];
   assert.equal(opcoes({ stop: { cats: pedidas } }).stop.cats.length, pedidas.length);
 });
+
+test('o Stop não sorteia as letras que o anfitrião tirou', () => {
+  const fora = [...'ABCDEFGHIJLMNOPR'];
+  for (let i = 0; i < 40; i++) {
+    const s = sala(), ctx = { agora: 1, efeitos: [] };
+    s.opc = opcoes({ stop: { cats: ['nome', 'animal', 'cor'], rondas: 3, fora } });
+    comecar(s, ctx);
+    assert.ok('STUV'.includes(s.m.letra), s.m.letra);
+  }
+});

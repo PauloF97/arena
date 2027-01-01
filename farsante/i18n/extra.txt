@@ -481,3 +481,7 @@ O anfitrião escolhe as categorias (pelo menos 3, todas as que quiser), as ronda
 Categorias ({0} escolhidas, mínimo {1})|Categories ({0} selected, minimum {1})|Categorías ({0} elegidas, mínimo {1})
 ✓ Selecionar todas|✓ Select all|✓ Seleccionar todas
 ↺ Voltar às de origem|↺ Back to the default ones|↺ Volver a las de origen
+Letras que podem sair|Letters that can come up|Letras que pueden salir
+Toca numa letra para a tirar.|Tap a letter to remove it.|Toca una letra para quitarla.
+São precisas pelo menos {0} letras.|At least {0} letters are needed.|Se necesitan al menos {0} letras.
+Também pode tirar as letras que não quer que saiam.|They can also remove the letters they don't want to come up.|También puede quitar las letras que no quiere que salgan.

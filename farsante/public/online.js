@@ -1,8 +1,8 @@
 // Salas à distância: cada um no seu telemóvel. A sala de espera é a mesma para todos os jogos
 // (o anfitrião escolhe qual jogar e pode mudar sem sair), há conversa e reações, e aqui estão
 // os ecrãs do Eu Nunca, Quem É Mais Provável, Na Testa e Adivinha o Número (o Stop está em stop.js).
-import { enumerar } from './i18n.js';
-import { criarStop, nomeCat, STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, STOP_MINHAS } from './stop.js';
+import { enumerar, lingua } from './i18n.js';
+import { criarStop, nomeCat, STOP_CATS, STOP_DEFEITO, STOP_MIN, STOP_MAX, STOP_LETRAS_CAT, STOP_MINHAS, STOP_MIN_LETRAS, LETRAS, LETRAS_DE } from './stop.js';
 import { tocar } from './sons.js';
 import { botaoAjuda } from './regras.js';
 import { IMG } from './images.js';
@@ -61,7 +61,9 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
       <button class="chip" data-a="onlineStopTodas">${todas ? '↺ Voltar às de origem' : '✓ Selecionar todas'}</button>
       <div class="chips">${Object.entries(STOP_CATS).map(([id, n]) => chip(id, n)).join('')}</div>
       ${minhas.length ? `<p class="centro nota">As tuas categorias</p><div class="chips">${minhas.map((c) => `<span class="st-minha">${chip(c, nomeCat(c))}<button class="st-apagar" data-a="onlineStopApagar" data-v="${esc(c)}" aria-label="Apagar ${esc(nomeCat(c))}">✕</button></span>`).join('')}</div>` : ''}
-      <form class="enviar" data-envio="categoria"><input class="campo" id="novaCat" maxlength="${STOP_LETRAS_CAT}" autocomplete="off" placeholder="Criar categoria (ex.: Cidade)" aria-label="Nova categoria" value="${esc(novaCat)}"><button class="btn claro" aria-label="Acrescentar">＋</button></form>`;
+      <form class="enviar" data-envio="categoria"><input class="campo" id="novaCat" maxlength="${STOP_LETRAS_CAT}" autocomplete="off" placeholder="Criar categoria (ex.: Cidade)" aria-label="Nova categoria" value="${esc(novaCat)}"><button class="btn claro" aria-label="Acrescentar">＋</button></form>
+      <p class="centro">Letras que podem sair</p><p class="centro nota">Toca numa letra para a tirar.</p>
+      <div class="chips st-abc">${[...(LETRAS_DE[lingua] ?? LETRAS)].map((l) => `<button class="chip ${o.fora?.includes(l) ? 'fora' : 'on'}" data-a="onlineStopLetra" data-v="${l}" aria-pressed="${!o.fora?.includes(l)}">${l}</button>`).join('')}</div>`;
   }
   // as de origem e todas as criadas, incluindo as que estão na sala
   const todasCats = (atuais) => [...new Set([...Object.keys(STOP_CATS), ...minhasCats().map((n) => `+${n}`), ...atuais])];
@@ -305,6 +307,12 @@ export function criarOnline({ E, $, ecra, ir, esc, botao, icone, aviso, confirma
       const atuais = sala().opc.stop.cats, tem = atuais.includes(d.v);
       if (tem && atuais.length <= STOP_MIN) return aviso(`São precisas pelo menos ${STOP_MIN} categorias.`);
       opcao((o) => (o.cats = tem ? atuais.filter((x) => x !== d.v) : [...atuais, d.v]));
+    },
+    onlineStopLetra: (d) => {
+      const fora = sala().opc.stop.fora ?? [], sai = fora.includes(d.v);
+      const ficam = [...(LETRAS_DE[lingua] ?? LETRAS)].filter((l) => !fora.includes(l)).length;
+      if (!sai && ficam <= STOP_MIN_LETRAS) return aviso(`São precisas pelo menos ${STOP_MIN_LETRAS} letras.`);
+      opcao((o) => (o.fora = sai ? fora.filter((l) => l !== d.v) : [...fora, d.v]));
     },
     onlineStopTodas: () => {
       const atuais = sala().opc.stop.cats, todas = todasCats(atuais);

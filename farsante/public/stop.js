@@ -8,6 +8,7 @@ export const STOP_DEFEITO = ['nome', 'animal', 'pais', 'comida', 'objeto', 'prof
 // quem joga não tem limite; o máximo é só uma proteção do servidor
 export const STOP_MIN = 3, STOP_MAX = 200, STOP_LETRAS_CAT = 24;
 export const STOP_MINHAS = 150;
+export const STOP_MIN_LETRAS = 3;
 // as categorias criadas por quem joga vão como «+Nome»; as de origem pelo id
 export const nomeCat = (c) => (c[0] === '+' ? c.slice(1) : STOP_CATS[c]);
 // sem K, Q, W, X, Y e Z: quase não há respostas em português
@@ -50,7 +51,7 @@ export function criarStop({ $, esc, botao, enviar, sala, manda, cab, desenho, ac
     roda = setInterval(() => {
       const el = $('#st-roda');
       if (!el) return clearInterval(roda);
-      if (Date.now() < paraEm) { const abc = LETRAS_DE[lingua] ?? LETRAS; el.textContent = abc[Math.floor(Math.random() * abc.length)]; return; }
+      if (Date.now() < paraEm) { const fora = sala()?.opc?.stop?.fora ?? [], abc = [...(LETRAS_DE[lingua] ?? LETRAS)].filter((l) => !fora.includes(l) || l === m.letra); el.textContent = abc[Math.floor(Math.random() * abc.length)]; return; }
       clearInterval(roda);
       el.textContent = m.letra; el.classList.add('parou');
       $('#st-comeca').textContent = 'Prepara-te!';
