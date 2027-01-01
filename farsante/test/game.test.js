@@ -74,7 +74,8 @@ test('dica difícil: todas as palavras têm uma, diferente da normal', () => {
 
 test('o voto do impostor já vem marcado, só nos impostores', () => {
   const r = { n: 5, impostores: 2, imp: [false, true, false, true, false] };
-  assert.deepEqual(votoFixo(r, 1), [1, 3]);
+  assert.deepEqual(votoFixo(r, 1), [3], 'nunca vota em si próprio');
+  assert.deepEqual(votoFixo({ ...r, imp: r.imp.map((_, i) => i === 1) }, 1), [], 'o único impostor não vota em ninguém');
   assert.equal(votoFixo(r, 0), null);
   assert.equal(votoFixo({ ...r, reviravolta: 'todos' }, 1), null);
 });

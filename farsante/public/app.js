@@ -465,8 +465,9 @@ function ecraConversa() {
 }
 
 function grelhaVoto(nomesL, k, eu = -1, fixo = null) {
-  const titulo = fixo ? 'És o impostor: o teu voto já está marcado' : k > 1 ? `Escolhe os ${k} impostores` : 'Quem é o impostor?';
-  return `<p class="centro grande">${titulo}</p><div class="votos">${nomesL.map((n, i) => (i === eu && !fixo ? '' : `<button class="voto ${moldura(i)} ${(fixo ?? E.escolhas).includes(i) ? 'on' : ''}" ${fixo ? 'disabled' : ''} data-a="escolher" data-i="${i}" data-k="${k}"><img src="${avatar(i)}" alt=""><b>${esc(n)}</b></button>`)).join('')}</div>`;
+  const titulo = !fixo ? (k > 1 ? `Escolhe os ${k} impostores` : 'Quem é o impostor?') : !fixo.length ? 'És o impostor: não tens de votar em ninguém' : fixo.length > 1 ? 'És o impostor: os outros impostores já estão marcados' : 'És o impostor: o teu parceiro já está marcado';
+  if (fixo && !fixo.length) return `<p class="centro grande">${titulo}</p>`;
+  return `<p class="centro grande">${titulo}</p><div class="votos">${nomesL.map((n, i) => (i === eu ? '' : `<button class="voto ${moldura(i)} ${(fixo ?? E.escolhas).includes(i) ? 'on' : ''}" ${fixo ? 'disabled' : ''} data-a="escolher" data-i="${i}" data-k="${k}"><img src="${avatar(i)}" alt=""><b>${esc(n)}</b></button>`)).join('')}</div>`;
 }
 // cada um vota em segredo, um de cada vez (o impostor também, para disfarçar)
 function ecraVoto() {
@@ -478,7 +479,7 @@ function ecraVoto() {
     return;
   }
   ecra(null, 'grelha', `${topo(esc(quem), botaoAjuda('farsante'))}${grelhaVoto(n, r.impostores, E.vez, votoFixo(r, E.vez))}${mural(r.modo, n, r.pergunta, E.entregas)}
-    <footer class="fixo">${botao('confirmarVoto', 'Confirmar voto', 'claro', E.escolhas.length === r.impostores ? '' : 'disabled')}${passo}</footer>`);
+    <footer class="fixo">${botao('confirmarVoto', 'Confirmar voto', 'claro', E.escolhas.length === (votoFixo(r, E.vez)?.length ?? r.impostores) ? '' : 'disabled')}${passo}</footer>`);
   pintarTela(E.riscos);
 }
 
@@ -516,7 +517,7 @@ function corpoFim(nomesL, res, totais, limite) {
     ${porJogador ? `<ul class="respostas">${porJogador.map((p, i) => `<li><b>${esc(nomesL[i])}</b><span>${esc(p)}</span></li>`).join('')}</ul>`
     : res.palavra ? `<div class="tut-palavra">Palavra secreta: <b>${esc(res.palavra)}</b></div>`
     : `<p class="centro">A pergunta do impostor era:<br><b>${esc(res.perguntaImp)}</b></p>`}
-    ${votos.length ? `<h2 class="centro">Quem votou em quem</h2><ul class="respostas">${votos.map((v, i) => `<li class="${!imps.includes(i) && v?.some((x) => imps.includes(x)) ? 'certo' : ''}"><b>${esc(nomesL[i])}${imps.includes(i) ? ' 🎭' : ''}</b><span>${v?.length ? '→ ' + v.map((x) => esc(nomesL[x])).join(', ') : 'não votou'}</span></li>`).join('')}</ul>` : ''}
+    ${votos.length ? `<h2 class="centro">Quem votou em quem</h2><ul class="respostas">${votos.map((v, i) => `<li class="${!imps.includes(i) && v?.some((x) => imps.includes(x)) ? 'certo' : ''}"><b>${esc(nomesL[i])}${imps.includes(i) ? ' 🎭' : ''}</b><span>${v?.length ? '→ ' + v.map((x) => esc(nomesL[x])).join(', ') : v && imps.includes(i) ? 'é o impostor' : 'não votou'}</span></li>`).join('')}</ul>` : ''}
     ${totais ? corpoPlacar(nomesL, totais, ganhos, limite) : ''}`;
 }
 // num só telemóvel: a conta conta como vencedora se o seu nome está no lado que ganhou
@@ -702,7 +703,7 @@ function ecraSala() {
   if (s.fase === 'voto') {
     const votaram = s.votou.filter(Boolean).length;
     if (s.votoFixo) E.escolhas = [...s.votoFixo];
-    const rodape = `<footer>${s.votou[s.eu] ? '' : botao('enviarVoto', 'Votar', 'claro', E.escolhas.length === s.impostores ? '' : 'disabled')}<small>${votaram}/${total} votaram</small>${forcar('Fechar a votação')}</footer>`;
+    const rodape = `<footer>${s.votou[s.eu] ? '' : botao('enviarVoto', 'Votar', 'claro', E.escolhas.length === (s.votoFixo?.length ?? s.impostores) ? '' : 'disabled')}<small>${votaram}/${total} votaram</small>${forcar('Fechar a votação')}</footer>`;
     ecra(null, 'grelha', `${cab('Votação')}${s.votou[s.eu] ? '<p class="centro grande">Voto entregue!</p>' : grelhaVoto(n, s.impostores, s.eu, s.votoFixo)}${listaPistas(n, s.pistas)}${mural(s.modo, n, s.pergunta, s.respostas)}${rodape}`);
     pintarTela(s.riscos ?? []);
     return;
@@ -778,7 +779,7 @@ const ACOES = {
     const y = window.scrollY; chaveAtual = ''; desenhar(); window.scrollTo(0, y);
   },
   confirmarVoto: () => {
-    if (E.escolhas.length !== E.ronda.impostores) return;
+    if (E.escolhas.length !== (votoFixo(E.ronda, E.vez)?.length ?? E.ronda.impostores)) return;
     E.votos[E.vez] = [...E.escolhas]; E.escolhas = []; E.aVotar = false; vibrar(30);
     if (E.vez < E.ronda.n - 1) { E.vez++; return desenhar(); }
     if (temUltima(E.ronda, E.votos)) return ir('ultima');
