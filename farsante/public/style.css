@@ -21,7 +21,7 @@ img { display: block; max-width: 100%; -webkit-user-drag: none; user-select: non
 .topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 52px; }
 .topo h1 { font-size: 30px; font-weight: 700; text-align: center; text-shadow: 0 3px 0 #0004; }
 .topo h1.logo { font-size: 40px; line-height: 0; }
-.topo h1.logo img { width: 100%; max-width: 360px; margin: 0 auto; filter: drop-shadow(0 8px 14px #0005); }
+.topo h1.logo img { width: 100%; height: auto; max-width: 360px; margin: 0 auto; filter: drop-shadow(0 8px 14px #0005); }
 html[lang^="es"] .topo h1.logo:not(:has(img)) { line-height: 1.1; font-size: 32px; white-space: nowrap; }
 .icb { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
 .ic { width: 30px; height: 30px; flex: none; }

@@ -997,12 +997,18 @@ if (/^\d{4}$/.test(convite ?? '')) {
     });
   }
 }
-// descodifica as imagens com o telemóvel parado, para os ecrãs abrirem sem atraso
-(window.requestIdleCallback ?? setTimeout)(() => [...IMG.avatares, ...IMG.intro, ...Object.values(IMG.modos), ...Object.values(IMG.categorias)].forEach((src) => { const i = new Image(); i.src = src; i.decode?.().catch(() => {}); }));
+// depois de o menu estar no ecrã (e com o telemóvel parado), vêm as imagens dos outros ecrãs:
+// descodifica-as para abrirem sem atraso e pede ao sw.js que as guarde
+const depoisDeAbrir = (f) => {
+  const ja = () => setTimeout(() => (window.requestIdleCallback ?? setTimeout)(f), 2500);
+  if (document.readyState === 'complete') ja(); else addEventListener('load', ja, { once: true });
+};
+depoisDeAbrir(() => [...IMG.avatares, ...IMG.intro, ...Object.values(IMG.modos), ...Object.values(IMG.categorias)].forEach((src) => { const i = new Image(); i.src = src; i.decode?.().catch(() => {}); }));
 
 if ('serviceWorker' in navigator && location.hostname !== 'localhost') {
   // quando chega uma versão nova, recarrega se a pessoa estiver na página principal
   const havia = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (havia && E.ecra === 'hub') location.reload(); });
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).catch(() => {});
+  depoisDeAbrir(() => navigator.serviceWorker.ready.then((r) => r.active?.postMessage('guardar-imagens')));
 }
