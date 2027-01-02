@@ -20,6 +20,16 @@ export function podeJogar(cfg, c, admin) {
 }
 
 const int = (x, min, max, se = min) => (Number.isInteger(x) && x >= min && x <= max ? x : se);
+// desafios do dia: quanto se avançou em cada um, se o baú já saiu e se a janela já apareceu
+const DESAFIOS = ['niveis', 'cheias', 'estrelas', 'combos', 'combo', 'diario'];
+const desafiosLimpos = (d) => ({ dia: int(d?.dia, 0, 1_000_000), bau: d?.bau === true, visto: d?.visto === true,
+  p: Object.fromEntries(DESAFIOS.map((k) => [k, int(d?.p?.[k], 0, 999)]).filter(([, n]) => n)) });
+function juntarDesafios(a, b) {
+  if (a.dia !== b.dia) return b.dia > a.dia ? b : a;
+  const p = { ...a.p };
+  for (const [k, n] of Object.entries(b.p)) p[k] = Math.max(n, p[k] ?? 0);
+  return { dia: a.dia, bau: a.bau || b.bau, visto: a.visto || b.visto, p };
+}
 // e[i] = estrelas do nível i+1
 function limpo(q) {
   const p = q ?? {};
@@ -33,6 +43,7 @@ function limpo(q) {
     cenario: int(p.cenario, -1, 9, -1),
     // para as conquistas e para saber que níveis são difíceis demais
     cheias: int(p.cheias, 0, 10_000_000), combo: int(p.combo, 0, 999), serie: Math.max(int(p.serie, 0, 100_000), int(p.diario?.serie, 0, 100_000)),
+    desafios: desafiosLimpos(p.desafios),
     falhas: Object.fromEntries(Object.entries(p.falhas && typeof p.falhas === 'object' ? p.falhas : {}).filter(([n, k]) => /^[1-9]\d{0,3}$/.test(n) && +n <= MAX_NIVEL && int(k, 1, 999, 0)).slice(0, MAX_NIVEL)),
     vistos: ['misterio', 'garagem', 'ocultos', 'chave', 'par', 'ponta', 'ambulancia', 'cones', 'sinal'].filter((k) => p.vistos?.[k] === true || p.vistos?.includes?.(k)),
   };
@@ -43,7 +54,7 @@ export function juntar(a, b) {
   const e = Array.from({ length: Math.max(x.e.length, y.e.length) }, (_, i) => Math.max(+(x.e[i] ?? 0), +(y.e[i] ?? 0))).join('');
   const falhas = { ...x.falhas };
   for (const [n, k] of Object.entries(y.falhas)) falhas[n] = Math.max(k, falhas[n] ?? 0);
-  return { ...novo, e, falhas, cheias: Math.max(x.cheias, y.cheias), combo: Math.max(x.combo, y.combo), serie: Math.max(x.serie, y.serie), max: Math.max(x.max, y.max), diario: y.diario.dia >= x.diario.dia ? y.diario : x.diario, vistos: [...new Set([...x.vistos, ...y.vistos])] };
+  return { ...novo, e, falhas, desafios: juntarDesafios(x.desafios, y.desafios), cheias: Math.max(x.cheias, y.cheias), combo: Math.max(x.combo, y.combo), serie: Math.max(x.serie, y.serie), max: Math.max(x.max, y.max), diario: y.diario.dia >= x.diario.dia ? y.diario : x.diario, vistos: [...new Set([...x.vistos, ...y.vistos])] };
 }
 // no pódio aparece o boneco e a moldura que cada um tem em uso
 const aspeto = (eq) => ({ boneco: eq?.boneco, moldura: eq?.moldura });

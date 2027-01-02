@@ -1258,6 +1258,7 @@ function combo() {
   const agora = performance.now();
   S.combo = agora - (S.ultimaCheia ?? -1e9) < 3000 ? S.combo + 1 : 1; S.ultimaCheia = agora;
   dados.cheias = (dados.cheias ?? 0) + 1; dados.combo = Math.max(dados.combo ?? 0, S.combo);
+  avancar('cheias'); if (S.combo === 2) avancar('combos'); if (S.combo === 3) avancar('combo');
   // vai para o servidor no fim do nível, junto com o resto do progresso
   if (S.combo < 2) return;
   const forca = Math.min(S.combo - 2, 3);
@@ -1665,6 +1666,54 @@ const dificil = (n) => n % 5 === 0;
 const totalEstrelas = () => Object.values(dados.estrelas).reduce((a, b) => a + b, 0);
 const hoje = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
 
+// desafios de todos os dias: três que mudam sozinhos; os prémios são ajudas, nunca moedas
+const DESAFIOS = { // ícone, texto, meta, ajuda que dá, quantas
+  niveis: ['pino', 'Passa 3 níveis', 3, 'desfazer', 2], cheias: ['van', 'Enche 40 carrinhas', 40, 'desfazer', 2],
+  estrelas: ['estrela', '3 estrelas em 2 níveis', 2, 'ordenar', 2], combos: ['relogio', 'Faz 5 combos', 5, 'ordenar', 2],
+  combo: ['bandeira', 'Faz um combo de 3', 1, 'remix', 1], diario: ['fogo', 'Faz o desafio do dia', 1, 'heli', 1],
+};
+const AJUDA_NOME = { desfazer: 'Desfazer', ordenar: 'Ordenar', heli: 'Levar', remix: 'Remix' };
+const desafiosDoDia = (dia) => [['niveis', 'cheias'][dia % 2], ['estrelas', 'combos'][(dia >> 1) % 2], ['combo', 'diario'][((dia + 1) >> 1) % 2]];
+function desafios() {
+  if (dados.desafios?.dia !== hoje()) dados.desafios = { dia: hoje(), p: {}, bau: false, visto: false };
+  return dados.desafios;
+}
+const feitos = () => desafiosDoDia(desafios().dia).filter((k) => (dados.desafios.p[k] ?? 0) >= DESAFIOS[k][2]).length;
+const premio = (k) => `+${DESAFIOS[k][4]} <span>${AJUDA_NOME[DESAFIOS[k][3]]}</span>`;
+function avancar(k, n = 1) {
+  const d = desafios();
+  if (S?.modo.duelo || !desafiosDoDia(d.dia).includes(k)) return;
+  const [, nome, total, ajuda, quantas] = DESAFIOS[k], antes = d.p[k] ?? 0;
+  if (antes >= total) return;
+  d.p[k] = Math.min(total, antes + n);
+  if (d.p[k] < total) return;
+  dados.ajudas[ajuda] += quantas;
+  avisoDesafio(nome, premio(k));
+  if (!d.bau && feitos() === 3) { d.bau = true; for (const q in dados.ajudas) dados.ajudas[q]++; avisoDesafio('Baú aberto!', '<span>+1 de cada ajuda</span>'); }
+  guardar(); pintarBarra();
+}
+function avisoDesafio(nome, ganho) {
+  let pilha = $('#feitos');
+  if (!pilha) { pilha = document.body.appendChild(document.createElement('div')); pilha.id = 'feitos'; }
+  const a = pilha.appendChild(document.createElement('div'));
+  a.innerHTML = `<i>✅</i><b>${nome}</b><em>${ganho}</em>`;
+  setTimeout(() => a.remove(), 3200);
+  tom(784, .15, 0, 'triangle', .06); tom(1047, .25, .12, 'triangle', .06);
+}
+function abrirMissoes() {
+  const p = $('#painel'), d = desafios(), n = feitos(), falta = new Date(); falta.setHours(24, 0, 0, 0);
+  const min = Math.max(1, Math.round((falta - Date.now()) / 60000));
+  const linha = (k) => { const [icone, nome, total] = DESAFIOS[k], feito = Math.min(total, d.p[k] ?? 0);
+    return `<li class="${feito >= total ? 'ok' : ''}"><img src="${ICONE(icone)}" alt=""><span><b>${nome}</b><i><i style="width:${feito / total * 100}%"></i></i><small translate="no">${feito}/${total}</small></span><em>${feito >= total ? '✓' : premio(k)}</em></li>`; };
+  const diarioFeito = dados.diario.dia === hoje();
+  p.innerHTML = `<div class="jan"><h2>Desafios de hoje</h2><button class="x" aria-label="Fechar">✕</button><p class="hora">⏱️ <span>Mudam daqui a</span> <b translate="no">${Math.floor(min / 60)} h ${min % 60} min</b></p><ul class="mis">${desafiosDoDia(d.dia).map(linha).join('')}</ul><div class="bau-m"><img src="${pintarBaus()[d.bau ? 1 : 0]}" alt=""><span><b>${d.bau ? 'Baú aberto!' : 'Completa os 3 e abre o baú'}</b><i><i style="width:${n / 3 * 100}%"></i></i></span></div><button class="amarelo">${diarioFeito ? 'Desafio do dia feito ✓' : '🔥 Jogar o desafio do dia ▶'}</button></div>`;
+  reporDesenhador(); // os baús são desenhados no mesmo ecrã do jogo
+  p.classList.add('on');
+  p.querySelector('.x').onclick = () => p.classList.remove('on');
+  p.querySelector('.amarelo').onclick = () => { p.classList.remove('on'); if (!diarioFeito) jogarDiario(); };
+  if (!d.visto) { d.visto = true; guardar(); }
+}
+
 // o boneco de cada janela: as próprias carrinhas do jogo, em desenho animado
 function cenaJanela(tipo) {
   const meu = dados.feitios[0] ?? 0, van = (cls, tinta, t = meu) => `<img class="${cls}" src="${miniatura(t, tinta)}" alt="">`;
@@ -1696,7 +1745,7 @@ function ganhar() {
       for (const q in dados.ajudas) dados.ajudas[q]++;
       premio = `<br><b>Prémio: +1 de cada ajuda · ${dados.diario.serie} dia${dados.diario.serie > 1 ? 's' : ''} seguido${dados.diario.serie > 1 ? 's' : ''} 🔥</b>`;
     }
-    guardar(true); return mostrarNoFim(() => painel('Desafio cumprido!', texto(), [['Ver níveis', irMapa]], 'bom'));
+    avancar('diario'); guardar(true); return mostrarNoFim(() => painel('Desafio cumprido!', texto(), [['Ver níveis', irMapa]], 'bom'));
   }
   const n = S.modo.n, velhas = dados.estrelas[n] || 0;
   dados.tempos ??= {};
@@ -1706,6 +1755,7 @@ function ganhar() {
   dados.estrelas[n] = Math.max(velhas, estrelas); dados.max = Math.max(dados.max, n + 1);
   const nova = FEITIOS.findIndex(([, e]) => e > antes && e <= totalEstrelas());
   if (nova >= 0) { dados.feitios.push(nova); premio += `<br><b>🎉 Nova carrinha: ${FEITIOS[nova][0]}!</b>`; }
+  avancar('niveis'); if (estrelas === 3) avancar('estrelas');
   guardar(true);
   const semAjudas = S.ajudas === 0;
   mostrarNoFim(() => painel('Boa viagem!', texto(), [['Próximo nível', () => jogarNivel(n + 1)], ['⚔️ Desafiar um amigo', () => desafiar(n, semAjudas ? seg : 0)], ['Repetir', () => jogarNivel(n), true], ['Mapa de níveis', irMapa, true]], 'bom'));
@@ -1774,7 +1824,7 @@ const PASSO_M = 112, DESVIO = [-.04, .22, .19, -.2, -.23], SOBRA = 52, ELEV = 52
 const CHAOS = [['#7cc653', '#98d86c'], ['#f2d28a', '#fbe4ac'], ['#e6f0fb', '#ffffff'], ['#4a5578', '#59658a'], ['#e6a55c', '#f3bd79'], ['#5f9d62', '#79b574'], ['#d3a84f', '#e5bd68'], ['#8ed072', '#a9e08a'], ['#f9b4d0', '#ffcade'], ['#80849b', '#959ab2']];
 const pedacos = {};
 // as fotografias ficam guardadas no telemóvel: só se desenham uma vez. Mudar o número quando o desenho mudar.
-const VERSAO_FOTOS = 2;
+const VERSAO_FOTOS = 3;
 const cofre = new Promise((ok) => { try { const p = indexedDB.open('carrinha-fotos', 1); p.onupgradeneeded = () => p.result.createObjectStore('fotos'); p.onsuccess = () => ok(p.result); p.onerror = () => ok(null); } catch { ok(null); } });
 cofre.then((db) => { if (!db) return; const pedido = db.transaction('fotos').objectStore('fotos').openCursor(); pedido.onsuccess = () => { const c = pedido.result; if (!c) return; const [v, chave] = String(c.key).split(':'); if (+v === VERSAO_FOTOS) pedacos[chave] ??= c.value; c.continue(); }; });
 const guardarFoto = (chave, foto) => cofre.then((db) => { try { db?.transaction('fotos', 'readwrite').objectStore('fotos').put(foto, `${VERSAO_FOTOS}:${chave}`); } catch { /* sem espaço */ } });
@@ -1849,7 +1899,10 @@ function pintarRegiao(t, W) {
   if (t === 2) { por(2, 1, .3, (x, z) => agua(x, z, 1, .6, true)); por(3, .7, 1.2, (x, z) => casa(x, z, 1, '#b5523b', '#ffffff'), true); por(4, .35, 1.2, boneco); por(24, .42, 1.5, (x, z) => pinheiro(x, z, entre(.7, 1.05), true)); por(14, .3, .3, (x, z) => bola(.3, m('#ffffff'), x, .02, z, c, 1.2, .45, 1)); }
   if (t === 3) { por(16, .55, 2.3, predio); por(6, .25, 1.1, candeeiro); por(8, .42, 1.3, (x, z) => arvore(x, z, .75)); }
   if (t === 4) { por(1, 1.1, .3, (x, z) => { agua(x, z, .9, .6); palmeira(x - .8, z - .2, .75); }); por(3, 1.1, 1.1, (x, z) => piramide(x - .3, z, entre(.75, 1)), true); por(14, .4, 1.4, (x, z) => cacto(x, z, entre(.65, 1))); por(14, .35, .4, (x, z) => rocha(x, z, entre(.5, 1), '#c4804c')); por(10, .25, .2, (x, z) => disco(x, z, .5, .14, m('#f3bd79'), .02)); }
-  if (t === 5) { por(5, 1.05, 1.6, (x, z) => serra(x, z, entre(.8, 1.05)), true); por(2, .72, 1.2, (x, z) => casa(x, z, 1, '#8a5a38', '#3f5f4a')); por(1, .9, .3, (x, z) => agua(x, z, .9, .55)); por(22, .4, 1.5, (x, z) => pinheiro(x, z, entre(.65, 1))); por(9, .3, .4, (x, z) => rocha(x, z, entre(.5, .8))); por(8, .25, .2, flor); }
+  if (t === 5) {
+    const rio = (lado) => { const s = new THREE.Shape(), s2 = new THREE.Shape(); for (const [f, l] of [[s, .42], [s2, .62]]) { for (let i = 0; i <= 40; i++) { const z = Z(0) - 1 + i * (Z(H) - Z(0) + 2) / 40; f[i ? 'lineTo' : 'moveTo'](lado * 3.5 + Math.sin(z * 1.1) * .45 - l, -z); } for (let i = 40; i >= 0; i--) { const z = Z(0) - 1 + i * (Z(H) - Z(0) + 2) / 40; f.lineTo(lado * 3.5 + Math.sin(z * 1.1) * .45 + l, -z); } } chato(s2, m('#d9c79a'), .016); chato(s, mat('#27b4e6', { roughness: .1, metalness: .25, envMapIntensity: 1.2 }), .024); for (let z = -7; z < 7; z += .8) ocupado.push([lado * 3.5 + Math.sin(z * 1.1) * .45, z, .72]); };
+    rio(-1);
+    por(7, 1, 1.7, (x, z) => serra(x, z, entre(1, 1.35)), true); por(2, .72, 1.2, (x, z) => casa(x, z, 1, '#c98a4e', '#c8502f')); por(90, .27, 1.3, (x, z) => pinheiro(x, z, entre(.6, 1))); por(26, .25, .5, (x, z) => rocha(x, z, entre(.6, 1.1), '#a9adba')); por(30, .15, .3, flor); }
   const dir = new THREE.Vector3(0, Math.sin(ELEV), Math.cos(ELEV)), cam = new THREE.OrthographicCamera(-W / 2 / k, W / 2 / k, H / 2 / k, -(H / 2 + SOBRA) / k, .1, 80);
   cam.position.copy(dir).multiplyScalar(30); cam.lookAt(0, 0, 0);
   render.setPixelRatio(Math.min(devicePixelRatio, 2)); render.setSize(W, H + SOBRA, false); render.shadowMap.needsUpdate = true; render.render(c, cam);
@@ -1913,22 +1966,25 @@ function desenharViagem(m, feito, ate) {
   m.classList.remove('cores');
   m.classList.add('viagem');
   const zona = Math.floor((dados.max - 1) / 5), naZona = [1, 2, 3, 4, 5].reduce((t, i) => t + (dados.estrelas[zona * 5 + i] || 0), 0);
-  const botao = (classe, icone, nome, marca = '') => `<button class="${classe}"><img src="${ICONE(icone)}" alt="">${marca}<span>${nome}</span></button>`;
-  m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><div class="estado"><img src="${ICONE('estrela')}" alt=""><p><span>${totalEstrelas()} estrelas</span><span>${TEMAS[zona % TEMAS.length].nome}</span></p><i><i style="width:${naZona / 15 * 100}%"></i></i></div><button class="voltar engrena" aria-label="Definições"><img src="${ICONE('roda')}" alt=""></button></header>
+  const eu = window.CARRINHA.retrato(1);
+  const aba = (classe, icone, nome) => `<button class="${classe}"><img src="${ICONE(icone)}" alt=""><span>${nome}</span></button>`;
+  m.innerHTML = `<header><button class="eu-m"><img src="${eu}" alt=""><b>${dados.max}</b></button><div class="zona"><p><span>⭐ ${naZona}<small>/15</small></span><span>${TEMAS[zona % TEMAS.length].nome}</span></p><i><i style="width:${Math.max(8, naZona / 15 * 100)}%"></i></i></div><button class="engrena" aria-label="Definições"><img src="${ICONE('roda')}" alt=""></button></header>
     <div id="estrada"><div class="trilho" style="width:${W}px;height:${alto}px">${fotos.map((f, r) => `<img class="pedaco" ${f ? `src="${f}"` : `data-falta="${r}"`} alt="" style="top:${alto - (r + 1) * H}px;height:${H + SOBRA}px;background:${CHAOS[r % TEMAS.length][0]}">`).join('')}${extras}${botoes}</div></div>
-    <footer><button class="jogar"><b>Jogar</b><small>Nível ${dados.max}</small></button><nav>${botao('diario', 'fogo', feito ? 'Feito' : 'Desafio', `<u>${feito ? '✓' : '!'}</u>`)}${botao('garagem', 'van', 'Garagem')}${botao('podio', 'taca', 'Top')}${botao('comamigos', 'amigos', 'Amigos')}${window.CARRINHA.loja() ? botao('loja', 'prenda', 'Ajudas') : ''}</nav></footer>`;
+    <div class="lado"><button class="missoes"><img src="${ICONE('fogo')}" alt=""><u>${feitos() === 3 ? '✓' : 3 - feitos()}</u><span>Desafios</span></button>${window.CARRINHA.loja() ? `<button class="loja"><img src="${ICONE('prenda')}" alt=""><span>Ajudas</span></button>` : ''}</div>
+    <footer><button class="jogar"><span><b>Jogar</b><small>Nível ${dados.max}</small></span><em>▶</em></button><nav>${aba('inicio', 'casa', 'Início')}${aba('niveis on', 'pino', 'Níveis')}${aba('garagem', 'van', 'Garagem')}${aba('podio', 'taca', 'Top')}${aba('comamigos', 'amigos', 'Amigos')}</nav></footer>`;
+  const atual = m.querySelector('.no.atual'); if (atual) atual.insertAdjacentHTML('beforeend', `<span class="pino-eu"><img src="${eu}" alt=""></span>`);
 }
 function abrirMapa() {
   const m = $('#mapa'), feito = dados.diario.dia === hoje(), ate = dados.max + 6;
   $('#painel').classList.remove('on');
   desenharViagem(m, feito, ate);
   m.classList.add('on');
-  m.querySelector('.voltar').onclick = voltarAoJogo;
+  m.querySelector('.inicio').onclick = () => $('#sair').click();
   m.querySelector('.engrena').onclick = () => abrirDefinicoes(true);
   m.querySelector('.jogar').onclick = () => jogarNivel(dados.max);
   m.querySelector('.podio').onclick = abrirClassificacao;
   m.querySelector('.loja')?.addEventListener('click', lojaAjudas);
-  m.querySelector('.diario').onclick = jogarDiario;
+  m.querySelector('.missoes').onclick = abrirMissoes;
   m.querySelector('.garagem').onclick = () => passagem(() => abrirGaragem('v'));
   m.querySelector('.comamigos').onclick = menuAmigos;
   m.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => jogarNivel(+b.dataset.n)));
@@ -2022,7 +2078,7 @@ async function abrirClassificacao(aba, mudar) {
   const lista = amigos ? r.classificacao : r.ranking?.lista ?? [];
   const linha = (x, lugar) => `<li class="${x.eu ? 'eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><i>${['🥇', '🥈', '🥉'][lugar - 1] ?? lugar}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`}</b><span><span>${aba === 'semana' ? '+' : 'Nível '}${x.nivel}</span><small>⭐ ${x.estrelas}</small></span></li>`;
   const nomeDe = (x) => (x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`);
-  const degrau = (x, lugar) => `<div class="p${lugar}${x.eu ? ' eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><span class="av moldura ${limpar(x.eq?.moldura ?? '')}"><img src="${limpar(window.CARRINHA.retrato(x.avatar, x.eq))}" alt=""></span><i>${['🥇', '🥈', '🥉'][lugar - 1]}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${nomeDe(x)}</b><em>${aba === 'semana' ? '+' : 'Nível '}${x.nivel}</em></div>`;
+  const degrau = (x, lugar) => `<div class="p${lugar}${x.eu ? ' eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}>${lugar === 1 ? '<s class="louros">👑</s>' : ''}<span class="av moldura ${limpar(x.eq?.moldura ?? '')}"><img src="${limpar(window.CARRINHA.retrato(x.avatar, x.eq))}" alt=""></span><i>${['🥇', '🥈', '🥉'][lugar - 1]}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${nomeDe(x)}</b><em>${aba === 'semana' ? '+' : 'Nível '}${x.nivel}</em></div>`;
   const podio = lista.length >= 3;
   let meio = podio ? `<div class="pod">${degrau(lista[1], 2)}${degrau(lista[0], 1)}${degrau(lista[2], 3)}</div>` : '';
   meio += `<ol class="podium">${lista.slice(podio ? 3 : 0).map((x, i) => linha(x, i + (podio ? 4 : 1))).join('')}`;
@@ -2161,8 +2217,9 @@ const CARRINHA_QUE_PASSA = (() => { try {
 } catch { return null; } })() ?? 'passagem.webp';
 new Image().src = CARRINHA_QUE_PASSA;
 let aPassar = false;
+
 const ICONE = (nome) => { try { return JSON.parse(localStorage.getItem('jogatana.cfg')).capas[`icone-${nome}`] ?? `icones/${nome}.webp`; } catch { return `icones/${nome}.webp`; } };
-for (const n of ['fogo', 'van', 'taca', 'amigos', 'estrela', 'roda']) new Image().src = ICONE(n);
+for (const n of ['fogo', 'van', 'taca', 'amigos', 'estrela', 'roda', 'casa', 'pino']) new Image().src = ICONE(n);
 const DURA = 560; // milissegundos da carrinha a passar
 function passagem(mudar) {
   if (aPassar || matchMedia('(prefers-reduced-motion: reduce)').matches) return mudar();
@@ -2248,15 +2305,17 @@ function ciclo(agora) {
 function abrirDefinicoes(noMapa) {
   const p = $('#painel');
   const botao = (id, icone, nome, ligado) => `<span><button id="${id}" class="${ligado ? '' : 'off'}" aria-label="${nome}" aria-pressed="${ligado}">${icone}</button><em>${nome}</em></span>`;
-  p.innerHTML = `<div class="j-def">${cenaJanela('def')}<h2>Definições</h2><div class="defs">${botao('d-som', som ? '🔊' : '🔇', 'Som', som)}${botao('d-musica', '🎵', 'Música', musica)}${botao('d-vibra', '📳', 'Vibração', vibra)}</div>
-    ${noMapa ? '<button class="fraco">Fechar</button>' : '<button class="verde">🗺️ Mapa de níveis</button><button class="outra">↻ Recomeçar o nível</button><button class="fraco">Continuar a jogar</button>'}</div>`;
+  const chave = (id, svg, nome, ligado) => `<button id="${id}" class="lin"><svg viewBox="0 0 24 24">${svg}</svg><span>${nome}</span><i class="tg${ligado ? ' on' : ''}"></i></button>`;
+  p.innerHTML = `<div class="jan"><h2>Definições</h2><button class="x">✕</button><div class="grupo">${chave('d-som', '<path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" fill="none" stroke="#fff" stroke-width="2"/>', 'Som', som)}${chave('d-musica', '<path d="M9 4l12-2v14a3.5 3 0 1 1-2-2.7V7L11 8.4V18a3.5 3 0 1 1-2-2.7z"/>', 'Música', musica)}${chave('d-vibra', '<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8" stroke="#fff" stroke-width="2"/>', 'Vibração', vibra)}</div>
+    <button class="lin so verde"><span>🗺️ Mapa de níveis</span><b>›</b></button><button class="lin so outra"><span>↻ Recomeçar o nível</span><b>›</b></button><button class="amarelo fraco">Continuar a jogar ▶</button></div>`;
+  if (noMapa) { for (const q of ['.verde', '.outra']) p.querySelector(q).remove(); p.querySelector('.fraco').textContent = 'Fechar'; }
   p.classList.add('on');
   $('#d-som').onclick = () => { som = !window.CARRINHA.mudarSom(); abrirDefinicoes(noMapa); };
   $('#d-musica').onclick = () => { musica = !musica; try { localStorage.setItem('jogatana.carrinha-musica', musica); } catch {} abrirDefinicoes(noMapa); };
   $('#d-vibra').onclick = () => { vibra = !vibra; try { localStorage.setItem('jogatana.carrinha-vibrar', vibra); } catch {} vibrar(40); abrirDefinicoes(noMapa); };
   if (!noMapa) p.querySelector('.verde').onclick = irMapa;
   if (!noMapa) p.querySelector('.outra').onclick = () => { p.classList.remove('on'); montar(S.modo); };
-  p.querySelector('.fraco').onclick = () => p.classList.remove('on');
+  p.querySelector('.fraco').onclick = p.querySelector('.x').onclick = () => p.classList.remove('on');
 }
 $('#defs').onclick = () => abrirDefinicoes();
 const botaoVel = $('#vel'), mostraVel = () => { botaoVel.textContent = `x${rapidez}`; botaoVel.classList.toggle('on', rapidez === 2); };
@@ -2272,6 +2331,14 @@ document.addEventListener('click', (e) => { const b = e.target.closest?.('button
 document.addEventListener('touchstart', () => {}, { passive: true });
   if (nivel === 1) painel('Carrinha Cheia', 'Toca numa carrinha para a tirar do parque. Só sai se o caminho da seta estiver livre.<br><br>Quem está à frente na fila entra na carrinha da <b>mesma cor</b>. As paragens são poucas, por isso pensa na ordem!', [['Bora!', novidades]]);
   else novidades();
+  // uma vez por dia os desafios aparecem sozinhos (não a quem chega agora nem a quem vem de um convite)
+  if (nivel === 1 || window.CARRINHA.convidado || /[?&](desafio|corrida)=/.test(location.search) || desafios().visto) return;
+  // se houver um aviso de novidade aberto, espera que se feche
+  const espera = setInterval(() => {
+    if ($('#painel').classList.contains('on')) return;
+    clearInterval(espera);
+    if (!desafios().visto && !document.body.classList.contains('duelo')) abrirMissoes();
+  }, 500);
 }
 arrancar();
 

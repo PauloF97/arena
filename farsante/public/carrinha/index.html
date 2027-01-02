@@ -403,6 +403,89 @@ header button:active,#mapa button:active:not(:disabled),#amigos button:active:no
 #mapa.cores .grande{border:3px solid #fff;border-radius:22px;color:#fff;text-shadow:0 2px 0 #0006;background:linear-gradient(#6f7be0,#414bb0);box-shadow:0 6px 0 #23286b,inset 0 2px 0 #ffffff66}
 #mapa.cores .grande.amigos{background:linear-gradient(#ff92bd,#e63c74);box-shadow:0 6px 0 #9e1f4b}
 #mapa.cores p{color:#dfe3ff}
+
+:root{--roxo1:#4a3596;--roxo2:#2c1f66;--linha:#a996ff}
+#mapa.on{background:var(--roxo2)}
+#mapa.viagem header{gap:8px;align-items:center;padding:calc(8px + var(--cima)) 10px 0}
+#mapa header .eu-m,#mapa header .engrena{position:relative;flex:none;width:52px;height:52px;padding:0;border:2px solid var(--linha);border-radius:50%;background:linear-gradient(var(--roxo1),var(--roxo2));box-shadow:0 4px 0 #1a1142,0 6px 12px #0006}
+#mapa header .engrena{border-radius:16px}#mapa header .engrena img{width:36px;height:36px}
+#mapa header .eu-m img{width:100%;height:100%;border-radius:50%;object-fit:cover;object-position:top}
+#mapa header .eu-m b{position:absolute;right:-9px;bottom:-4px;font-size:12px;color:#fff;background:#2f8bff;border:2px solid #fff;border-radius:10px;padding:0 5px}
+.zona{flex:1;min-width:0;margin:0 6px;padding:5px 12px 7px;border-radius:16px;border:2px solid var(--linha);background:linear-gradient(var(--roxo1),var(--roxo2));box-shadow:0 4px 0 #1a1142,0 6px 12px #0006;color:#fff}
+#mapa .zona p{display:flex;justify-content:space-between;margin:0;font-weight:900;font-size:15px;white-space:nowrap}#mapa .zona p span{width:auto}.zona small{font-size:11px;opacity:.75;display:inline!important}
+.zona>i{display:block;height:9px;margin-top:3px;border-radius:6px;background:#140d38;overflow:hidden}.zona>i>i{display:block;height:100%;background:linear-gradient(#ffe86b,#ff9f0a)}
+#mapa .bicho,#mapa #estrada button.no .ja,#mapa #estrada button.no.atual img:not(.pino-eu img){display:none}
+#mapa #estrada button.no{width:64px;height:56px;font-size:24px;color:#fff;background:radial-gradient(circle at 50% 25%,#8f86c9,#55508f 70%);box-shadow:inset 0 0 0 3px #c9c2f5,0 7px 0 #322c63,0 7px 0 5px #e9e6ff,0 14px 14px #0007}
+#mapa #estrada button.no:disabled{color:#fff;background:radial-gradient(circle at 50% 25%,#8f86c9,#55508f 70%);box-shadow:inset 0 0 0 3px #c9c2f5,0 7px 0 #322c63,0 7px 0 5px #e9e6ff,0 14px 14px #0007;font-size:23px}
+#mapa #estrada button.no.feito{color:#5a3200;background:radial-gradient(circle at 50% 25%,#fff0a0,#ffbf17 70%);box-shadow:inset 0 0 0 3px #fff3bd,0 7px 0 #c27a00,0 7px 0 5px #fff,0 14px 14px #0007}
+#mapa #estrada button.no.atual{width:84px;height:74px;font-size:34px;color:#fff;background:radial-gradient(circle at 50% 25%,#8dff9b,#1faa3c 70%);box-shadow:inset 0 0 0 3px #d5ffe3,0 9px 0 #12702a,0 9px 0 6px #fff,0 0 30px 12px #b6ff7a99,0 16px 16px #0007}
+#mapa #estrada button.no.atual u{display:none}
+.pino-eu{position:absolute;left:-26px;top:-34px;width:50px;height:50px;border-radius:50%;border:3px solid #fff;background:#6a55c8;box-shadow:0 5px 8px #0008;overflow:hidden}
+#mapa #estrada button.no .pino-eu img{position:static;display:block!important;width:100%;height:100%;object-fit:cover;object-position:top;transform:none;filter:none;translate:none}
+.lado{position:absolute;right:8px;top:calc(86px + var(--cima));z-index:4;display:grid;gap:14px}
+#mapa .lado button{position:relative;width:62px;height:62px;padding:0;border:2px solid var(--linha);border-radius:20px;background:linear-gradient(var(--roxo1),var(--roxo2));box-shadow:0 5px 0 #1a1142,0 8px 14px #0006}
+.lado img{width:48px;height:48px;margin-top:-6px}.lado span{position:absolute;left:50%;bottom:-7px;transform:translateX(-50%);font-size:11px;font-weight:900;color:#fff;background:#1a1142;border-radius:9px;padding:1px 7px;white-space:nowrap}
+.lado u{position:absolute;right:-6px;top:-6px;text-decoration:none;font-size:12px;font-weight:900;color:#fff;background:#ff3b5c;border:2px solid #fff;border-radius:11px;padding:0 6px}
+#mapa footer{margin-top:-96px}
+#mapa footer .jogar{display:flex;justify-content:center;align-items:center;gap:22px;width:74%;margin:0 auto 12px;padding:11px 0 13px;border:3px solid #b9ffb0;border-radius:32px;background:linear-gradient(#6df06a,#22b53c 55%,#149a31);box-shadow:0 7px 0 #0d6b22,0 0 22px #6dff6a80,0 14px 18px #0007}
+#mapa footer .jogar span{display:block}#mapa footer .jogar b{font-size:30px}#mapa footer .jogar small{font-size:14px;text-transform:none;letter-spacing:0}#mapa footer .jogar em{font-style:normal;font-size:28px}
+#mapa footer nav{gap:5px;padding:8px 7px 10px;border-radius:24px 24px 0 0;background:linear-gradient(#3a2a80,#1c1348);box-shadow:inset 0 2px 0 var(--linha)}
+#mapa footer nav button{height:68px;padding:0 0 5px;border:2px solid #7c66d8;border-radius:18px;font-size:11.5px;background:linear-gradient(#5b44b4,#382878);box-shadow:0 4px 0 #160e3c,inset 0 2px 0 #ffffff30}
+#mapa footer nav button.on{border-color:#7fd0ff;background:linear-gradient(#4fa8ff,#2a62d8);box-shadow:0 4px 0 #17398a,0 0 14px #5cc0ffaa}
+#mapa footer nav img{top:-2px;width:46px}
+/* janelas */
+#painel:has(.jan){background:#150d38d0;padding:16px}
+#painel div.jan,#amigos .jan{position:relative;width:100%;max-width:360px;padding:18px 14px;border:3px solid var(--linha);border-radius:28px;background:linear-gradient(#4a3596,#2a1d62);color:#fff;box-shadow:0 0 30px #8f74ff66,0 20px 40px #000a;overflow:visible}
+.jan h2{font-size:23px!important;margin:0 0 12px!important;color:#fff;background:none!important}
+#painel .jan button.x,#amigos .jan button.x2{position:absolute;right:-6px;top:-10px;width:40px;height:40px;margin:0;padding:0;border-radius:14px;border:2px solid var(--linha);background:#2c1f66;color:#fff;font-size:18px;box-shadow:0 4px 0 #160e3c}
+#painel .jan .grupo{background:#1c1348;border-radius:18px;padding:4px 10px;margin:0 0 10px;box-shadow:none;border:2px solid #6a55c8;width:auto;max-width:none}
+#painel .jan button.lin{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:11px 4px;background:none;box-shadow:none;color:#fff;font-size:17px;border-radius:0;text-align:left}
+.lin svg{width:28px;height:28px;fill:#fff;flex:none}.lin span{flex:1}
+.tg{position:relative;width:52px;height:28px;border-radius:16px;background:#5a5188}.tg::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff}
+.tg.on{background:#35d24a}.tg.on::after{left:27px}
+#painel .jan button.lin.so{padding:13px 16px;margin:0 0 10px;border-radius:18px;border:2px solid #6a55c8;background:linear-gradient(#453289,#332468)}
+#painel .jan button.amarelo{margin:4px 0 0;color:#3d2300;background:linear-gradient(#ffe45c,#ffaa00);box-shadow:0 6px 0 #b56f00;border:2px solid #fff3b0;border-radius:24px;font-size:18px}
+.jan .hora{font-size:13px!important;opacity:.85;margin:-6px 0 10px!important}
+.mis{list-style:none;margin:0;padding:0;display:grid;gap:9px}
+.mis li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:2px solid #7c66d8;border-radius:18px;background:linear-gradient(#54409f,#3b2b79);text-align:left}
+.mis img{width:46px;height:46px}.mis span{flex:1;min-width:0}.mis b{display:block;font-size:14px}.mis span>i{display:block;height:9px;margin:4px 0 1px;border-radius:6px;background:#140d38;overflow:hidden}.mis span>i>i,.bau-m i i{display:block;height:100%;background:linear-gradient(#8dff9b,#1faa3c)}.mis small{display:block;font-size:11px!important;margin:0!important}
+.mis em{font-style:normal;font-weight:900;font-size:14px;background:#1c1348;border-radius:12px;padding:6px 8px;white-space:nowrap;color:#ffe45c}
+#painel .jan .bau-m{display:flex;align-items:center;gap:8px;margin:10px 0;padding:6px 10px;border-radius:18px;background:#1c1348;border:2px solid #ffc531;box-shadow:0 0 14px #ffc53155;width:auto;max-width:none;color:#fff}
+.bau-m img{width:64px}.bau-m span{flex:1;text-align:left;font-size:13px}.bau-m span>i{display:block;height:10px;margin-top:5px;border-radius:6px;background:#0008;overflow:hidden}
+#amigos .jan h2{text-align:center}
+#amigos .jan button.op{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 12px;padding:12px;text-align:left;border-radius:22px;border:2px solid #ffffffaa;color:#fff;box-shadow:0 6px 0 #160e3c}
+#amigos .jan button.op.g{background:linear-gradient(#52d65a,#1f9a38)}#amigos .jan button.op.b{background:linear-gradient(#35a8ff,#1766d0)}#amigos .jan button.op.r{background:linear-gradient(#9a5cff,#6427c8)}
+.op img{width:60px;height:60px}.op b{display:block;font-size:18px}.op small{display:block;font-size:13px;opacity:.9}
+#painel .jan button::before,#painel .jan button::after,#painel .jan::before,#painel .jan::after,#painel .jan h2::before,#painel .jan h2::after{display:none!important}
+#painel .jan h2{border:0!important;box-shadow:none!important;padding:0!important}
+/* garagem e classificação */
+#mapa.cores.on:not(.viagem){background:radial-gradient(circle at 50% 0,#6a4ab8,#38246e 50%,#1f1348)}
+#mapa.cores .estado.titulo{background:none;border:0;box-shadow:none;justify-content:center;padding:0 48px 0 0}
+#mapa.cores .estado>img{position:static;width:58px;height:58px}#mapa.cores .estado.titulo em{display:none}#mapa.cores .estado.titulo b{font-size:25px}
+#mapa.cores header .voltar{background:linear-gradient(var(--roxo1),var(--roxo2));color:#fff;border:2px solid var(--linha);box-shadow:0 4px 0 #1a1142}
+#mapa.cores .abas-c button{border:2px solid #8a74e0;background:linear-gradient(#5b44b4,#3a2a80);box-shadow:0 4px 0 #1a1142;text-shadow:none}
+#mapa.cores .abas-c button.on{border-color:#fff3b0;color:#3d2300;background:linear-gradient(#ffe45c,#ffaa00);box-shadow:0 4px 0 #b56f00,0 0 14px #ffc53177}
+#mapa.cores .feitios button,#mapa.cores .feitios button:not(.veic){border:2px solid #9c86f0;background:linear-gradient(#6a4fc4,#46308f);box-shadow:0 5px 0 #1f1450,inset 0 2px 0 #ffffff33;text-shadow:none}
+#mapa.cores .feitios button.on{border:3px solid #c8ffb0;background:linear-gradient(#4fd45a,#178a34);box-shadow:0 5px 0 #0d5f22,0 0 18px #6dff6a99}
+#mapa.cores .feitios button.lock{background:linear-gradient(#4a4378,#302a56)}
+#mapa.cores .feitios small{display:none}#mapa.cores .feitios .lock small{display:block}
+#mapa.cores .feitios button{padding-bottom:12px}#mapa.cores .feitios .on::after{content:'✓';position:absolute;right:8px;bottom:8px;width:24px;height:24px;border-radius:50%;background:#fff;color:#178a34;font-weight:900;display:grid;place-items:center}
+#mapa.cores .pod>div{border:2px solid #fff8}#mapa.cores .louros{position:absolute;top:-30px;font-size:30px;text-decoration:none;z-index:2}
+#mapa.cores .podium li{border:2px solid #8a74e0;background:linear-gradient(#54409f,#37276f);box-shadow:0 4px 0 #1a1142;text-shadow:none}
+#mapa.cores .podium li.eu{background:linear-gradient(#ffe45c,#ffaa00);border-color:#fff3b0}
+#mapa.cores .grande{border:2px solid #8a74e0;background:linear-gradient(#5b44b4,#3a2a80);box-shadow:0 4px 0 #1a1142}
+/* durante o jogo */
+header.topo button{background:linear-gradient(#5b44b4,#33246e)!important;color:#fff!important;border:2px solid #b9a6ff!important;border-radius:16px!important;box-shadow:0 4px 0 #1a1142!important}
+header.topo button.on{background:linear-gradient(#52d65a,#1f9a38)!important}
+header.topo b{background:linear-gradient(#4a3596,#2c1f66)!important;color:#fff!important;border:2px solid #b9a6ff!important}
+.mis li.ok{border-color:#8dff9b}.mis li.ok em{color:#8dff9b}.jan .hora b{font-weight:900}
+#feitos{position:fixed;left:0;right:0;top:calc(78px + var(--cima));z-index:40;display:grid;justify-items:center;gap:8px;pointer-events:none}
+#feitos>div{display:flex;align-items:center;gap:8px;max-width:92%;padding:9px 14px;border-radius:18px;border:2px solid #8dff9b;background:linear-gradient(#4a3596,#2a1d62);color:#fff;font-size:14px;box-shadow:0 8px 20px #0008;animation:cai .35s}
+#feitos i,#feitos em{font-style:normal}#feitos em{font-weight:900;color:#ffe45c;white-space:nowrap}
+@keyframes cai{from{transform:translateY(-16px);opacity:0}}
+#mapa #estrada button.no .pino-eu img{animation:none!important}
+#mapa.cores .estado.titulo b{font-size:clamp(19px,5.6vw,25px)}
+#mapa.cores .feitios .on::after{top:8px;bottom:auto}
 </style>
 <script src="../camara.js"></script>
 </head>

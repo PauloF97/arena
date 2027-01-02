@@ -69,11 +69,8 @@ function jogarDuelo({ n, semente: sem, titulo, quem, emMs = 3000, acabou }) {
 }
 
 function menuAmigos() {
-  ecraAmigos(`<section><h2>👥 Jogar com amigos</h2>
-    <button class="v" data-a="tempo">⏱️ Melhor tempo (um telemóvel)</button>
-    <button data-a="corrida">🏁 Corrida (cada um no seu)</button>
-    <button class="z" data-a="desafio">⚔️ Desafiar por ligação</button>
-    <button class="f" data-a="voltar">Voltar</button></section>`,
+  const op = (classe, acao, icone, nome, sub) => `<button class="op ${classe}" data-a="${acao}"><img src="${ICONE(icone)}" alt=""><span><b>${nome}</b><small>${sub}</small></span></button>`;
+  ecraAmigos(`<section class="jan"><h2>Jogar com amigos</h2><button class="x2" data-a="voltar">✕</button>${op('g', 'tempo', 'relogio', 'Melhor tempo', 'um telemóvel')}${op('b', 'corrida', 'bandeira', 'Corrida', 'cada um no seu')}${op('r', 'desafio', 'elo', 'Desafiar por ligação', 'o teu amigo joga quando quiser')}</section>`,
   { tempo: () => juntarNomes(), corrida: () => menuCorrida(), desafio: () => desafiar(dados.max, 0), voltar: fecharAmigos });
 }
 

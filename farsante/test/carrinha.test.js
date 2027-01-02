@@ -128,3 +128,11 @@ test('sem confirmar o email joga-se na mesma, mas não se aparece na classifica�
   assert.equal(r.prog.max, 3);
   assert.equal((await carrinha(rui, { aba: 'mundo' })).ranking?.lista.some((x) => x.eu) ?? false, false);
 });
+
+test('os desafios do dia juntam-se sem perder progresso nem repetir o baú', () => {
+  const a = { t: 5, desafios: { dia: 20, p: { niveis: 2, x: 4 }, visto: true } };
+  const b = { t: 9, desafios: { dia: 20, p: { niveis: 1, combo: 1 }, bau: true } };
+  assert.deepEqual(juntar(a, b).desafios, { dia: 20, bau: true, visto: true, p: { niveis: 2, combo: 1 } });
+  assert.deepEqual(juntar(b, { t: 10, desafios: { dia: 21, p: { cheias: 3 } } }).desafios, { dia: 21, bau: false, visto: false, p: { cheias: 3 } });
+  assert.equal(juntar({ t: 99, desafios: { dia: 'x', p: 'y' } }, b).desafios.dia, 20, 'lixo não apaga o dia de hoje');
+});

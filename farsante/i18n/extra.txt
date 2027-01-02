@@ -554,3 +554,24 @@ Para saberes quando um amigo te convida para jogar, te pede amizade ou quer troc
 Desafio|Challenge|Reto
 Top|Top|Top
 {0} estrelas|{0} stars|{0} estrellas
+Desafios|Challenges|Retos
+Desafios de hoje|Today's challenges|Retos de hoy
+Mudam daqui a|New ones in|Cambian en
+Passa 3 níveis|Beat 3 levels|Supera 3 niveles
+Enche 40 carrinhas|Fill 40 vans|Llena 40 furgonetas
+3 estrelas em 2 níveis|3 stars on 2 levels|3 estrellas en 2 niveles
+Faz 5 combos|Make 5 combos|Haz 5 combos
+Faz um combo de 3|Make a 3x combo|Haz un combo x3
+Faz o desafio do dia|Beat the daily challenge|Supera el reto del día
+Completa os 3 e abre o baú|Finish all 3 to open the chest|Completa los 3 y abre el cofre
+Baú aberto!|Chest opened!|¡Cofre abierto!
++1 de cada ajuda|+1 of each booster|+1 de cada ayuda
+🔥 Jogar o desafio do dia ▶|🔥 Play the daily challenge ▶|🔥 Jugar el reto del día ▶
+Desafio do dia feito ✓|Daily challenge done ✓|Reto del día hecho ✓
+Continuar a jogar ▶|Keep playing ▶|Seguir jugando ▶
+Níveis|Levels|Niveles
+Jogar com amigos|Play with friends|Jugar con amigos
+um telemóvel|one phone|un móvil
+cada um no seu|each on their own phone|cada uno en su móvil
+Desafiar por ligação|Challenge by link|Retar por enlace
+o teu amigo joga quando quiser|your friend plays whenever they like|tu amigo juega cuando quiera
