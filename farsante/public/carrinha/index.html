@@ -520,11 +520,15 @@ header.topo b{background:linear-gradient(#4a3596,#2c1f66)!important;color:#fff!i
 @media (min-width:760px) and (min-aspect-ratio:1/1){
   #inicio .fundo-i{width:max(100cqw,150cqh);aspect-ratio:3/2;top:calc(34cqh - max(32.2cqw,48.3cqh))}
   #inicio .fundo-i svg{left:44%;top:43.6%;width:19%}
+  /* o horizontal de inverno tem a estação mais acima */
+  #inicio .fundo-i.inverno{top:max(100cqh - max(66.667cqw,100cqh), max(4.67cqw,7cqh) * -1)}
+  #inicio .fundo-i.inverno svg{left:42.2%;top:25.5%;width:23%}
   #inicio .topo-i{left:18px;right:18px}
   #inicio .col{top:calc(50% - 40px);translate:0 -50%;gap:18px;zoom:1.2}
   #inicio .col.e{left:18px}#inicio .col.d{right:18px}
-  #inicio .jog{bottom:108px}
+  #inicio .jog{bottom:108px;left:63%}
   #inicio .doca{display:flex;justify-content:center;align-items:flex-end;gap:16px;padding:30px 16px 14px}
+  #inicio .doca{background:none}
   #inicio nav{margin:0;flex:0 1 480px}#inicio .faixa{flex:0 1 370px;width:auto}
 }
 /* em ecrãs baixos tudo encolhe um pouco */

@@ -1258,7 +1258,7 @@ function combo() {
   const agora = performance.now();
   S.combo = agora - (S.ultimaCheia ?? -1e9) < 3000 ? S.combo + 1 : 1; S.ultimaCheia = agora;
   dados.cheias = (dados.cheias ?? 0) + 1; dados.combo = Math.max(dados.combo ?? 0, S.combo);
-  avancar('cheias'); if (S.combo === 2) avancar('combos'); if (S.combo === 3) avancar('combo');
+  avancar('cheias'); if (S.combo === 2) avancar('combos'); if (S.combo === 4) avancar('combo');
   // vai para o servidor no fim do nível, junto com o resto do progresso
   if (S.combo < 2) return;
   const forca = Math.min(S.combo - 2, 3);
@@ -1670,9 +1670,9 @@ const hoje = () => { const d = new Date(agora()); return Math.floor((d.getTime()
 
 // desafios de todos os dias: três que mudam sozinhos; os prémios são ajudas, nunca moedas
 const DESAFIOS = { // ícone, texto, meta, ajuda que dá, quantas
-  niveis: ['pino', 'Passa 3 níveis', 3, 'desfazer', 2], cheias: ['van', 'Enche 40 carrinhas', 40, 'desfazer', 2],
-  estrelas: ['estrela', '3 estrelas em 2 níveis', 2, 'ordenar', 2], combos: ['relogio', 'Faz 5 combos', 5, 'ordenar', 2],
-  combo: ['bandeira', 'Faz um combo de 3', 1, 'remix', 1], diario: ['fogo', 'Faz o desafio do dia', 1, 'heli', 1],
+  niveis: ['pino', 'Passa 6 níveis', 6, 'desfazer', 1], cheias: ['van', 'Enche 120 carrinhas', 120, 'desfazer', 1],
+  estrelas: ['estrela', '3 estrelas em 4 níveis', 4, 'ordenar', 1], combos: ['relogio', 'Faz 12 combos', 12, 'ordenar', 1],
+  combo: ['bandeira', 'Faz um combo de 4', 1, 'remix', 1], diario: ['fogo', 'Faz o desafio do dia', 1, 'heli', 1],
 };
 const AJUDA_NOME = { desfazer: 'Desfazer', ordenar: 'Ordenar', heli: 'Levar', remix: 'Remix' };
 const desafiosDoDia = (dia) => [['niveis', 'cheias'][dia % 2], ['estrelas', 'combos'][(dia >> 1) % 2], ['combo', 'diario'][((dia + 1) >> 1) % 2]];

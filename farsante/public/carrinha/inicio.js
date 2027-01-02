@@ -6,10 +6,10 @@ const fundo = (id, ficheiro) => { try { return JSON.parse(localStorage.getItem('
 // ---------- recompensa de cada dia: sete dias; quem falha um continua onde estava ----------
 // cada semana de prémios é diferente; ao fim de quatro volta à primeira
 const SEMANAS = [
-  [['desfazer', 1], ['ordenar', 1], ['remix', 1], ['desfazer', 2], ['heli', 1], ['ordenar', 2], ['todas', 2]],
-  [['remix', 1], ['desfazer', 2], ['heli', 1], ['ordenar', 1], ['remix', 2], ['heli', 1], ['todas', 2]],
-  [['ordenar', 1], ['heli', 1], ['desfazer', 2], ['remix', 2], ['ordenar', 2], ['desfazer', 2], ['todas', 2]],
-  [['heli', 1], ['remix', 1], ['ordenar', 2], ['desfazer', 2], ['remix', 2], ['heli', 2], ['todas', 3]],
+  [['desfazer', 1], ['ordenar', 1], ['remix', 1], ['desfazer', 1], ['heli', 1], ['ordenar', 1], ['todas', 1]],
+  [['remix', 1], ['desfazer', 1], ['heli', 1], ['ordenar', 1], ['remix', 1], ['desfazer', 2], ['todas', 1]],
+  [['ordenar', 1], ['heli', 1], ['desfazer', 1], ['remix', 1], ['ordenar', 1], ['heli', 1], ['todas', 1]],
+  [['heli', 1], ['remix', 1], ['ordenar', 1], ['desfazer', 1], ['remix', 1], ['heli', 2], ['todas', 2]],
 ];
 const semanaDePremios = (n) => SEMANAS[Math.floor(n / 7) % SEMANAS.length];
 const recompensa = () => (dados.recompensa ??= { dia: 0, n: 0 });
@@ -47,10 +47,10 @@ function abrirRecompensa() {
 // ---------- eventos: um por mês, com o tema da estação ----------
 const ESTACOES = { inverno: ['Evento de Inverno', 'floco', 'Passa níveis e junta flocos.'], primavera: ['Evento da Primavera', 'flor', 'Passa níveis e junta flores.'], verao: ['Evento de Verão', 'concha', 'Passa níveis e junta conchas.'], outono: ['Evento de Outono', 'folha', 'Passa níveis e junta folhas.'] };
 // os prémios do evento mudam todos os meses: roda a ordem das ajudas e as quantidades (12 meses diferentes)
-const QUANTOS = [[2, 2, 2, 3], [2, 3, 2, 3], [3, 2, 3, 3]];
+const QUANTOS = [[1, 1, 2, 2], [1, 2, 1, 2], [2, 1, 2, 2]];
 function marcosDoMes(mes = esteMes()) {
   const m = (mes - 1) % 12, ordem = ['desfazer', 'ordenar', 'remix', 'heli'], q = QUANTOS[Math.floor(m / 4)];
-  return [5, 15, 30, 50].map((meta, i) => [meta, i === 3 ? 'todas' : ordem[(m + i) % 4], q[i]]);
+  return [10, 25, 45, 70].map((meta, i) => [meta, i === 3 ? 'todas' : ordem[(m + i) % 4], q[i]]);
 }
 const estacaoDoAno = (mes = new Date(agora()).getMonth() + 1) => (mes === 12 || mes < 3 ? 'inverno' : mes < 6 ? 'primavera' : mes < 9 ? 'verao' : 'outono');
 const esteMes = () => { const d = new Date(agora()); return d.getFullYear() * 12 + d.getMonth() + 1; };
@@ -75,7 +75,7 @@ function pontosEvento(estrelas) {
 function abrirEvento() {
   const e = evento(), qual = estacaoDoAno(), [nome, marca, texto] = ESTACOES[qual];
   const marco = ([meta, ajuda, n], i) => `<li class="${i < e.dados ? 'ok' : ''}"><span translate="no">${miniIcone(marca)} ${meta}</span><em>${textoPremio(ajuda, n)}</em><i>${i < e.dados ? '✓' : miniIcone(i === 3 ? 'prenda' : 'cadeado')}</i></li>`;
-  const p = janela(`<h2>${nome}</h2><button class="x" aria-label="Fechar">✕</button><div class="ev-topo"><img src="${ICONE(qual)}" alt=""><span><span>${texto}</span><br><span>1 por nível, 2 com 3 estrelas.</span><br><b>⏱️ <span>Acaba em</span> <span translate="no">${acabaEm()}</span></b></span></div><div class="bar-ev"><i style="width:${Math.min(100, e.pontos / 50 * 100)}%"></i></div><p class="tenho" translate="no">${miniIcone(marca)} ${e.pontos}</p><ul class="marcos">${marcosDoMes(e.mes).map(marco).join('')}</ul><button class="amarelo">Jogar ▶</button>`);
+  const p = janela(`<h2>${nome}</h2><button class="x" aria-label="Fechar">✕</button><div class="ev-topo"><img src="${ICONE(qual)}" alt=""><span><span>${texto}</span><br><span>1 por nível, 2 com 3 estrelas.</span><br><b>⏱️ <span>Acaba em</span> <span translate="no">${acabaEm()}</span></b></span></div><div class="bar-ev"><i style="width:${Math.min(100, e.pontos / 70 * 100)}%"></i></div><p class="tenho" translate="no">${miniIcone(marca)} ${e.pontos}</p><ul class="marcos">${marcosDoMes(e.mes).map(marco).join('')}</ul><button class="amarelo">Jogar ▶</button>`);
   p.querySelector('.amarelo').onclick = () => { p.classList.remove('on'); jogarDoMenu(); };
 }
 
@@ -93,7 +93,7 @@ function pintarInicio() {
   if (!noMenu()) return;
   const botao = (classe, icone, nome, extra = '') => `<button class="${classe}" data-ir="${classe.split(' ')[0]}"><img src="${ICONE(icone)}" alt="">${extra}<span>${nome}</span></button>`;
   const marca = (v) => (v ? `<u>${v}</u>` : ''), [nomeEvento] = ESTACOES[estacaoDoAno()], faltam = 3 - feitos();
-  m.innerHTML = `<div class="fundo-i"><picture><source media="(min-width:760px) and (min-aspect-ratio:1/1)" srcset="${fundo('largo-inicio', 'menu-largo.webp')}"><img src="${fundo(`inicio-${estacaoDoAno()}`, `menu-${estacaoDoAno()}.webp`)}" alt=""></picture><svg viewBox="0 0 150 60" aria-hidden="true"><path id="arco" d="M12 44 Q75 16 138 44" fill="none"/><text><textPath href="#arco" startOffset="50%" text-anchor="middle">ESTAÇÃO</textPath></text></svg></div>
+  m.innerHTML = `<div class="fundo-i ${estacaoDoAno()}"><picture><source media="(min-width:760px) and (min-aspect-ratio:1/1)" srcset="${estacaoDoAno() === 'inverno' ? fundo('largo-inverno', 'menu-largo-inverno.webp') : fundo('largo-inicio', 'menu-largo.webp')}"><img src="${fundo(`inicio-${estacaoDoAno()}`, `menu-${estacaoDoAno()}.webp`)}" alt=""></picture><svg viewBox="0 0 150 60" aria-hidden="true"><path id="arco" d="M12 44 Q75 16 138 44" fill="none"/><text><textPath href="#arco" startOffset="50%" text-anchor="middle">ESTAÇÃO</textPath></text></svg></div>
     <div class="topo-i"><button class="perfil" data-ir="podio"><span class="av"><img src="${window.CARRINHA.retrato(1)}" alt=""><b>${dados.max}</b></span><span class="nm"><strong translate="no">${limpar(window.CARRINHA.nome ?? '')}</strong><em translate="no">⭐ ${totalEstrelas()}</em></span></button><button class="rd" data-ir="sair" aria-label="Fechar">✕</button><button class="rd" data-ir="defs" aria-label="Definições"><img src="${ICONE('roda')}" alt=""></button></div>
     <div class="col e">${botao('recompensa', 'calendario', 'Recompensa diária', marca(porReceber() ? '!' : ''))}${botao('missoes', 'missoes', 'Missões', marca(faltam || ''))}${botao('eventos', 'evento', 'Eventos', `<i translate="no">⏱ ${acabaEm()}</i>`)}</div>
     <div class="col d">${botao('garagem', 'van', 'Garagem')}${window.CARRINHA.loja() ? botao('loja', 'loja', 'Loja') : ''}${botao('comamigos', 'amigos', 'Amigos')}</div>

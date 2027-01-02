@@ -557,11 +557,11 @@ Top|Top|Top
 Desafios|Challenges|Retos
 Desafios de hoje|Today's challenges|Retos de hoy
 Mudam daqui a|New ones in|Cambian en
-Passa 3 níveis|Beat 3 levels|Supera 3 niveles
-Enche 40 carrinhas|Fill 40 vans|Llena 40 furgonetas
-3 estrelas em 2 níveis|3 stars on 2 levels|3 estrellas en 2 niveles
-Faz 5 combos|Make 5 combos|Haz 5 combos
-Faz um combo de 3|Make a 3x combo|Haz un combo x3
+Passa 6 níveis|Beat 6 levels|Supera 6 niveles
+Enche 120 carrinhas|Fill 120 vans|Llena 120 furgonetas
+3 estrelas em 4 níveis|3 stars on 4 levels|3 estrellas en 4 niveles
+Faz 12 combos|Make 12 combos|Haz 12 combos
+Faz um combo de 4|Make a 4x combo|Haz un combo x4
 Faz o desafio do dia|Beat the daily challenge|Supera el reto del día
 Completa os 3 e abre o baú|Finish all 3 to open the chest|Completa los 3 y abre el cofre
 Baú aberto!|Chest opened!|¡Cofre abierto!
