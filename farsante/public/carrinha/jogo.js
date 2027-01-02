@@ -1762,6 +1762,14 @@ function voltarAoJogo() { fecharEcra(); if (S) montarMundo(cenarioDe(S)); if (S?
 const PASSO_M = 112, DESVIO = [-.04, .22, .19, -.2, -.23], SOBRA = 52, ELEV = 52 * Math.PI / 180;
 const CHAOS = [['#7cc653', '#98d86c'], ['#f2d28a', '#fbe4ac'], ['#e6f0fb', '#ffffff'], ['#4a5578', '#59658a'], ['#e6a55c', '#f3bd79'], ['#5f9d62', '#79b574'], ['#d3a84f', '#e5bd68'], ['#8ed072', '#a9e08a'], ['#f9b4d0', '#ffcade'], ['#80849b', '#959ab2']];
 const pedacos = {};
+// as fotografias ficam guardadas no telemóvel: só se desenham uma vez. Mudar o número quando o desenho mudar.
+const VERSAO_FOTOS = 1;
+const cofre = new Promise((ok) => { try { const p = indexedDB.open('carrinha-fotos', 1); p.onupgradeneeded = () => p.result.createObjectStore('fotos'); p.onsuccess = () => ok(p.result); p.onerror = () => ok(null); } catch { ok(null); } });
+cofre.then((db) => { if (!db) return; const pedido = db.transaction('fotos').objectStore('fotos').openCursor(); pedido.onsuccess = () => { const c = pedido.result; if (!c) return; const [v, chave] = String(c.key).split(':'); if (+v === VERSAO_FOTOS) pedacos[chave] ??= c.value; c.continue(); }; });
+const guardarFoto = (chave, foto) => cofre.then((db) => { try { db?.transaction('fotos', 'readwrite').objectStore('fotos').put(foto, `${VERSAO_FOTOS}:${chave}`); } catch { /* sem espaço */ } });
+const larguraMapa = () => Math.min(jogo.clientWidth, 520);
+// o desenhador é o mesmo do jogo: depois das fotografias repõe o tamanho dele
+const reporDesenhador = () => { enquadrar(); render.setPixelRatio(ratio); render.setSize(jogo.clientWidth, jogo.clientHeight, false); fundoVelho = true; sujo = true; };
 function pintarRegiao(t, W) {
   const chave = `${t}|${W}`;
   if (pedacos[chave]) return pedacos[chave];
@@ -1835,6 +1843,7 @@ function pintarRegiao(t, W) {
   render.setPixelRatio(Math.min(devicePixelRatio, 2)); render.setSize(W, H + SOBRA, false); render.shadowMap.needsUpdate = true; render.render(c, cam);
   pedacos[chave] = render.domElement.toDataURL('image/jpeg', .9);
   c.traverse((o) => o.geometry?.dispose());
+  guardarFoto(chave, pedacos[chave]);
   return pedacos[chave];
 }
 let fotoBaus = null;
@@ -1862,11 +1871,15 @@ const BICHOS = [[['🐄', 'salta', 'Muu!'], ['🦋', 'voa'], ['🚜', 'anda']], 
   [['🦊', 'anda'], ['🍄', 'salta'], ['🐿️', 'salta', '🌰']], [['🐼', 'abana', '♥'], ['🦋', 'voa'], ['🌸', 'abana']], [['🍭', 'abana'], ['🧁', 'salta', 'Nham!'], ['🍩', 'roda']], [['👽', 'salta', '?!'], ['🛸', 'voa'], ['🚀', 'abana']]];
 const PETALAS = ['🌼', '💧', '❄️', '✨', '', '☁️', '🍂', '🌸', '🍬', '⭐'];
 function desenharViagem(m, feito, ate) {
-  const W = Math.min(jogo.clientWidth, 520), H = PASSO_M * 5, regioes = Math.ceil(ate / 5), total = regioes * 5, alto = regioes * H;
+  const W = larguraMapa(), H = PASSO_M * 5, regioes = Math.ceil(ate / 5), total = regioes * 5, alto = regioes * H;
   const px = (n) => W * (.5 + DESVIO[(n - 1) % 5]), py = (n) => alto - PASSO_M * (n - .5);
   const baus = pintarBaus(), carrinha = miniatura(dados.feitios[0] ?? 0);
-  const fotos = Array.from({ length: regioes }, (_, r) => pintarRegiao(r % TEMAS.length, W));
-  enquadrar(); render.setPixelRatio(ratio); render.setSize(jogo.clientWidth, jogo.clientHeight, false); fundoVelho = true;
+  const aqui = Math.floor((dados.max - 1) / 5);
+  const fotos = Array.from({ length: regioes }, (_, r) => {
+    const t = r % TEMAS.length;
+    return pedacos[`${t}|${W}`] ?? (Math.abs(r - aqui) <= 1 ? pintarRegiao(t, W) : null);
+  });
+  reporDesenhador();
   let extras = '';
   for (let r = 0; r < regioes; r++) {
     const a = r * 5 + 1, b = r * 5 + 5;
@@ -1887,7 +1900,7 @@ function desenharViagem(m, feito, ate) {
   }).join('');
   m.classList.add('viagem');
   m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><b>⭐ ${totalEstrelas()}</b><span class="dir"><button class="voltar musica${musica ? '' : ' off'}" aria-label="Música">🎵</button><button class="voltar somb" aria-label="Som">${som ? '🔊' : '🔇'}</button></span></header>
-    <div id="estrada"><div class="trilho" style="width:${W}px;height:${alto}px">${fotos.map((f, r) => `<img class="pedaco" src="${f}" alt="" style="top:${alto - (r + 1) * H}px;height:${H + SOBRA}px">`).join('')}${extras}${botoes}</div></div>
+    <div id="estrada"><div class="trilho" style="width:${W}px;height:${alto}px">${fotos.map((f, r) => `<img class="pedaco" ${f ? `src="${f}"` : `data-falta="${r}"`} alt="" style="top:${alto - (r + 1) * H}px;height:${H + SOBRA}px;background:${CHAOS[r % TEMAS.length][0]}">`).join('')}${extras}${botoes}</div></div>
     <button class="comamigos">👥 Jogar com amigos</button><nav><button class="diario"><i>${feito ? '✓' : '🔥'}</i>${feito ? 'Desafio feito' : 'Desafio do dia'}</button><button class="garagem"><i>🚐</i>Garagem</button><button class="podio"><i>🏆</i>Classificação</button>${window.CARRINHA.loja() ? '<button class="loja"><i>🛒</i>Ajudas</button>' : ''}</nav>`;
 }
 function abrirMapa() {
@@ -1905,6 +1918,27 @@ function abrirMapa() {
   m.querySelector('.comamigos').onclick = menuAmigos;
   m.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => jogarNivel(+b.dataset.n)));
   { const e = $('#estrada'), b = m.querySelector(`[data-n="${dados.max}"]`); if (b) e.scrollTop = b.offsetTop - e.clientHeight * .6; }
+  completarMapa();
+}
+let aCompletar = 0;
+function completarMapa() {
+  clearTimeout(aCompletar);
+  aCompletar = setTimeout(() => {
+    const aqui = Math.floor((dados.max - 1) / 5);
+    const img = [...document.querySelectorAll('#mapa.on:not([aria-hidden]) img[data-falta]')].sort((a, b) => Math.abs(a.dataset.falta - aqui) - Math.abs(b.dataset.falta - aqui))[0];
+    if (!img) return;
+    if (!$('#passagem')) { img.src = pintarRegiao(img.dataset.falta % TEMAS.length, larguraMapa()); delete img.dataset.falta; reporDesenhador(); }
+    completarMapa();
+  }, 220);
+}
+// com o jogo parado, vai preparando as paisagens à volta do nível atual, para o mapa abrir logo
+function prepararMapa() {
+  setTimeout(() => {
+    const aqui = Math.floor((dados.max - 1) / 5), falta = [aqui, aqui + 1, aqui - 1].filter((r) => r >= 0).map((r) => r % TEMAS.length).find((t) => !pedacos[`${t}|${larguraMapa()}`]);
+    if (falta === undefined) return;
+    if (!document.hidden && !anims.size && !$('#mapa').classList.contains('on')) { pintarRegiao(falta, larguraMapa()); reporDesenhador(); }
+    prepararMapa();
+  }, 1500);
 }
 // desenha cada feitio numa fotografia pequena
 const miniaturas = [];
@@ -2109,12 +2143,13 @@ const CARRINHA_QUE_PASSA = (() => { try {
 } catch { return null; } })() ?? 'passagem.webp';
 new Image().src = CARRINHA_QUE_PASSA;
 let aPassar = false;
+const DURA = 560; // milissegundos da carrinha a passar
 function passagem(mudar) {
   if (aPassar || matchMedia('(prefers-reduced-motion: reduce)').matches) return mudar();
   const m = $('#mapa'), rolado = $('#estrada')?.scrollTop ?? 0, velha = m.classList.contains('on') ? m.cloneNode(true) : null;
   mudar();
   aPassar = true;
-  const W = innerWidth, tempo = { duration: 950, delay: 100, fill: 'both', easing: 'linear' };
+  const W = innerWidth, tempo = { duration: DURA, fill: 'both', easing: 'linear' };
   if (velha) { // de uma página do mapa para outra: a antiga fica por baixo enquanto a nova se destapa
     velha.setAttribute('aria-hidden', 'true'); velha.style.cssText = `z-index:${(+getComputedStyle(m).zIndex || 1) - 1};pointer-events:none`;
     m.after(velha);
@@ -2125,11 +2160,16 @@ function passagem(mudar) {
   document.body.append(el);
   const destapa = m.animate([{ clipPath: 'polygon(0 0,-17% 0,-56% 100%,0 100%)' }, { clipPath: 'polygon(0 0,156% 0,117% 100%,0 100%)' }], tempo);
   el.firstChild.animate([{ transform: `translateX(${-.75 * W}px) skewX(-10.7deg)` }, { transform: `translateX(${.96 * W}px) skewX(-10.7deg)` }], tempo);
-  el.lastChild.animate([{ transform: `translateX(${-.92 * W - 180}px)` }, { transform: `translateX(${1.11 * W + 60}px)` }], { duration: 950, fill: 'both' });
+  el.lastChild.animate([{ transform: `translateX(${-.92 * W - 180}px)` }, { transform: `translateX(${1.11 * W + 60}px)` }], { duration: DURA, fill: 'both' });
   tom(220, .25, 0, 'sawtooth', .03); tom(330, .25, .12, 'sawtooth', .03);
-  setTimeout(() => { destapa.cancel(); el.remove(); velha?.remove(); aPassar = false; }, 1080);
+  setTimeout(() => { destapa.cancel(); el.remove(); velha?.remove(); aPassar = false; }, DURA + 40);
 }
-function irMapa() { passagem(abrirMapa); }
+let aIr = false;
+function irMapa() {
+  if (aIr) return;
+  aIr = true;
+  requestAnimationFrame(() => setTimeout(() => { aIr = false; passagem(abrirMapa); }));
+}
 // os bonecos à espera dizem qualquer coisa de vez em quando
 const FALAS = ['Então? ⏰', 'É hoje? 😅', 'Anda lá! 🙌', 'Que calor 🥵', 'Vamos! 🎉', 'Bora! 🚐', '😴 Zzz', 'Falta muito? 🤔', 'Selfie! 🤳', '🎵 la la la'];
 let proximaFala = 2;
@@ -2180,7 +2220,7 @@ function ciclo(agora) {
     f.s.scale.setScalar(f.tam * (1.2 + k * 3.2)); f.s.material.opacity = .95 * (1 - k) ** 1.1; f.s.material.rotation += f.giro * dt;
   }
   reagir(real);
-  if (fundoVelho) pintarFundo();
+  if (fundoVelho && !$('#mapa').classList.contains('on')) pintarFundo();
   if (mexe || sujo) { render.render(cena, camara); if (mexe) poupar(real); sujo = mexe; }
   requestAnimationFrame(ciclo);
 }
@@ -2205,6 +2245,11 @@ mostraVel();
 new ResizeObserver(() => enquadrar()).observe(jogo);
 function arrancar() {
   enquadrar(); montar({ n: nivel }); enquadrar(); requestAnimationFrame(ciclo);
+prepararMapa();
+// cada botão faz um estalido e uma vibração curta
+document.addEventListener('click', (e) => { const b = e.target.closest?.('button'); if (b && !b.disabled) { tom(560, .045, 0, 'triangle', .05); vibrar(8); } }, true);
+// sem isto o iPhone não mostra o botão carregado
+document.addEventListener('touchstart', () => {}, { passive: true });
   if (nivel === 1) painel('Carrinha Cheia', 'Toca numa carrinha para a tirar do parque. Só sai se o caminho da seta estiver livre.<br><br>Quem está à frente na fila entra na carrinha da <b>mesma cor</b>. As paragens são poucas, por isso pensa na ordem!', [['Bora!', novidades]]);
   else novidades();
 }
