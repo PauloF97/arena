@@ -15,7 +15,7 @@ import { SONS } from './public/sons.js';
 const erro = (msg) => ({ erro: msg });
 const IDS_JOGOS = ['farsante', 'testa', 'nunca', 'provavel', 'numero', 'stop', 'noite'];
 // o que pode ter uma imagem escolhida no painel
-const IDS_FOTOS = [...IDS_JOGOS, 'carrinha', 'passagem', ...['fogo', 'van', 'taca', 'amigos', 'prenda', 'estrela', 'roda', 'casa', 'pino', 'relogio', 'bandeira', 'elo'].map((n) => `icone-${n}`), ...SKINS.map((s) => `papoes-${s.id}`), ...[...Object.keys(STOP_CATS), 'outra'].map((id) => `stop-${id}`), ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
+const IDS_FOTOS = [...IDS_JOGOS, 'carrinha', 'passagem', 'inicio-fundo', ...['fogo', 'van', 'taca', 'amigos', 'prenda', 'estrela', 'roda', 'casa', 'pino', 'relogio', 'bandeira', 'elo', 'calendario', 'missoes', 'evento', 'loja', 'mapa', 'desafios', 'inverno', 'primavera', 'verao', 'outono', 'bau', 'bau-aberto'].map((n) => `icone-${n}`), ...SKINS.map((s) => `papoes-${s.id}`), ...[...Object.keys(STOP_CATS), 'outra'].map((id) => `stop-${id}`), ...Object.keys(CAIXAS).map((id) => `caixa-${id}`),
   // os 8 bonecos de origem e os que saem em caixas e packs
   ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `boneco-${n}`),
   // itens das caixas e packs com imagem (os títulos são texto)

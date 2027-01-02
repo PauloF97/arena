@@ -79,7 +79,7 @@ function carregarJogo() {
   };
   window.CARRINHA.capa = document.querySelector('#carregar .capa')?.src;
   // a capa vê-se sempre um instante, mesmo quando o jogo carrega depressa
-  juntar('jogo.js', () => juntar('amigos.js', () => setTimeout(() => document.querySelector('#carregar').remove(), Math.max(0, 1800 - performance.now()))));
+  juntar('jogo.js', () => juntar('amigos.js', () => juntar('inicio.js', () => setTimeout(() => document.querySelector('#carregar').remove(), Math.max(0, 1800 - performance.now())))));
 }
 // quem abre um desafio sem conta joga só esse nível: nada se guarda
 async function arrancarConvidado() {

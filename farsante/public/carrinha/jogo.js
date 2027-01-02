@@ -1425,7 +1425,7 @@ let relogioEspecial = performance.now(), semaforo = 0;
 setInterval(() => {
   const agora = performance.now(), dt = Math.min(.5, (agora - relogioEspecial) / 1000); relogioEspecial = agora;
   // o tempo para com uma janela aberta, no mapa ou com a aplicação escondida
-  if (!S || S.fim || document.hidden || $('#painel').classList.contains('on') || $('#mapa').classList.contains('on')) return;
+  if (!S || S.fim || document.hidden || $('#painel').classList.contains('on') || tapado()) return;
   if (S.veiculos.some((v) => v.sinal && v.estado === 'praca') && (semaforo += dt) >= 3) { semaforo = 0; S.verde = !S.verde; S.veiculos.forEach((v) => { if (v.sinal && v.estado === 'praca') marcar(v); }); }
   if (S.especial !== 'ponta' || !S.fila.length) return;
   S.resto -= dt; pintarEspecial();
@@ -1706,8 +1706,7 @@ function abrirMissoes() {
   const linha = (k) => { const [icone, nome, total] = DESAFIOS[k], feito = Math.min(total, d.p[k] ?? 0);
     return `<li class="${feito >= total ? 'ok' : ''}"><img src="${ICONE(icone)}" alt=""><span><b>${nome}</b><i><i style="width:${feito / total * 100}%"></i></i><small translate="no">${feito}/${total}</small></span><em>${feito >= total ? '✓' : premio(k)}</em></li>`; };
   const diarioFeito = dados.diario.dia === hoje();
-  p.innerHTML = `<div class="jan"><h2>Desafios de hoje</h2><button class="x" aria-label="Fechar">✕</button><p class="hora">⏱️ <span>Mudam daqui a</span> <b translate="no">${Math.floor(min / 60)} h ${min % 60} min</b></p><ul class="mis">${desafiosDoDia(d.dia).map(linha).join('')}</ul><div class="bau-m"><img src="${pintarBaus()[d.bau ? 1 : 0]}" alt=""><span><b>${d.bau ? 'Baú aberto!' : 'Completa os 3 e abre o baú'}</b><i><i style="width:${n / 3 * 100}%"></i></i></span></div><button class="amarelo">${diarioFeito ? 'Desafio do dia feito ✓' : '🔥 Jogar o desafio do dia ▶'}</button></div>`;
-  reporDesenhador(); // os baús são desenhados no mesmo ecrã do jogo
+  p.innerHTML = `<div class="jan"><h2>Desafios de hoje</h2><button class="x" aria-label="Fechar">✕</button><p class="hora">⏱️ <span>Mudam daqui a</span> <b translate="no">${Math.floor(min / 60)} h ${min % 60} min</b></p><ul class="mis">${desafiosDoDia(d.dia).map(linha).join('')}</ul><div class="bau-m"><img src="${ICONE(d.bau ? 'bau-aberto' : 'bau')}" alt=""><span><b>${d.bau ? 'Baú aberto!' : 'Completa os 3 e abre o baú'}</b><i><i style="width:${n / 3 * 100}%"></i></i></span></div><button class="amarelo">${diarioFeito ? 'Desafio do dia feito ✓' : '🔥 Jogar o desafio do dia ▶'}</button></div>`;
   p.classList.add('on');
   p.querySelector('.x').onclick = () => p.classList.remove('on');
   p.querySelector('.amarelo').onclick = () => { p.classList.remove('on'); if (!diarioFeito) jogarDiario(); };
@@ -1745,7 +1744,7 @@ function ganhar() {
       for (const q in dados.ajudas) dados.ajudas[q]++;
       premio = `<br><b>Prémio: +1 de cada ajuda · ${dados.diario.serie} dia${dados.diario.serie > 1 ? 's' : ''} seguido${dados.diario.serie > 1 ? 's' : ''} 🔥</b>`;
     }
-    avancar('diario'); guardar(true); return mostrarNoFim(() => painel('Desafio cumprido!', texto(), [['Ver níveis', irMapa]], 'bom'));
+    avancar('diario'); pontosEvento(estrelas); guardar(true); return mostrarNoFim(() => painel('Desafio cumprido!', texto(), [['Ver níveis', irMapa]], 'bom'));
   }
   const n = S.modo.n, velhas = dados.estrelas[n] || 0;
   dados.tempos ??= {};
@@ -1756,13 +1755,14 @@ function ganhar() {
   const nova = FEITIOS.findIndex(([, e]) => e > antes && e <= totalEstrelas());
   if (nova >= 0) { dados.feitios.push(nova); premio += `<br><b>🎉 Nova carrinha: ${FEITIOS[nova][0]}!</b>`; }
   avancar('niveis'); if (estrelas === 3) avancar('estrelas');
+  pontosEvento(estrelas);
   guardar(true);
   const semAjudas = S.ajudas === 0;
   mostrarNoFim(() => painel('Boa viagem!', texto(), [['Próximo nível', () => jogarNivel(n + 1)], ['⚔️ Desafiar um amigo', () => desafiar(n, semAjudas ? seg : 0)], ['Repetir', () => jogarNivel(n), true], ['Mapa de níveis', irMapa, true]], 'bom'));
 }
 function mostrarNoFim(abrirPainel) {
   const s = S;
-  desfile(s).then(() => { if (S === s && !$('#mapa').classList.contains('on')) abrirPainel(); });
+  desfile(s).then(() => { if (S === s && !tapado()) abrirPainel(); });
 }
 
 // no fim, quatro carrinhas cheias passam na rua a apitar, com toda a gente a acenar
@@ -1805,7 +1805,10 @@ function jogarNivel(n) { nivel = n; dados.max = Math.max(dados.max, n); guardar(
 function jogarDiario() { fecharEcra(); montar({ diario: 1000000 + hoje() }); novidades(); }
 const comecar = () => montar(S ? S.modo : { n: nivel });
 
-function fecharEcra() { $('#mapa').classList.remove('on'); }
+function fecharEcra() { $('#mapa').classList.remove('on'); $('#inicio')?.classList.remove('on'); }
+let deMenu = false; // de onde se abriu a garagem ou a classificação
+const sairDoEcra = () => (deMenu ? abrirInicio() : abrirMapa());
+const tapado = () => $('#mapa').classList.contains('on') || !!$('#inicio')?.classList.contains('on');
 // o nível já foi passado: segue para o próximo em vez de ficar num parque vazio
 function voltarAoJogo() { fecharEcra(); if (S) montarMundo(cenarioDe(S)); if (S?.fim && !$('#painel').classList.contains('on')) jogarNivel(S.modo.diario ? nivel : S.modo.n + 1); }
 // torres, palmeiras e catos (cenario3d.js): uma geometria por modelo, com a cor de cada triângulo
@@ -1977,9 +1980,10 @@ function desenharViagem(m, feito, ate) {
 function abrirMapa() {
   const m = $('#mapa'), feito = dados.diario.dia === hoje(), ate = dados.max + 6;
   $('#painel').classList.remove('on');
+  deMenu = false; $('#inicio')?.classList.remove('on');
   desenharViagem(m, feito, ate);
   m.classList.add('on');
-  m.querySelector('.inicio').onclick = () => $('#sair').click();
+  m.querySelector('.inicio').onclick = () => passagem(abrirInicio);
   m.querySelector('.engrena').onclick = () => abrirDefinicoes(true);
   m.querySelector('.jogar').onclick = () => jogarNivel(dados.max);
   m.querySelector('.podio').onclick = abrirClassificacao;
@@ -2039,7 +2043,7 @@ function abrirGaragem(aba) {
   m.innerHTML = `${cabeca('van', 'Garagem', `⭐ ${tem}`)}
     <div class="abas-c"><button data-aba="v" class="${aba === 'v' ? 'on' : ''}">🚐 <span>Carrinhas</span></button><button data-aba="c" class="${aba === 'c' ? 'on' : ''}">🏞️ <span>Cenários</span></button></div>
     <p>${aba === 'v' ? 'Escolhe os feitios que aparecem no parque.' : 'Escolhe o sítio onde jogas.'}</p><div class="feitios">${itens.join('')}</div>`;
-  m.querySelector('.voltar').onclick = abrirMapa;
+  m.querySelector('.voltar').onclick = sairDoEcra;
   m.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => abrirGaragem(b.dataset.aba)));
   m.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => {
     const t = +b.dataset.t, i = dados.feitios.indexOf(t);
@@ -2064,7 +2068,7 @@ async function abrirClassificacao(aba, mudar) {
     m.classList.add('cores');
     m.innerHTML = `${cabeca('taca', 'Classificação', `⭐ ${totalEstrelas()}`)}
       <div class="abas-c">${[['semana', '🗓️', 'Semana'], ['mundo', '🌍', 'Mundo'], ['pais', meuPais ? bandeira(meuPais) : '🏳️', meuPais ? nomePais(meuPais) : 'País'], ['amigos', '👥', 'Amigos']].map(([k, f, n]) => `<button data-aba="${k}" class="${k === aba ? 'on' : ''}">${f} <span>${n}</span></button>`).join('')}</div>${meio}`;
-    m.querySelector('.voltar').onclick = () => { pedidoClassificacao++; abrirMapa(); };
+    m.querySelector('.voltar').onclick = () => { pedidoClassificacao++; sairDoEcra(); };
     m.querySelectorAll('[data-aba]').forEach((x) => (x.onclick = () => abrirClassificacao(x.dataset.aba)));
   };
   pintar('<p>A carregar…</p>');
@@ -2219,7 +2223,7 @@ new Image().src = CARRINHA_QUE_PASSA;
 let aPassar = false;
 
 const ICONE = (nome) => { try { return JSON.parse(localStorage.getItem('jogatana.cfg')).capas[`icone-${nome}`] ?? `icones/${nome}.webp`; } catch { return `icones/${nome}.webp`; } };
-for (const n of ['fogo', 'van', 'taca', 'amigos', 'estrela', 'roda', 'casa', 'pino']) new Image().src = ICONE(n);
+for (const n of ['fogo', 'van', 'taca', 'amigos', 'estrela', 'roda', 'casa', 'pino', 'calendario', 'missoes', 'evento', 'loja', 'mapa', 'desafios']) new Image().src = ICONE(n);
 const DURA = 560; // milissegundos da carrinha a passar
 function passagem(mudar) {
   if (aPassar || matchMedia('(prefers-reduced-motion: reduce)').matches) return mudar();
@@ -2251,7 +2255,7 @@ function irMapa() {
 const FALAS = ['Então? ⏰', 'É hoje? 😅', 'Anda lá! 🙌', 'Que calor 🥵', 'Vamos! 🎉', 'Bora! 🚐', '😴 Zzz', 'Falta muito? 🤔', 'Selfie! 🤳', '🎵 la la la'];
 let proximaFala = 2;
 function reagir(dt) {
-  if (!S?.pessoas.length || $('#painel').classList.contains('on') || $('#mapa').classList.contains('on')) return;
+  if (!S?.pessoas.length || $('#painel').classList.contains('on') || tapado()) return;
   if ((proximaFala -= dt) > 0) return;
   proximaFala = 1.6 + Math.random() * 2.2;
   const p = S.pessoas[Math.random() * Math.min(14, S.pessoas.length) | 0];
@@ -2322,6 +2326,8 @@ const botaoVel = $('#vel'), mostraVel = () => { botaoVel.textContent = `x${rapid
 botaoVel.onclick = () => { rapidez = rapidez === 1 ? 2 : 1; mostraVel(); tom(rapidez === 2 ? 880 : 440, .1); try { localStorage.setItem('jogatana.carrinha-vel', rapidez); } catch {} };
 mostraVel();
 new ResizeObserver(() => enquadrar()).observe(jogo);
+// quem já passou do primeiro nível começa no menu (inicio.js)
+const comMenu = nivel > 1 && !window.CARRINHA.convidado && !/[?&](desafio|corrida)=/.test(location.search);
 function arrancar() {
   enquadrar(); montar({ n: nivel }); enquadrar(); requestAnimationFrame(ciclo);
 prepararMapa();
@@ -2330,15 +2336,7 @@ document.addEventListener('click', (e) => { const b = e.target.closest?.('button
 // sem isto o iPhone não mostra o botão carregado
 document.addEventListener('touchstart', () => {}, { passive: true });
   if (nivel === 1) painel('Carrinha Cheia', 'Toca numa carrinha para a tirar do parque. Só sai se o caminho da seta estiver livre.<br><br>Quem está à frente na fila entra na carrinha da <b>mesma cor</b>. As paragens são poucas, por isso pensa na ordem!', [['Bora!', novidades]]);
-  else novidades();
-  // uma vez por dia os desafios aparecem sozinhos (não a quem chega agora nem a quem vem de um convite)
-  if (nivel === 1 || window.CARRINHA.convidado || /[?&](desafio|corrida)=/.test(location.search) || desafios().visto) return;
-  // se houver um aviso de novidade aberto, espera que se feche
-  const espera = setInterval(() => {
-    if ($('#painel').classList.contains('on')) return;
-    clearInterval(espera);
-    if (!desafios().visto && !document.body.classList.contains('duelo')) abrirMissoes();
-  }, 500);
+  else if (!comMenu) novidades();
 }
 arrancar();
 

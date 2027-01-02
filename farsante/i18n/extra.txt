@@ -575,3 +575,27 @@ um telemóvel|one phone|un móvil
 cada um no seu|each on their own phone|cada uno en su móvil
 Desafiar por ligação|Challenge by link|Retar por enlace
 o teu amigo joga quando quiser|your friend plays whenever they like|tu amigo juega cuando quiera
+Recompensa diária|Daily reward|Premio diario
+Missões|Missions|Misiones
+Eventos|Events|Eventos
+Loja|Shop|Tienda
+Mapa|Map|Mapa
+Classificação|Leaderboard|Clasificación
+Desafio do dia|Daily challenge|Reto del día
+Participar|Join|Participar
+Passa níveis e ganha ajudas!|Beat levels and earn boosters!|¡Supera niveles y gana ayudas!
+Dia {0}|Day {0}|Día {0}
++{0} de cada ajuda|+{0} of each booster|+{0} de cada ayuda
+Receber|Claim|Recibir
+Volta amanhã|Come back tomorrow|Vuelve mañana
+Evento de Inverno|Winter event|Evento de invierno
+Evento da Primavera|Spring event|Evento de primavera
+Evento de Verão|Summer event|Evento de verano
+Evento de Outono|Autumn event|Evento de otoño
+Passa níveis e junta flocos.|Beat levels and collect snowflakes.|Supera niveles y junta copos.
+Passa níveis e junta flores.|Beat levels and collect flowers.|Supera niveles y junta flores.
+Passa níveis e junta conchas.|Beat levels and collect shells.|Supera niveles y junta conchas.
+Passa níveis e junta folhas.|Beat levels and collect leaves.|Supera niveles y junta hojas.
+1 por nível, 2 com 3 estrelas.|1 per level, 2 with 3 stars.|1 por nivel, 2 con 3 estrellas.
+Acaba em|Ends in|Termina en
+Jogar ▶|Play ▶|Jugar ▶
