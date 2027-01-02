@@ -24,8 +24,18 @@ async function api(corpo, extra, op = 'carrinha') {
 // do telemóvel para a conta: as estrelas vão numa só linha, uma por nível
 function paraConta(d) {
   const e = Array.from({ length: Math.max(0, d.max - 1) }, (_, i) => d.estrelas?.[i + 1] ?? 0).join('');
-  return { max: d.max, e, t: d.t ?? 0, ajudas: d.ajudas, diario: d.diario, feitios: d.feitios, cenario: d.cenario ?? -1, vistos: Object.keys(d.vistos ?? {}), cheias: d.cheias ?? 0, combo: d.combo ?? 0, falhas: d.falhas ?? {} };
+  return { max: d.max, e, t: d.t ?? 0, ajudas: d.ajudas, diario: d.diario, feitios: d.feitios, cenario: d.cenario ?? -1, vistos: Object.keys(d.vistos ?? {}), cheias: d.cheias ?? 0, combo: d.combo ?? 0, serie: d.serie ?? 0, falhas: d.falhas ?? {},
+    desafios: d.desafios, recompensa: d.recompensa, evento: d.evento };
 }
+// desafios, recompensa e evento: ganha o dia (ou mês) mais recente; no mesmo, o que estiver mais adiantado
+function desafiosDe(a, b) {
+  if (!a || !b || a.dia !== b.dia) return (b?.dia ?? 0) > (a?.dia ?? 0) ? b : a;
+  const p = { ...a.p };
+  for (const [k, n] of Object.entries(b.p)) p[k] = Math.max(n, p[k] ?? 0);
+  return { dia: a.dia, bau: a.bau || b.bau, visto: a.visto || b.visto, p };
+}
+const eventoDe = (a, b) => (!a || !b || a.mes !== b.mes ? ((b?.mes ?? 0) > (a?.mes ?? 0) ? b : a) : { mes: a.mes, pontos: Math.max(a.pontos, b.pontos), dados: Math.max(a.dados, b.dados) });
+const recompensaDe = (a, b) => ({ dia: Math.max(a?.dia ?? 0, b?.dia ?? 0), n: Math.max(a?.n ?? 0, b?.n ?? 0) });
 function daConta(d, p) {
   if (!p) return d;
   const estrelas = { ...d.estrelas };
@@ -35,6 +45,8 @@ function daConta(d, p) {
     ...d, estrelas, max: Math.max(d.max, p.max), nivel: p.max > d.max ? p.max : d.nivel,
     ...(novo && { ajudas: p.ajudas, feitios: p.feitios, cenario: p.cenario ?? -1, t: p.t }),
     diario: p.diario.dia > d.diario.dia ? p.diario : d.diario,
+    desafios: desafiosDe(d.desafios, p.desafios), evento: eventoDe(d.evento, p.evento), recompensa: recompensaDe(d.recompensa, p.recompensa),
+    serie: Math.max(d.serie ?? 0, p.serie ?? 0),
     cheias: Math.max(d.cheias ?? 0, p.cheias ?? 0), combo: Math.max(d.combo ?? 0, p.combo ?? 0),
     falhas: Object.fromEntries([...new Set([...Object.keys(d.falhas ?? {}), ...Object.keys(p.falhas ?? {})])].map((n) => [n, Math.max(d.falhas?.[n] ?? 0, p.falhas?.[n] ?? 0)])),
     vistos: { ...d.vistos, ...Object.fromEntries(p.vistos.map((k) => [k, true])) },
@@ -46,7 +58,12 @@ dados.ajudas = { ...AJUDAS, ...dados.ajudas };
 let porEnviar = null, vitoria = false, relogio = 0;
 // ajudas compradas: o que se comprou vem do servidor, o que se gastou junta-se aqui e lá
 let saldo = { compradas: {}, usadas: {}, ...ler(SALDO) }, venda = null, recado = '';
+// a hora certa é a do servidor: conta-se a partir da resposta, e mexer no relógio não adianta nada.
+// Sem internet fica o dia da última vez que houve resposta.
+let relogioCerto = null;
+const agora = () => (relogioCerto ? relogioCerto.servidor + performance.now() - relogioCerto.desde : ler(`${CHAVE}.agora`) ?? Date.now());
 function receber(r) {
+  if (r?.agora) { relogioCerto = { servidor: r.agora, desde: performance.now() }; escrever(`${CHAVE}.agora`, r.agora); }
   if (!r?.saldo) return;
   saldo = { compradas: r.saldo.compradas, usadas: Object.fromEntries(TIPOS.map((k) => [k, Math.max(r.saldo.usadas[k] ?? 0, saldo.usadas[k] ?? 0)])) };
   escrever(SALDO, saldo);
@@ -134,7 +151,7 @@ async function arrancar() {
   if (r) { escrever('carrinha-ok', quem); dados = daConta(dados, r.prog); escrever(CHAVE, dados); }
   receber(r);
   window.CARRINHA = {
-    dados, mudo: semSom(), mudarSom, recado, lingua,
+    dados, mudo: semSom(), mudarSom, recado, lingua, agora,
     loja: () => venda,
     pagas: (q) => Math.max(0, (saldo.compradas[q] ?? 0) - (saldo.usadas[q] ?? 0)),
     usar(q) {
@@ -173,6 +190,8 @@ async function arrancar() {
   carregarJogo();
 }
 addEventListener('pagehide', () => enviar({ keepalive: true }));
+// ao voltar ao jogo pede-se outra vez a hora (o telemóvel pode ter estado parado horas)
+document.addEventListener('visibilitychange', () => { if (sessao && window.CARRINHA && !window.CARRINHA.convidado && document.visibilityState === 'visible') api({}).then(receber); });
 // abre em ecrã inteiro no telemóvel, sem deixar o ecrã virar (como os outros jogos)
 addEventListener('pointerup', () => {
   if (document.fullscreenElement || matchMedia('(pointer: fine)').matches || matchMedia('(display-mode: fullscreen)').matches) return;

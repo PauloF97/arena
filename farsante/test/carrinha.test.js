@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { emMemoria, criarContas } from '../contas.js';
-import { juntar, podeJogar } from '../carrinha.js';
+import { juntar, podeJogar , semFuturo } from '../carrinha.js';
 
 const sha = (t) => createHash('sha256').update(t).digest('hex');
 async function montar() {
@@ -135,4 +135,13 @@ test('os desafios do dia juntam-se sem perder progresso nem repetir o baú', () 
   assert.deepEqual(juntar(a, b).desafios, { dia: 20, bau: true, visto: true, p: { niveis: 2, combo: 1 } });
   assert.deepEqual(juntar(b, { t: 10, desafios: { dia: 21, p: { cheias: 3 } } }).desafios, { dia: 21, bau: false, visto: false, p: { cheias: 3 } });
   assert.equal(juntar({ t: 99, desafios: { dia: 'x', p: 'y' } }, b).desafios.dia, 20, 'lixo não apaga o dia de hoje');
+});
+
+test('não se guardam dias que ainda não chegaram', () => {
+  const agora = Date.UTC(2027, 0, 2, 12), hoje = Math.floor(agora / 86_400_000);
+  const p = semFuturo({ recompensa: { dia: hoje + 30, n: 1 }, desafios: { dia: hoje }, evento: { mes: 2027 * 12 + 9 }, diario: { dia: hoje + 1 } }, agora);
+  assert.equal(p.recompensa.dia, hoje + 1);
+  assert.equal(p.desafios.dia, hoje);
+  assert.equal(p.diario.dia, hoje + 1);
+  assert.equal(p.evento.mes, 2027 * 12 + 1);
 });

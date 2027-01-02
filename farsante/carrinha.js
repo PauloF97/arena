@@ -55,6 +55,12 @@ function limpo(q) {
     vistos: ['misterio', 'garagem', 'ocultos', 'chave', 'par', 'ponta', 'ambulancia', 'cones', 'sinal'].filter((k) => p.vistos?.[k] === true || p.vistos?.includes?.(k)),
   };
 }
+// quem adianta o relógio do telemóvel não guarda dias que ainda não chegaram (um dia de folga pelos fusos)
+export function semFuturo(prog, agora = Date.now()) {
+  const amanha = Math.floor(agora / 86_400_000) + 1, d = new Date(agora + 86_400_000), mes = d.getUTCFullYear() * 12 + d.getUTCMonth() + 1;
+  const ate = (o, campo, max) => (o?.[campo] > max ? { ...o, [campo]: max } : o);
+  return { ...prog, diario: ate(prog.diario, 'dia', amanha), desafios: ate(prog.desafios, 'dia', amanha), recompensa: ate(prog.recompensa, 'dia', amanha), evento: ate(prog.evento, 'mes', mes) };
+}
 // junta o que está na conta com o que vem do telemóvel: nunca se perde um nível já passado
 export function juntar(a, b) {
   const x = limpo(a), y = limpo(b), novo = y.t >= x.t ? y : x;
@@ -126,7 +132,7 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
       if (await demais('carr|' + c.id, 400, 60 * 60_000)) return { erro: 'Muitas tentativas. Espera um pouco.' };
       let eu = c;
       if (prog && typeof prog === 'object') eu = (await mutar(c.id, (d) => {
-        d.carrinha = juntar(d.carrinha, prog);
+        d.carrinha = juntar(d.carrinha, semFuturo(prog));
         const antes = d.rank;
         d.rank = subirNaClassificacao(antes, d.carrinha, c.criado);
         d.semana = semanaNaClassificacao(d.semana, antes, d.rank);
@@ -148,6 +154,7 @@ export function criarCarrinha({ armazem, gestao, utilizador, eAdmin, mutar, dema
       if (ganhou === true) gestao.contar('ronda_carrinha');
       if (abriu === true || ganhou === true) await mutar(c.id, (d) => anotar(d, 'carrinha', ganhou === true ? 'acabou' : 'abriu'));
       return {
+        agora: Date.now(), // o dia dos prémios é o do servidor, não o do relógio do telemóvel
         prog: eu.dados?.carrinha ?? null, classificacao: await classificacao(eu),
         ...((aba === 'mundo' || aba === 'pais') && { ranking: await ranking(eu, aba === 'pais' ? eu.dados?.pais ?? 'ZZ' : null) }),
         ...(aba === 'semana' && { ranking: await ranking(eu, null, true) }),

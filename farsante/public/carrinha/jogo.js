@@ -1664,7 +1664,9 @@ dados.max = Math.max(dados.max, nivel);
 function guardar(ganhou) { dados.nivel = nivel; dados.t = Date.now(); window.CARRINHA.guardar(dados, ganhou === true); }
 const dificil = (n) => n % 5 === 0;
 const totalEstrelas = () => Object.values(dados.estrelas).reduce((a, b) => a + b, 0);
-const hoje = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
+// o dia e o mês dos prémios vêm da hora do servidor (ligar.js)
+const agora = () => window.CARRINHA.agora?.() ?? Date.now();
+const hoje = () => { const d = new Date(agora()); return Math.floor((d.getTime() - d.getTimezoneOffset() * 60000) / 86400000); };
 
 // desafios de todos os dias: três que mudam sozinhos; os prémios são ajudas, nunca moedas
 const DESAFIOS = { // ícone, texto, meta, ajuda que dá, quantas
@@ -1701,8 +1703,8 @@ function avisoDesafio(nome, ganho) {
   tom(784, .15, 0, 'triangle', .06); tom(1047, .25, .12, 'triangle', .06);
 }
 function abrirMissoes() {
-  const p = $('#painel'), d = desafios(), n = feitos(), falta = new Date(); falta.setHours(24, 0, 0, 0);
-  const min = Math.max(1, Math.round((falta - Date.now()) / 60000));
+  const p = $('#painel'), d = desafios(), n = feitos(), falta = new Date(agora()); falta.setHours(24, 0, 0, 0);
+  const min = Math.max(1, Math.round((falta - agora()) / 60000));
   const linha = (k) => { const [icone, nome, total] = DESAFIOS[k], feito = Math.min(total, d.p[k] ?? 0);
     return `<li class="${feito >= total ? 'ok' : ''}"><img src="${ICONE(icone)}" alt=""><span><b>${nome}</b><i><i style="width:${feito / total * 100}%"></i></i><small translate="no">${feito}/${total}</small></span><em>${feito >= total ? '✓' : premio(k)}</em></li>`; };
   const diarioFeito = dados.diario.dia === hoje();

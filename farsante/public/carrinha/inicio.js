@@ -4,7 +4,14 @@
 const fundo = (id, ficheiro) => { try { return JSON.parse(localStorage.getItem('jogatana.cfg')).capas[id] ?? ficheiro; } catch { return ficheiro; } };
 
 // ---------- recompensa de cada dia: sete dias; quem falha um continua onde estava ----------
-const PREMIOS = [['desfazer', 1], ['ordenar', 1], ['remix', 1], ['desfazer', 2], ['heli', 1], ['ordenar', 2], ['todas', 2]];
+// cada semana de prémios é diferente; ao fim de quatro volta à primeira
+const SEMANAS = [
+  [['desfazer', 1], ['ordenar', 1], ['remix', 1], ['desfazer', 2], ['heli', 1], ['ordenar', 2], ['todas', 2]],
+  [['remix', 1], ['desfazer', 2], ['heli', 1], ['ordenar', 1], ['remix', 2], ['heli', 1], ['todas', 2]],
+  [['ordenar', 1], ['heli', 1], ['desfazer', 2], ['remix', 2], ['ordenar', 2], ['desfazer', 2], ['todas', 2]],
+  [['heli', 1], ['remix', 1], ['ordenar', 2], ['desfazer', 2], ['remix', 2], ['heli', 2], ['todas', 3]],
+];
+const semanaDePremios = (n) => SEMANAS[Math.floor(n / 7) % SEMANAS.length];
 const recompensa = () => (dados.recompensa ??= { dia: 0, n: 0 });
 const porReceber = () => recompensa().dia !== hoje();
 const textoPremio = (ajuda, n) => (ajuda === 'todas' ? `<span>+${n} de cada ajuda</span>` : `+${n} <span>${AJUDA_NOME[ajuda]}</span>`);
@@ -18,17 +25,17 @@ function janela(html) {
   return p;
 }
 function abrirRecompensa() {
-  const r = recompensa(), falta = porReceber(), atual = (falta ? r.n : r.n - 1) % 7;
+  const r = recompensa(), falta = porReceber(), n = falta ? r.n : Math.max(0, r.n - 1), atual = n % 7;
   const dia = ([ajuda, n], i) => {
     const classe = `dia${i < atual || (!falta && i === atual) ? ' ok' : ''}${falta && i === atual ? ' hoje' : ''}`;
     if (i === 6) return `<div class="${classe} sete"><span>Dia 7</span><img src="${ICONE('bau')}" alt=""><b>${textoPremio(ajuda, n)}</b></div>`;
     return `<div class="${classe}"><span>Dia ${i + 1}</span><b translate="no">+${n}</b><span>${AJUDA_NOME[ajuda]}</span></div>`;
   };
-  const p = janela(`<h2>Recompensa diária</h2><button class="x" aria-label="Fechar">✕</button><div class="dias">${PREMIOS.map(dia).join('')}</div><button class="amarelo">${falta ? 'Receber' : 'Volta amanhã'}</button>`);
+  const p = janela(`<h2>Recompensa diária</h2><button class="x" aria-label="Fechar">✕</button><div class="dias">${semanaDePremios(n).map(dia).join('')}</div><button class="amarelo">${falta ? 'Receber' : 'Volta amanhã'}</button>`);
   p.querySelector('.amarelo').onclick = () => {
     p.classList.remove('on');
     if (!porReceber()) return;
-    const [ajuda, n] = PREMIOS[r.n % 7];
+    const [ajuda, n] = semanaDePremios(r.n)[r.n % 7];
     r.dia = hoje(); r.n++;
     darAjuda(ajuda, n); guardar(); pintarBarra(); pintarInicio();
     avisoDesafio('Recompensa diária', textoPremio(ajuda, n));
@@ -39,30 +46,36 @@ function abrirRecompensa() {
 
 // ---------- eventos: um por mês, com o tema da estação ----------
 const ESTACOES = { inverno: ['Evento de Inverno', 'floco', 'Passa níveis e junta flocos.'], primavera: ['Evento da Primavera', 'flor', 'Passa níveis e junta flores.'], verao: ['Evento de Verão', 'concha', 'Passa níveis e junta conchas.'], outono: ['Evento de Outono', 'folha', 'Passa níveis e junta folhas.'] };
-const MARCOS = [[5, 'desfazer', 2], [15, 'ordenar', 2], [30, 'heli', 2], [50, 'todas', 3]];
-const estacaoDoAno = (mes = new Date().getMonth() + 1) => (mes === 12 || mes < 3 ? 'inverno' : mes < 6 ? 'primavera' : mes < 9 ? 'verao' : 'outono');
-const esteMes = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth() + 1; };
+// os prémios do evento mudam todos os meses: roda a ordem das ajudas e as quantidades (12 meses diferentes)
+const QUANTOS = [[2, 2, 2, 3], [2, 3, 2, 3], [3, 2, 3, 3]];
+function marcosDoMes(mes = esteMes()) {
+  const m = (mes - 1) % 12, ordem = ['desfazer', 'ordenar', 'remix', 'heli'], q = QUANTOS[Math.floor(m / 4)];
+  return [5, 15, 30, 50].map((meta, i) => [meta, i === 3 ? 'todas' : ordem[(m + i) % 4], q[i]]);
+}
+const estacaoDoAno = (mes = new Date(agora()).getMonth() + 1) => (mes === 12 || mes < 3 ? 'inverno' : mes < 6 ? 'primavera' : mes < 9 ? 'verao' : 'outono');
+const esteMes = () => { const d = new Date(agora()); return d.getFullYear() * 12 + d.getMonth() + 1; };
 function evento() {
   if (dados.evento?.mes !== esteMes()) dados.evento = { mes: esteMes(), pontos: 0, dados: 0 };
   return dados.evento;
 }
 function acabaEm() {
-  const d = new Date(), fim = new Date(d.getFullYear(), d.getMonth() + 1, 1), h = Math.max(1, Math.ceil((fim - d) / 3_600_000));
+  const d = new Date(agora()), fim = new Date(d.getFullYear(), d.getMonth() + 1, 1), h = Math.max(1, Math.ceil((fim - d) / 3_600_000));
   return `${Math.floor(h / 24)} d ${h % 24} h`;
 }
 // chamado quando se passa um nível
 function pontosEvento(estrelas) {
   const e = evento(), [nome] = ESTACOES[estacaoDoAno()];
   e.pontos = Math.min(999, e.pontos + (estrelas === 3 ? 2 : 1));
-  while (e.dados < MARCOS.length && e.pontos >= MARCOS[e.dados][0]) {
-    const [, ajuda, n] = MARCOS[e.dados++];
+  const marcos = marcosDoMes(e.mes);
+  while (e.dados < marcos.length && e.pontos >= marcos[e.dados][0]) {
+    const [, ajuda, n] = marcos[e.dados++];
     darAjuda(ajuda, n); avisoDesafio(nome, textoPremio(ajuda, n));
   }
 }
 function abrirEvento() {
   const e = evento(), qual = estacaoDoAno(), [nome, marca, texto] = ESTACOES[qual];
-  const marco = ([meta, ajuda, n], i) => `<li class="${i < e.dados ? 'ok' : ''}"><span translate="no">${miniIcone(marca)} ${meta}</span><em>${textoPremio(ajuda, n)}</em><i>${i < e.dados ? '✓' : miniIcone(i === MARCOS.length - 1 ? 'prenda' : 'cadeado')}</i></li>`;
-  const p = janela(`<h2>${nome}</h2><button class="x" aria-label="Fechar">✕</button><div class="ev-topo"><img src="${ICONE(qual)}" alt=""><span><span>${texto}</span><br><span>1 por nível, 2 com 3 estrelas.</span><br><b>⏱️ <span>Acaba em</span> <span translate="no">${acabaEm()}</span></b></span></div><div class="bar-ev"><i style="width:${Math.min(100, e.pontos / 50 * 100)}%"></i></div><p class="tenho" translate="no">${miniIcone(marca)} ${e.pontos}</p><ul class="marcos">${MARCOS.map(marco).join('')}</ul><button class="amarelo">Jogar ▶</button>`);
+  const marco = ([meta, ajuda, n], i) => `<li class="${i < e.dados ? 'ok' : ''}"><span translate="no">${miniIcone(marca)} ${meta}</span><em>${textoPremio(ajuda, n)}</em><i>${i < e.dados ? '✓' : miniIcone(i === 3 ? 'prenda' : 'cadeado')}</i></li>`;
+  const p = janela(`<h2>${nome}</h2><button class="x" aria-label="Fechar">✕</button><div class="ev-topo"><img src="${ICONE(qual)}" alt=""><span><span>${texto}</span><br><span>1 por nível, 2 com 3 estrelas.</span><br><b>⏱️ <span>Acaba em</span> <span translate="no">${acabaEm()}</span></b></span></div><div class="bar-ev"><i style="width:${Math.min(100, e.pontos / 50 * 100)}%"></i></div><p class="tenho" translate="no">${miniIcone(marca)} ${e.pontos}</p><ul class="marcos">${marcosDoMes(e.mes).map(marco).join('')}</ul><button class="amarelo">Jogar ▶</button>`);
   p.querySelector('.amarelo').onclick = () => { p.classList.remove('on'); jogarDoMenu(); };
 }
 
