@@ -55,14 +55,12 @@ header button{font-family:inherit;width:42px;height:42px;border:0;border-radius:
 #mapa{position:absolute;inset:0;display:none;overflow-y:auto;background:linear-gradient(#2a3170,#4a3a86);z-index:12;padding:10px 14px 30px;text-align:center}
 #mapa.on{display:block}
 #mapa header{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
-#mapa header b{font-size:20px;background:#0005;padding:6px 16px;border-radius:20px}
 #mapa header span{width:42px}
 #mapa p{margin-bottom:12px;font-weight:700}
 #mapa button{border:0;font-family:inherit;font-weight:800;color:var(--noite);background:var(--creme);box-shadow:0 5px 0 #0005;border-radius:20px}
 #mapa button:disabled{opacity:.5}
 #mapa .voltar{width:42px;height:42px;border-radius:50%;font-size:20px}
 #mapa .grande{display:block;width:100%;padding:13px;font-size:18px;margin-bottom:12px}
-#mapa .diario{background:var(--ouro)}
 #mapa small{display:block;font-size:12px;min-height:15px}
 .grelha{display:grid;grid-template-columns:repeat(4,1fr);gap:11px;margin-top:6px}
 .grelha button{padding:13px 0 8px;font-size:21px}
@@ -75,7 +73,6 @@ header button{font-family:inherit;width:42px;height:42px;border:0;border-radius:
 .grelha .dificil{background:#ffc4c4!important}
 #mao{position:absolute;z-index:6;font-size:44px;pointer-events:none;transform:translate(-30%,0);animation:dedo .9s ease-in-out infinite}
 @keyframes dedo{50%{transform:translate(-30%,14px) scale(.9)}}
-#mapa .somb{font-size:18px}
 .podium{list-style:none;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:9px;margin-bottom:14px}
 .podium li{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:#241b3d;text-align:left}
 .podium li.eu{outline:3px solid var(--ouro)}
@@ -109,8 +106,6 @@ header button{font-family:inherit;width:42px;height:42px;border:0;border-radius:
 #etiquetas span.reacao:after{content:'';position:absolute;left:50%;bottom:-6px;margin-left:-6px;border:6px solid;border-color:#fff #0000 0;border-bottom:0}
 @keyframes reagir{0%{opacity:0;scale:.3}12%{opacity:1;scale:1.12}20%,85%{opacity:1;scale:1}100%{opacity:0;translate:0 -10px}}
 #mapa.on{display:flex;flex-direction:column;padding:0;overflow:hidden;background:#1c2147}
-#mapa.viagem header{margin:0;padding:10px 14px;background:#1c2147;box-shadow:0 4px 0 #0004;z-index:2}
-#mapa.viagem header .dir{display:flex;gap:7px;width:auto}#mapa.viagem header .voltar{flex:none}#mapa.viagem header .dir .voltar.off{opacity:.45}
 #estrada{flex:1;overflow-y:auto;position:relative}
 #estrada .trilho{position:relative;margin:0 auto;overflow:hidden}
 #estrada .pedaco{position:absolute;left:0;width:100%;display:block}
@@ -132,10 +127,6 @@ header button{font-family:inherit;width:42px;height:42px;border:0;border-radius:
 #estrada .bau img{display:block;width:84px;margin:0 auto -6px;filter:drop-shadow(0 7px 5px #0006)}
 #estrada .bau b{display:inline-block;font-size:12px;color:#1c2147;background:linear-gradient(#ffe27a,#ffbf22);border:2px solid #fff;border-radius:12px;padding:3px 9px;white-space:nowrap;box-shadow:0 3px 0 #0005}
 #estrada .bau.aberto b{background:#e9ecf6}
-#mapa nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px;padding:9px 9px 13px;background:linear-gradient(#333b74,#1c2147);box-shadow:0 -4px 0 #0004}
-#mapa nav button{--c:#35b6ff;--e:#1a74c4;padding:8px 2px 7px;font-size:12px;line-height:1.2;color:#fff;border-radius:18px;background:linear-gradient(var(--c),var(--e));box-shadow:0 5px 0 color-mix(in srgb,var(--e) 62%,#000),inset 0 2px 0 #ffffff73;text-shadow:0 1.5px 0 #0007}
-#mapa nav button i{display:block;font-style:normal;font-size:23px}
-#mapa nav .diario{--c:#ffb02e;--e:#e06c12}#mapa nav .garagem{--c:#b277ff;--e:#7440cf}#mapa nav .loja{--c:#45d67e;--e:#1f9a52}
 #mapa:not(.viagem).on{overflow-y:auto;padding:10px 14px 30px;background:linear-gradient(#2a3170,#4a3a86);display:block}
 #painel .aceito{display:flex;gap:8px;align-items:flex-start;text-align:left;font-size:13px;line-height:1.35;margin-bottom:6px}
 #painel .aceito input{width:22px;height:22px;flex:none;accent-color:#22a355}
@@ -166,7 +157,6 @@ header button{font-family:inherit;width:42px;height:42px;border:0;border-radius:
 #painel .kit{display:flex;justify-content:center;gap:10px;margin:0 0 6px;background:none}.kit span{position:relative;width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:linear-gradient(#5a63b8,#343a7e)}.kit svg{width:38px;height:38px;overflow:visible}.kit i{position:absolute;right:-4px;bottom:-6px;font-style:normal;font-size:12px;font-weight:900;background:var(--ouro);color:var(--noite);border-radius:10px;padding:1px 6px}
 .aj .t{fill:#fff;stroke:#1c2147;stroke-width:2.6;stroke-linejoin:round}.aj .t *{stroke:#1c2147;stroke-width:2.6}.aj path.t{fill:#fff}.aj .s{fill:none;stroke:#fff;stroke-width:3.6;stroke-linecap:round;stroke-linejoin:round}
 .topo #sair{position:relative;z-index:1}
-#mapa .comamigos{position:absolute;left:14px;right:14px;bottom:96px;z-index:3;border-radius:20px;padding:14px;font-size:18px;color:#fff;background:linear-gradient(#4cd67f,#22a355);box-shadow:0 5px 0 #17733b}
 body.duelo #menu,body.duelo #defs,body.duelo #vel,body.duelo #barra{visibility:hidden}
 #amigos{position:fixed;inset:0;z-index:35;display:none;flex-direction:column;align-items:center;padding:18px;overflow-y:auto;background:#14102acc;text-align:center;color:var(--noite)}
 #amigos.on{display:flex}
@@ -204,7 +194,6 @@ body.duelo #menu,body.duelo #defs,body.duelo #vel,body.duelo #barra{visibility:h
 /* a câmara do telemóvel não tapa o topo */
 :root{--cima:max(env(safe-area-inset-top,0px),var(--camara,0px))}
 header.topo{padding-top:calc(10px + var(--cima))}
-#mapa.viagem header{padding-top:calc(10px + var(--cima))}
 #mapa:not(.viagem).on{padding-top:calc(10px + var(--cima))}
 #amigos{padding-top:calc(18px + var(--cima))}
 /* computador: o parque e o cenário enchem o ecrã todo; os botões e as páginas ficam ao centro */
@@ -281,18 +270,8 @@ header.topo{padding-top:calc(10px + var(--cima))}
 @keyframes j-brilho{40%,100%{left:120%}}
 /* menu: cabeçalho e barra de baixo com o mesmo brilho dos botões do jogo */
 #mapa.viagem header,#mapa:not(.viagem) header{position:relative}
-#mapa.viagem header{background:linear-gradient(#4a54b8,#262c6b);box-shadow:inset 0 -4px 0 var(--ouro),0 6px 0 #10132f}
-#mapa header b{color:#1c2147;background:linear-gradient(#ffe27a,#ffb300);border:3px solid #fff;box-shadow:0 5px 0 #b57700;padding:6px 22px;border-radius:24px}
 #mapa header .voltar{background:linear-gradient(#fff,#e9e2cd);box-shadow:inset 0 2px 0 #fff,0 5px 0 #a89f86}
-#mapa nav{position:relative;gap:10px;padding:14px 10px 16px;border-radius:28px 28px 0 0;background:linear-gradient(#454fa8,#1c2147);box-shadow:inset 0 3px 0 #ffffff40,0 -6px 0 #10132f}
-#mapa nav::before{content:'';position:absolute;left:26px;right:26px;top:4px;height:4px;border-radius:4px;background:repeating-linear-gradient(90deg,var(--ouro) 0 14px,#0000 14px 24px)}
-#mapa nav button{position:relative;padding:10px 2px 8px;border-radius:20px;font-size:12.5px}
-#mapa nav button::after{content:'';position:absolute;left:8px;right:8px;top:4px;height:18px;border-radius:12px;background:linear-gradient(#ffffff66,#ffffff0d);pointer-events:none}
-#mapa nav button i{font-size:30px;filter:drop-shadow(0 3px 0 #0005);animation:j-pula 1.1s ease-in-out infinite alternate}
-#mapa nav button:nth-child(2) i{animation-delay:-.4s}#mapa nav button:nth-child(3) i{animation-delay:-.8s}
-#mapa .comamigos{bottom:118px;border:3px solid #fff;box-shadow:0 6px 0 #17733b,0 10px 18px #0005}
-@media (prefers-reduced-motion:reduce){#painel *,#mapa nav i{animation:none!important}}
-#mapa header b{color:#ffe27a;background:linear-gradient(#2b3272,#161a42);border-color:var(--ouro);box-shadow:0 5px 0 #0b0d26}
+@media (prefers-reduced-motion:reduce){#painel *,#mapa footer *{animation:none!important}}
 @media (max-height:700px){#painel{padding:14px}#painel .cena{height:88px}.cena img{width:112px;margin-left:-56px}.cena.mal img{width:100px;margin-left:-50px}#painel>div>h2{font-size:23px;padding:8px 14px 10px;margin-bottom:8px}#painel p{font-size:14px;margin-bottom:8px}#painel button{padding:11px;font-size:17px}#painel button+button{margin-top:10px}}
 /* mapa vivo: pórtico por paisagem, bichos, nuvens no que falta desbloquear */
 #estrada .portao{position:absolute;left:8px;right:8px;height:38px;margin-top:-19px;display:flex;justify-content:center;align-items:center;gap:8px;pointer-events:none;z-index:1}
@@ -351,6 +330,33 @@ button{transition:scale .09s ease,translate .09s ease,filter .09s ease,box-shado
 button:active:not(:disabled){scale:.94;filter:brightness(1.14)}
 header button:active,#mapa button:active:not(:disabled),#amigos button:active:not(:disabled){translate:0 4px;box-shadow:inset 0 3px 7px #0004!important}
 #mapa #estrada button.no:active:not(:disabled){scale:.9;translate:0 5px;box-shadow:0 2px 0 #0007,inset 0 3px 8px #0005!important}
+
+/* mapa: estado em cima, botão de jogar e atalhos em baixo */
+#mapa:not(.viagem) header b{color:#ffe27a;background:linear-gradient(#2b3272,#161a42);border:3px solid var(--ouro);box-shadow:0 5px 0 #0b0d26;padding:6px 22px;border-radius:24px}
+#mapa.viagem header{position:absolute;left:0;right:0;top:0;margin:0;padding:calc(10px + var(--cima)) 12px 0;align-items:flex-start;z-index:4;pointer-events:none}
+#mapa.viagem header>*{pointer-events:auto}
+#mapa.viagem header .voltar{flex:none;width:48px;height:48px;border-radius:17px;background:linear-gradient(#fff,#d9defc);box-shadow:0 5px 0 #6f78b8,0 8px 16px #0005;display:grid;place-items:center;padding:0}
+#mapa.viagem header .engrena img{width:38px;height:38px}
+.estado{position:relative;flex:1;min-width:0;margin:0 12px 0 30px;height:50px;border-radius:18px;background:linear-gradient(#3a46a6,#222a66);border:3px solid #fff;box-shadow:0 5px 0 #141945,0 8px 16px #0006;padding:4px 12px 0 40px;color:#fff}
+.estado>img{position:absolute;left:-30px;top:-11px;width:66px;height:66px;filter:drop-shadow(0 4px 3px #0007)}
+#mapa .estado p span{width:auto}
+#mapa .estado p{display:flex;justify-content:space-between;gap:6px;margin:0;font-size:15px;line-height:19px;font-weight:800;white-space:nowrap}
+.estado p span:last-child{overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.estado>i{display:block;height:12px;margin-top:3px;border-radius:8px;background:#0d1136;overflow:hidden}.estado>i>i{display:block;height:100%;border-radius:8px;background:linear-gradient(#fff08a,#ffae12)}
+#mapa footer{position:relative;z-index:3;margin-top:-46px;pointer-events:none}
+#mapa footer button{pointer-events:auto}
+#mapa footer .jogar{position:relative;display:block;width:82%;max-width:360px;margin:0 auto -30px;padding:10px 0 13px;overflow:hidden;z-index:2;border-radius:30px;border:4px solid #fff;color:#fff;text-shadow:0 3px 0 #0d6a2d;background:linear-gradient(#8bff9f,#2fd060 48%,#17a446);box-shadow:0 8px 0 #0c6b2c,inset 0 4px 0 #ffffff90,0 14px 20px #0007;text-transform:uppercase}
+#mapa footer .jogar b{display:block;font-size:28px;line-height:1.15}#mapa footer .jogar small{min-height:0;font-size:13px;letter-spacing:1px}
+#mapa footer .jogar::after{content:'';position:absolute;top:-20px;bottom:-20px;width:34px;left:-60px;background:#ffffff55;transform:rotate(22deg);animation:brilho-jogar 3.2s ease-in-out infinite}
+@keyframes brilho-jogar{0%,55%{left:-60px}85%,100%{left:110%}}
+#mapa footer nav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:9px;padding:62px 11px 14px;pointer-events:auto;background:linear-gradient(#3b47a8,#1d2257);border-radius:30px 30px 0 0;box-shadow:inset 0 3px 0 #ffffff40,0 -6px 0 #10132f}
+#mapa footer nav button{--c:#5cd0ff;--e:#1c7ad8;position:relative;min-width:0;height:82px;padding:0 0 7px;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-radius:22px;border:3px solid #fff;color:#fff;font-size:13px;font-weight:900;text-shadow:0 2px 0 #0007;background:linear-gradient(var(--c),var(--e));box-shadow:0 6px 0 color-mix(in srgb,var(--e) 62%,#000),inset 0 3px 0 #ffffff80,0 10px 14px #0006}
+#mapa footer nav .diario{--c:#ffc04a;--e:#f0701a}#mapa footer nav .garagem{--c:#c79bff;--e:#7a46d8}#mapa footer nav .comamigos{--c:#ff92bd;--e:#e63c74}#mapa footer nav .loja{--c:#6ee59a;--e:#1f9a52}
+#mapa footer nav img{position:absolute;top:-20px;left:50%;width:74px;max-width:108%;aspect-ratio:1;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 5px 4px #0007);pointer-events:none}
+#mapa footer nav span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mapa footer nav u{position:absolute;right:-5px;top:-9px;z-index:1;text-decoration:none;background:#ff2f55;border:2px solid #fff;border-radius:12px;font-size:12px;line-height:16px;padding:0 7px}
+#mapa footer nav .diario u:not(:empty){min-width:22px}
+#mapa.on~#painel.on,#painel.on{z-index:14}
 </style>
 <script src="../camara.js"></script>
 </head>
@@ -379,6 +385,7 @@ header button:active,#mapa button:active:not(:disabled),#amigos button:active:no
 })();
 </script>
 <script src="three.min.js"></script>
+<script src="cenario3d.js"></script>
 <script src="musica.js"></script>
 <script type="module" src="ligar.js"></script>
 </body>

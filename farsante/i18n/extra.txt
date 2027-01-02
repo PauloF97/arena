@@ -551,3 +551,6 @@ Escolhe primeiro em quem votas.|Pick who you're voting for first.|Elige primero 
 Ativa as notificações|Turn on notifications|Activa las notificaciones
 Ativar notificações|Turn on notifications|Activar notificaciones
 Para saberes quando um amigo te convida para jogar, te pede amizade ou quer trocar contigo.|So you know when a friend invites you to play, sends you a friend request or wants to trade with you.|Para saber cuándo un amigo te invita a jugar, te pide amistad o quiere hacer un cambio contigo.
+Desafio|Challenge|Reto
+Top|Top|Top
+{0} estrelas|{0} stars|{0} estrellas

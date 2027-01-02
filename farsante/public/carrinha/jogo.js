@@ -1758,12 +1758,23 @@ const comecar = () => montar(S ? S.modo : { n: nivel });
 function fecharEcra() { $('#mapa').classList.remove('on'); }
 // o nível já foi passado: segue para o próximo em vez de ficar num parque vazio
 function voltarAoJogo() { fecharEcra(); if (S) montarMundo(cenarioDe(S)); if (S?.fim && !$('#painel').classList.contains('on')) jogarNivel(S.modo.diario ? nivel : S.modo.n + 1); }
+// torres, palmeiras e catos (cenario3d.js): uma geometria por modelo, com a cor de cada triângulo
+const modelos3d = {};
+function modelo3d(nome) {
+  if (modelos3d[nome]) return modelos3d[nome];
+  const [p, c] = window.CENARIO3D[nome].map((t) => Uint8Array.from(atob(t), (x) => x.charCodeAt(0)));
+  const g = new THREE.BufferGeometry(), linear = (v) => ((v /= 255) <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  g.setAttribute('position', new THREE.Float32BufferAttribute(Float32Array.from(new Int16Array(p.buffer), (v) => v / 10000), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(Float32Array.from(c, linear), 3));
+  g.computeVertexNormals();
+  return (modelos3d[nome] = g);
+}
 // ---------- mapa: uma viagem em 3D, uma fotografia por paisagem ----------
 const PASSO_M = 112, DESVIO = [-.04, .22, .19, -.2, -.23], SOBRA = 52, ELEV = 52 * Math.PI / 180;
 const CHAOS = [['#7cc653', '#98d86c'], ['#f2d28a', '#fbe4ac'], ['#e6f0fb', '#ffffff'], ['#4a5578', '#59658a'], ['#e6a55c', '#f3bd79'], ['#5f9d62', '#79b574'], ['#d3a84f', '#e5bd68'], ['#8ed072', '#a9e08a'], ['#f9b4d0', '#ffcade'], ['#80849b', '#959ab2']];
 const pedacos = {};
 // as fotografias ficam guardadas no telemóvel: só se desenham uma vez. Mudar o número quando o desenho mudar.
-const VERSAO_FOTOS = 1;
+const VERSAO_FOTOS = 2;
 const cofre = new Promise((ok) => { try { const p = indexedDB.open('carrinha-fotos', 1); p.onupgradeneeded = () => p.result.createObjectStore('fotos'); p.onsuccess = () => ok(p.result); p.onerror = () => ok(null); } catch { ok(null); } });
 cofre.then((db) => { if (!db) return; const pedido = db.transaction('fotos').objectStore('fotos').openCursor(); pedido.onsuccess = () => { const c = pedido.result; if (!c) return; const [v, chave] = String(c.key).split(':'); if (+v === VERSAO_FOTOS) pedacos[chave] ??= c.value; c.continue(); }; });
 const guardarFoto = (chave, foto) => cofre.then((db) => { try { db?.transaction('fotos', 'readwrite').objectStore('fotos').put(foto, `${VERSAO_FOTOS}:${chave}`); } catch { /* sem espaço */ } });
@@ -1802,13 +1813,14 @@ function pintarRegiao(t, W) {
   for (let i = -1; i < 6; i++) { const [sx, sy] = meio(i), x = X(sx), z = Z(sy); cil(.78, .84, .14, m('#ffffff'), x, .07, z, c, 28); cil(.62, .66, .1, m('#ffd23f'), x, .17, z, c, 28); }
   // ---- peças ----
   const grupo = (x, z, s = 1, giro = 0) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); g.rotation.y = giro; c.add(g); return g; };
+  const de3d = (nomes, x, z, alto, giro, tinta = '#ffffff') => { const g = grupo(x, z, alto, giro); p(modelo3d(nomes[r() * nomes.length | 0]).clone(), m(tinta, { vertexColors: true }), 0, 0, 0, g); };
   const arvore = (x, z, s) => { const g = grupo(x, z, s), verde = m(['#3f9e47', '#55b34c', '#2f8a4e'][r() * 3 | 0]); cil(.09, .14, .5, m('#8a5a38'), 0, .25, 0, g); bola(.42, verde, 0, .82, 0, g); bola(.3, verde, .28, .62, .08, g); bola(.28, m('#6cc456'), -.22, .66, .14, g); bola(.24, m('#6cc456'), .04, 1.12, .06, g); if (r() < .3) for (let i = 0; i < 6; i++) bola(.055, m('#e8383c'), Math.cos(i) * .34, .7 + (i % 3) * .14, .3, g); };
-  const palmeira = (x, z, s) => { const g = grupo(x, z, s, entre(0, 6)); for (let i = 0; i < 6; i++) cil(.085, .11, .24, m(i % 2 ? '#a9763f' : '#94662f'), i * i * .012, .12 + i * .22, 0, g); const folha = new THREE.ConeGeometry(.16, .95, 5); folha.translate(0, .46, 0); for (let i = 0; i < 8; i++) { const f = p(folha, m(i % 2 ? '#2f9e56' : '#4cbb62'), .42, 1.42, 0, g); f.rotation.set(0, i * .785, 1.8, 'YXZ'); f.scale.z = .25; } bola(.09, m('#7a4a22'), .34, 1.3, .08, g); bola(.09, m('#7a4a22'), .52, 1.3, -.02, g); };
+  const palmeira = (x, z, s) => de3d(['palma1', 'palma2', 'palma3'], x, z, 1.9 * s, entre(0, 6));
   const pinheiro = (x, z, s, nevado) => { const g = grupo(x, z, s); cil(.08, .11, .3, m('#7a5234'), 0, .15, 0, g); [[.52, .62, .5, '#23603f'], [.41, .56, .84, '#2d7550'], [.29, .5, 1.16, '#3a8a5e']].forEach(([rr, h, y, h2]) => { cone(rr, h, m(h2), 0, y, 0, g, 12); if (nevado) cone(rr * .58, h * .55, m('#ffffff'), 0, y + h * .24, 0, g, 12); }); };
   const casa = (x, z, s, parede, telha) => { const g = grupo(x, z, s, entre(-.4, .4)); p(almofada(.95, .66, .8, .08, .03), m(parede), 0, 0, 0, g); const t2 = cone(.78, .5, m(telha), 0, .91, 0, g, 4); t2.rotation.y = Math.PI / 4; t2.scale.z = .85; p(new THREE.BoxGeometry(.14, .34, .14), m('#f3e8d4'), .26, 1.0, 0, g); p(new THREE.BoxGeometry(.2, .34, .04), m('#7a4a2b'), 0, .17, .41, g); for (const q of [-.29, .29]) p(new THREE.BoxGeometry(.18, .18, .04), noite ? m('#ffd873', { emissive: cor('#ffc23d'), emissiveIntensity: 1 }) : m('#3d7fc0'), q, .38, .41, g); };
-  const predio = (x, z, s) => { const g = grupo(x, z, s), h = entre(1.2, 2.2); p(almofada(.82, h, .74, .05, .02), m(['#c9876a', '#9a78b8', '#5f9aa8', '#d0b183'][r() * 4 | 0]), 0, 0, 0, g); const on = m('#ffd873', { emissive: cor('#ffc23d'), emissiveIntensity: 1.1 }), off = m('#1d2244'); for (let y = .25; y < h - .18; y += .3) for (const q of [-.2, .2]) p(new THREE.BoxGeometry(.18, .15, .04), r() < .7 ? on : off, q, y, .38, g); p(new THREE.BoxGeometry(.3, .14, .3), m('#2a3058'), .1, h + .07, 0, g); };
+  const predio = (x, z) => de3d(['torre1', 'torre2', 'torre3', 'torre4', 'torre5'], x, z, entre(1.8, 2.7), entre(-.15, .15), ['#e9c1ff', '#ffd0b0', '#bfe6ff'][r() * 3 | 0]);
   const candeeiro = (x, z) => { const g = grupo(x, z); cil(.035, .05, .9, m('#232a3c'), 0, .45, 0, g); bola(.14, m('#fff3bf', { emissive: cor('#ffdf80'), emissiveIntensity: 1.4 }), 0, .98, 0, g); disco(x, z, .55, .45, new THREE.MeshBasicMaterial({ color: cor('#ffc23d'), transparent: true, opacity: .32, blending: THREE.AdditiveBlending, depthWrite: false }), .02); };
-  const cacto = (x, z, s) => { const g = grupo(x, z, s, entre(-.5, .5)), v = m('#3f9150'); cil(.13, .15, 1, v, 0, .5, 0, g); bola(.13, v, 0, 1, 0, g); for (const [d, y, h] of [[-1, .42, .36], [1, .6, .28]]) { const b = cil(.075, .075, .26, v, d * .2, y, 0, g); b.rotation.z = Math.PI / 2; cil(.075, .075, h, v, d * .32, y + h / 2, 0, g); bola(.075, v, d * .32, y + h, 0, g); bola(.075, v, d * .32, y, 0, g); } if (r() < .5) bola(.07, m('#ff6f9c'), 0, 1.13, 0, g); };
+  const cacto = (x, z, s) => de3d(['cacto1', 'cacto2'], x, z, 1.3 * s, entre(-.5, .5));
   const rocha = (x, z, s, h = '#9a9ea8') => { const g = grupo(x, z, s, entre(0, 6)); p(bolha(.3, .2, x + z), m(h), 0, .12, 0, g).scale.y = .7; p(bolha(.16, .25, z), m(h), .34, .06, .1, g); };
   const serra = (x, z, s) => { const g = grupo(x, z, s, entre(0, 6)); cone(1.05, 1.5, m('#7d8598', { flatShading: true }), 0, .75, 0, g, 7); cone(.43, .62, m('#ffffff', { flatShading: true }), 0, 1.21, 0, g, 7); cone(.62, .9, m('#6f778b', { flatShading: true }), .72, .45, .3, g, 6); };
   const piramide = (x, z, s) => { const g = grupo(x, z, s, .5); cone(.9, 1, m('#d9914a', { flatShading: true }), 0, .5, 0, g, 4); cone(.5, .56, m('#e8a65c', { flatShading: true }), 1, .28, .35, g, 4); };
@@ -1896,12 +1908,14 @@ function desenharViagem(m, feito, ate) {
   }
   const botoes = Array.from({ length: total }, (_, i) => i + 1).map((n) => {
     const atual = n === dados.max, est = dados.estrelas[n] || 0;
-    return `<button data-n="${n}" ${n > dados.max ? 'disabled' : ''} class="no${atual ? ' atual' : dados.estrelas[n] ? ' feito' : ''}${dificil(n) ? ' dificil' : ''}" style="left:${px(n)}px;top:${py(n) - 12}px">${n}${especialDe({ n }) ? `<u class="esp">${especialDe({ n }) === 'ponta' ? '⏱️' : '🚑'}</u>` : ''}${est ? `<small>${[1, 2, 3].map((i) => `<s class="${i <= est ? 'on' : ''}">★</s>`).join('')}</small>` : ''}${atual ? `<img src="${carrinha}" alt=""><u aria-hidden="true"></u><u aria-hidden="true"></u><span class="ja ${px(n) > W / 2 ? 'esq' : 'dir'}">▶ <span>Jogar</span></span>` : ''}${n > dados.max ? '<span class="chave" aria-hidden="true">🔒</span>' : ''}</button>`;
+    return `<button data-n="${n}" ${n > dados.max ? 'disabled' : ''} class="no${atual ? ' atual' : dados.estrelas[n] ? ' feito' : ''}${dificil(n) ? ' dificil' : ''}" style="left:${px(n)}px;top:${py(n) - 12}px">${n}${especialDe({ n }) ? `<u class="esp">${especialDe({ n }) === 'ponta' ? '⏱️' : '🚑'}</u>` : ''}${est ? `<small>${[1, 2, 3].map((i) => `<s class="${i <= est ? 'on' : ''}">★</s>`).join('')}</small>` : ''}${atual ? `<img src="${carrinha}" alt=""><u aria-hidden="true"></u><u aria-hidden="true"></u>` : ''}${n > dados.max ? '<span class="chave" aria-hidden="true">🔒</span>' : ''}</button>`;
   }).join('');
   m.classList.add('viagem');
-  m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><b>⭐ ${totalEstrelas()}</b><span class="dir"><button class="voltar musica${musica ? '' : ' off'}" aria-label="Música">🎵</button><button class="voltar somb" aria-label="Som">${som ? '🔊' : '🔇'}</button></span></header>
+  const zona = Math.floor((dados.max - 1) / 5), naZona = [1, 2, 3, 4, 5].reduce((t, i) => t + (dados.estrelas[zona * 5 + i] || 0), 0);
+  const botao = (classe, icone, nome, marca = '') => `<button class="${classe}"><img src="${ICONE(icone)}" alt="">${marca}<span>${nome}</span></button>`;
+  m.innerHTML = `<header><button class="voltar" aria-label="Voltar ao jogo">✕</button><div class="estado"><img src="${ICONE('estrela')}" alt=""><p><span>${totalEstrelas()} estrelas</span><span>${TEMAS[zona % TEMAS.length].nome}</span></p><i><i style="width:${naZona / 15 * 100}%"></i></i></div><button class="voltar engrena" aria-label="Definições"><img src="${ICONE('roda')}" alt=""></button></header>
     <div id="estrada"><div class="trilho" style="width:${W}px;height:${alto}px">${fotos.map((f, r) => `<img class="pedaco" ${f ? `src="${f}"` : `data-falta="${r}"`} alt="" style="top:${alto - (r + 1) * H}px;height:${H + SOBRA}px;background:${CHAOS[r % TEMAS.length][0]}">`).join('')}${extras}${botoes}</div></div>
-    <button class="comamigos">👥 Jogar com amigos</button><nav><button class="diario"><i>${feito ? '✓' : '🔥'}</i>${feito ? 'Desafio feito' : 'Desafio do dia'}</button><button class="garagem"><i>🚐</i>Garagem</button><button class="podio"><i>🏆</i>Classificação</button>${window.CARRINHA.loja() ? '<button class="loja"><i>🛒</i>Ajudas</button>' : ''}</nav>`;
+    <footer><button class="jogar"><b>Jogar</b><small>Nível ${dados.max}</small></button><nav>${botao('diario', 'fogo', feito ? 'Feito' : 'Desafio', `<u>${feito ? '✓' : '!'}</u>`)}${botao('garagem', 'van', 'Garagem')}${botao('podio', 'taca', 'Top')}${botao('comamigos', 'amigos', 'Amigos')}${window.CARRINHA.loja() ? botao('loja', 'prenda', 'Ajudas') : ''}</nav></footer>`;
 }
 function abrirMapa() {
   const m = $('#mapa'), feito = dados.diario.dia === hoje(), ate = dados.max + 6;
@@ -1909,8 +1923,8 @@ function abrirMapa() {
   desenharViagem(m, feito, ate);
   m.classList.add('on');
   m.querySelector('.voltar').onclick = voltarAoJogo;
-  m.querySelector('.somb').onclick = (e) => { som = !window.CARRINHA.mudarSom(); e.currentTarget.textContent = som ? '🔊' : '🔇'; };
-  m.querySelector('.musica').onclick = (e) => { musica = !musica; try { localStorage.setItem('jogatana.carrinha-musica', musica); } catch {} e.currentTarget.classList.toggle('off', !musica); };
+  m.querySelector('.engrena').onclick = () => abrirDefinicoes(true);
+  m.querySelector('.jogar').onclick = () => jogarNivel(dados.max);
   m.querySelector('.podio').onclick = abrirClassificacao;
   m.querySelector('.loja')?.addEventListener('click', lojaAjudas);
   m.querySelector('.diario').onclick = jogarDiario;
@@ -2143,6 +2157,8 @@ const CARRINHA_QUE_PASSA = (() => { try {
 } catch { return null; } })() ?? 'passagem.webp';
 new Image().src = CARRINHA_QUE_PASSA;
 let aPassar = false;
+const ICONE = (nome) => { try { return JSON.parse(localStorage.getItem('jogatana.cfg')).capas[`icone-${nome}`] ?? `icones/${nome}.webp`; } catch { return `icones/${nome}.webp`; } };
+for (const n of ['fogo', 'van', 'taca', 'amigos', 'estrela', 'roda']) new Image().src = ICONE(n);
 const DURA = 560; // milissegundos da carrinha a passar
 function passagem(mudar) {
   if (aPassar || matchMedia('(prefers-reduced-motion: reduce)').matches) return mudar();
@@ -2225,20 +2241,20 @@ function ciclo(agora) {
   requestAnimationFrame(ciclo);
 }
 
-function abrirDefinicoes() {
+function abrirDefinicoes(noMapa) {
   const p = $('#painel');
   const botao = (id, icone, nome, ligado) => `<span><button id="${id}" class="${ligado ? '' : 'off'}" aria-label="${nome}" aria-pressed="${ligado}">${icone}</button><em>${nome}</em></span>`;
   p.innerHTML = `<div class="j-def">${cenaJanela('def')}<h2>Definições</h2><div class="defs">${botao('d-som', som ? '🔊' : '🔇', 'Som', som)}${botao('d-musica', '🎵', 'Música', musica)}${botao('d-vibra', '📳', 'Vibração', vibra)}</div>
-    <button class="verde">🗺️ Mapa de níveis</button><button class="outra">↻ Recomeçar o nível</button><button class="fraco">Continuar a jogar</button></div>`;
+    ${noMapa ? '<button class="fraco">Fechar</button>' : '<button class="verde">🗺️ Mapa de níveis</button><button class="outra">↻ Recomeçar o nível</button><button class="fraco">Continuar a jogar</button>'}</div>`;
   p.classList.add('on');
-  $('#d-som').onclick = () => { som = !window.CARRINHA.mudarSom(); abrirDefinicoes(); };
-  $('#d-musica').onclick = () => { musica = !musica; try { localStorage.setItem('jogatana.carrinha-musica', musica); } catch {} abrirDefinicoes(); };
-  $('#d-vibra').onclick = () => { vibra = !vibra; try { localStorage.setItem('jogatana.carrinha-vibrar', vibra); } catch {} vibrar(40); abrirDefinicoes(); };
-  p.querySelector('.verde').onclick = irMapa;
-  p.querySelector('.outra').onclick = () => { p.classList.remove('on'); montar(S.modo); };
+  $('#d-som').onclick = () => { som = !window.CARRINHA.mudarSom(); abrirDefinicoes(noMapa); };
+  $('#d-musica').onclick = () => { musica = !musica; try { localStorage.setItem('jogatana.carrinha-musica', musica); } catch {} abrirDefinicoes(noMapa); };
+  $('#d-vibra').onclick = () => { vibra = !vibra; try { localStorage.setItem('jogatana.carrinha-vibrar', vibra); } catch {} vibrar(40); abrirDefinicoes(noMapa); };
+  if (!noMapa) p.querySelector('.verde').onclick = irMapa;
+  if (!noMapa) p.querySelector('.outra').onclick = () => { p.classList.remove('on'); montar(S.modo); };
   p.querySelector('.fraco').onclick = () => p.classList.remove('on');
 }
-$('#defs').onclick = abrirDefinicoes;
+$('#defs').onclick = () => abrirDefinicoes();
 const botaoVel = $('#vel'), mostraVel = () => { botaoVel.textContent = `x${rapidez}`; botaoVel.classList.toggle('on', rapidez === 2); };
 botaoVel.onclick = () => { rapidez = rapidez === 1 ? 2 : 1; mostraVel(); tom(rapidez === 2 ? 880 : 440, .1); try { localStorage.setItem('jogatana.carrinha-vel', rapidez); } catch {} };
 mostraVel();
