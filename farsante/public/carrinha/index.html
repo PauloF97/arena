@@ -489,7 +489,6 @@ header.topo b{background:linear-gradient(#4a3596,#2c1f66)!important;color:#fff!i
 /* menu inicial */
 #inicio{position:absolute;inset:0;display:none;overflow:hidden;z-index:13;color:#fff;background:#2a1f63;container-type:size;text-align:center}
 #inicio.on{display:block}
-@media (min-width:760px) and (min-aspect-ratio:1/1){#inicio{left:50%;right:auto;width:520px;transform:translateX(-50%);box-shadow:0 0 60px #0008}}
 #inicio button{font-family:inherit;color:#fff;font-weight:900;border:0;padding:0;background:none;cursor:pointer}
 #inicio button:active{filter:brightness(1.15);translate:0 3px}
 #inicio .fundo-i{position:absolute;left:50%;transform:translateX(-50%);width:max(100cqw,66.667cqh);aspect-ratio:2/3;top:calc(48cqh - max(103.5cqw,69cqh));container-type:inline-size;background:#1f7be8}
@@ -517,10 +516,24 @@ header.topo b{background:linear-gradient(#4a3596,#2c1f66)!important;color:#fff!i
 #inicio .faixa{display:flex;width:100%;align-items:center;gap:8px;padding:8px 10px;border-radius:20px;border:3px solid #ffd24a;background:linear-gradient(100deg,#7b52d6,#b58cf0)}
 #inicio .faixa img{width:54px;height:54px}#inicio .faixa span{flex:1;min-width:0;text-align:left;line-height:1.2}#inicio .faixa b{display:block;font-size:15px}#inicio .faixa small{display:block;font-size:11.5px}
 #inicio .faixa em{flex:none;font-style:normal;background:linear-gradient(#ffe45c,#ffaa00);color:#3d2300;border-radius:18px;padding:9px 13px;font-size:13px;box-shadow:0 4px 0 #b56f00}
+#inicio .fundo-l{display:none}
+/* PC e tablet deitado: o menu ocupa o ecrã todo, com o cenário ao centro e o mesmo desfocado à volta */
+@media (min-width:760px) and (min-aspect-ratio:1/1){
+  #inicio .fundo-l{display:block;position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(22px) saturate(1.1)}
+  #inicio .fundo-i{width:76cqh;top:-34cqh;background:none;-webkit-mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000);mask-image:linear-gradient(90deg,#0000,#000 9%,#000 91%,#0000)}
+  #inicio .fundo-i img{-webkit-mask-image:linear-gradient(#000 84%,#0000);mask-image:linear-gradient(#000 84%,#0000)}
+  #inicio .topo-i{left:18px;right:18px}
+  #inicio .col{top:calc(50% - 40px);translate:0 -50%;gap:18px;zoom:1.2}
+  #inicio .col.e{left:max(16px,calc(50cqw / 1.2 - 380px))}#inicio .col.d{right:max(16px,calc(50cqw / 1.2 - 380px))}
+  #inicio .jog{bottom:108px}
+  #inicio .doca{display:flex;justify-content:center;align-items:flex-end;gap:16px;padding:30px 16px 14px}
+  #inicio nav{margin:0;flex:0 1 480px}#inicio .faixa{flex:0 1 370px;width:auto}
+}
 /* em ecrãs baixos tudo encolhe um pouco */
 @media (max-height:700px){#inicio .col{gap:8px;top:calc(76px + var(--cima))}#inicio .col button{width:68px;height:62px}#inicio .col img{width:40px;height:40px}#inicio .col span{font-size:10px}
   #inicio .jog{bottom:122px;width:200px;height:68px}#inicio .jog b{font-size:28px}#inicio .faixa{display:none}}
 @media (min-width:700px) and (min-height:900px){#inicio .topo-i,#inicio .col,#inicio .doca,#inicio .jog{zoom:1.35}}
+@media (min-width:760px) and (min-aspect-ratio:1/1){#mapa.cores{width:min(760px,96%)}#mapa.cores .feitios{grid-template-columns:repeat(4,1fr)}}
 /* recompensa diária e eventos */
 #painel .jan div.dias{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:0 0 10px;padding:0;background:none;box-shadow:none;border-radius:0;width:auto;max-width:none;color:#fff}
 #painel .jan div.dia{position:relative;width:auto;max-width:none;padding:8px 2px;border-radius:16px;border:2px solid #7c66d8;background:linear-gradient(#54409f,#3b2b79);box-shadow:none;color:#fff;font-size:12px;font-weight:900;text-align:center}

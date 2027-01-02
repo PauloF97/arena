@@ -2039,7 +2039,7 @@ function abrirGaragem(aba) {
     : [cartao('data-c="-1"', pintarRegiao(cenarioAutomatico(), largura), 'Muda sozinho', escolhido < 0, false), ...TEMAS.map((t, i) => cartao(`data-c="${i}"`, pintarRegiao(i, largura), t.nome, escolhido === i, dados.max < NIVEL_CENARIO[i] && `🔒 Nível ${NIVEL_CENARIO[i]}`, '', dados.max / NIVEL_CENARIO[i]))];
   // as fotografias usam o mesmo desenhador do jogo: repõe o tamanho dele
   enquadrar(); render.setPixelRatio(ratio); render.setSize(jogo.clientWidth, jogo.clientHeight, false); fundoVelho = true;
-  m.classList.add('cores');
+  m.classList.add('on', 'cores');
   m.innerHTML = `${cabeca('van', 'Garagem', `⭐ ${tem}`)}
     <div class="abas-c"><button data-aba="v" class="${aba === 'v' ? 'on' : ''}">🚐 <span>Carrinhas</span></button><button data-aba="c" class="${aba === 'c' ? 'on' : ''}">🏞️ <span>Cenários</span></button></div>
     <p>${aba === 'v' ? 'Escolhe os feitios que aparecem no parque.' : 'Escolhe o sítio onde jogas.'}</p><div class="feitios">${itens.join('')}</div>`;
@@ -2065,7 +2065,7 @@ async function abrirClassificacao(aba, mudar) {
   $('#mapa').classList.remove('viagem');
   const m = $('#mapa'), vez = ++pedidoClassificacao;
   const pintar = (meio) => {
-    m.classList.add('cores');
+    m.classList.add('on', 'cores');
     m.innerHTML = `${cabeca('taca', 'Classificação', `⭐ ${totalEstrelas()}`)}
       <div class="abas-c">${[['semana', '🗓️', 'Semana'], ['mundo', '🌍', 'Mundo'], ['pais', meuPais ? bandeira(meuPais) : '🏳️', meuPais ? nomePais(meuPais) : 'País'], ['amigos', '👥', 'Amigos']].map(([k, f, n]) => `<button data-aba="${k}" class="${k === aba ? 'on' : ''}">${f} <span>${n}</span></button>`).join('')}</div>${meio}`;
     m.querySelector('.voltar').onclick = () => { pedidoClassificacao++; sairDoEcra(); };
