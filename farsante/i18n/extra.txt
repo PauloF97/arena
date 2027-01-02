@@ -548,3 +548,6 @@ Aparecer na pesquisa|Show in search|Aparecer en la búsqueda
 Qualquer jogador te pode encontrar pelo nome.|Any player can find you by name.|Cualquier jugador puede encontrarte por tu nombre.
 O impostor vota num ecrã igual ao dos outros, mas não vota em si próprio: com 2 impostores marca só 1 e, se for o único, não marca ninguém. O voto dele não dá pontos.|The impostor votes on the same screen as everyone else but never for themselves: with 2 impostors they pick only 1 and, if they're the only one, nobody. Their vote earns no points.|El impostor vota en una pantalla igual a la de los demás, pero nunca a sí mismo: con 2 impostores marca solo 1 y, si es el único, a nadie. Su voto no da puntos.
 Escolhe primeiro em quem votas.|Pick who you're voting for first.|Elige primero a quién votas.
+Ativa as notificações|Turn on notifications|Activa las notificaciones
+Ativar notificações|Turn on notifications|Activar notificaciones
+Para saberes quando um amigo te convida para jogar, te pede amizade ou quer trocar contigo.|So you know when a friend invites you to play, sends you a friend request or wants to trade with you.|Para saber cuándo un amigo te invita a jugar, te pide amistad o quiere hacer un cambio contigo.

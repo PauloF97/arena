@@ -4,6 +4,7 @@ import { figura, previa } from './loja.js';
 import { ITEM, ITENS } from './catalogo.js';
 import { filtroNovo, filtrar, grelha, barra, ligarBarra, casa } from './inventario.js';
 import * as push from './notificacoes.js';
+import { esbater } from './movimento.js';
 
 const ligacaoDe = (codigo) => `${location.origin}/?amigo=${codigo}`;
 
@@ -88,6 +89,27 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
     if (estadoPush === 'ligado' && !renovado && conta()) { renovado = true; push.renovar(api); }
   };
   setTimeout(verPush, 2500);
+
+  // pergunta por notificações a quem tem conta e ainda não as ligou; «Agora não» cala-se uma semana.
+  // Só na página principal, sem jogo nem outra janela à frente.
+  const VISTO = 'jogatana.avisos';
+  const vistoHaPouco = () => { try { return Date.now() - Number(localStorage.getItem(VISTO) || 0) < 7 * 86400_000; } catch { return true; } };
+  let quieto = 0;
+  const pergunta = setInterval(async () => {
+    if (vistoHaPouco()) return clearInterval(pergunta);
+    if (document.hidden || !conta() || E.ecra !== 'hub' || E.noJogo || $('#folha').innerHTML || $('#dialogo').innerHTML) { quieto = 0; return; }
+    if (++quieto !== 4) return;
+    await verPush();
+    if (estadoPush !== 'desligado') return; // ligadas, bloqueadas ou sem dar para ligar
+    if (E.ecra !== 'hub' || E.noJogo || $('#folha').innerHTML || $('#dialogo').innerHTML) { quieto = 0; return; }
+    try { localStorage.setItem(VISTO, String(Date.now())); } catch { return; }
+    clearInterval(pergunta);
+    $('#folha').innerHTML = `<div class="veu" data-a="pushDepois"></div><div class="folha instalar avisos"><div class="sino">🔔</div><h2>Ativa as notificações</h2>
+      <p>Para saberes quando um amigo te convida para jogar, te pede amizade ou quer trocar contigo.</p>
+      <button class="btn claro" data-a="pushPedir">Ativar notificações</button><button class="btn fantasma" data-a="pushDepois">Agora não</button></div>`;
+    document.body.classList.add('preso');
+  }, 1000);
+  const fecharPergunta = () => { esbater($('#folha')); document.body.classList.remove('preso'); };
 
   function receber(r) {
     if (r.erro) { aviso(r.erro); return false; }
@@ -258,6 +280,8 @@ export function criarAmigos({ E, $, ecra, ir, esc, botao, aviso, confirmar, api,
     definicoes: () => { ir('definicoes'); verPush().then(redesenharDefinicoes); },
     privMudar: async (d) => { if (receber(await api('definicoes', { priv: { [d.v]: !conta().priv?.[d.v] } }))) redesenharDefinicoes(); },
     pushLigar: () => mudarPush(push.ligar),
+    pushDepois: fecharPergunta,
+    pushPedir: () => { fecharPergunta(); return mudarPush(push.ligar); },
     denunciar: (d) => moderar({ nome: d.n, aviso, denunciar: (motivo) => api('denunciar', { codigo: d.v, motivo }),
       bloquear: async () => { const r = await api('bloquear', { codigo: d.v }); if (!r.erro) { if (E.ecra === 'amigo') { amigo = null; ir('amigos'); } else carregar(); } return r; } }),
     desbloquear: async (d) => { const r = await api('desbloquear', { codigo: d.v }); if (r.bloqueados) { bloqueados = r.bloqueados; mostrarBloqueados(); } },
