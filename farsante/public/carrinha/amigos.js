@@ -108,7 +108,7 @@ function podio(tempos) {
   const ordem = [...tempos].sort((a, b) => a.seg - b.seg);
   confetes(); tom(523, .15); tom(784, .3, .24);
   ecraAmigos(`<section><h2>🏆 Ganhou ${nomeDe(ordem[0].nome)}!</h2>
-    <ul>${ordem.map((j, i) => `<li class="${i ? '' : 'g'}">${caraDe(j)}<span class="n">${['🥇', '🥈', '🥉'][i] ?? i + 1} ${nomeDe(j.nome)}</span><span translate="no">${mmss(j.seg)}</span></li>`).join('')}</ul>
+    <ul>${ordem.map((j, i) => `<li class="${i ? '' : 'g'}">${caraDe(j)}<span class="n">${medalha(i) ?? i + 1} ${nomeDe(j.nome)}</span><span translate="no">${mmss(j.seg)}</span></li>`).join('')}</ul>
     <button class="v" data-a="outra">Desforra, outro parque</button><button class="f" data-a="sair">Sair</button></section>`,
   { outra: () => vezDe(semente(), 0, []), sair: sairAmigos });
 }
@@ -192,7 +192,7 @@ function mostrarChegada(c, acabou) {
   barrasDuelo.className = ''; barrasDuelo.innerHTML = '';
   const primeiro = ordem[0];
   ecraAmigos(`<section><h2>${primeiro.seg === null ? '🏁 Acabou o tempo' : primeiro.eu ? '🏁 Chegaste primeiro!' : `🏁 ${nomeDe(primeiro.nome)} chegou primeiro!`}</h2>
-    <ul>${ordem.map((j, i) => linhaCorrida(j, j.seg !== null ? `<span translate="no">${mmss(j.seg)}</span>` : acabou ? `<small>ficou a</small> ${j.pc}%` : '…', i || j.seg === null ? '' : 'g').replace('<span class="n">', `<span class="n">${['🥇', '🥈', '🥉'][i] ?? ''} `)).join('')}</ul>
+    <ul>${ordem.map((j, i) => linhaCorrida(j, j.seg !== null ? `<span translate="no">${mmss(j.seg)}</span>` : acabou ? `<small>ficou a</small> ${j.pc}%` : '…', i || j.seg === null ? '' : 'g').replace('<span class="n">', `<span class="n">${medalha(i) ?? ''} `)).join('')}</ul>
     ${acabou ? (s.dono ? '<button class="v" data-a="outra">Outra corrida</button>' : '<p>Quem criou a sala pode começar outra.</p>') : '<p>Os outros ainda estão a caminho…</p>'}
     <button class="f" data-a="sair">Sair</button></section>`,
   { outra: () => comecarCorrida(c), sair: sairAmigos, quem: moderarNaSala(c) });

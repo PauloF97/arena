@@ -1,6 +1,7 @@
 // O menu que abre com o jogo: jogar, desafios, recompensa diária, eventos e o resto.
 // Corre depois do jogo.js e do amigos.js e usa o que eles já têm ($, S, dados, painel…).
-const FUNDO_MENU = (() => { try { return JSON.parse(localStorage.getItem('jogatana.cfg')).capas['inicio-fundo'] ?? 'menu.webp'; } catch { return 'menu.webp'; } })();
+// os cenários podem ser trocados no painel: um ao alto por estação e um horizontal para PC e tablet
+const fundo = (id, ficheiro) => { try { return JSON.parse(localStorage.getItem('jogatana.cfg')).capas[id] ?? ficheiro; } catch { return ficheiro; } };
 
 // ---------- recompensa de cada dia: sete dias; quem falha um continua onde estava ----------
 const PREMIOS = [['desfazer', 1], ['ordenar', 1], ['remix', 1], ['desfazer', 2], ['heli', 1], ['ordenar', 2], ['todas', 2]];
@@ -37,7 +38,7 @@ function abrirRecompensa() {
 }
 
 // ---------- eventos: um por mês, com o tema da estação ----------
-const ESTACOES = { inverno: ['Evento de Inverno', '❄️', 'Passa níveis e junta flocos.'], primavera: ['Evento da Primavera', '🌸', 'Passa níveis e junta flores.'], verao: ['Evento de Verão', '🐚', 'Passa níveis e junta conchas.'], outono: ['Evento de Outono', '🍂', 'Passa níveis e junta folhas.'] };
+const ESTACOES = { inverno: ['Evento de Inverno', 'floco', 'Passa níveis e junta flocos.'], primavera: ['Evento da Primavera', 'flor', 'Passa níveis e junta flores.'], verao: ['Evento de Verão', 'concha', 'Passa níveis e junta conchas.'], outono: ['Evento de Outono', 'folha', 'Passa níveis e junta folhas.'] };
 const MARCOS = [[5, 'desfazer', 2], [15, 'ordenar', 2], [30, 'heli', 2], [50, 'todas', 3]];
 const estacaoDoAno = (mes = new Date().getMonth() + 1) => (mes === 12 || mes < 3 ? 'inverno' : mes < 6 ? 'primavera' : mes < 9 ? 'verao' : 'outono');
 const esteMes = () => { const d = new Date(); return d.getFullYear() * 12 + d.getMonth() + 1; };
@@ -60,8 +61,8 @@ function pontosEvento(estrelas) {
 }
 function abrirEvento() {
   const e = evento(), qual = estacaoDoAno(), [nome, marca, texto] = ESTACOES[qual];
-  const marco = ([meta, ajuda, n], i) => `<li class="${i < e.dados ? 'ok' : ''}"><span translate="no">${marca} ${meta}</span><em>${textoPremio(ajuda, n)}</em><i>${i < e.dados ? '✓' : i === MARCOS.length - 1 ? '🎁' : '🔒'}</i></li>`;
-  const p = janela(`<h2>${nome}</h2><button class="x" aria-label="Fechar">✕</button><div class="ev-topo"><img src="${ICONE(qual)}" alt=""><span><span>${texto}</span><br><span>1 por nível, 2 com 3 estrelas.</span><br><b>⏱️ <span>Acaba em</span> <span translate="no">${acabaEm()}</span></b></span></div><div class="bar-ev"><i style="width:${Math.min(100, e.pontos / 50 * 100)}%"></i></div><p class="tenho" translate="no">${marca} ${e.pontos}</p><ul class="marcos">${MARCOS.map(marco).join('')}</ul><button class="amarelo">Jogar ▶</button>`);
+  const marco = ([meta, ajuda, n], i) => `<li class="${i < e.dados ? 'ok' : ''}"><span translate="no">${miniIcone(marca)} ${meta}</span><em>${textoPremio(ajuda, n)}</em><i>${i < e.dados ? '✓' : miniIcone(i === MARCOS.length - 1 ? 'prenda' : 'cadeado')}</i></li>`;
+  const p = janela(`<h2>${nome}</h2><button class="x" aria-label="Fechar">✕</button><div class="ev-topo"><img src="${ICONE(qual)}" alt=""><span><span>${texto}</span><br><span>1 por nível, 2 com 3 estrelas.</span><br><b>⏱️ <span>Acaba em</span> <span translate="no">${acabaEm()}</span></b></span></div><div class="bar-ev"><i style="width:${Math.min(100, e.pontos / 50 * 100)}%"></i></div><p class="tenho" translate="no">${miniIcone(marca)} ${e.pontos}</p><ul class="marcos">${MARCOS.map(marco).join('')}</ul><button class="amarelo">Jogar ▶</button>`);
   p.querySelector('.amarelo').onclick = () => { p.classList.remove('on'); jogarDoMenu(); };
 }
 
@@ -79,7 +80,7 @@ function pintarInicio() {
   if (!noMenu()) return;
   const botao = (classe, icone, nome, extra = '') => `<button class="${classe}" data-ir="${classe.split(' ')[0]}"><img src="${ICONE(icone)}" alt="">${extra}<span>${nome}</span></button>`;
   const marca = (v) => (v ? `<u>${v}</u>` : ''), [nomeEvento] = ESTACOES[estacaoDoAno()], faltam = 3 - feitos();
-  m.innerHTML = `<img class="fundo-l" src="${FUNDO_MENU}" alt=""><div class="fundo-i"><img src="${FUNDO_MENU}" alt=""><svg viewBox="0 0 150 60" aria-hidden="true"><path id="arco" d="M12 44 Q75 16 138 44" fill="none"/><text><textPath href="#arco" startOffset="50%" text-anchor="middle">ESTAÇÃO</textPath></text></svg></div>
+  m.innerHTML = `<div class="fundo-i"><picture><source media="(min-width:760px) and (min-aspect-ratio:1/1)" srcset="${fundo('largo-inicio', 'menu-largo.webp')}"><img src="${fundo(`inicio-${estacaoDoAno()}`, `menu-${estacaoDoAno()}.webp`)}" alt=""></picture><svg viewBox="0 0 150 60" aria-hidden="true"><path id="arco" d="M12 44 Q75 16 138 44" fill="none"/><text><textPath href="#arco" startOffset="50%" text-anchor="middle">ESTAÇÃO</textPath></text></svg></div>
     <div class="topo-i"><button class="perfil" data-ir="podio"><span class="av"><img src="${window.CARRINHA.retrato(1)}" alt=""><b>${dados.max}</b></span><span class="nm"><strong translate="no">${limpar(window.CARRINHA.nome ?? '')}</strong><em translate="no">⭐ ${totalEstrelas()}</em></span></button><button class="rd" data-ir="sair" aria-label="Fechar">✕</button><button class="rd" data-ir="defs" aria-label="Definições"><img src="${ICONE('roda')}" alt=""></button></div>
     <div class="col e">${botao('recompensa', 'calendario', 'Recompensa diária', marca(porReceber() ? '!' : ''))}${botao('missoes', 'missoes', 'Missões', marca(faltam || ''))}${botao('eventos', 'evento', 'Eventos', `<i translate="no">⏱ ${acabaEm()}</i>`)}</div>
     <div class="col d">${botao('garagem', 'van', 'Garagem')}${window.CARRINHA.loja() ? botao('loja', 'loja', 'Loja') : ''}${botao('comamigos', 'amigos', 'Amigos')}</div>

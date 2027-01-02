@@ -1524,7 +1524,7 @@ function lojaAjudas() {
   fecharEcra();
   p.innerHTML = `<div><h2>Ajudas</h2><p>Ganhas +1 de cada de 5 em 5 níveis e no desafio do dia. Também podes comprar:</p>
     <label class="aceito"><input type="checkbox"> <span>Peço a entrega imediata e sei que perco o direito de livre resolução de 14 dias.</span></label>
-    ${venda.packs.map((k) => `<button class="pack" data-pack="${k.id}" disabled><b>+${k.n} de cada ajuda</b><span>${preco(k.preco)}</span></button>`).join('')}
+    ${venda.packs.map((k) => `<button class="pack" data-pack="${k.id}" disabled>${miniIcone(k === venda.packs[0] ? 'saco' : 'tesouro', '')}<b>+${k.n} de cada ajuda</b><span>${preco(k.preco)}</span></button>`).join('')}
     <small>Desfazer, ordenar, remix e levar. Pagamento seguro pela Stripe.</small>
     <small><a href="../termos/" target="_blank" rel="noopener">Condições de compra</a></small>
     <small class="quem" translate="no">${String(`${venda.vendedor.nome} · ${venda.vendedor.contacto}`).replace(/[<>&"]/g, '')}</small>
@@ -2035,13 +2035,13 @@ function abrirGaragem(aba) {
   const cartao = (atributo, img, nome, emUso, fechado, classe = '', andado = 0) => `<button ${atributo} class="${classe}${fechado ? ' lock' : emUso ? ' on' : ''}" ${fechado ? 'disabled' : ''}><img src="${img}" alt=""><b>${nome}</b>${fechado ? `<i class="falta"><i style="width:${andado * 100}%"></i></i>` : ''}<small>${fechado || (emUso ? '✓ Em uso' : 'Usar')}</small></button>`;
   const largura = Math.min(jogo.clientWidth, 520);
   const itens = aba === 'v'
-    ? FEITIOS.map(([nome, e], t) => cartao(`data-t="${t}"`, miniatura(t), nome, dados.feitios.includes(t), tem < e && `🔒 ${tem}/${e} ⭐`, 'veic', tem / e))
+    ? FEITIOS.map(([nome, e], t) => cartao(`data-t="${t}"`, miniatura(t), nome, dados.feitios.includes(t), tem < e && `${miniIcone('cadeado')} ${tem}/${e} ⭐`, 'veic', tem / e))
     : [cartao('data-c="-1"', pintarRegiao(cenarioAutomatico(), largura), 'Muda sozinho', escolhido < 0, false), ...TEMAS.map((t, i) => cartao(`data-c="${i}"`, pintarRegiao(i, largura), t.nome, escolhido === i, dados.max < NIVEL_CENARIO[i] && `🔒 Nível ${NIVEL_CENARIO[i]}`, '', dados.max / NIVEL_CENARIO[i]))];
   // as fotografias usam o mesmo desenhador do jogo: repõe o tamanho dele
   enquadrar(); render.setPixelRatio(ratio); render.setSize(jogo.clientWidth, jogo.clientHeight, false); fundoVelho = true;
   m.classList.add('on', 'cores');
   m.innerHTML = `${cabeca('van', 'Garagem', `⭐ ${tem}`)}
-    <div class="abas-c"><button data-aba="v" class="${aba === 'v' ? 'on' : ''}">🚐 <span>Carrinhas</span></button><button data-aba="c" class="${aba === 'c' ? 'on' : ''}">🏞️ <span>Cenários</span></button></div>
+    <div class="abas-c"><button data-aba="v" class="${aba === 'v' ? 'on' : ''}">${miniIcone('van', '')}<span>Carrinhas</span></button><button data-aba="c" class="${aba === 'c' ? 'on' : ''}">🏞️ <span>Cenários</span></button></div>
     <p>${aba === 'v' ? 'Escolhe os feitios que aparecem no parque.' : 'Escolhe o sítio onde jogas.'}</p><div class="feitios">${itens.join('')}</div>`;
   m.querySelector('.voltar').onclick = sairDoEcra;
   m.querySelectorAll('[data-aba]').forEach((b) => (b.onclick = () => abrirGaragem(b.dataset.aba)));
@@ -2067,7 +2067,7 @@ async function abrirClassificacao(aba, mudar) {
   const pintar = (meio) => {
     m.classList.add('on', 'cores');
     m.innerHTML = `${cabeca('taca', 'Classificação', `⭐ ${totalEstrelas()}`)}
-      <div class="abas-c">${[['semana', '🗓️', 'Semana'], ['mundo', '🌍', 'Mundo'], ['pais', meuPais ? bandeira(meuPais) : '🏳️', meuPais ? nomePais(meuPais) : 'País'], ['amigos', '👥', 'Amigos']].map(([k, f, n]) => `<button data-aba="${k}" class="${k === aba ? 'on' : ''}">${f} <span>${n}</span></button>`).join('')}</div>${meio}`;
+      <div class="abas-c">${[['semana', miniIcone('semana', ''), 'Semana'], ['mundo', miniIcone('mundo', ''), 'Mundo'], ['pais', meuPais ? bandeira(meuPais) : miniIcone('bandeira', ''), meuPais ? nomePais(meuPais) : 'País'], ['amigos', miniIcone('amigos', ''), 'Amigos']].map(([k, f, n]) => `<button data-aba="${k}" class="${k === aba ? 'on' : ''}">${f} <span>${n}</span></button>`).join('')}</div>${meio}`;
     m.querySelector('.voltar').onclick = () => { pedidoClassificacao++; sairDoEcra(); };
     m.querySelectorAll('[data-aba]').forEach((x) => (x.onclick = () => abrirClassificacao(x.dataset.aba)));
   };
@@ -2080,9 +2080,9 @@ async function abrirClassificacao(aba, mudar) {
   meuPais = eu.pais;
   const amigos = aba === 'amigos';
   const lista = amigos ? r.classificacao : r.ranking?.lista ?? [];
-  const linha = (x, lugar) => `<li class="${x.eu ? 'eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><i>${['🥇', '🥈', '🥉'][lugar - 1] ?? lugar}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`}</b><span><span>${aba === 'semana' ? '+' : 'Nível '}${x.nivel}</span><small>⭐ ${x.estrelas}</small></span></li>`;
+  const linha = (x, lugar) => `<li class="${x.eu ? 'eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}><i>${medalha(lugar - 1) ?? lugar}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`}</b><span><span>${aba === 'semana' ? '+' : 'Nível '}${x.nivel}</span><small>⭐ ${x.estrelas}</small></span></li>`;
   const nomeDe = (x) => (x.eu ? '<span>Tu</span>' : `<span translate="no">${limpar(x.nome)}</span>`);
-  const degrau = (x, lugar) => `<div class="p${lugar}${x.eu ? ' eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}>${lugar === 1 ? '<s class="louros">👑</s>' : ''}<span class="av moldura ${limpar(x.eq?.moldura ?? '')}"><img src="${limpar(window.CARRINHA.retrato(x.avatar, x.eq))}" alt=""></span><i>${['🥇', '🥈', '🥉'][lugar - 1]}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${nomeDe(x)}</b><em>${aba === 'semana' ? '+' : 'Nível '}${x.nivel}</em></div>`;
+  const degrau = (x, lugar) => `<div class="p${lugar}${x.eu ? ' eu' : ''}"${x.eu ? '' : ` data-c="${x.codigo}" data-n="${limpar(x.nome)}"`}>${lugar === 1 ? `<s class="louros">${miniIcone('coroa', '')}</s>` : ''}<span class="av moldura ${limpar(x.eq?.moldura ?? '')}"><img src="${limpar(window.CARRINHA.retrato(x.avatar, x.eq))}" alt=""></span><i>${medalha(lugar - 1)}</i><b>${x.pais ? bandeira(x.pais) + ' ' : ''}${nomeDe(x)}</b><em>${aba === 'semana' ? '+' : 'Nível '}${x.nivel}</em></div>`;
   const podio = lista.length >= 3;
   let meio = podio ? `<div class="pod">${degrau(lista[1], 2)}${degrau(lista[0], 1)}${degrau(lista[2], 3)}</div>` : '';
   meio += `<ol class="podium">${lista.slice(podio ? 3 : 0).map((x, i) => linha(x, i + (podio ? 4 : 1))).join('')}`;
@@ -2223,6 +2223,10 @@ new Image().src = CARRINHA_QUE_PASSA;
 let aPassar = false;
 
 const ICONE = (nome) => { try { return JSON.parse(localStorage.getItem('jogatana.cfg')).capas[`icone-${nome}`] ?? `icones/${nome}.webp`; } catch { return `icones/${nome}.webp`; } };
+const miniIcone = (nome, classe = 'mini-i') => `<img class="${classe}" src="${ICONE(nome)}" alt="">`;
+const medalha = (i) => (i >= 0 && i < 3 ? miniIcone(['ouro', 'prata', 'bronze'][i], 'med') : null);
+// os botões que já vêm na página usam o ícone do painel, se houver
+for (const img of document.querySelectorAll('img[data-icone]')) img.src = ICONE(img.dataset.icone);
 for (const n of ['fogo', 'van', 'taca', 'amigos', 'estrela', 'roda', 'casa', 'pino', 'calendario', 'missoes', 'evento', 'loja', 'mapa', 'desafios']) new Image().src = ICONE(n);
 const DURA = 560; // milissegundos da carrinha a passar
 function passagem(mudar) {
@@ -2309,8 +2313,8 @@ function ciclo(agora) {
 function abrirDefinicoes(noMapa) {
   const p = $('#painel');
   const botao = (id, icone, nome, ligado) => `<span><button id="${id}" class="${ligado ? '' : 'off'}" aria-label="${nome}" aria-pressed="${ligado}">${icone}</button><em>${nome}</em></span>`;
-  const chave = (id, svg, nome, ligado) => `<button id="${id}" class="lin"><svg viewBox="0 0 24 24">${svg}</svg><span>${nome}</span><i class="tg${ligado ? ' on' : ''}"></i></button>`;
-  p.innerHTML = `<div class="jan"><h2>Definições</h2><button class="x">✕</button><div class="grupo">${chave('d-som', '<path d="M3 9h4l6-5v16l-6-5H3z"/><path d="M16 8c2 2 2 6 0 8M19 5c4 4 4 10 0 14" fill="none" stroke="#fff" stroke-width="2"/>', 'Som', som)}${chave('d-musica', '<path d="M9 4l12-2v14a3.5 3 0 1 1-2-2.7V7L11 8.4V18a3.5 3 0 1 1-2-2.7z"/>', 'Música', musica)}${chave('d-vibra', '<rect x="8" y="3" width="8" height="18" rx="2"/><path d="M4 8v8M20 8v8" stroke="#fff" stroke-width="2"/>', 'Vibração', vibra)}</div>
+  const chave = (id, icone, nome, ligado) => `<button id="${id}" class="lin">${miniIcone(icone, '')}<span>${nome}</span><i class="tg${ligado ? ' on' : ''}"></i></button>`;
+  p.innerHTML = `<div class="jan"><h2>Definições</h2><button class="x">✕</button><div class="grupo">${chave('d-som', 'som', 'Som', som)}${chave('d-musica', 'musica', 'Música', musica)}${chave('d-vibra', 'vibracao', 'Vibração', vibra)}</div>
     <button class="lin so verde"><span>🗺️ Mapa de níveis</span><b>›</b></button><button class="lin so outra"><span>↻ Recomeçar o nível</span><b>›</b></button><button class="amarelo fraco">Continuar a jogar ▶</button></div>`;
   if (noMapa) { for (const q of ['.verde', '.outra']) p.querySelector(q).remove(); p.querySelector('.fraco').textContent = 'Fechar'; }
   p.classList.add('on');
