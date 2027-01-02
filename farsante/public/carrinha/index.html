@@ -357,6 +357,52 @@ header button:active,#mapa button:active:not(:disabled),#amigos button:active:no
 #mapa footer nav u{position:absolute;right:-5px;top:-9px;z-index:1;text-decoration:none;background:#ff2f55;border:2px solid #fff;border-radius:12px;font-size:12px;line-height:16px;padding:0 7px}
 #mapa footer nav .diario u:not(:empty){min-width:22px}
 #mapa.on~#painel.on,#painel.on{z-index:14}
+
+/* garagem e classificação no estilo do mapa */
+#mapa.cores.on:not(.viagem){padding:calc(10px + var(--cima)) 12px 28px;background:radial-gradient(circle at 50% -10%,#5a68d8,#2b3380 45%,#1a1d48)}
+#mapa.cores header{justify-content:flex-start;margin-bottom:18px}
+#mapa.cores header .voltar{flex:none;width:48px;height:48px;border-radius:17px;font-size:26px;line-height:1;background:linear-gradient(#fff,#d9defc);box-shadow:0 5px 0 #6f78b8,0 8px 16px #0005}
+#mapa.cores .estado.titulo{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-right:0;padding:0 14px 0 46px}
+#mapa.cores .estado.titulo b{font-size:19px;color:#fff;background:none;border:0;box-shadow:none;padding:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 2px 0 #0007}
+#mapa.cores .estado.titulo em{font-style:normal;font-weight:900;font-size:14px;white-space:nowrap;color:#ffe27a;background:#0d1136;border-radius:12px;padding:3px 10px}
+#mapa.cores .estado>img{width:68px;height:68px;left:-30px;top:-12px}
+#mapa.cores .abas-c{gap:7px;margin-bottom:14px}
+#mapa.cores .abas-c button{border:3px solid #fff;border-radius:18px;padding:10px 3px;color:#fff;font-weight:900;font-size:13px!important;text-shadow:0 2px 0 #0006;background:linear-gradient(#6f7be0,#414bb0);box-shadow:0 5px 0 #23286b,inset 0 2px 0 #ffffff66}
+#mapa.cores .abas-c button.on{color:#fff;background:linear-gradient(#ffd45a,#f59a12);box-shadow:0 5px 0 #a85f06,inset 0 2px 0 #ffffff90;translate:0 -2px}
+#mapa.cores .abas-c button{display:flex;flex-direction:column;align-items:center;gap:2px;line-height:1.15}
+#mapa.cores .abas-c button span{max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#mapa.cores .abas-c button span{white-space:normal;text-overflow:clip;overflow-wrap:break-word;line-height:1.1}
+#mapa.cores .podium li.eu small{text-shadow:0 0 2px #7a4a00}
+#mapa.cores .feitios{gap:16px 12px}
+#mapa.cores .feitios button{position:relative;padding:8px 8px 11px;border:3px solid #fff;border-radius:24px;color:#fff;text-shadow:0 2px 0 #0006;background:radial-gradient(circle at 50% 30%,#8fe0ff,#2a86e0 55%,#1b5fb4);box-shadow:0 7px 0 #12427f,inset 0 3px 0 #ffffff80,0 12px 16px #0006}
+#mapa.cores .feitios button.on{outline:0;border-color:#ffe27a;background:radial-gradient(circle at 50% 30%,#a8f7c0,#2fc56d 55%,#1c8f4a);box-shadow:0 7px 0 #0f6330,0 0 0 4px #ffb300,0 12px 16px #0006}
+#mapa.cores .feitios button.lock{opacity:1;background:radial-gradient(circle at 50% 30%,#a7aecb,#6b7296 60%,#4b5174);box-shadow:0 7px 0 #30344f,inset 0 3px 0 #ffffff50}
+#mapa.cores .feitios button.veic img{filter:drop-shadow(0 9px 6px #0007);scale:1.12;margin-bottom:2px}
+#mapa.cores .feitios button:not(.veic) img{height:112px;width:100%;object-fit:cover;border-radius:16px;border:2px solid #fff9}
+#mapa.cores .feitios button.veic.lock img{filter:brightness(.35) opacity(.75);}
+#mapa.cores .feitios b{font-size:16px;font-weight:900;margin-top:4px}
+#mapa.cores .feitios small{margin-top:7px;min-height:0;padding:7px 6px;border-radius:14px;font-size:13px;font-weight:900;text-shadow:none;color:#5b3b00;background:linear-gradient(#ffe27a,#ffb300);box-shadow:0 4px 0 #b57700}
+#mapa.cores .feitios .on small{color:#0f6330;background:#fff;box-shadow:0 4px 0 #bfe9ce}
+#mapa.cores .feitios .lock small{color:#fff;background:#0004;box-shadow:none}
+.falta{display:block;height:10px;margin:6px 8px 0;border-radius:6px;background:#0006;overflow:hidden}.falta i{display:block;height:100%;background:linear-gradient(#fff08a,#ffae12)}
+/* pódio e lista */
+#mapa.cores .pod{display:flex;align-items:flex-end;gap:8px;margin:26px 0 16px}
+#mapa.cores .pod>div{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 4px 12px;border:3px solid #fff;border-radius:22px 22px 14px 14px;color:#fff;text-shadow:0 2px 0 #0006;box-shadow:inset 0 3px 0 #ffffff80,0 8px 16px #0006}
+#mapa.cores .pod .p1{padding-bottom:42px;background:linear-gradient(#ffd75e,#f29a0c);box-shadow:0 7px 0 #a85f06,0 0 26px #ffc53188}
+#mapa.cores .pod .p2{padding-bottom:22px;background:linear-gradient(#d8e2f7,#8796bd);box-shadow:0 7px 0 #55628a}
+#mapa.cores .pod .p3{padding-bottom:10px;background:linear-gradient(#f3b27a,#bb6a34);box-shadow:0 7px 0 #7a3f1a}
+#mapa.cores .pod i{font-style:normal;font-size:30px;line-height:1;margin-top:-6px}
+#mapa.cores .pod b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+#mapa.cores .pod em{font-style:normal;font-weight:900;font-size:12px;background:#0005;border-radius:10px;padding:2px 8px;white-space:nowrap}
+#mapa.cores .podium{list-style:none;margin:0 0 16px;padding:0;display:grid;gap:11px}
+#mapa.cores .podium li{display:flex;align-items:center;gap:10px;margin:0;padding:9px 12px;border:3px solid #fff;border-radius:20px;color:#fff;text-align:left;text-shadow:0 2px 0 #0006;background:linear-gradient(#5b68d0,#343d98);box-shadow:0 5px 0 #1d2262,inset 0 2px 0 #ffffff55}
+#mapa.cores .podium li.eu{color:#4a2c00;text-shadow:none;background:linear-gradient(#ffe88a,#ffb817);box-shadow:0 5px 0 #b57700}
+#mapa.cores .podium li>i{flex:none;display:grid;place-items:center;width:36px;height:36px;border-radius:13px;font-style:normal;font-weight:900;color:#2b3272;text-shadow:none;background:#fff;box-shadow:0 3px 0 #0004}
+#mapa.cores .podium li>b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#mapa.cores .podium li>span{flex:none;width:auto;text-align:right;font-weight:900;font-size:14px}#mapa.cores .podium li>span small{display:block;min-height:0;font-size:12px}
+#mapa.cores .grande{border:3px solid #fff;border-radius:22px;color:#fff;text-shadow:0 2px 0 #0006;background:linear-gradient(#6f7be0,#414bb0);box-shadow:0 6px 0 #23286b,inset 0 2px 0 #ffffff66}
+#mapa.cores .grande.amigos{background:linear-gradient(#ff92bd,#e63c74);box-shadow:0 6px 0 #9e1f4b}
+#mapa.cores p{color:#dfe3ff}
 </style>
 <script src="../camara.js"></script>
 </head>
